@@ -231,6 +231,35 @@ public class WeightUnitFlowTest {
         }
     }
 
+    @Test
+    public void switchingUnitWithUnconfirmedWeightDraftPreservesTypedGrams() throws Exception {
+        try (ActivityScenario<MainActivity> ignored = ActivityScenario.launch(MainActivity.class)) {
+            AppContainer app = appContainer();
+            String barbellId = findExerciseId(app, BARBELL_BENCH);
+            String dumbbellId = findExerciseId(app, DUMBBELL_CURL);
+            saveTemplate(app, "Treino F6", barbellId, dumbbellId);
+
+            onView(withId(R.id.templateListFragment)).perform(click());
+            onView(withId(R.id.button_more)).perform(click());
+            onView(withText(R.string.session_start)).perform(click());
+
+            // Type 100 while the active unit is still kg, without confirming the set or leaving.
+            onView(sessionRow(1, R.id.weight_input)).perform(replaceText("100"));
+
+            // Switch unit to lb while the draft is still in memory: ActiveSessionViewModel must flush
+            // under lastWeightUnit (kg -> 100_000 g), NOT nextUnit (lb -> 45_359 g).
+            app.settings.setWeightUnit(WeightUnit.POUND);
+            shadowOf(Looper.getMainLooper()).idle();
+
+            try (Cursor c = app.database.getOpenHelper().getReadableDatabase().query(
+                    "SELECT weight_g FROM set_log WHERE weight_g IS NOT NULL")) {
+                assertTrue(c.moveToFirst());
+                assertEquals(Weight.of(100, WeightUnit.KILOGRAM).grams(), c.getLong(0));
+            }
+            onView(sessionRow(1, R.id.weight_layout)).check(matches(hasHintText("lb")));
+        }
+    }
+
     // ------------------------------------------------------------------ helpers
 
     private static void selectPoundsInSettings() throws Exception {

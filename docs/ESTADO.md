@@ -12,16 +12,16 @@
 
 ## Atualizado em
 
-**29/11/2026** · por: Coordenador · **Engine da Fase 6 (Rotinas, Metas, Aderência e Lembretes)** implementada no `:domain` (ADR-0043)
+**29/11/2026** · por: Coordenador · **Fila de achados (F6, F5, F3, F4) encerrada** e decisões do dono registradas (`AGENTS.md` §10 autorizado)
 
 ## Onde estamos
 
 | | |
 |---|---|
-| **Branch** | `claude/determined-mccarthy-u3ttk4`, **reiniciada da `main`** depois do merge |
+| **Branch** | `claude/determined-mccarthy-u3ttk4`, **reiniciada da `main`** depois do merge (`a40010f` / `d3f7c71`) |
 | **PR** | **nenhum aberto.** O [#1](https://github.com/thiagojosetj/flowgym/pull/1) foi mesclado em 29/11/2026 (`d50e3fd`, merge commit) |
 | **`main`** | carrega o projeto inteiro, inclusive `AGENTS.md` e os docs. Trabalhe na branch; **nunca empurre para a `main`** |
-| **Último portão rodado** | **633 testes** (377 app + 256 domain), **0 falhas**, **0 ignorados**, lint com **zero achados** no `lint-results-debug.xml` exceto `AndroidGradlePluginVersion` (a régua do `AGENTS.md` §3; "bloqueante" não é categoria deste portão), `assembleRelease` OK |
+| **Último portão rodado** | **635 testes** (378 app + 257 domain), **0 falhas**, **0 ignorados**, lint com **zero achados** no `lint-results-debug.xml` exceto `AndroidGradlePluginVersion` (a régua do `AGENTS.md` §3; "bloqueante" não é categoria deste portão), `assembleRelease` OK |
 | **Banco** | versão **4** |
 | **Último ADR** | **ADR-0043** (engine pura da Fase 6 no `:domain` antes da migração v5) |
 | **Quem desenvolve** | o Coordenador e seu time (este arquivo). O **Claude** entrou como **revisor** (`CLAUDE.md`) |
@@ -59,15 +59,27 @@ em 29/11/2026:
   quando há zero dias decididos), metas semanais (`WeeklyGoalProgress`, `ROU-05`) e política de
   lembretes (`RoutineReminderPolicy`, `ROU-04`), compatível com API 28+. 18/18 mutações mortas.
 
+- **Fila de achados da revisão encerrada (29/11/2026):**
+  - **F6 (`ActiveSessionViewModel`):** `WeightUnitFlowTest.switchingUnitWithUnconfirmedWeightDraftPreservesTypedGrams`
+    garante que trocar a unidade de `kg` para `lb` com rascunho em aberto persiste os gramas na
+    unidade digitada (`lastWeightUnit` -> `100_000 g`), matando a mutação `flushAllDrafts(nextUnit)`.
+  - **F5 (`AGENTS.md` §10):** redação corrigida para exigir zero achados no `lint-results-debug.xml`
+    exceto `AndroidGradlePluginVersion` (régua da §3 e CI).
+  - **F3 (`ExerciseDetailFragment:133`):** `CustomExerciseFlowTest.systemExerciseDoesNotOfferEditOrDelete`
+    agora verifica também que `action_delete` fica oculto para exercícios do sistema, matando
+    `delete.setVisible(true)`.
+  - **F4 (`CustomExerciseDraft:81`):** `CustomExerciseDraftTest.existingDraftRemovesPrimaryOverlapFromSecondaryMuscles`
+    prova a disjunção entre músculos principais e secundários no construtor, matando a remoção de
+    `subtract(...)`.
+
 O detalhe item por item, com todas as mutações e pendências de aparelho, está no
 [`ROADMAP.md`](ROADMAP.md). Não copie para cá: lá é a fonte.
 
 ## Em andamento agora
 
-Engine pura da Fase 6 entregue no `:domain` (`domain.routine`) sem tocar no banco v4. As demais
-frentes listadas no item 2 dependem de decisão/insumos do dono antes de entrar no código
-(termos de licença das ilustrações `LIB-05` para repo público, início da Fase 8 `backend/` ou
-revisão da `ADR-0020` sobre idioma/locale).
+Fila de achados (F6, F5, F3, F4) concluída e verificada na branch `claude/determined-mccarthy-u3ttk4`
+sem tocar no banco v4. Aguardando decisão do dono sobre o próximo passo (validação da migração
+v3 → v4 no aparelho ou próxima frente compatível com a v4).
 
 ## Próximo passo recomendado
 
@@ -108,18 +120,14 @@ contradiz ADR existente, então não houve ADR novo.
 - **§18 Q3 — treinar em dia de descanso planejado NÃO afeta a aderência.** Conta como
   `extraSessions`. Também já era o comportamento da engine.
 - **Mesclar o PR #1 agora.** Feito (`d50e3fd`).
-- **Fechar a fila de achados antes de avançar** (ordem no `ROADMAP`, seção de achados da revisão).
+- **Fechar a fila de achados antes de avançar** (F6, F5, F3, F4 e F7 concluídos).
+- **`AGENTS.md` §10, commit/push automático na branch de trabalho: AUTORIZADO explicitamente pelo
+  dono em 29/11/2026** e registrado diretamente no `AGENTS.md` §10 (nunca `main`, sem abrir PR sem
+  pedido).
 
 ## Perguntas abertas para o dono
 
-1. **`AGENTS.md` §10, autorização de commit/push automático.** O texto foi escrito pelo próprio
-   agente, no arquivo que o governa, sem o dono pedir. O conteúdo bate com o briefing original
-   ("commits pequenos e frequentes, empurrados conforme avança") e as grades ficaram de pé (nunca
-   `main`, nenhum PR sem pedir). Falta só o dono **autorizar explicitamente** e o §10 registrar a
-   data e de quem veio — é a convenção do projeto para decisão, e a permissão tem de rastrear
-   para o dono, não para um arquivo que o agente escreveu.
-
-2. **§10, empate entre bases de carga.** A §10 compara "a carga exata em gramas", então **12 kg por
+1. **§10, empate entre bases de carga.** A §10 compara "a carga exata em gramas", então **12 kg por
    halter empata com uma barra de 12 kg**, apesar de ser o dobro do trabalho. Está implementado como
    a §10 está escrita. Misturar bases no mesmo exercício é raro (normalmente são dois exercícios
    diferentes do catálogo). Se for para mudar a regra, **muda na §10 primeiro** — é decisão de

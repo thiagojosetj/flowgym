@@ -309,8 +309,9 @@ não feito.
 
 ## 10. Commits, branch e PR
 
-- **Commits pequenos e frequentes, e `git push` automático na branch de trabalho.** Assim que cada
-  etapa ou entrega estiver concluída, com portão verde (inclusive zero achado bloqueante no SARIF),
+- **Commits pequenos e frequentes, e `git push` automático na branch de trabalho** *(autorizado explicitamente pelo dono em 29/11/2026)*. Assim que cada
+  etapa ou entrega estiver concluída, com portão verde (inclusive zero achados no
+  `lint-results-debug.xml` exceto `AndroidGradlePluginVersion` — a régua da §3),
   mutação morta e documentação atualizada, faça `git commit` e `git push` automaticamente para a
   branch de trabalho — **sem esperar o dono pedir e sem acumular alterações soltas**.
 - Mensagem em **inglês**, convenção do repositório: `feat(escopo):`, `fix(...)`, `docs(...)`,
