@@ -72,9 +72,11 @@ Legenda: ✅ concluído · 🟡 em andamento/parcial · ⬜ não iniciado.
     (`deactivateSystemExercises`, `deleteSystemExerciseMuscles`, `deleteSystemExerciseEquipment`,
     `deactivateSystemTechniques`), 4 regras de `CustomExerciseDraft`, 3 guardas de dono/exclusão
     de `ExerciseDao`, 5 regras de UI (`ExerciseDetailFragment`, `ExerciseLibraryFragment`,
-    `ExerciseEditorFragment`, `ExerciseEditorViewModel`) e 2 regressões da revisão adversarial
+    `ExerciseEditorFragment`, `ExerciseEditorViewModel`), 2 regressões da revisão adversarial
     (preservar espaços/quebras de linha durante a digitação e limpar seleção obsoleta ao excluir
-    pelo seletor) — **todas matam** teste.
+    pelo seletor) e, na fila de achados de 29/11/2026, mais 2 mutações mortas (**F3** em
+    `ExerciseDetailFragment.delete.setVisible` e **F4** na disjunção principal/secundário no
+    construtor de `CustomExerciseDraft`) — **todas matam** teste.
 
 ### Fase 2 — Templates 🟡
 - ✅ Criar, editar, salvar e reabrir; defaults 3 × 12; faixa de reps, carga (por halter / peso corporal ±), descanso, observações.
@@ -89,7 +91,8 @@ Legenda: ✅ concluído · 🟡 em andamento/parcial · ⬜ não iniciado.
   - Mutação (**13/13 mortas**): padrão `KILOGRAM` e guarda `weightUnit == null` em `AppSettings`;
     leitura/gravação de `weight_unit` em `SettingsRepository`; seletor em `SettingsFragment`;
     conversão e exibição nos 7 pontos (`TemplateEditorFragment`, `ExercisePlanSheet`,
-    `ActiveSessionViewModel`, `SessionRowBuilder`, `ActiveSessionFragment`, `SessionDetailFragment`,
+    `ActiveSessionViewModel` incluindo **F6** em `flushAllDrafts(lastWeightUnit)` — mutação morta
+    em 29/11/2026, `SessionRowBuilder`, `ActiveSessionFragment`, `SessionDetailFragment`,
     `ExerciseProgressFragment`, `ProgressFragment`) — **todas matam** teste.
 - ⬜ **Validar no aparelho**: seletor de unidade (`kg` / `lb`) em `SettingsFragment` com rolagem e
   fonte ampliada, rótulos `"lb/halter"` e hints de campo no treino ativo a 360 dp com fonte ampliada.
