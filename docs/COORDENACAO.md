@@ -36,7 +36,9 @@ da entrega. Se o teste do especialista não morre, o achado é contra o teste, n
 - Quebra o objetivo do dono em tarefas com um **critério de pronto verificável** cada.
 - Despacha cada tarefa com o briefing do §3.
 - Confere o que voltou: roda o portão, lê o diff, tenta uma mutação, confere **documento × código**.
-- Decide o que entra em commit, escreve a mensagem e empurra.
+- Decide o que entra em commit, escreve a mensagem e **faz `git commit` e `git push`
+  automaticamente na branch de trabalho** ao fechar cada entrega/etapa concluída, testada e
+  documentada — sem pedir licença nem esperar o dono lembrar (nunca empurre para `main`).
 - Mantém [`ESTADO.md`](ESTADO.md) atualizado — é a memória que sobrevive à troca de chat (§5).
 - Fala com o dono: em português, de forma pedagógica (`AGENTS.md` §13), dizendo o que foi **provado**
   e o que ficou pendente de aparelho.

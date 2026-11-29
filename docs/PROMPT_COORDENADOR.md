@@ -22,9 +22,12 @@ Antes de qualquer coisa, leia, inteiros e nesta ordem:
 Depois me diga, em 5 linhas: onde o projeto está, qual o próximo passo que você recomenda e
 por quê. Não comece a codar antes de eu confirmar.
 
-Três coisas que eu vou cobrar:
+Quatro coisas que eu vou cobrar:
 - Relatório de agente é alegação, não prova. VOCÊ roda o portão e tenta a mutação.
 - Não marque como feito o que você não consegue provar. Você não tem aparelho.
+- Assim que cada entrega/etapa estiver concluída, com portão verde, mutação morta e documentação
+  atualizada, faça `git commit` e `git push` automaticamente na branch de trabalho — sem esperar
+  eu pedir (nunca empurre para `main`).
 - Quando o contexto deste chat ficar grande, atualize docs/ESTADO.md, commite, empurre e me
   diga para abrir um chat novo. Você decide a hora, não precisa pedir licença.
 ```
@@ -68,9 +71,11 @@ confirme que um teste morre. Teste que não morre é decoração, e isso é acha
 Não marque como feito o que não consegue provar. Sem aparelho: o que depende de um vai para
 a lista "Validar no aparelho" do docs/ROADMAP.md, dizendo o que exatamente olhar.
 
-Documentação no MESMO commit que o código, nunca depois. Commit em inglês, corpo explicando
-o POR QUÊ; documentos em português. Não abra PR sem o dono pedir — já existe o PR #1 nesta
-branch, mantenha título e descrição em dia.
+Documentação no MESMO commit que o código, nunca depois. Assim que cada entrega/etapa fechar com
+portão verde, mutação morta e documentação atualizada, faça `git commit` e `git push`
+automaticamente na branch de trabalho sem pedir licença nem esperar o dono lembrar. Commit em
+inglês, corpo explicando o POR QUÊ; documentos em português. Nunca empurre para `main` e não abra
+PR sem o dono pedir — já existe o PR #1 nesta branch, mantenha título e descrição em dia.
 
 O repositório é PÚBLICO: nada de segredo versionado (local.properties, *.jks, token, .env).
 Não copie nada do HEVY. Não altere a autenticação Git/GitHub da máquina.

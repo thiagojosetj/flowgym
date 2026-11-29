@@ -309,7 +309,10 @@ não feito.
 
 ## 10. Commits, branch e PR
 
-- **Commits pequenos e frequentes**, empurrados conforme avança. Não acumule.
+- **Commits pequenos e frequentes, e `git push` automático na branch de trabalho.** Assim que cada
+  etapa ou entrega estiver concluída, com portão verde (inclusive zero achado bloqueante no SARIF),
+  mutação morta e documentação atualizada, faça `git commit` e `git push` automaticamente para a
+  branch de trabalho — **sem esperar o dono pedir e sem acumular alterações soltas**.
 - Mensagem em **inglês**, convenção do repositório: `feat(escopo):`, `fix(...)`, `docs(...)`,
   `test(...)`, `chore(...)`.
 - **O corpo explica POR QUÊ**, não o que o diff já mostra. Inclua: a regra de produto por trás, o

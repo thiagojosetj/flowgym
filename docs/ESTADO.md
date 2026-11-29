@@ -12,7 +12,7 @@
 
 ## Atualizado em
 
-**29/11/2026** · por: Coordenador · último commit de dados: `8b0e74d` (seguido pela entrega de UI/docs de LIB-06)
+**29/11/2026** · por: Coordenador · commit da entrega LIB-06: `3e3d2d9` (seguido pela atualização de regras de commit/push automático)
 
 ## Onde estamos
 
@@ -46,10 +46,18 @@ O detalhe item por item, com todas as mutações e pendências de aparelho, est�
 
 ## Próximo passo recomendado
 
-Livre de aparelho **e** de banco novo — pode começar hoje:
+Livre de aparelho **e** de banco novo (tudo compatível com a v4) — pode rodar em bloco único:
 
-1. **Ampliar o catálogo** de exercícios (`CatalogSeeder` + o asset de seed).
-2. **Ilustração do movimento por exercício** — os 55 prompts já estão em
+1. **Unidade de carga configurável (`kg` / `lb`) em todo o app** (`user_setting` + `AppSettings` +
+   `SettingsFragment` + substituir os 7 pontos hoje fixos em `WeightUnit.KILOGRAM`:
+   `TemplateEditorFragment`, `ExercisePlanSheet`, `ActiveSessionViewModel`,
+   `ActiveSessionFragment`, `SessionDetailFragment`, `ExerciseProgressFragment` e
+   `ProgressFragment`).
+2. **Pré-preenchimento pela sessão anterior configurável (`ACT-03`, `PRODUCT_SPEC §4.3 e §16`)**
+   (`user_setting` + `AppSettings` + `SettingsFragment` + aplicação no treino ativo).
+3. **Ampliar o catálogo** de exercícios (`catalog.json` v2 → v3 + `CatalogSeeder.BUNDLED_VERSION = 3` +
+   regenerar `docs/EXERCISE_ART.md` via `tools/exercise_art_prompts.py`).
+4. **Ilustração do movimento por exercício** — os prompts atuais estão em
    [`EXERCISE_ART.md`](EXERCISE_ART.md).
 
 ## Bloqueado, e em quem
