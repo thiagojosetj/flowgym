@@ -255,7 +255,7 @@ qualquer fork, que por regra do GitHub não recebe secrets.
    para saber qual versão é).
 4. Descompacte e toque no `app-release.apk`. O Android vai pedir para permitir **"instalar apps
    desconhecidos"** para o navegador ou o gerenciador de arquivos — permita.
-5. Confirme que instalou o que você queria: **Ajustes do app → "Versão 0.2.0 (2)"**. O número entre
+5. Confirme que instalou o que você queria: **Ajustes do app → "Versão 0.3.0 (3)"**. O número entre
    parênteses é o `versionCode`, e é ele que o Android compara ao instalar por cima. Duas compilações
    podem ter o mesmo nome; se o código não mudou, você provavelmente está vendo a antiga.
 
