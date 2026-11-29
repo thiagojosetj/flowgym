@@ -25,6 +25,8 @@
     <string name="nav_history">Histórico</string>
     <string name="nav_progress">Progresso</string>
     <string name="title_exercise_detail">Exercício</string>
+    <string name="title_exercise_new">Novo exercício</string>
+    <string name="title_exercise_edit">Editar exercício</string>
     <string name="title_template_new">Novo treino</string>
     <string name="title_template_edit">Editar treino</string>
     <string name="title_select_exercises">Adicionar exercícios</string>
@@ -129,6 +131,7 @@
     <string name="library_open_details">Ver detalhes de %s</string>
     <string name="library_selected_state">Selecionado</string>
     <string name="library_not_selected_state">Não selecionado</string>
+    <string name="library_new_exercise">Novo exercício</string>
 
     <!-- Exercise detail -->
     <string name="detail_primary_muscle">Músculo principal</string>
@@ -148,6 +151,67 @@
     <string name="detail_not_found">Exercício não encontrado.</string>
     <string name="detail_custom_badge">Personalizado</string>
     <string name="detail_step">%1$d. %2$s</string>
+    <string name="exercise_action_edit">Editar</string>
+    <string name="exercise_delete_title">Excluir exercício?</string>
+    <string name="exercise_delete_message">\"%s\" sairá da sua biblioteca. Treinos e sessões já registrados com ele continuam intactos.</string>
+    <string name="exercise_delete_failed">Não foi possível excluir o exercício. Tente novamente.</string>
+
+    <!-- Custom exercise editor -->
+    <string name="exercise_editor_name_hint">Nome do exercício</string>
+    <string name="exercise_editor_aliases_hint">Apelidos para busca (opcional)</string>
+    <string name="exercise_editor_aliases_helper">Outros nomes usados na academia. Ajudam a encontrar na busca.</string>
+    <string name="exercise_editor_section_muscles">Músculos</string>
+    <string name="exercise_editor_primary_muscles">Músculos principais</string>
+    <string name="exercise_editor_primary_helper">O primeiro escolhido aparece em destaque na biblioteca.</string>
+    <string name="exercise_editor_pick_primary">Escolher músculos principais</string>
+    <string name="exercise_editor_secondary_muscles">Músculos secundários (opcional)</string>
+    <string name="exercise_editor_pick_secondary">Escolher músculos secundários</string>
+    <string name="exercise_editor_section_equipment">Equipamentos (opcional)</string>
+    <string name="exercise_editor_pick_equipment">Escolher equipamentos</string>
+    <string name="exercise_editor_none_selected">Nenhum selecionado</string>
+    <string name="exercise_editor_section_logging">Como registrar</string>
+    <string name="exercise_editor_tracking_label">Tipo de registro</string>
+    <string name="exercise_tracking_weight_reps">Carga e repetições</string>
+    <string name="exercise_tracking_bodyweight_reps">Peso corporal (com carga extra ou assistência)</string>
+    <string name="exercise_tracking_reps_only">Somente repetições</string>
+    <string name="exercise_tracking_duration">Tempo (duração)</string>
+    <string name="exercise_tracking_weight_duration">Carga e tempo</string>
+    <string name="exercise_editor_load_basis_label">Base da carga</string>
+    <string name="exercise_load_basis_total">Carga total (barra, máquina ou polia)</string>
+    <string name="exercise_load_basis_per_implement">Por implemento (peso de cada halter ou kettlebell)</string>
+    <string name="exercise_editor_implement_count_label">Quantidade de implementos simultâneos</string>
+    <string name="exercise_implement_count_two">2 implementos (ex.: dois halteres)</string>
+    <string name="exercise_implement_count_one">1 implemento (ex.: remada unilateral)</string>
+    <string name="exercise_editor_implement_helper">Na série você registra o peso de cada halter; no volume o app multiplica pela quantidade.</string>
+    <string name="exercise_editor_laterality_label">Lateralidade</string>
+    <string name="exercise_laterality_bilateral">Bilateral (os dois lados juntos)</string>
+    <string name="exercise_laterality_unilateral">Unilateral (um lado por vez — permite E e D)</string>
+    <string name="exercise_editor_section_details">Detalhes (opcional)</string>
+    <string name="exercise_editor_description_hint">Descrição (opcional)</string>
+    <string name="exercise_editor_instructions_hint">Como executar (opcional)</string>
+    <string name="exercise_editor_instructions_helper">Escreva um passo por linha.</string>
+    <string name="exercise_editor_tips_hint">Dicas (opcional)</string>
+    <string name="exercise_editor_mistakes_hint">Erros comuns (opcional)</string>
+    <string name="exercise_editor_notes_hint">Observações (opcional)</string>
+    <string name="exercise_editor_error_name_blank">Dê um nome ao exercício</string>
+    <string name="exercise_editor_error_no_primary">Escolha pelo menos um músculo principal</string>
+    <plurals name="exercise_editor_error_too_many_primary">
+        <item quantity="one">Escolha no máximo %d músculo principal</item>
+        <item quantity="many">Escolha no máximo %d de músculos principais</item>
+        <item quantity="other">Escolha no máximo %d músculos principais</item>
+    </plurals>
+    <plurals name="exercise_editor_error_too_many_secondary">
+        <item quantity="one">Escolha no máximo %d músculo secundário</item>
+        <item quantity="many">Escolha no máximo %d de músculos secundários</item>
+        <item quantity="other">Escolha no máximo %d músculos secundários</item>
+    </plurals>
+    <plurals name="exercise_editor_error_too_many_equipment">
+        <item quantity="one">Escolha no máximo %d equipamento</item>
+        <item quantity="many">Escolha no máximo %d de equipamentos</item>
+        <item quantity="other">Escolha no máximo %d equipamentos</item>
+    </plurals>
+    <string name="exercise_editor_error_load">Não foi possível abrir este exercício para edição.</string>
+    <string name="exercise_editor_error_save">Não foi possível salvar o exercício. Tente novamente.</string>
 
     <!-- Template editor -->
     <string name="editor_name_hint">Nome do treino</string>

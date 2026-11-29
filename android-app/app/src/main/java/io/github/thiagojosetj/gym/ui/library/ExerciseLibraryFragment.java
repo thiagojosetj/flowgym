@@ -89,6 +89,11 @@ public class ExerciseLibraryFragment extends Fragment implements ExerciseAdapter
         viewModel = new ViewModelProvider(this, ViewModelFactories.of(ExerciseLibraryViewModel.class,
                 () -> new ExerciseLibraryViewModel(app.exercises))).get(ExerciseLibraryViewModel.class);
 
+        getParentFragmentManager().setFragmentResultListener(
+                ExerciseDetailFragment.RESULT_DELETED_KEY, getViewLifecycleOwner(),
+                (key, result) -> viewModel.deselect(
+                        result.getString(ExerciseDetailFragment.RESULT_EXERCISE_ID)));
+
         adapter = new ExerciseAdapter(selectMode, this, app.executors.diskIO());
         binding.list.setAdapter(adapter);
         binding.list.setHasFixedSize(true);
@@ -304,7 +309,10 @@ public class ExerciseLibraryFragment extends Fragment implements ExerciseAdapter
     private void setUpSelectMode() {
         binding.selectHint.setVisibility(selectMode ? View.VISIBLE : View.GONE);
         binding.buttonAddSelected.setVisibility(selectMode ? View.VISIBLE : View.GONE);
+        binding.fabNewExercise.setVisibility(selectMode ? View.GONE : View.VISIBLE);
         if (!selectMode) {
+            binding.fabNewExercise.setOnClickListener(v -> SafeNavigation.navigate(this,
+                    R.id.action_library_to_exercise_editor, ExerciseEditorFragment.args(null)));
             return;
         }
         viewModel.selection().observe(getViewLifecycleOwner(), ids -> {

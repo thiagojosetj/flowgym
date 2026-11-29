@@ -12,28 +12,33 @@
 
 ## Atualizado em
 
-**28/11/2026** · por: Claude (sessão de revisão/handover) · commit da época: `45bde34`
+**29/11/2026** · por: Coordenador · último commit de dados: `8b0e74d` (seguido pela entrega de UI/docs de LIB-06)
 
 ## Onde estamos
 
 | | |
 |---|---|
 | **Branch** | `claude/determined-mccarthy-u3ttk4` |
-| **PR aberto** | [#1](https://github.com/thiagojosetj/flowgym/pull/1) contra `main`, 59 commits, `clean`, CI verde |
-| **Último portão rodado** | **570 testes** (349 app + 221 domain), **0 falhas**, lint só com `AndroidGradlePluginVersion` |
+| **PR aberto** | [#1](https://github.com/thiagojosetj/flowgym/pull/1) contra `main`, `clean`, CI verde |
+| **Último portão rodado** | **596 testes** (367 app + 229 domain), **0 falhas**, lint só com `AndroidGradlePluginVersion`, `assembleRelease` OK |
 | **Banco** | versão **4** |
 | **Último ADR** | **ADR-0042** (gráficos em `Canvas`, sem biblioteca) |
 | **Quem desenvolve** | o Coordenador e seu time (este arquivo). O **Claude** entrou como **revisor** (`CLAUDE.md`) |
 
 ## O que está pronto e provado
 
-Fases 0 a 4 inteiras, e a Fase 5 em tudo que não toca no banco. Em 27–28/11/2026 fecharam os
-últimos itens da Fase 2 que não dependiam de esquema: **método do grupo** (SS/BI/TRI/GS deixaram de
-ser dados sem uso), **editar um grupo** depois de criado, e **arquivar/desarquivar treino**
-(PRODUCT_SPEC §6.3.1).
+Fases 0 a 4 inteiras, Fase 5 em tudo que não toca no banco, e **exercícios personalizados do
+usuário (LIB-06)** + **proteção do `CatalogSeeder`** em 29/11/2026:
 
-O detalhe item por item, com as mutações de cada um, está no [`ROADMAP.md`](ROADMAP.md). Não copie
-para cá: lá é a fonte.
+- Criação, edição, visualização com selo "Personalizado", busca por apelidos e exclusão lógica
+  (preservando vínculos em `exercise_muscle`/`exercise_equipment` para templates, snapshots de
+  histórico e estatísticas por músculo PRG-04), tudo em JVM/Robolectric sem migração (v4).
+- `CatalogSeederTest` agora prova que re-seed com catálogo mais novo mantém exercícios e técnicas
+  do usuário ativos, visíveis e com seus vínculos intactos (todas as 4 guardas `WHERE owner_user_id IS NULL`
+  de `CatalogDao` matam mutação).
+
+O detalhe item por item, com todas as mutações e pendências de aparelho, está no
+[`ROADMAP.md`](ROADMAP.md). Não copie para cá: lá é a fonte.
 
 ## Em andamento agora
 
@@ -43,14 +48,8 @@ para cá: lá é a fonte.
 
 Livre de aparelho **e** de banco novo — pode começar hoje:
 
-1. **Exercícios personalizados do usuário.** O modelo **já suporta**: `exercise.owner_user_id` e
-   `exercise.is_active`. **Sem migração.** É o maior item livre, e o que mais muda o app para quem
-   usa (hoje o catálogo é fechado). Vale checar antes: as leituras da biblioteca já filtram
-   `owner_user_id`/`is_active`? O arquivamento de treino de 28/11 foi exatamente esse caso — a
-   coluna existia desde a v1 e todas as leituras já filtravam; faltava a **escrita** e um jeito de
-   **ver** o resultado.
-2. **Ampliar o catálogo** de exercícios (`CatalogSeeder` + o asset de seed).
-3. **Ilustração do movimento por exercício** — os 55 prompts já estão em
+1. **Ampliar o catálogo** de exercícios (`CatalogSeeder` + o asset de seed).
+2. **Ilustração do movimento por exercício** — os 55 prompts já estão em
    [`EXERCISE_ART.md`](EXERCISE_ART.md).
 
 ## Bloqueado, e em quem

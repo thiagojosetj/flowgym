@@ -69,7 +69,26 @@ Os IDs abaixo são usados no ROADMAP, nos commits e nos testes. Estado atualizad
   principal em destaque e secundários em seção menor.
 - **LIB-05** Mídia: ≥ 2 imagens (posição inicial/final) quando disponível; animação curta opcional
   (ver ARCHITECTURE §9).
-- **LIB-06** (futuro) Exercícios personalizados do usuário (o modelo já suporta: `owner_user_id`).
+- **LIB-06** Exercícios personalizados do usuário (`owner_user_id` preenchido; sem migração).
+  - **O que é obrigatório e o que é derivado:** nome não vazio e ao menos um músculo **principal**
+    (o primeiro escolhido aparece em destaque na biblioteca); apelidos, músculos secundários,
+    equipamentos e detalhes são opcionais. Um músculo nunca aparece nos dois papéis ao mesmo
+    tempo (principal vence).
+  - **Honestidade do tipo de registro:** opções de base de carga (`TOTAL` vs. `PER_IMPLEMENT`) e
+    quantidade de implementos só aparecem e só contam para tipos com carga externa (`WEIGHT_REPS` e
+    `WEIGHT_DURATION`). Em peso corporal, repetições ou duração o domínio normaliza para `TOTAL` ×
+    1 implemento para nunca afirmar carga por implemento onde não existe carga.
+  - **Exercícios do sistema são somente leitura:** "Editar" e "Excluir" no detalhe só existem para
+    exercícios do próprio usuário, e a camada de dados também recusa alterações em exercícios do
+    sistema ou de outro usuário.
+  - **Exclusão lógica sem perda de histórico nem de estatística:** excluir tira o exercício da
+    biblioteca (e da seleção ativa do seletor de treino) sem apagar vínculos de músculo/equipamento:
+    templates salvos continuam abrindo, sessões passadas mantêm seus snapshots, a tela de progresso
+    do exercício (PRG-03) cai para o nome do último snapshot, e as séries por grupo muscular
+    (PRG-04) seguem contando os treinos passados.
+  - **Proteção contra re-seed do catálogo:** atualizações do catálogo do sistema (`CatalogSeeder`)
+    usam `WHERE owner_user_id IS NULL`, preservando exercícios e técnicas do usuário ativos,
+    visíveis e com seus vínculos intactos.
 
 ### 4.2 Treinos / templates (Fase 2)
 - **TPL-01** Criar, editar, duplicar, arquivar e excluir treinos (exclusão lógica; histórico preservado). Arquivar: §6.3.1.

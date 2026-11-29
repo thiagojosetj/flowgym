@@ -51,6 +51,9 @@
         <action
             android:id="@+id/action_library_to_detail"
             app:destination="@id/exerciseDetailFragment" />
+        <action
+            android:id="@+id/action_library_to_exercise_editor"
+            app:destination="@id/exerciseEditorFragment" />
     </fragment>
 
     <!-- Same screen as the library tab, opened from the template editor to pick exercises. -->
@@ -77,6 +80,20 @@
         <action
             android:id="@+id/action_detail_to_exercise_progress"
             app:destination="@id/exerciseProgressFragment" />
+        <action
+            android:id="@+id/action_detail_to_exercise_editor"
+            app:destination="@id/exerciseEditorFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/exerciseEditorFragment"
+        android:name="io.github.thiagojosetj.gym.ui.library.ExerciseEditorFragment"
+        android:label="@string/title_exercise_new">
+        <argument
+            android:name="exerciseId"
+            android:defaultValue="@null"
+            app:argType="string"
+            app:nullable="true" />
     </fragment>
 
     <!--

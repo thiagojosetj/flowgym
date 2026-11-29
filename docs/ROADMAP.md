@@ -38,9 +38,31 @@ Legenda: ✅ concluído · 🟡 em andamento/parcial · ⬜ não iniciado.
   Falta: ilustração do movimento por exercício (prompts prontos em `docs/EXERCISE_ART.md`,
   imagens ainda não produzidas), imagens de início/fim e animação.
 - ⬜ **Validar no aparelho**: a linha de subgrupos com fonte ampliada, e se as regiões
-  pequenas (glúteo mínimo, transverso, manguito rotador) se distinguem a 40 dp.
+  pequenas (glúteo mínimo, transverso, manguito rotador) se distinguem a 40 dp; e, para
+  exercícios personalizados (LIB-06), o formulário com teclado real, rolagem até o fim, fontes
+  ampliadas a 360 dp, seleção de músculos/equipamentos com TalkBack e quebra do selo
+  "Personalizado" em nomes longos.
 - ⬜ Ampliar o catálogo.
-- ⬜ Exercícios personalizados (o modelo já suporta).
+- ✅ **Exercícios personalizados do usuário (LIB-06)** (29/11/2026): sem migração (banco
+  continua na **v4**; `exercise.owner_user_id` e `is_active` já existiam e `ExerciseDao.VISIBLE_SQL`
+  já filtrava).
+  - Criação, edição e exclusão lógica pelo dono, com validação no `:domain` (`CustomExerciseDraft`,
+    `ExerciseRules`), selo textual "Personalizado" na lista e no detalhe, e busca por apelidos.
+  - Base de carga e quantidade de implementos ficam ocultas e são normalizadas para `TOTAL` × 1 em
+    tipos sem carga externa; músculo principal e secundário são disjuntos.
+  - Exclusão lógica preserva `exercise_muscle` e `exercise_equipment` para não quebrar templates
+    salvos, snapshots do histórico nem estatísticas por músculo (PRG-04), e limpa seleção obsoleta
+    no seletor de exercícios ao voltar do detalhe.
+  - **Proteção do `CatalogSeeder` fechada:** testes em `CatalogSeederTest` provam que re-seed com
+    catálogo novo mantém exercícios e técnicas do usuário ativos, visíveis e com seus músculos e
+    equipamentos intactos.
+  - Mutação (**18/18 mortas**): todas as 4 guardas `WHERE owner_user_id IS NULL` de `CatalogDao`
+    (`deactivateSystemExercises`, `deleteSystemExerciseMuscles`, `deleteSystemExerciseEquipment`,
+    `deactivateSystemTechniques`), 4 regras de `CustomExerciseDraft`, 3 guardas de dono/exclusão
+    de `ExerciseDao`, 5 regras de UI (`ExerciseDetailFragment`, `ExerciseLibraryFragment`,
+    `ExerciseEditorFragment`, `ExerciseEditorViewModel`) e 2 regressões da revisão adversarial
+    (preservar espaços/quebras de linha durante a digitação e limpar seleção obsoleta ao excluir
+    pelo seletor) — **todas matam** teste.
 
 ### Fase 2 — Templates 🟡
 - ✅ Criar, editar, salvar e reabrir; defaults 3 × 12; faixa de reps, carga (por halter / peso corporal ±), descanso, observações.
@@ -94,8 +116,8 @@ Legenda: ✅ concluído · 🟡 em andamento/parcial · ⬜ não iniciado.
   o comentário no topo do `TemplateFlowTest`).
 - ⬜ Técnicas de escopo exercício (pirâmides). **Bloqueado na v5**: `template_exercise` não tem
   coluna de técnica, então PIR e PIV seguem sem uso.
-- ⬜ Exercícios personalizados do usuário (o modelo já suporta: `exercise.owner_user_id` e
-  `is_active`). Sem migração.
+- ✅ Exercícios personalizados do usuário (implementado em 29/11/2026 — ver Fase 1, LIB-06). Sem
+  migração.
 
 ### Fase 3 — Treino ativo 🟡
 - ✅ Banco na versão 3: `workout_session`, `session_pause`, `session_exercise`, `set_log`, com
@@ -414,6 +436,9 @@ Métricas flexíveis sobre o modelo de medições da Fase 5.
   inteiro com o teclado aberto).
 - **Progresso no aparelho:** a lista de grupos musculares com fonte ampliada a 360 dp, e quanto
   demora um mês com muitas sessões (é uma consulta por sessão).
+- **Exercícios personalizados (LIB-06) no aparelho:** formulário completo com teclado real (incluindo
+  linhas múltiplas em "Como executar"), fonte ampliada a 360 dp, diálogos de músculos/equipamentos
+  com TalkBack e quebra do selo "Personalizado" na lista com nomes longos.
 - **O APK encolhido pelo R8 nunca foi aberto.** O portão prova que o `assembleRelease` **compila**;
   não prova que o app sobe depois de o R8 renomear e remover código. Uma regra `keep` faltando só
   aparece em tempo de execução, e o caminho mais provável é Room com reflexão. Agora que o CI

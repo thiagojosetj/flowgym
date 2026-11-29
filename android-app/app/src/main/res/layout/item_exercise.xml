@@ -46,6 +46,16 @@
             android:textAppearance="?attr/textAppearanceBodyMedium"
             android:textColor="?attr/colorOnSurfaceVariant"
             tools:text="Peito · Peitoral médio · Barra" />
+
+        <TextView
+            android:id="@+id/custom_badge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:text="@string/detail_custom_badge"
+            android:textAppearance="?attr/textAppearanceLabelSmall"
+            android:textColor="?attr/colorTertiary"
+            android:visibility="gone" />
     </LinearLayout>
 
     <ImageButton

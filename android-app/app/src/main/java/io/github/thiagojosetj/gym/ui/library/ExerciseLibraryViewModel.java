@@ -95,6 +95,12 @@ public final class ExerciseLibraryViewModel extends ViewModel {
         selection.setValue(Collections.unmodifiableList(new ArrayList<>(selectedIds)));
     }
 
+    public void deselect(@androidx.annotation.Nullable String exerciseId) {
+        if (exerciseId != null && selectedIds.remove(exerciseId)) {
+            selection.setValue(Collections.unmodifiableList(new ArrayList<>(selectedIds)));
+        }
+    }
+
     /** Avoids re-running the query (and flickering the list) when nothing actually changed. */
     private void update(ExerciseFilter next) {
         if (!next.equals(filter.getValue())) {
