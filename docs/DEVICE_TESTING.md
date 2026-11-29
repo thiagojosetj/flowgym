@@ -27,7 +27,14 @@ adb shell pm list packages | grep flowgym
 #   release → io.github.thiagojosetj.flowgym
 #   debug   → io.github.thiagojosetj.flowgym.debug   (instalam lado a lado)
 
-# 2. Cópia de segurança do banco, por baixo do app (precisa de run-as, não de root)
+# 2. FECHE o app antes de copiar. Em WAL, as últimas gravações podem estar só no gym.db-wal,
+#    e um .db copiado com o app aberto é um retrato incompleto: restaurar depois perderia as
+#    sessões mais recentes. O force-stop faz o SQLite consolidar.
+adb shell am force-stop io.github.thiagojosetj.flowgym.debug
+
+# 3. Cópia de segurança do banco, por baixo do app (precisa de run-as, não de root).
+#    GUARDE OS ARQUIVOS FORA DA PASTA DO REPOSITÓRIO: eles contêm os seus treinos e o seu
+#    histórico, e o repositório é público. O .gitignore barra *.db como rede, não como permissão.
 adb exec-out run-as io.github.thiagojosetj.flowgym.debug \
   cat databases/gym.db > gym-v3-backup.db
 adb exec-out run-as io.github.thiagojosetj.flowgym.debug \

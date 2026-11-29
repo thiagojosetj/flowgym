@@ -83,3 +83,13 @@ desktop.ini
 # ---------- Local tooling ----------
 .claude/settings.local.json
 tmp/
+
+# Cópias do banco tiradas do aparelho (docs/DEVICE_TESTING.md §0). Contêm os treinos, as sessões
+# e o histórico REAIS de quem usou o app, e este repositório é PÚBLICO. O certo é guardá-las fora
+# da pasta do repositório; estas linhas são a rede caso alguém esqueça e rode `git add -A`.
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+!Thumbs.db
