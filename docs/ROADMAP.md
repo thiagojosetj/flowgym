@@ -417,9 +417,26 @@ achados ao implementar: **salvar** um treino desagrupava tudo (o rascunho não c
 - ⬜ **Validar no aparelho**: a lista de grupos musculares com fonte ampliada a 360 dp, e o
   desempenho de um mês com muitas sessões (uma consulta por sessão).
 
-### Fase 6 — Rotinas ⬜
-Semanal e cíclica (engine no `:domain`), ajustes como eventos, metas, sequências de aderência,
-lembretes.
+### Fase 6 — Rotinas 🟡
+- ✅ **Engine pura no `:domain` (`domain.routine`, ADR-0043)** (29/11/2026): regras de rotina
+  semanal fixa (`ROU-01`, sem deslizar) e ciclo de N dias (`ROU-02`), eventos *append-only*
+  `SHIFT`/`SKIP`/`SUBSTITUTE` com prévia antes/depois (`SchedulePreview`, sem reescrever o
+  passado), resumo do próximo treino (`NextWorkoutSummary`, `ROU-03`), separação entre
+  consistência (`ConsistencyMetrics`) e aderência (`AdherenceMetrics`, com percentuais `null` quando
+  há 0 dias decididos, descanso/reagendado mantendo aderência, `SKIP` quebrando em Q2 e extra em
+  descanso em Q3), metas semanais (`WeeklyGoal`/`WeeklyGoalProgress`, `ROU-05`) e cálculo do
+  próximo lembrete (`RoutineReminderPolicy`, `ROU-04`). Compatível com API 28+ e banco v4.
+  - Mutação (**18/18 mortas**): `WEEKLY` aceitando != 7 slots, rotina só de descanso, slot antes
+    de `anchorDate`, `WEEKLY` permitindo `SHIFT` na prévia, `SKIP` aceito em descanso, `SHIFT +k`
+    avançando ciclo sem adiar, `SHIFT -k` ignorando `deferredRemaining`, `SKIP` movendo ciclo,
+    treino avulso diferente cumprindo slot sem `SUBSTITUTE`, `today` inacabado quebrando sequência
+    de consistência, datas futuras entrando na consistência, `RESCHEDULED` deixando de ser aderente,
+    `SKIPPED` deixando de quebrar aderência, percentuais inventando `0%` com 0 dias decididos,
+    meta quebrando na semana atual em aberto, meta contando antes de `startsOn` e lembrete
+    disparando no limite exato `now == triggerAt` — todas matam `:domain:test`.
+- ⬜ **Persistência, UI e lembretes:** tabelas `routine`, `routine_slot`, `routine_adjustment` e
+  `goal` + colunas `workout_session.routine_id/.routine_date` (**bloqueado na migração v5**),
+  telas de criação/prévia na Home e agendamento via WorkManager (**a validar em aparelho** após UI/v5).
 
 ### Fase 7 — Conquistas ⬜
 Definições como dados, níveis, progresso, modal de desbloqueio.

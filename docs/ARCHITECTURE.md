@@ -71,8 +71,8 @@ android-app/
 ```
 
 - `:domain` **não pode** importar `android.*` — o compilador garante isso, porque o módulo é uma
-  biblioteca Java pura. Assim, as regras críticas (volume, PR, cronômetros, rotina cíclica,
-  conquistas, validação de templates) são testadas na JVM em milissegundos e ficam documentadas
+  biblioteca Java pura. Assim, as regras críticas (volume, PR, cronômetros, rotina semanal/cíclica
+  em `domain.routine`, conquistas, validação de templates) são testadas na JVM em milissegundos e ficam documentadas
   de forma independente da plataforma — o que facilita reimplementá-las no iOS e reaproveitar
   conceitos no backend.
 - `:app` depende de `:domain`. Nunca o contrário.

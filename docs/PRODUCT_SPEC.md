@@ -358,6 +358,11 @@ Progresso, sessão a sessão dentro do período escolhido).
 - **ROU-03** Próximo treino na tela inicial, com ações: iniciar, adiantar, pular, remarcar, treino diferente — sempre com confirmação quando o cronograma muda.
 - **ROU-04** Notificação "Treino de hoje: Pull" (liga/desliga, horário, antecedência).
 - **ROU-05** Metas (ex.: 4 treinos por semana) e sequências (aderência ≠ consistência — §12).
+  - **Estado em código (29/11/2026):** todas as regras puras de `ROU-01`..`ROU-05` e da §12
+    (resolução semanal/cíclica, prévia antes/depois de ajustes *append-only*, resumo do próximo
+    treino, consistência × aderência sem inventar percentuais em zero dias decididos, metas
+    semanais e política de próximo lembrete) já estão implementadas no `:domain`
+    (`domain.routine`, **ADR-0043**), aguardando migração v5, telas e WorkManager.
 
 ### 4.7 Conquistas (Fase 7), Backend (Fase 8), Sync (Fase 9), Compartilhamento (Fase 10), Dados corporais (Fase 11)
 Descritos em §13–§16 e nos documentos [SYNC.md](SYNC.md) e [ARCHITECTURE.md](ARCHITECTURE.md).

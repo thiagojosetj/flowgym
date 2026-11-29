@@ -538,3 +538,43 @@ acesso ao valor.
 **Alternativas:** MPAndroidChart (sem manutenção), Vico (exige Compose), `WebView` com biblioteca JS
 (rede e peso num app offline-first), e "sem gráfico nenhum" (que era o estado até aqui, e deixa a
 PRG-01 inteira de fora).
+
+---
+
+### ADR-0043 — Engine de rotinas, aderência e metas da Fase 6 no `:domain` (estado derivado via eventos `SHIFT`)
+**Contexto:** a migração v3 → v4 ainda aguarda validação em aparelho com dados reais, impedindo
+qualquer tabela nova (migração v5) para persistir rotinas e metas (`DATABASE.md` §3 Fase 6). Ao
+mesmo tempo, as regras puras de cronograma, ajustes (*append-only*), consistência vs. aderência,
+metas semanais e política de lembretes (`PRODUCT_SPEC` §4.6 e §12) não dependem de SQLite nem de
+UI para existir e serem provadas.
+**Decisão:** implementar todo o motor da Fase 6 no pacote `domain.routine` do `:domain` antes da
+migração v5, representando o avanço/adiamento de ciclos (`RoutineAdjustment.Kind.SHIFT`) por uma
+máquina de estados `O(eventos)` com contador de dias adiados (`deferredRemaining`) e índice no
+ciclo (`cycleIndex`), mantendo rotinas semanais fixas imutáveis a `SHIFT`.
+**Por quê:**
+- **Sem reescrita do passado:** cada ajuste só atua a partir de `effectiveDate`; dias anteriores ao
+  evento não são recalculados retroativamente e mantêm o registro histórico intacto.
+- **Cancelamento exato entre adiar e adiantar:** quando há dias adiados pendentes
+  (`deferredRemaining > 0`), um evento negativo (`SHIFT -k` / "Adiantar") cancela primeiro os
+  descansos reagendados antes de avançar `cycleIndex`, evitando deslocar o ciclo além do esperado.
+- **Rotina semanal nunca desliza:** tentar prever `SHIFT` em `RoutineKind.WEEKLY` falha com
+  `IllegalArgumentException`, e a avaliação ignora `SHIFT` nela (regra explícita da §12.1).
+- **Honestidade nas métricas:** dias `PENDING` de hoje não quebram sequências em andamento nem
+  entram no denominador decidido; com zero dias decididos (ou zero dias de treino decididos), os
+  percentuais de aderência retornam `null` em vez de inventar `0%` ou `100%`. Consistência
+  (`ConsistencyMetrics`) e aderência (`AdherenceMetrics`) são calculadas separadamente, e treinos
+  em dias de descanso entram em `extraSessions` sem quebrar a aderência (§12.3 + Q2/Q3).
+**Consequências:**
+- Quando a v4 for validada no aparelho e a v5 abrir as tabelas `routine`, `routine_slot`,
+  `routine_adjustment`, `goal` e `workout_session.routine_id/.routine_date`, DAO/repositório e UI
+  já terão um motor 100% testado na JVM e compatível com API 28+.
+- A engine assume os alinhamentos provisórios de Q2 (`SKIP` quebra a aderência) e Q3 (treino em
+  dia de descanso não quebra a aderência e conta como extra); se o dono inverter Q2 ou Q3 antes de
+  implementar a UI/v5, a mudança fica concentrada em `PlannedDay`/`RoutineEngine`.
+**Alternativas:**
+- **Guardar contador mutável `current_slot_index` no banco:** rejeitada por tornar ajustes futuros,
+  prévia antes/depois e exclusão/correção de histórico frágeis (já descartada também em `DATABASE.md` §3).
+- **Esperar a migração v5 para escrever as regras:** atrasaria sem necessidade a validação das regras
+  puras de negócio que não precisam de Android nem de SQLite.
+- **Retornar `0%` ou `100%` quando não há dias decididos:** rejeitada por violar a regra de
+  honestidade de dados (`AGENTS.md` §6).

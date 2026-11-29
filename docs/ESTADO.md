@@ -12,7 +12,7 @@
 
 ## Atualizado em
 
-**29/11/2026** · por: Coordenador · entrega **Expansão do catálogo (`catalog.json` v2 → v3, 81 exercícios)** concluída (com unidade configurável e pré-preenchimento configurável já entregues na mesma sessão)
+**29/11/2026** · por: Coordenador · **Engine da Fase 6 (Rotinas, Metas, Aderência e Lembretes)** implementada no `:domain` (ADR-0043)
 
 ## Onde estamos
 
@@ -20,17 +20,18 @@
 |---|---|
 | **Branch** | `claude/determined-mccarthy-u3ttk4` |
 | **PR aberto** | [#1](https://github.com/thiagojosetj/flowgym/pull/1) contra `main`, `clean`, CI verde |
-| **Último portão rodado** | **612 testes** (377 app + 235 domain), **0 falhas**, **0 ignorados**, lint só com `AndroidGradlePluginVersion` (0 achados bloqueantes no SARIF), `assembleRelease` OK |
+| **Último portão rodado** | **633 testes** (377 app + 256 domain), **0 falhas**, **0 ignorados**, lint só com `AndroidGradlePluginVersion` (0 achados bloqueantes no SARIF), `assembleRelease` OK |
 | **Banco** | versão **4** |
-| **Último ADR** | **ADR-0042** (gráficos em `Canvas`, sem biblioteca) |
+| **Último ADR** | **ADR-0043** (engine pura da Fase 6 no `:domain` antes da migração v5) |
 | **Quem desenvolve** | o Coordenador e seu time (este arquivo). O **Claude** entrou como **revisor** (`CLAUDE.md`) |
 
 ## O que está pronto e provado
 
 Fases 0 a 4 inteiras, Fase 5 em tudo que não toca no banco, **exercícios personalizados do
 usuário (LIB-06)** + **proteção do `CatalogSeeder`**, **unidade de carga configurável (`kg` / `lb`,
-PRODUCT_SPEC §16)**, **pré-preenchimento pela sessão anterior configurável (`ACT-03`, §4.3 e §16)**
-e **catálogo de exercícios v3 (81 exercícios)** em 29/11/2026:
+PRODUCT_SPEC §16)**, **pré-preenchimento pela sessão anterior configurável (`ACT-03`, §4.3 e §16)**,
+**catálogo de exercícios v3 (81 exercícios)** e **engine da Fase 6 no `:domain` (`domain.routine`)**
+em 29/11/2026:
 
 - Criação, edição, visualização com selo "Personalizado", busca por apelidos e exclusão lógica
   (preservando vínculos em `exercise_muscle`/`exercise_equipment` para templates, snapshots de
@@ -50,23 +51,31 @@ e **catálogo de exercícios v3 (81 exercícios)** em 29/11/2026:
   `docs/EXERCISE_ART.md` regenerado (81 prompts), mantendo exercícios personalizados após re-seed
   v2 → v3 e tipos sem carga em `TOTAL` × 1. 6/6 mutações mortas (incluindo guarda de paridade de
   versão no `CatalogSeeder`).
+- **Engine pura da Fase 6 no `:domain`** (`io.github.thiagojosetj.gym.domain.routine`, **ADR-0043**):
+  rotina semanal fixa (`ROU-01`) e ciclo de N dias (`ROU-02`), eventos *append-only*
+  `SHIFT`/`SKIP`/`SUBSTITUTE` com prévia antes/depois sem reescrever o passado, resumo do próximo
+  treino (`ROU-03`), separação entre `ConsistencyMetrics` e `AdherenceMetrics` (sem inventar `%`
+  quando há zero dias decididos), metas semanais (`WeeklyGoalProgress`, `ROU-05`) e política de
+  lembretes (`RoutineReminderPolicy`, `ROU-04`), compatível com API 28+. 18/18 mutações mortas.
 
 O detalhe item por item, com todas as mutações e pendências de aparelho, está no
 [`ROADMAP.md`](ROADMAP.md). Não copie para cá: lá é a fonte.
 
 ## Em andamento agora
 
-Nenhum trabalho pendente desta sessão: as 3 entregas compatíveis com o banco v4 (unidade `kg`/`lb`,
-pré-preenchimento configurável `ACT-03` e catálogo v2 → v3) estão implementadas, verificadas no
-portão verde com SARIF limpo, mutações mortas e documentadas na branch `claude/determined-mccarthy-u3ttk4`.
+Engine pura da Fase 6 entregue no `:domain` (`domain.routine`) sem tocar no banco v4. As demais
+frentes listadas no item 2 dependem de decisão/insumos do dono antes de entrar no código
+(termos de licença das ilustrações `LIB-05` para repo público, início da Fase 8 `backend/` ou
+revisão da `ADR-0020` sobre idioma/locale).
 
 ## Próximo passo recomendado
 
-Livre de aparelho **e** de banco novo (compatível com a v4):
-
-1. **Ilustração do movimento por exercício** — os 81 prompts já estão em [`EXERCISE_ART.md`](EXERCISE_ART.md).
-2. Para avançar nos itens que dependem de migração v5 (PRG-05, histórico de recordes, técnicas de
-   exercício), é obrigatório antes o dono validar a **migração v3 → v4 em aparelho real**.
+1. **No dono (desbloqueia o projeto):** validar a **migração v3 → v4 em aparelho real** seguindo
+   [`DEVICE_TESTING.md`](DEVICE_TESTING.md), abrir o APK release (R8) e configurar a keystore
+   ([`DEVICE_SETUP.md`](DEVICE_SETUP.md)), liberando assim a **migração v5** (PRG-05, histórico de
+   recordes, pirâmides em `template_exercise`, persistência/UI da Fase 6).
+2. **Sem aparelho/v5 (se quiser priorizar antes disso):** estruturar `backend/` e `api/` (Fase 8,
+   Spring Boot + OpenAPI) ou definir licença das imagens de `LIB-05` ([`EXERCISE_ART.md`](EXERCISE_ART.md)).
 
 ## Bloqueado, e em quem
 
