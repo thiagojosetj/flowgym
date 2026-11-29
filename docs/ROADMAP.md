@@ -30,19 +30,31 @@ Legenda: ✅ concluído · 🟡 em andamento/parcial · ⬜ não iniciado.
   `MigrationTestHelper` — escritos, aguardando a primeira execução em aparelho.
 
 ### Fase 1 — Biblioteca 🟡
-- ✅ Grupos/subgrupos hierárquicos (13 grupos, 38 subgrupos), 14 equipamentos, 55 exercícios com textos próprios (JSON com UUIDs fixos).
+- ✅ Grupos/subgrupos hierárquicos (13 grupos, 38 subgrupos), 14 equipamentos, **81 exercícios** (catálogo **v3**) com textos próprios em pt-BR (JSON com UUIDs fixos).
 - ✅ Lista, busca tolerante a acentos e apelidos, filtros combinados (grupo + subgrupo + equipamento + papel).
 - ✅ Detalhe do exercício (principal em destaque, secundários, instruções, dicas, erros comuns, como registrar).
 - 🟡 Mídia: o **filtro de subgrupo é por imagem** — silhueta com a parte acesa, 13 grupos +
   38 subgrupos, desenhados neste projeto e gerados de `tools/musclemap.py` (ADR-0040).
-  Falta: ilustração do movimento por exercício (prompts prontos em `docs/EXERCISE_ART.md`,
+  Falta: ilustração do movimento por exercício (os 81 prompts estão prontos em `docs/EXERCISE_ART.md`,
   imagens ainda não produzidas), imagens de início/fim e animação.
-- ⬜ **Validar no aparelho**: a linha de subgrupos com fonte ampliada, e se as regiões
-  pequenas (glúteo mínimo, transverso, manguito rotador) se distinguem a 40 dp; e, para
+- ⬜ **Validar no aparelho**: a linha de subgrupos com fonte ampliada, se as regiões
+  pequenas (glúteo mínimo, transverso, manguito rotador) se distinguem a 40 dp, a rolagem, busca
+  e filtros combinados com o catálogo v3 (81 exercícios) em tela real, e, para
   exercícios personalizados (LIB-06), o formulário com teclado real, rolagem até o fim, fontes
   ampliadas a 360 dp, seleção de músculos/equipamentos com TalkBack e quebra do selo
   "Personalizado" em nomes longos.
-- ⬜ Ampliar o catálogo.
+- ✅ **Ampliar o catálogo (v2 → v3)** (29/11/2026): adição de 26 novos exercícios autorais em
+  pt-BR cobrindo todos os grupamentos (55 → 81 exercícios) em `catalog.json` v3 com UUIDs e
+  códigos únicos, subida de `CatalogSeeder.BUNDLED_VERSION` para `3`, atualização de
+  `tools/exercise_art_prompts.py` e regeneração de `docs/EXERCISE_ART.md` (81 prompts), além de
+  testes em `CatalogSeederTest` cobrindo o re-seed `v2 → v3` com preservação de exercícios
+  personalizados, integridade de tipos sem carga (`TOTAL` × 1) e falha rápida na divergência de
+  versão.
+  - Mutação (**6/6 mortas**): `CatalogSeeder.BUNDLED_VERSION` revertido para `2`, guarda
+    `storedVersion >= BUNDLED_VERSION` relaxada para `>`, guarda `catalog.version != BUNDLED_VERSION`
+    desativada, `"version": 2` no `catalog.json`, e guardas `WHERE owner_user_id IS NULL` em
+    `CatalogDao` (`deactivateSystemExercises` e `deleteSystemExerciseMuscles`) — todas matam
+    `CatalogSeederTest` (`MuscleArtTest` também segue passando com os 51 músculos).
 - ✅ **Exercícios personalizados do usuário (LIB-06)** (29/11/2026): sem migração (banco
   continua na **v4**; `exercise.owner_user_id` e `is_active` já existiam e `ExerciseDao.VISIBLE_SQL`
   já filtrava).
@@ -458,9 +470,11 @@ Métricas flexíveis sobre o modelo de medições da Fase 5.
   inteiro com o teclado aberto).
 - **Progresso no aparelho:** a lista de grupos musculares com fonte ampliada a 360 dp, e quanto
   demora um mês com muitas sessões (é uma consulta por sessão).
-- **Exercícios personalizados (LIB-06) no aparelho:** formulário completo com teclado real (incluindo
-  linhas múltiplas em "Como executar"), fonte ampliada a 360 dp, diálogos de músculos/equipamentos
-  com TalkBack e quebra do selo "Personalizado" na lista com nomes longos.
+- **Exercícios personalizados (LIB-06) e catálogo v3 (81 exercícios) no aparelho:** formulário
+  completo com teclado real (incluindo linhas múltiplas em "Como executar"), fonte ampliada a
+  360 dp, diálogos de músculos/equipamentos com TalkBack, quebra do selo "Personalizado" na lista
+  com nomes longos, além de rolagem, busca e filtros combinados da biblioteca com os 81 exercícios
+  do catálogo v3.
 - **O APK encolhido pelo R8 nunca foi aberto.** O portão prova que o `assembleRelease` **compila**;
   não prova que o app sobe depois de o R8 renomear e remover código. Uma regra `keep` faltando só
   aparece em tempo de execução, e o caminho mais provável é Room com reflexão. Agora que o CI

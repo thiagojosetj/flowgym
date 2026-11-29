@@ -57,6 +57,9 @@ Os IDs abaixo são usados no ROADMAP, nos commits e nos testes. Estado atualizad
 
 ### 4.1 Biblioteca de exercícios (Fase 1)
 - **LIB-01** Listar exercícios ativos do sistema e do usuário.
+  - O catálogo empacotado vigente (`v3`) traz **81 exercícios do sistema** distribuídos pelos
+    13 grupos / 38 subgrupos musculares e 14 tipos de equipamento (sem alterar `load_basis` ou
+    `implement_count` para além de `TOTAL` × 1 em exercícios sem carga externa).
 - **LIB-02** Busca rápida por nome e apelidos, tolerante a maiúsculas/minúsculas, acentos e trechos
   do nome ("supino", "SUPINO", "súpino" e "pino" encontram "Supino reto com barra").
 - **LIB-03** Filtros combináveis: grupo, subgrupo, equipamento e papel do músculo

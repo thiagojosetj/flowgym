@@ -12,7 +12,7 @@
 
 ## Atualizado em
 
-**29/11/2026** · por: Coordenador · entrega **Pré-preenchimento configurável (ACT-03)** concluída
+**29/11/2026** · por: Coordenador · entrega **Expansão do catálogo (`catalog.json` v2 → v3, 81 exercícios)** concluída (com unidade configurável e pré-preenchimento configurável já entregues na mesma sessão)
 
 ## Onde estamos
 
@@ -20,7 +20,7 @@
 |---|---|
 | **Branch** | `claude/determined-mccarthy-u3ttk4` |
 | **PR aberto** | [#1](https://github.com/thiagojosetj/flowgym/pull/1) contra `main`, `clean`, CI verde |
-| **Último portão rodado** | **609 testes** (374 app + 235 domain), **0 falhas**, lint só com `AndroidGradlePluginVersion` (0 achados bloqueantes no SARIF), `assembleRelease` OK |
+| **Último portão rodado** | **612 testes** (377 app + 235 domain), **0 falhas**, **0 ignorados**, lint só com `AndroidGradlePluginVersion` (0 achados bloqueantes no SARIF), `assembleRelease` OK |
 | **Banco** | versão **4** |
 | **Último ADR** | **ADR-0042** (gráficos em `Canvas`, sem biblioteca) |
 | **Quem desenvolve** | o Coordenador e seu time (este arquivo). O **Claude** entrou como **revisor** (`CLAUDE.md`) |
@@ -29,14 +29,14 @@
 
 Fases 0 a 4 inteiras, Fase 5 em tudo que não toca no banco, **exercícios personalizados do
 usuário (LIB-06)** + **proteção do `CatalogSeeder`**, **unidade de carga configurável (`kg` / `lb`,
-PRODUCT_SPEC §16)** e **pré-preenchimento pela sessão anterior configurável (`ACT-03`, §4.3 e §16)**
-em 29/11/2026:
+PRODUCT_SPEC §16)**, **pré-preenchimento pela sessão anterior configurável (`ACT-03`, §4.3 e §16)**
+e **catálogo de exercícios v3 (81 exercícios)** em 29/11/2026:
 
 - Criação, edição, visualização com selo "Personalizado", busca por apelidos e exclusão lógica
   (preservando vínculos em `exercise_muscle`/`exercise_equipment` para templates, snapshots de
   histórico e estatísticas por músculo PRG-04), tudo em JVM/Robolectric sem migração (v4).
-- `CatalogSeederTest` agora prova que re-seed com catálogo mais novo mantém exercícios e técnicas
-  do usuário ativos, visíveis e com seus vínculos intactos (todas as 4 guardas `WHERE owner_user_id IS NULL`
+- `CatalogSeederTest` prova que re-seed com catálogo mais novo mantém exercícios e técnicas do
+  usuário ativos, visíveis e com seus vínculos intactos (todas as 4 guardas `WHERE owner_user_id IS NULL`
   de `CatalogDao` matam mutação).
 - Unidade de carga configurável (`kg` / `lb`) persistida em `user_setting` (`weight_unit`, fallback
   seguro para `KILOGRAM`), seletor em `SettingsFragment` e conversão aplicada nos 7 pontos antes
@@ -45,22 +45,28 @@ em 29/11/2026:
   ligado de fábrica, parsing estrito com fallback para `true`, switch em `SettingsFragment`, e
   respeitado nas sugestões e na confirmação de séries sem inventar número em faixas planejadas).
   9/9 mutações mortas.
+- Expansão do catálogo `catalog.json` v2 → v3 (55 → 81 exercícios autorais em pt-BR com UUIDs e
+  códigos únicos), `CatalogSeeder.BUNDLED_VERSION = 3`, `tools/exercise_art_prompts.py` atualizado e
+  `docs/EXERCISE_ART.md` regenerado (81 prompts), mantendo exercícios personalizados após re-seed
+  v2 → v3 e tipos sem carga em `TOTAL` × 1. 6/6 mutações mortas (incluindo guarda de paridade de
+  versão no `CatalogSeeder`).
 
 O detalhe item por item, com todas as mutações e pendências de aparelho, está no
 [`ROADMAP.md`](ROADMAP.md). Não copie para cá: lá é a fonte.
 
 ## Em andamento agora
 
-**Próxima entrega da fila (sessão atual):** expansão do catálogo (`catalog.json` v2 → v3) + regenerar
-`docs/EXERCISE_ART.md`.
+Nenhum trabalho pendente desta sessão: as 3 entregas compatíveis com o banco v4 (unidade `kg`/`lb`,
+pré-preenchimento configurável `ACT-03` e catálogo v2 → v3) estão implementadas, verificadas no
+portão verde com SARIF limpo, mutações mortas e documentadas na branch `claude/determined-mccarthy-u3ttk4`.
 
 ## Próximo passo recomendado
 
-Livre de aparelho **e** de banco novo (tudo compatível com a v4):
+Livre de aparelho **e** de banco novo (compatível com a v4):
 
-1. **Ampliar o catálogo** de exercícios (`catalog.json` v2 → v3 + `CatalogSeeder.BUNDLED_VERSION = 3` +
-   regenerar `docs/EXERCISE_ART.md` via `tools/exercise_art_prompts.py`).
-2. **Ilustração do movimento por exercício** — os prompts estarão em [`EXERCISE_ART.md`](EXERCISE_ART.md).
+1. **Ilustração do movimento por exercício** — os 81 prompts já estão em [`EXERCISE_ART.md`](EXERCISE_ART.md).
+2. Para avançar nos itens que dependem de migração v5 (PRG-05, histórico de recordes, técnicas de
+   exercício), é obrigatório antes o dono validar a **migração v3 → v4 em aparelho real**.
 
 ## Bloqueado, e em quem
 

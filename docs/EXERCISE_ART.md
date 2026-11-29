@@ -49,7 +49,7 @@ SAÍDA
 
 ## Um pedido por exercício
 
-São 55. Gere em lotes pequenos e confira a consistência
+São 81. Gere em lotes pequenos e confira a consistência
 entre os lotes antes de seguir.
 
 ### Supino reto com barra
@@ -600,4 +600,264 @@ Equipamento: Banco.
 Momento: no banco romano, tronco alinhado com as pernas ao subir.
 Destaque azul em: Eretores da espinha.
 Arquivo: back_extension.png
+```
+
+### Crucifixo inclinado com halteres
+
+```
+Exercício: Crucifixo inclinado com halteres.
+Equipamento: Halteres, Banco.
+Momento: no banco inclinado, braços abertos em arco segurando halteres.
+Destaque azul em: Peitoral superior (porção clavicular).
+Arquivo: incline_dumbbell_fly.png
+```
+
+### Remada apoiada no banco inclinado com halteres
+
+```
+Exercício: Remada apoiada no banco inclinado com halteres.
+Equipamento: Halteres, Banco.
+Momento: peito apoiado no banco inclinado, halteres puxados na altura do quadril.
+Destaque azul em: Trapézio médio e inferior, Romboides.
+Arquivo: chest_supported_dumbbell_row.png
+```
+
+### Puxada frontal com pegada fechada na polia
+
+```
+Exercício: Puxada frontal com pegada fechada na polia.
+Equipamento: Polia (cabo).
+Momento: sentado na polia alta, pegada fechada puxada até a parte alta do peito.
+Destaque azul em: Latíssimo do dorso, Redondo maior.
+Arquivo: close_grip_lat_pulldown.png
+```
+
+### Desenvolvimento Arnold com halteres
+
+```
+Exercício: Desenvolvimento Arnold com halteres.
+Equipamento: Halteres, Banco.
+Momento: sentado, halteres acima da cabeça ao final da rotação.
+Destaque azul em: Deltoide anterior, Deltoide lateral.
+Arquivo: arnold_press.png
+```
+
+### Rotação externa de ombro na polia
+
+```
+Exercício: Rotação externa de ombro na polia.
+Equipamento: Polia (cabo).
+Momento: em pé de lado para a polia, cotovelo a 90 graus junto ao tronco girando o antebraço para fora.
+Destaque azul em: Manguito rotador.
+Arquivo: cable_external_rotation.png
+```
+
+### Rosca inclinada com halteres
+
+```
+Exercício: Rosca inclinada com halteres.
+Equipamento: Halteres, Banco.
+Momento: reclinado no banco inclinado, braços atrás do tronco com halteres em flexão.
+Destaque azul em: Bíceps — cabeça longa.
+Arquivo: incline_dumbbell_curl.png
+```
+
+### Rosca direta na polia baixa
+
+```
+Exercício: Rosca direta na polia baixa.
+Equipamento: Polia (cabo).
+Momento: em pé na polia baixa, barra reta na altura do peito com cotovelos junto ao tronco.
+Destaque azul em: Bíceps — cabeça curta, Bíceps — cabeça longa.
+Arquivo: cable_biceps_curl.png
+```
+
+### Tríceps francês na polia
+
+```
+Exercício: Tríceps francês na polia.
+Equipamento: Polia (cabo).
+Momento: de costas para a polia, cotovelos apontando para cima estendendo a corda à frente.
+Destaque azul em: Tríceps — cabeça longa.
+Arquivo: cable_overhead_triceps_extension.png
+```
+
+### Supino fechado com barra
+
+```
+Exercício: Supino fechado com barra.
+Equipamento: Barra, Banco.
+Momento: deitado no banco, pegada na largura dos ombros com barra descendo perto do tronco.
+Destaque azul em: Tríceps — cabeça lateral, Tríceps — cabeça medial.
+Arquivo: close_grip_bench_press.png
+```
+
+### Extensão de punho com barra
+
+```
+Exercício: Extensão de punho com barra.
+Equipamento: Barra.
+Momento: sentado, antebraços nas coxas, dorso das mãos elevado em pegada pronada.
+Destaque azul em: Extensores do punho.
+Arquivo: reverse_wrist_curl.png
+```
+
+### Rosca inversa com barra
+
+```
+Exercício: Rosca inversa com barra.
+Equipamento: Barra, Barra W.
+Momento: em pé, pegada pronada na barra elevada até a altura do peito.
+Destaque azul em: Braquiorradial.
+Arquivo: reverse_barbell_curl.png
+```
+
+### Agachamento frontal com barra
+
+```
+Exercício: Agachamento frontal com barra.
+Equipamento: Barra.
+Momento: em pé descendo no agachamento com barra apoiada na frente dos ombros e cotovelos altos.
+Destaque azul em: Reto femoral, Vasto lateral, Vasto medial.
+Arquivo: front_squat.png
+```
+
+### Agachamento hack na máquina
+
+```
+Exercício: Agachamento hack na máquina.
+Equipamento: Máquina.
+Momento: na máquina hack inclinada, joelhos flexionados em ângulo reto.
+Destaque azul em: Vasto lateral, Vasto medial, Reto femoral.
+Arquivo: hack_squat.png
+```
+
+### Agachamento taça com halter
+
+```
+Exercício: Agachamento taça com halter.
+Equipamento: Halteres, Kettlebell.
+Momento: agachado com tronco ereto segurando um halter na vertical junto ao peito.
+Destaque azul em: Reto femoral, Vasto medial.
+Arquivo: goblet_squat.png
+```
+
+### Stiff com halteres
+
+```
+Exercício: Stiff com halteres.
+Equipamento: Halteres.
+Momento: tronco inclinado à frente com coluna neutra, halteres descendo rente às canelas.
+Destaque azul em: Bíceps femoral, Semitendinoso e semimembranoso.
+Arquivo: dumbbell_romanian_deadlift.png
+```
+
+### Flexão nórdica
+
+```
+Exercício: Flexão nórdica.
+Equipamento: Peso corporal.
+Momento: ajoelhado com tornozelos presos, corpo reto descendo inclinado para a frente.
+Destaque azul em: Bíceps femoral, Semitendinoso e semimembranoso.
+Arquivo: nordic_hamstring_curl.png
+```
+
+### Coice de glúteo na polia
+
+```
+Exercício: Coice de glúteo na polia.
+Equipamento: Polia (cabo).
+Momento: em pé de frente para a polia baixa, uma perna estendida para trás com tornozeleira.
+Destaque azul em: Glúteo máximo.
+Arquivo: cable_glute_kickback.png
+```
+
+### Levantamento terra sumô
+
+```
+Exercício: Levantamento terra sumô.
+Equipamento: Barra.
+Momento: base ampla com pés abertos, segurando a barra por dentro dos joelhos ao subir.
+Destaque azul em: Glúteo máximo, Adutor magno.
+Arquivo: sumo_deadlift.png
+```
+
+### Adução de quadril na polia
+
+```
+Exercício: Adução de quadril na polia.
+Equipamento: Polia (cabo).
+Momento: em pé de lado para a polia baixa, perna cruzando à frente com tornozeleira.
+Destaque azul em: Adutores longo e curto, Adutor magno.
+Arquivo: cable_hip_adduction.png
+```
+
+### Agachamento sumô com halter
+
+```
+Exercício: Agachamento sumô com halter.
+Equipamento: Halteres, Kettlebell.
+Momento: base ampla com pés abertos, agachado segurando um halter entre as pernas.
+Destaque azul em: Adutor magno, Adutores longo e curto.
+Arquivo: sumo_dumbbell_squat.png
+```
+
+### Panturrilha no leg press
+
+```
+Exercício: Panturrilha no leg press.
+Equipamento: Máquina, Máquina com anilhas.
+Momento: no leg press com joelhos quase estendidos, ponta dos pés empurrando a plataforma.
+Destaque azul em: Gastrocnêmio.
+Arquivo: leg_press_calf_raise.png
+```
+
+### Elevação de panturrilha unilateral com halter
+
+```
+Exercício: Elevação de panturrilha unilateral com halter.
+Equipamento: Halteres.
+Momento: em pé num degrau em uma perna só, calcanhar elevado segurando um halter.
+Destaque azul em: Gastrocnêmio.
+Arquivo: single_leg_calf_raise.png
+```
+
+### Extensão abdominal com roda
+
+```
+Exercício: Extensão abdominal com roda.
+Equipamento: Peso corporal.
+Momento: ajoelhado com corpo estendido à frente segurando a roda abdominal.
+Destaque azul em: Reto abdominal, Transverso do abdômen.
+Arquivo: ab_wheel_rollout.png
+```
+
+### Rotação de tronco na polia
+
+```
+Exercício: Rotação de tronco na polia.
+Equipamento: Polia (cabo).
+Momento: em pé de lado para a polia, tronco girando levando o pegador na diagonal.
+Destaque azul em: Oblíquos.
+Arquivo: cable_woodchopper.png
+```
+
+### Bom dia com barra
+
+```
+Exercício: Bom dia com barra.
+Equipamento: Barra.
+Momento: em pé com barra nas costas, tronco inclinado à frente mantendo coluna neutra.
+Destaque azul em: Eretores da espinha.
+Arquivo: good_morning.png
+```
+
+### Extensão lombar isométrica no solo
+
+```
+Exercício: Extensão lombar isométrica no solo.
+Equipamento: Peso corporal.
+Momento: deitado de bruços no solo, peito e pernas levemente elevados em isometria.
+Destaque azul em: Eretores da espinha.
+Arquivo: superman_hold.png
 ```

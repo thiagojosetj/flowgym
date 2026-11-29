@@ -204,6 +204,7 @@ public class CatalogSeederTest {
         // Simulate a newer catalog arriving on app update (stored version < BUNDLED_VERSION).
         database.metadataDao().put(new AppMetadataEntity(AppMetadataEntity.KEY_CATALOG_VERSION, "0"));
         assertTrue(seeder.seedIfNeeded());
+        assertEquals(81, database.catalogDao().countActiveSystemExercises());
 
         assertEquals(1, count("SELECT is_active FROM exercise WHERE id = '" + customId + "'"));
         assertEquals(1, count("SELECT COUNT(*) FROM exercise_muscle WHERE exercise_id = '"
@@ -242,5 +243,87 @@ public class CatalogSeederTest {
 
         assertEquals(1, count("SELECT is_active FROM training_technique WHERE id = 'user-tech'"));
         assertEquals(100, count("SELECT updated_at FROM training_technique WHERE id = 'user-tech'"));
+    }
+
+    @Test
+    public void upgradingFromVersionTwoToThreeAddsNewExercisesWhilePreservingUserCustomizations()
+            throws Exception {
+        // Seed a minimal v2 catalog first, add a custom user exercise, then upgrade to bundled v3.
+        JSONObject v2 = new JSONObject(json);
+        v2.put("version", 2);
+        JSONArray trimmed = new JSONArray();
+        JSONArray all = v2.getJSONArray("exercises");
+        for (int i = 0; i < 55 && i < all.length(); i++) {
+            trimmed.put(all.getJSONObject(i));
+        }
+        v2.put("exercises", trimmed);
+        CatalogSeeder.Parsed parsedV2 = CatalogSeeder.parse(v2.toString(),
+                TestContainers.FIXED_CLOCK.millis());
+        database.runInTransaction(() -> {
+            database.catalogDao().replaceSystemCatalog(parsedV2.muscles, parsedV2.equipment,
+                    parsedV2.techniques, parsedV2.exercises, parsedV2.exerciseMuscles,
+                    parsedV2.exerciseEquipment, parsedV2.now);
+            database.metadataDao().put(new AppMetadataEntity(
+                    AppMetadataEntity.KEY_CATALOG_VERSION, "2"));
+        });
+        assertEquals(55, database.catalogDao().countActiveSystemExercises());
+
+        AppContainer app = TestContainers.create(database);
+        app.users.ensureCurrentUser();
+        List<MuscleGroup> groups = LiveDataTestUtil.getOrAwaitValue(app.exercises.observeMuscleGroups());
+        List<Equipment> equipment = LiveDataTestUtil.getOrAwaitValue(app.exercises.observeEquipment());
+        CustomExerciseDraft custom = CustomExerciseDraft.newExercise(app.ids);
+        custom.rename("Supino v2 do usuário");
+        custom.setPrimaryMuscles(Collections.singletonList(groups.get(0).subgroups().get(0).id()));
+        custom.setEquipment(Collections.singletonList(equipment.get(0).id()));
+        AtomicReference<String> customId = new AtomicReference<>();
+        app.exercises.save(custom, customId::set, e -> { throw new AssertionError(e); });
+
+        // Now run the bundled v3 seeder on top of stored catalog_version = "2".
+        assertTrue(seeder.seedIfNeeded());
+        assertEquals("3", database.metadataDao().get(AppMetadataEntity.KEY_CATALOG_VERSION));
+        assertEquals(81, database.catalogDao().countActiveSystemExercises());
+        assertEquals(1, count("SELECT is_active FROM exercise WHERE id = '" + customId.get() + "'"));
+        assertEquals(1, count("SELECT COUNT(*) FROM exercise_muscle WHERE exercise_id = '"
+                + customId.get() + "'"));
+
+        // New v3 exercises are searchable by alias.
+        List<ExerciseSummary> found = LiveDataTestUtil.getOrAwaitValue(
+                app.exercises.observeLibrary(ExerciseFilter.none().withQuery("rotação externa")));
+        assertFalse(found.isEmpty());
+    }
+
+    @Test
+    public void everyBundledExerciseHasUniqueCodeMetadataAndHonestNonWeightDefaults() throws Exception {
+        CatalogSeeder.Parsed parsed = CatalogSeeder.parse(json, 0);
+        Set<String> codes = new HashSet<>();
+        for (ExerciseEntity e : parsed.exercises) {
+            assertTrue("duplicate code " + e.code, codes.add(e.code));
+            assertTrue("missing description " + e.code, e.description != null && !e.description.isEmpty());
+            assertTrue("missing tips " + e.code, e.tips != null && !e.tips.isEmpty());
+            assertTrue("missing mistakes " + e.code,
+                    e.commonMistakes != null && !e.commonMistakes.isEmpty());
+            if (!e.trackingType.usesWeight()) {
+                assertEquals("non-weight must stay TOTAL: " + e.code,
+                        io.github.thiagojosetj.gym.domain.model.LoadBasis.TOTAL, e.loadBasis);
+                assertEquals("non-weight must keep 1 implement: " + e.code, 1, e.implementCount);
+            }
+        }
+    }
+
+    @Test
+    public void seedIfNeededFailsFastWhenCatalogVersionDisagreesWithBundledVersion() throws Exception {
+        JSONObject mismatched = new JSONObject(json);
+        mismatched.put("version", CatalogSeeder.BUNDLED_VERSION - 1);
+        byte[] payload = mismatched.toString().getBytes(StandardCharsets.UTF_8);
+        CatalogSeeder mismatchedSeeder = new CatalogSeeder(
+                database, () -> new ByteArrayInputStream(payload), TestContainers.FIXED_CLOCK);
+
+        try {
+            mismatchedSeeder.seedIfNeeded();
+            org.junit.Assert.fail("Expected IllegalStateException when catalog version disagrees");
+        } catch (IllegalStateException expected) {
+            assertEquals(0, database.catalogDao().countActiveSystemExercises());
+        }
     }
 }

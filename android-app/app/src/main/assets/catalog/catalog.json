@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "_comment": "System exercise catalog. IDs are permanent: never change or reuse them. Texts are original content. See docs/DATABASE.md and ADR-0016.",
   "muscles": [
     {
@@ -2071,6 +2071,792 @@
       ],
       "tips": "Não ultrapasse o alinhamento no topo.",
       "commonMistakes": "Hiperestender a lombar no final do movimento."
+    },
+    {
+      "id": "f0703741-67e3-4d4a-871b-6d208246c382",
+      "code": "incline_dumbbell_fly",
+      "name": "Crucifixo inclinado com halteres",
+      "aliases": [
+        "crucifixo inclinado",
+        "abertura inclinada",
+        "incline fly"
+      ],
+      "loadBasis": "PER_IMPLEMENT",
+      "implements": 2,
+      "primary": [
+        "chest.upper"
+      ],
+      "secondary": [
+        "shoulders.front_delt"
+      ],
+      "equipment": [
+        "dumbbell",
+        "bench"
+      ],
+      "description": "Abertura de braços em banco inclinado com halteres para enfatizar a porção superior do peitoral.",
+      "instructions": [
+        "Ajuste o banco entre 30° e 45° e segure um halter em cada mão acima do peito.",
+        "Com leve flexão fixa nos cotovelos, abra os braços em arco até sentir alongar o peitoral superior.",
+        "Retorne pelo mesmo arco aproximando os halteres acima da linha clavicular.",
+        "Controle a descida sem deixar os cotovelos caírem abaixo da linha do banco."
+      ],
+      "tips": "Pense em abraçar uma árvore larga para manter o ângulo dos cotovelos constante.",
+      "commonMistakes": "Transformar o movimento em supino dobrando demais os cotovelos na descida."
+    },
+    {
+      "id": "43041249-d429-466a-af5b-3fb5550ad377",
+      "code": "chest_supported_dumbbell_row",
+      "name": "Remada apoiada no banco inclinado com halteres",
+      "aliases": [
+        "remada peito apoiado",
+        "remada no banco inclinado",
+        "chest supported row"
+      ],
+      "loadBasis": "PER_IMPLEMENT",
+      "implements": 2,
+      "primary": [
+        "back.mid_lower_traps",
+        "back.rhomboids"
+      ],
+      "secondary": [
+        "back.lats",
+        "biceps",
+        "shoulders.rear_delt"
+      ],
+      "equipment": [
+        "dumbbell",
+        "bench"
+      ],
+      "description": "Remada bilateral com o peito apoiado no banco inclinado, reduzindo o embalo do tronco.",
+      "instructions": [
+        "Ajuste o banco a cerca de 30° a 45° e apoie o peito e o abdômen sobre o encosto.",
+        "Deixe os braços estendidos para baixo segurando os halteres.",
+        "Puxe os halteres em direção à linha do quadril aproximando as escápulas no topo.",
+        "Desça devagar até estender os braços sem desencostar o peito do banco."
+      ],
+      "tips": "Conduza a puxada pelos cotovelos, não pelas mãos.",
+      "commonMistakes": "Usar impulso de lombar desencostando o peito do banco a cada repetição."
+    },
+    {
+      "id": "d1f599e6-ca7e-439a-b0a1-d7c19c878d04",
+      "code": "close_grip_lat_pulldown",
+      "name": "Puxada frontal com pegada fechada na polia",
+      "aliases": [
+        "puxada fechada",
+        "puxada triângulo",
+        "close grip pulldown"
+      ],
+      "primary": [
+        "back.lats",
+        "back.teres_major"
+      ],
+      "secondary": [
+        "biceps",
+        "back.mid_lower_traps"
+      ],
+      "equipment": [
+        "cable"
+      ],
+      "description": "Puxada vertical na polia alta com pegada fechada e neutra ou supinada.",
+      "instructions": [
+        "Prenda as coxas no apoio da máquina e segure o pegador com as mãos próximas.",
+        "Inicie abaixando os ombros para encaixar as escápulas.",
+        "Puxe o pegador até a parte alta do peito mantendo os cotovelos próximos ao tronco.",
+        "Retorne controladamente até estender bem os braços acima da cabeça."
+      ],
+      "tips": "Mantenha o peito aberto e evite inclinar muito o tronco para trás.",
+      "commonMistakes": "Puxar com o peso do corpo jogando as costas para longe da polia."
+    },
+    {
+      "id": "8d35441a-e442-4661-b2b2-a616b729aa33",
+      "code": "arnold_press",
+      "name": "Desenvolvimento Arnold com halteres",
+      "aliases": [
+        "arnold press",
+        "desenvolvimento com rotação"
+      ],
+      "loadBasis": "PER_IMPLEMENT",
+      "implements": 2,
+      "primary": [
+        "shoulders.front_delt",
+        "shoulders.side_delt"
+      ],
+      "secondary": [
+        "triceps"
+      ],
+      "equipment": [
+        "dumbbell",
+        "bench"
+      ],
+      "description": "Desenvolvimento sentado com halteres que combina rotação dos punhos da frente para os lados.",
+      "instructions": [
+        "Sente com as costas apoiadas e segure os halteres à frente dos ombros com as palmas voltadas para você.",
+        "Conforme empurra para cima, gire os braços até as palmas ficarem voltadas para a frente no topo.",
+        "Estenda quase totalmente os cotovelos sem bater os halteres.",
+        "Desça invertendo a rotação de forma controlada até a posição inicial."
+      ],
+      "tips": "Use uma carga um pouco menor que no desenvolvimento tradicional para preservar os ombros.",
+      "commonMistakes": "Acelerar a rotação com embalo ou arquear a lombar ao empurrar."
+    },
+    {
+      "id": "a420d76e-3fcd-4a16-806a-9fc267f47984",
+      "code": "cable_external_rotation",
+      "name": "Rotação externa de ombro na polia",
+      "aliases": [
+        "manguito na polia",
+        "rotação externa cabo",
+        "external rotation"
+      ],
+      "laterality": "UNILATERAL",
+      "primary": [
+        "shoulders.rotator_cuff"
+      ],
+      "secondary": [
+        "shoulders.rear_delt"
+      ],
+      "equipment": [
+        "cable"
+      ],
+      "description": "Exercício unilateral de fortalecimento e estabilidade do manguito rotador na polia.",
+      "instructions": [
+        "Ajuste a polia na altura do cotovelo e fique de lado para a torre.",
+        "Segure o pegador com a mão mais distante da polia, mantendo o cotovelo colado à lateral do tronco a 90°.",
+        "Gire o antebraço para fora mantendo o cotovelo fixo junto ao corpo.",
+        "Retorne devagar até o antebraço cruzar levemente à frente do abdômen."
+      ],
+      "tips": "Priorize controle e amplitude limpa com carga leve; este não é um exercício de força máxima.",
+      "commonMistakes": "Afastar o cotovelo do tronco para compensar com o deltoide ou o trapézio."
+    },
+    {
+      "id": "78ba984b-4dc9-42ee-b1c2-46fd609ec91e",
+      "code": "incline_dumbbell_curl",
+      "name": "Rosca inclinada com halteres",
+      "aliases": [
+        "rosca banco inclinado",
+        "incline curl"
+      ],
+      "loadBasis": "PER_IMPLEMENT",
+      "implements": 2,
+      "primary": [
+        "biceps.long_head"
+      ],
+      "secondary": [
+        "biceps.short_head",
+        "forearms.flexors"
+      ],
+      "equipment": [
+        "dumbbell",
+        "bench"
+      ],
+      "description": "Rosca no banco inclinado que coloca a cabeça longa do bíceps sob maior alongamento inicial.",
+      "instructions": [
+        "Ajuste o banco a cerca de 45° e apoie bem as costas e a cabeça.",
+        "Deixe os braços pendendo verticalmente para trás da linha do tronco.",
+        "Flexione os cotovelos levando os halteres em direção aos ombros sem avançar os cotovelos.",
+        "Desça controladamente até a extensão completa antes da próxima repetição."
+      ],
+      "tips": "Mantenha os ombros encaixados no encosto durante todo o movimento.",
+      "commonMistakes": "Projetar os cotovelos para a frente para encurtar o movimento."
+    },
+    {
+      "id": "85375225-a6a6-44cd-ac9e-1add3dbf8995",
+      "code": "cable_biceps_curl",
+      "name": "Rosca direta na polia baixa",
+      "aliases": [
+        "rosca no cabo",
+        "rosca polia",
+        "cable curl"
+      ],
+      "primary": [
+        "biceps.short_head",
+        "biceps.long_head"
+      ],
+      "secondary": [
+        "biceps.brachialis",
+        "forearms.flexors"
+      ],
+      "equipment": [
+        "cable"
+      ],
+      "description": "Flexão de cotovelos em pé na polia baixa, mantendo tensão contínua durante toda a amplitude.",
+      "instructions": [
+        "Conecte a barra reta ou W na polia baixa e segure com pegada supinada.",
+        "Dê um passo atrás para tirar a carga do descanso mantendo o tronco firme.",
+        "Flexione os cotovelos levando a barra em direção ao peito sem balançar o corpo.",
+        "Desça devagar resistindo à tração do cabo até estender os braços."
+      ],
+      "tips": "Mantenha os cotovelos próximos às costelas do início ao fim.",
+      "commonMistakes": "Usar impulso de quadril ou deixar os ombros subirem ao final da subida."
+    },
+    {
+      "id": "9ff797ac-86b6-4bdf-9b1b-d19c0982953e",
+      "code": "cable_overhead_triceps_extension",
+      "name": "Tríceps francês na polia",
+      "aliases": [
+        "triceps frances polia",
+        "extensão acima da cabeça polia",
+        "overhead cable extension"
+      ],
+      "primary": [
+        "triceps.long_head"
+      ],
+      "secondary": [
+        "triceps.lateral_head",
+        "triceps.medial_head"
+      ],
+      "equipment": [
+        "cable"
+      ],
+      "description": "Extensão de cotovelos acima da cabeça usando corda na polia para alongar a cabeça longa do tríceps.",
+      "instructions": [
+        "Prenda a corda na polia baixa ou média e fique de costas para a torre, dando um passo à frente.",
+        "Eleve os cotovelos ao lado da cabeça apontando para cima e para a frente.",
+        "Estenda os cotovelos projetando as mãos à frente e separando levemente as pontas da corda.",
+        "Retorne controladamente dobrando os cotovelos até sentir alongar o tríceps."
+      ],
+      "tips": "Trave a posição dos braços e mova apenas os antebraços.",
+      "commonMistakes": "Abrir demais os cotovelos ou arquear excessivamente a lombar."
+    },
+    {
+      "id": "5d3592a5-b894-4f13-a81e-caffbd838145",
+      "code": "close_grip_bench_press",
+      "name": "Supino fechado com barra",
+      "aliases": [
+        "supino fechado",
+        "close grip bench"
+      ],
+      "primary": [
+        "triceps.lateral_head",
+        "triceps.medial_head"
+      ],
+      "secondary": [
+        "chest.middle",
+        "shoulders.front_delt"
+      ],
+      "equipment": [
+        "barbell",
+        "bench"
+      ],
+      "description": "Supino em banco plano com pegada mais estreita e cotovelos próximos ao tronco, focado em tríceps.",
+      "instructions": [
+        "Deite no banco plano e segure a barra aproximadamente na largura dos ombros.",
+        "Retire a barra e posicione os ombros estáveis sobre o banco.",
+        "Desça a barra em direção à parte baixa do peito mantendo os cotovelos próximos ao corpo.",
+        "Empurre para cima até estender os cotovelos."
+      ],
+      "tips": "Não junte as mãos a ponto de forçar os punhos; a largura dos ombros já basta.",
+      "commonMistakes": "Pegar fechado demais causando dor nos punhos ou abrir os cotovelos para os lados."
+    },
+    {
+      "id": "cf489601-d191-494a-a8a0-551b8a0cd462",
+      "code": "reverse_wrist_curl",
+      "name": "Extensão de punho com barra",
+      "aliases": [
+        "rosca de punho inversa",
+        "extensao de punho",
+        "reverse wrist curl"
+      ],
+      "primary": [
+        "forearms.extensors"
+      ],
+      "secondary": [
+        "forearms.brachioradialis"
+      ],
+      "equipment": [
+        "barbell"
+      ],
+      "description": "Extensão dos punhos com antebraços apoiados e palmas voltadas para baixo.",
+      "instructions": [
+        "Sente no banco com os antebraços apoiados sobre as coxas e os punhos livres além dos joelhos.",
+        "Segure a barra com pegada pronada (palmas para baixo).",
+        "Eleve as costas das mãos estendendo os punhos para cima.",
+        "Desça devagar controlando toda a amplitude."
+      ],
+      "tips": "Trabalhe com carga moderada e repetições controladas, sem tirar os antebraços da coxa.",
+      "commonMistakes": "Usar carga pesada demais e compensar puxando com os bíceps."
+    },
+    {
+      "id": "17619b6c-aa88-49e4-9377-ee87cfe8a002",
+      "code": "reverse_barbell_curl",
+      "name": "Rosca inversa com barra",
+      "aliases": [
+        "rosca invertida",
+        "rosca pronada",
+        "reverse curl"
+      ],
+      "primary": [
+        "forearms.brachioradialis"
+      ],
+      "secondary": [
+        "biceps.brachialis",
+        "forearms.extensors"
+      ],
+      "equipment": [
+        "barbell",
+        "ez_bar"
+      ],
+      "description": "Rosca em pé com pegada pronada para fortalecer braquiorradial, braquial e extensores do antebraço.",
+      "instructions": [
+        "Segure a barra com pegada pronada na largura dos ombros e os punhos alinhados.",
+        "Mantenha os cotovelos junto às laterais do tronco.",
+        "Flexione os cotovelos levantando a barra até a altura do peito sem dobrar os punhos para trás.",
+        "Desça devagar até estender completamente os braços."
+      ],
+      "tips": "A barra W pode ser mais confortável caso sinta incômodo nos punhos.",
+      "commonMistakes": "Dobrar os punhos ou balançar o tronco para vencer o ponto mais difícil."
+    },
+    {
+      "id": "ac8d18f7-536f-4a2c-a018-134267e0f5a8",
+      "code": "front_squat",
+      "name": "Agachamento frontal com barra",
+      "aliases": [
+        "agachamento frontal",
+        "front squat"
+      ],
+      "primary": [
+        "quads.rectus_femoris",
+        "quads.vastus_lateralis",
+        "quads.vastus_medialis"
+      ],
+      "secondary": [
+        "glutes.maximus",
+        "abs.transverse",
+        "lower_back.erectors"
+      ],
+      "equipment": [
+        "barbell"
+      ],
+      "description": "Agachamento com a barra apoiada na frente dos ombros, exigindo tronco mais ereto e forte ação de quadríceps.",
+      "instructions": [
+        "Apoie a barra sobre os deltoides anteriores com os cotovelos elevados à frente (pegada limpa ou cruzada).",
+        "Posicione os pés na largura dos ombros e firme o abdômen.",
+        "Agache levando os joelhos à frente e mantendo o tronco o mais vertical possível.",
+        "Empurre o chão para subir até a extensão completa de joelhos e quadril."
+      ],
+      "tips": "Mantenha os cotovelos altos durante todo o agachamento para a barra não rolar à frente.",
+      "commonMistakes": "Deixar os cotovelos caírem e arredondar a parte alta das costas."
+    },
+    {
+      "id": "7e6a7258-26bd-4661-b67b-821d38cd9023",
+      "code": "hack_squat",
+      "name": "Agachamento hack na máquina",
+      "aliases": [
+        "hack machine",
+        "agachamento hack",
+        "hack squat"
+      ],
+      "primary": [
+        "quads.vastus_lateralis",
+        "quads.vastus_medialis",
+        "quads.rectus_femoris"
+      ],
+      "secondary": [
+        "glutes.maximus"
+      ],
+      "equipment": [
+        "machine"
+      ],
+      "description": "Agachamento guiado em máquina inclinada com apoio nas costas e ombros.",
+      "instructions": [
+        "Apoie as costas firmemente no encosto e encaixe os ombros nos apoios.",
+        "Coloque os pés na plataforma na largura dos ombros e destrave a máquina.",
+        "Desça flexionando os joelhos em grande amplitude sem tirar a lombar do encosto.",
+        "Empurre a plataforma até quase estender os joelhos, sem travar a articulação."
+      ],
+      "tips": "Pés um pouco mais baixos na plataforma aumentam a flexão dos joelhos e o foco nos quadríceps.",
+      "commonMistakes": "Descolar o quadril e a lombar do apoio no fundo da descida."
+    },
+    {
+      "id": "89adaf50-ced8-4eda-85fd-81ab7d869d7e",
+      "code": "goblet_squat",
+      "name": "Agachamento taça com halter",
+      "aliases": [
+        "agachamento goblet",
+        "goblet squat",
+        "agachamento com halter"
+      ],
+      "primary": [
+        "quads.rectus_femoris",
+        "quads.vastus_medialis"
+      ],
+      "secondary": [
+        "glutes.maximus",
+        "adductors.magnus"
+      ],
+      "equipment": [
+        "dumbbell",
+        "kettlebell"
+      ],
+      "description": "Agachamento segurando um único halter ou kettlebell junto ao peito.",
+      "instructions": [
+        "Segure o halter verticalmente pelas laterais da cabeça superior junto ao peito.",
+        "Afaste os pés um pouco além da largura dos ombros, pontas levemente para fora.",
+        "Agache mantendo o tronco ereto e descendo o quadril entre os joelhos.",
+        "Suba empurrando pelo meio dos pés até ficar em pé."
+      ],
+      "tips": "Ótimo exercício para aprender a profundidade e manter o tronco alinhado.",
+      "commonMistakes": "Deixar o peso se afastar do peito ou levantar os calcanhares no fundo."
+    },
+    {
+      "id": "acccb339-44c9-4d8f-a299-36aafcdad5ea",
+      "code": "dumbbell_romanian_deadlift",
+      "name": "Stiff com halteres",
+      "aliases": [
+        "rdl com halteres",
+        "terra romeno com halteres",
+        "dumbbell rdl"
+      ],
+      "loadBasis": "PER_IMPLEMENT",
+      "implements": 2,
+      "primary": [
+        "hamstrings.biceps_femoris",
+        "hamstrings.semis"
+      ],
+      "secondary": [
+        "glutes.maximus",
+        "lower_back.erectors"
+      ],
+      "equipment": [
+        "dumbbell"
+      ],
+      "description": "Dobradiça de quadril com halteres próximos às coxas, enfatizando posteriores de coxa e glúteos.",
+      "instructions": [
+        "Fique em pé segurando um halter em cada mão à frente das coxas, com joelhos levemente destravados.",
+        "Empurre o quadril para trás deslizando os halteres rente às pernas.",
+        "Desça até sentir forte alongamento nos posteriores de coxa sem perder a neutralidade da coluna.",
+        "Contraia os glúteos para trazer o quadril à frente e voltar à posição ereta."
+      ],
+      "tips": "Pare a descida no ponto em que o quadril deixa de ir para trás.",
+      "commonMistakes": "Curvar a lombar para tentar encostar os halteres no chão."
+    },
+    {
+      "id": "2e03c25c-0e0a-4d35-a200-2e6eccbc4c6a",
+      "code": "nordic_hamstring_curl",
+      "name": "Flexão nórdica",
+      "aliases": [
+        "nordica",
+        "flexao nordica",
+        "nordic curl"
+      ],
+      "tracking": "BODYWEIGHT_REPS",
+      "primary": [
+        "hamstrings.biceps_femoris",
+        "hamstrings.semis"
+      ],
+      "secondary": [
+        "glutes.maximus",
+        "calves.gastrocnemius"
+      ],
+      "equipment": [
+        "bodyweight"
+      ],
+      "description": "Exercício excêntrico intenso para posteriores de coxa com os tornozelos presos e o corpo descendo à frente.",
+      "instructions": [
+        "Ajoelhe em superfície acolchoada com os tornozelos firmemente presos sob um apoio ou por um parceiro.",
+        "Mantenha o quadril estendido e o tronco alinhado às coxas.",
+        "Desça o corpo à frente o mais devagar possível resistindo com os posteriores de coxa.",
+        "Apoie as mãos no chão para amortecer o final e empurre o suficiente para ajudar na subida."
+      ],
+      "tips": "Mesmo descidas excêntricas lentas já trazem grande estímulo enquanto constrói força para subir sem apoio.",
+      "commonMistakes": "Flexionar o quadril durante a descida, quebrando o alinhamento entre tronco e coxas."
+    },
+    {
+      "id": "63c63720-3ac7-4e65-b783-19591f48f284",
+      "code": "cable_glute_kickback",
+      "name": "Coice de glúteo na polia",
+      "aliases": [
+        "gluteo na polia",
+        "extensão de quadril polia",
+        "cable kickback"
+      ],
+      "laterality": "UNILATERAL",
+      "primary": [
+        "glutes.maximus"
+      ],
+      "secondary": [
+        "glutes.medius",
+        "hamstrings.biceps_femoris"
+      ],
+      "equipment": [
+        "cable"
+      ],
+      "description": "Extensão unilateral do quadril na polia baixa usando tornozeleira.",
+      "instructions": [
+        "Prenda a tornozeleira na polia baixa e segure na estrutura da máquina com o tronco levemente inclinado.",
+        "Estabilize o abdômen mantendo a perna de apoio firme.",
+        "Empurre a perna livre para trás e ligeiramente para cima contraindo o glúteo.",
+        "Retorne devagar sem girar a pelve ou arquear a lombar."
+      ],
+      "tips": "Mantenha o foco na extensão do quadril e não na altura em que o pé chega.",
+      "commonMistakes": "Hiperestender a lombar no fim do movimento para parecer que subiu mais."
+    },
+    {
+      "id": "e15de0ee-501b-4808-91d4-85a95b3fff71",
+      "code": "sumo_deadlift",
+      "name": "Levantamento terra sumô",
+      "aliases": [
+        "terra sumo",
+        "sumo deadlift"
+      ],
+      "primary": [
+        "glutes.maximus",
+        "adductors.magnus"
+      ],
+      "secondary": [
+        "hamstrings.biceps_femoris",
+        "quads.vastus_lateralis",
+        "lower_back.erectors"
+      ],
+      "equipment": [
+        "barbell"
+      ],
+      "description": "Variação do levantamento terra com base bem aberta e pegada por dentro dos joelhos.",
+      "instructions": [
+        "Afaste bem os pés com as pontas apontadas para fora e aproxime as canelas da barra.",
+        "Segure a barra com os braços estendidos por dentro das pernas e encaixe o quadril baixo e próximo à barra.",
+        "Empurre o chão abrindo os joelhos na direção das pontas dos pés enquanto sobe o tronco.",
+        "Trave quadril e joelhos no alto e desça controlando a barra rente às pernas."
+      ],
+      "tips": "Pense em afastar o chão para os lados com os pés antes de tirar a barra.",
+      "commonMistakes": "Deixar os joelhos caírem para dentro ao iniciar a tirada."
+    },
+    {
+      "id": "008fa4e0-a21e-4a9d-8f7f-c72a302040a9",
+      "code": "cable_hip_adduction",
+      "name": "Adução de quadril na polia",
+      "aliases": [
+        "adutor na polia",
+        "aducao cabo",
+        "cable adduction"
+      ],
+      "laterality": "UNILATERAL",
+      "primary": [
+        "adductors.longus_brevis",
+        "adductors.magnus"
+      ],
+      "secondary": [
+        "glutes.medius"
+      ],
+      "equipment": [
+        "cable"
+      ],
+      "description": "Adução unilateral da coxa em pé na polia baixa com tornozeleira.",
+      "instructions": [
+        "Prenda a tornozeleira na perna mais próxima da polia baixa e segure no suporte para equilíbrio.",
+        "Afaste-se o suficiente para já haver tensão leve com a perna aberta.",
+        "Puxe a perna cruzando à frente da perna de apoio, contraindo a parte interna da coxa.",
+        "Retorne controladamente sem girar o quadril."
+      ],
+      "tips": "Mantenha o tronco ereto e o movimento limpo na articulação do quadril.",
+      "commonMistakes": "Inclinar o tronco para o lado para ajudar a puxar a carga."
+    },
+    {
+      "id": "f0cc9d55-8495-4a31-990e-b116a77368c3",
+      "code": "sumo_dumbbell_squat",
+      "name": "Agachamento sumô com halter",
+      "aliases": [
+        "agachamento sumo",
+        "sumo squat"
+      ],
+      "primary": [
+        "adductors.magnus",
+        "adductors.longus_brevis"
+      ],
+      "secondary": [
+        "glutes.maximus",
+        "quads.vastus_medialis"
+      ],
+      "equipment": [
+        "dumbbell",
+        "kettlebell"
+      ],
+      "description": "Agachamento de base ampla com um halter ou kettlebell segurado entre as pernas.",
+      "instructions": [
+        "Afaste bem os pés com as pontas apontadas para fora a cerca de 45°.",
+        "Segure o halter verticalmente à frente do corpo com os braços estendidos para baixo.",
+        "Agache empurrando os joelhos para fora na direção dos pés, mantendo o tronco firme.",
+        "Suba contraindo a parte interna das coxas e os glúteos."
+      ],
+      "tips": "Use um par de steps apenas se precisar de espaço extra para o halter não tocar o chão cedo.",
+      "commonMistakes": "Deixar os joelhos fecharem para dentro ou curvar os ombros à frente."
+    },
+    {
+      "id": "dbb9d396-4692-4c37-824b-c5f4985f516b",
+      "code": "leg_press_calf_raise",
+      "name": "Panturrilha no leg press",
+      "aliases": [
+        "panturrilha leg 45",
+        "gemeos no leg press",
+        "leg press calf raise"
+      ],
+      "primary": [
+        "calves.gastrocnemius"
+      ],
+      "secondary": [
+        "calves.soleus"
+      ],
+      "equipment": [
+        "machine",
+        "plate_loaded"
+      ],
+      "description": "Extensão de tornozelos com os joelhos quase estendidos na plataforma do leg press.",
+      "instructions": [
+        "Apoie apenas a ponta dos pés na borda inferior da plataforma do leg press.",
+        "Mantenha os joelhos quase estendidos (sem hiperestender) e trave a posição do quadril.",
+        "Deixe os calcanhares descerem ao máximo para alongar bem as panturrilhas.",
+        "Empurre a plataforma estendendo os tornozelos até a contração máxima e faça uma breve pausa."
+      ],
+      "tips": "Segure 1 segundo tanto no alongamento quanto no topo para evitar uso do efeito mola.",
+      "commonMistakes": "Dobrar os joelhos para ajudar a empurrar ou fazer repetições curtas e rápidas."
+    },
+    {
+      "id": "b68921c6-696b-4033-86ea-2cfc3a0657eb",
+      "code": "single_leg_calf_raise",
+      "name": "Elevação de panturrilha unilateral com halter",
+      "aliases": [
+        "panturrilha unilateral",
+        "panturrilha no degrau",
+        "single leg calf raise"
+      ],
+      "loadBasis": "PER_IMPLEMENT",
+      "implements": 1,
+      "laterality": "UNILATERAL",
+      "primary": [
+        "calves.gastrocnemius"
+      ],
+      "secondary": [
+        "calves.soleus"
+      ],
+      "equipment": [
+        "dumbbell"
+      ],
+      "description": "Elevação de tornozelo em uma perna só sobre um degrau, segurando um halter.",
+      "instructions": [
+        "Apoie a ponta de um pé na borda de um degrau e segure no corrimão ou suporte com uma mão.",
+        "Segure o halter na outra mão (do mesmo lado da perna que trabalha).",
+        "Desça o calcanhar ao máximo para alongar a panturrilha.",
+        "Suba o máximo possível na ponta do pé e desça com controle."
+      ],
+      "tips": "Amplitude completa vale mais do que carga alta com repetições pela metade.",
+      "commonMistakes": "Quicar no fundo do degrau usando o tendão de Aquiles."
+    },
+    {
+      "id": "46f2fc30-ae7a-42e9-a294-04bffd62b33e",
+      "code": "ab_wheel_rollout",
+      "name": "Extensão abdominal com roda",
+      "aliases": [
+        "rodinha abdominal",
+        "ab wheel",
+        "roda abdominal"
+      ],
+      "tracking": "BODYWEIGHT_REPS",
+      "primary": [
+        "abs.rectus",
+        "abs.transverse"
+      ],
+      "secondary": [
+        "shoulders.front_delt",
+        "back.lats"
+      ],
+      "equipment": [
+        "bodyweight"
+      ],
+      "description": "Extensão do corpo à frente com roda abdominal, desafiando a estabilidade antiextensão do core.",
+      "instructions": [
+        "Ajoelhe no colchonete segurando a roda à frente dos ombros com o abdômen contraído.",
+        "Enrole levemente a pelve para trás (retroversão) protegendo a lombar.",
+        "Role a roda à frente estendendo braços e quadril até onde conseguir sustentar a postura.",
+        "Puxe de volta contraindo o abdômen até retornar sobre os joelhos."
+      ],
+      "tips": "Limite o avanço ao ponto em que a lombar ainda permanece firme e neutra.",
+      "commonMistakes": "Deixar o quadril cair e a lombar arquear quando a roda avança."
+    },
+    {
+      "id": "c7933d3f-ccc9-4303-9748-50ff18105d56",
+      "code": "cable_woodchopper",
+      "name": "Rotação de tronco na polia",
+      "aliases": [
+        "lenhador na polia",
+        "woodchopper",
+        "rotacao obliquos"
+      ],
+      "laterality": "UNILATERAL",
+      "primary": [
+        "abs.obliques"
+      ],
+      "secondary": [
+        "abs.rectus",
+        "abs.transverse"
+      ],
+      "equipment": [
+        "cable"
+      ],
+      "description": "Rotação diagonal ou horizontal do tronco na polia, focada nos oblíquos.",
+      "instructions": [
+        "Fique de lado para a polia ajustada na altura do peito ou acima e segure o pegador com as duas mãos.",
+        "Mantenha os braços quase estendidos à frente do peito.",
+        "Gire o tronco e acompanhe suavemente com o quadril levando as mãos para o lado oposto.",
+        "Retorne devagar resistindo à força da polia."
+      ],
+      "tips": "A força vem da rotação do tronco, não de dobrar e esticar os braços.",
+      "commonMistakes": "Puxar apenas com os braços mantendo o tronco parado."
+    },
+    {
+      "id": "dba65157-ef2b-406e-a3fe-9547feb10840",
+      "code": "good_morning",
+      "name": "Bom dia com barra",
+      "aliases": [
+        "good morning",
+        "flexao de quadril barra"
+      ],
+      "primary": [
+        "lower_back.erectors"
+      ],
+      "secondary": [
+        "hamstrings.biceps_femoris",
+        "glutes.maximus"
+      ],
+      "equipment": [
+        "barbell"
+      ],
+      "description": "Dobradiça de quadril com a barra apoiada nas costas, fortalecendo eretores da espinha e cadeia posterior.",
+      "instructions": [
+        "Posicione a barra nas costas como no agachamento e mantenha os pés na largura dos ombros.",
+        "Com os joelhos levemente flexionados e o peito firme, empurre o quadril para trás inclinando o tronco à frente.",
+        "Desça mantendo a coluna neutra até o tronco aproximar-se da horizontal ou conforme sua mobilidade.",
+        "Empurre o quadril para a frente retornando à posição ereta."
+      ],
+      "tips": "Comece leve para dominar a dobradiça de quadril com a coluna firme.",
+      "commonMistakes": "Arredondar a lombar durante a inclinação ou usar peso excessivo."
+    },
+    {
+      "id": "988e7c31-f148-4bba-931d-59911fd8afb5",
+      "code": "superman_hold",
+      "name": "Extensão lombar isométrica no solo",
+      "aliases": [
+        "superman",
+        "prancha inversa no solo",
+        "isometria lombar"
+      ],
+      "tracking": "DURATION",
+      "primary": [
+        "lower_back.erectors"
+      ],
+      "secondary": [
+        "glutes.maximus"
+      ],
+      "equipment": [
+        "bodyweight"
+      ],
+      "description": "Sustentação isométrica de bruços elevando peito e pernas levemente do solo.",
+      "instructions": [
+        "Deite de bruços com os braços estendidos à frente e as pernas estendidas atrás.",
+        "Contraia lombar e glúteos para desencostar suavemente o peito e as coxas do chão.",
+        "Mantenha o olhar voltado para o solo para preservar o pescoço alinhado.",
+        "Sustente a posição pelo tempo planejado respirando de forma contínua."
+      ],
+      "tips": "Uma elevação moderada e controlada já ativa bem os eretores sem sobrecarregar.",
+      "commonMistakes": "Forçar a cabeça para trás olhando para a parede e tensionando o pescoço."
     }
   ]
 }

@@ -103,7 +103,7 @@ no [`PRODUCT_SPEC.md`](PRODUCT_SPEC.md).
 | Fase | Estado | O que tem |
 |---|---|---|
 | 0 — Fundação | 🟡 | Projeto, Room v1, navegação, Material 3 claro/escuro, R8, CI |
-| 1 — Biblioteca | 🟡 | 55 exercícios, 13 grupos / 38 subgrupos, busca sem acento + apelidos, filtros, detalhe, **filtro de subgrupo por imagem** (51 silhuetas geradas de uma fonte só) |
+| 1 — Biblioteca | 🟡 | 81 exercícios (v3), 13 grupos / 38 subgrupos, busca sem acento + apelidos, filtros, detalhe, **filtro de subgrupo por imagem** (51 silhuetas geradas de uma fonte só) |
 | 2 — Templates | 🟡 | Criar/editar/duplicar/excluir, série a série, 12 técnicas, grupos (supersérie) |
 | 3 — Treino ativo | 🟡 | Tela única, registro imediato, cronômetro por timestamps, descanso, notificação, registro **por lado**, **drop-set** em etapas, supersérie com descanso de rodada, finalização honesta |
 | 4 — Histórico | ✅ em código | Lista, calendário do mês, detalhe só de snapshots, comparação série a série, excluir, avaliar 1–5, observação |
@@ -160,10 +160,9 @@ consegue responder.
 
 ### 4.3 Coisas que não precisam de aparelho nem de banco novo
 
-- **Fase 1**: ilustração do movimento por exercício (os 55 prompts já estão em
-  `docs/EXERCISE_ART.md`), ampliar o catálogo, **exercícios personalizados** (o modelo já suporta:
-  `exercise.owner_user_id` e `is_active`; sem migração). É o maior item que ainda não depende de
-  nada do dono.
+- **Fase 1**: ilustração do movimento por exercício (os 81 prompts já estão em
+  `docs/EXERCISE_ART.md`). Catálogo ampliado para v3 (81 exercícios) e **exercícios personalizados**
+  (LIB-06) já foram entregues em 29/11/2026 sem migração.
 - **Fase 2**: técnica do grupo, editar grupo depois de criado e **arquivar/desarquivar** já foram
   feitos (27–28/11/2026). Sobra: técnicas de escopo **exercício** (pirâmides), e essa **precisa da
   v5** — `template_exercise` não tem coluna de técnica, então PIR e PIV seguem sem uso.
