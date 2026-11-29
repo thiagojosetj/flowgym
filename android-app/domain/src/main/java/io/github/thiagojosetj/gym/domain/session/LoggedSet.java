@@ -1,5 +1,9 @@
 package io.github.thiagojosetj.gym.domain.session;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
 import io.github.thiagojosetj.gym.domain.model.RepRange;
 import io.github.thiagojosetj.gym.domain.model.Weight;
 
@@ -13,6 +17,9 @@ import io.github.thiagojosetj.gym.domain.model.Weight;
  * @param countsAsWorkingSet false for a warm-up: out of volume and records (section 6.2)
  * @param values          what the user typed/confirmed; every field may be null
  * @param previous        the same set in the previous session, source of the suggestion; may be null
+ * @param segments        the later drops of a drop-set or rest-pause, in order. They belong to THIS
+ *                        set rather than standing beside it: their load and repetitions are summed
+ *                        into it, and the whole thing still counts as one set (ADR-0037)
  */
 public record LoggedSet(
         String id,
@@ -29,12 +36,21 @@ public record LoggedSet(
         SetStatus status,
         Long completedAt,
         String notes,
-        SetValues previous) {
+        SetValues previous,
+        List<LoggedSet> segments) {
 
     public LoggedSet {
         if (values == null) {
             values = SetValues.EMPTY;
         }
+        segments = segments == null
+                ? Collections.emptyList()
+                : Collections.unmodifiableList(new ArrayList<>(segments));
+    }
+
+    /** True when this set was taken past failure in drops (PRODUCT_SPEC section 9.1). */
+    public boolean hasSegments() {
+        return !segments.isEmpty();
     }
 
     public boolean isCompleted() {
@@ -46,17 +62,23 @@ public record LoggedSet(
     }
 
     /**
-     * What to pre-fill when the user opens this set: the previous session's result, or else the plan.
-     * It is only a suggestion - it becomes a result when the user confirms the set (ACT-03).
+     * What to pre-fill when the user opens this set: the previous session's result (when enabled),
+     * or else the plan. It is only a suggestion - it becomes a result when the user confirms the
+     * set (ACT-03).
      *
      * <p>A planned range (8-10) does not pre-fill the repetitions: picking 8 for the user would be
      * inventing a result. A fixed plan (12) does, because that is an unambiguous intention.
      */
     public SetValues suggestion() {
+        return suggestion(true);
+    }
+
+    /** Variant that respects the account preference for pre-filling from the previous session. */
+    public SetValues suggestion(boolean prefillFromPrevious) {
         if (!values.isEmpty()) {
             return values; // the user already typed something: never overwrite it
         }
-        if (previous != null && !previous.isEmpty()) {
+        if (prefillFromPrevious && previous != null && !previous.isEmpty()) {
             return previous;
         }
         Integer reps = plannedReps != null && plannedReps.isFixed() ? plannedReps.min() : null;

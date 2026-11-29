@@ -57,13 +57,12 @@ public class ExercisePlanSheet extends BottomSheetDialogFragment {
     private static final String STATE_WEIGHTS = "weights";
     private static final String STATE_TECHNIQUES = "techniques";
     private static final int[] REST_SHORTCUTS = {60, 90, 120, 180};
-    /** Units are kg for now; lb support is planned (docs/ROADMAP.md). */
-    private static final WeightUnit UNIT = WeightUnit.KILOGRAM;
     private static final String NO_TECHNIQUE = "";
 
     private SheetExercisePlanBinding binding;
     private TemplateEditorViewModel viewModel;
     private TemplateExerciseItem item;
+    private WeightUnit unit;
     private final List<Row> rows = new ArrayList<>();
     private List<TrainingTechnique> setTechniques = Collections.emptyList();
     /** True while the catalog has not arrived, or if reading it failed. */
@@ -119,6 +118,7 @@ public class ExercisePlanSheet extends BottomSheetDialogFragment {
             dismissAllowingStateLoss();
             return;
         }
+        unit = viewModel.currentWeightUnit();
         configureFields();
         if (savedInstanceState == null) {
             for (TemplateSetItem set : item.sets()) {
@@ -139,6 +139,12 @@ public class ExercisePlanSheet extends BottomSheetDialogFragment {
             techniquesUnavailable = catalog == null;
             setTechniques = catalog == null ? Collections.emptyList() : catalog.ofScope(TechniqueScope.SET);
             refreshAllRowTechniques();
+        });
+        viewModel.weightUnit().observe(getViewLifecycleOwner(), next -> {
+            if (next != null && next != unit) {
+                unit = next;
+                refreshUnitLabels();
+            }
         });
 
         markCheckedWithIcon(binding.bodyweightToggle);
@@ -191,17 +197,14 @@ public class ExercisePlanSheet extends BottomSheetDialogFragment {
         binding.bodyweightToggle.setVisibility(bodyweight ? View.VISIBLE : View.GONE);
         binding.bodyweightHint.setVisibility(bodyweight ? View.VISIBLE : View.GONE);
 
-        String loadHint = null;
-        if (!tracking.usesWeight()) {
-            loadHint = null;
-        } else if (bodyweight) {
-            loadHint = getString(R.string.plan_sheet_weight_bodyweight);
-        } else if (item.loadBasis() == LoadBasis.PER_IMPLEMENT) {
-            // Same wording as the card: "kg por halter" / "kg por polia".
-            loadHint = getString(PlanFormatter.perImplementLabel(item.primaryEquipmentCode()), UNIT.symbol());
-        }
+        String loadHint = loadHintText();
         binding.loadHint.setText(loadHint);
         binding.loadHint.setVisibility(loadHint == null ? View.GONE : View.VISIBLE);
+
+        if (item.group() != null) {
+            // Its own rest is not used while it is in a group: say whose rest applies.
+            binding.restLayout.setHelperText(getString(R.string.plan_sheet_rest_grouped));
+        }
 
         binding.sideLabel.setVisibility(item.unilateral() ? View.VISIBLE : View.GONE);
         binding.sideToggle.setVisibility(item.unilateral() ? View.VISIBLE : View.GONE);
@@ -235,7 +238,7 @@ public class ExercisePlanSheet extends BottomSheetDialogFragment {
         }
         views.repsInput.setText(repsText);
         views.weightLayout.setVisibility(item.trackingType().usesWeight() ? View.VISIBLE : View.GONE);
-        views.weightLayout.setSuffixText(UNIT.symbol());
+        views.weightLayout.setSuffixText(unit.symbol());
         views.weightInput.setText(weightText);
         views.buttonTechnique.setOnClickListener(v -> pickTechnique(row));
         views.buttonTechniqueInfo.setOnClickListener(v -> {
@@ -391,7 +394,7 @@ public class ExercisePlanSheet extends BottomSheetDialogFragment {
                 try {
                     Double value = NumberInput.parseDecimal(text(row.views.weightInput.getText()));
                     if (value != null && value > 0) {
-                        weight = Weight.of(assisted ? -value : value, UNIT);
+                        weight = Weight.of(assisted ? -value : value, unit);
                     }
                 } catch (IllegalArgumentException e) { // bad number or beyond the Weight range
                     row.views.weightLayout.setError(getString(R.string.plan_error_weight));
@@ -491,11 +494,36 @@ public class ExercisePlanSheet extends BottomSheetDialogFragment {
         return RepRangeInput.format(set.reps());
     }
 
-    private static String weightTextOf(TemplateSetItem set) {
+    @Nullable
+    private String loadHintText() {
+        TrackingType tracking = item.trackingType();
+        if (!tracking.usesWeight()) {
+            return null;
+        }
+        if (tracking == TrackingType.BODYWEIGHT_REPS) {
+            return getString(R.string.plan_sheet_weight_bodyweight);
+        }
+        if (item.loadBasis() == LoadBasis.PER_IMPLEMENT) {
+            // Same wording as the card: "kg por halter" / "lb por halter".
+            return getString(PlanFormatter.perImplementLabel(item.primaryEquipmentCode()), unit.symbol());
+        }
+        return null;
+    }
+
+    private void refreshUnitLabels() {
+        String loadHint = loadHintText();
+        binding.loadHint.setText(loadHint);
+        binding.loadHint.setVisibility(loadHint == null ? View.GONE : View.VISIBLE);
+        for (Row row : rows) {
+            row.views.weightLayout.setSuffixText(unit.symbol());
+        }
+    }
+
+    private String weightTextOf(TemplateSetItem set) {
         if (set.weight() == null || set.weight().grams() == 0) {
             return "";
         }
-        return NumberInput.formatDecimal(Math.abs(set.weight().in(UNIT)), Locale.getDefault());
+        return NumberInput.formatDecimal(Math.abs(set.weight().in(unit)), Locale.getDefault());
     }
 
     private static String text(@Nullable CharSequence value) {

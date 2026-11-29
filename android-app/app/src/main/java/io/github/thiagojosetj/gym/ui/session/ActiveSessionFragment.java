@@ -13,6 +13,7 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.fragment.NavHostFragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
+import com.google.android.material.button.MaterialButtonToggleGroup;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.snackbar.Snackbar;
 
@@ -73,8 +74,8 @@ public class ActiveSessionFragment extends Fragment implements SessionRowAdapter
         AppContainer app = ViewModelFactories.container(this);
         String sessionId = requireArguments().getString(ARG_SESSION_ID);
         viewModel = new ViewModelProvider(this, ViewModelFactories.of(ActiveSessionViewModel.class,
-                () -> new ActiveSessionViewModel(app.activeSessions, app.techniques, app.clock,
-                        getResources(), sessionId))).get(ActiveSessionViewModel.class);
+                () -> new ActiveSessionViewModel(app.activeSessions, app.techniques, app.history,
+                        app.settings, app.clock, getResources(), sessionId))).get(ActiveSessionViewModel.class);
 
         adapter = new SessionRowAdapter(this, app.executors.diskIO());
         binding.list.setLayoutManager(new LinearLayoutManager(requireContext()));
@@ -220,6 +221,8 @@ public class ActiveSessionFragment extends Fragment implements SessionRowAdapter
             case DISCARDED -> NavHostFragment.findNavController(this).popBackStack();
             case ACTION_FAILED -> snackbar(getString(R.string.session_action_failed));
             case FINISH_FAILED -> snackbar(getString(R.string.finish_failed));
+            case PER_SIDE_INCOMPLETE ->
+                    snackbar(getString(R.string.session_per_side_incomplete));
         }
     }
 
@@ -238,6 +241,16 @@ public class ActiveSessionFragment extends Fragment implements SessionRowAdapter
     @Override
     public void onRepsTyped(String setId, String text) {
         viewModel.onRepsTyped(setId, text);
+    }
+
+    @Override
+    public void onRepsLeftTyped(String setId, String text) {
+        viewModel.onRepsLeftTyped(setId, text);
+    }
+
+    @Override
+    public void onRepsRightTyped(String setId, String text) {
+        viewModel.onRepsRightTyped(setId, text);
     }
 
     @Override
@@ -285,6 +298,16 @@ public class ActiveSessionFragment extends Fragment implements SessionRowAdapter
         viewModel.addSet(sessionExerciseId);
     }
 
+    @Override
+    public void onAddSegment(String setId) {
+        viewModel.addSegment(setId);
+    }
+
+    @Override
+    public void onRemoveSegment(String segmentId) {
+        viewModel.removeSegment(segmentId);
+    }
+
     // ------------------------------------------------------------------ finishing
 
     /** Shows exactly what finishing will do before it does anything (PRODUCT_SPEC section 8). */
@@ -318,6 +341,13 @@ public class ActiveSessionFragment extends Fragment implements SessionRowAdapter
             lines.add(getResources().getQuantityString(R.plurals.finish_will_skip_empty,
                     review.empty().size(), review.empty().size()));
         }
+        if (review.affectedSegments() > 0) {
+            // Said out loud rather than folded into the counts above: a drop-set is one set, so
+            // its drops must not inflate "N series", but a drop that is about to be recorded or
+            // dropped is still a decision the user is entitled to see.
+            lines.add(getResources().getQuantityString(R.plurals.finish_segments_resolved,
+                    review.affectedSegments(), review.affectedSegments()));
+        }
 
         MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(R.string.finish_title)
@@ -350,11 +380,12 @@ public class ActiveSessionFragment extends Fragment implements SessionRowAdapter
                 Durations.clock(summary.effectiveMs())));
         lines.add(getString(R.string.summary_sets, summary.performedSets(), summary.totalReps()));
         if (summary.hasVolume()) {
+            WeightUnit unit = viewModel.currentWeightUnit();
             String value = NumberInput.formatDecimal(
-                    WeightUnit.KILOGRAM.fromGrams(summary.volumeGrams()),
+                    unit.fromGrams(summary.volumeGrams()),
                     getResources().getConfiguration().getLocales().get(0));
             lines.add(getString(R.string.summary_volume,
-                    getString(R.string.session_weight_value, value, WeightUnit.KILOGRAM.symbol())));
+                    getString(R.string.session_weight_value, value, unit.symbol())));
         }
         if (summary.setsOutsideVolume() > 0) {
             // Transparency required by PRODUCT_SPEC section 9: say what is not in the total.
@@ -364,11 +395,51 @@ public class ActiveSessionFragment extends Fragment implements SessionRowAdapter
         openDialog = new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(R.string.summary_title)
                 .setMessage(String.join("\n", lines))
+                .setView(ratingView())
                 .setPositiveButton(R.string.summary_close, null)
                 // Dismissing it with back leaves too: staying on a finished session is what let the
                 // user finish it twice.
                 .setOnDismissListener(dialog -> leave())
                 .show();
+    }
+
+    /**
+     * The 1-5 question under the summary. Each number writes as it is tapped and tapping the chosen
+     * one again clears it, so there is nothing to lose when the dialog closes - which it also does
+     * on back.
+     */
+    private View ratingView() {
+        // Inflated against the fragment's own root rather than null, so the layout_* on the
+        // root are read instead of silently dropped; attachToRoot is false because the
+        // dialog is what will hold it.
+        View view = getLayoutInflater().inflate(R.layout.view_session_rating,
+                (ViewGroup) requireView(), false);
+        // The layout carries no side padding of its own because the session detail embeds it in
+        // a card that already has some. A dialog does not, so it is added here.
+        int inset = getResources().getDimensionPixelSize(R.dimen.space_xl);
+        view.setPadding(inset, view.getPaddingTop(), inset, view.getPaddingBottom());
+        MaterialButtonToggleGroup group = view.findViewById(R.id.rating_group);
+        int[] buttons = {R.id.rating_1, R.id.rating_2, R.id.rating_3, R.id.rating_4, R.id.rating_5};
+        for (int i = 0; i < buttons.length; i++) {
+            // "4" alone tells a screen reader nothing about what it does.
+            view.findViewById(buttons[i]).setContentDescription(
+                    getString(R.string.summary_rating_spoken, i + 1, buttons.length));
+        }
+        group.addOnButtonCheckedListener((toggleGroup, checkedId, isChecked) -> {
+            if (!isChecked && toggleGroup.getCheckedButtonId() == View.NO_ID) {
+                viewModel.rate(null); // the chosen number was tapped again: no rating
+                return;
+            }
+            if (isChecked) {
+                for (int i = 0; i < buttons.length; i++) {
+                    if (buttons[i] == checkedId) {
+                        viewModel.rate(i + 1);
+                        return;
+                    }
+                }
+            }
+        });
+        return view;
     }
 
     /** Leaves the workout screen, if it is still the one on screen. */

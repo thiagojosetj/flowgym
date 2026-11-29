@@ -125,6 +125,7 @@ final class ExerciseAdapter extends ListAdapter<ExerciseSummary, ExerciseAdapter
             Resources res = binding.getRoot().getResources();
             binding.name.setText(exercise.name());
             binding.subtitle.setText(subtitle(exercise, res.getString(R.string.separator_dot)));
+            binding.customBadge.setVisibility(exercise.custom() ? View.VISIBLE : View.GONE);
             binding.chevron.setVisibility(selectMode ? View.GONE : View.VISIBLE);
             binding.buttonInfo.setVisibility(selectMode ? View.VISIBLE : View.GONE);
             binding.buttonInfo.setContentDescription(res.getString(R.string.library_open_details, exercise.name()));

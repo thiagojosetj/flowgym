@@ -46,7 +46,7 @@ public final class CatalogSeeder {
     public static final String ASSET_PATH = "catalog/catalog.json";
 
     /** Must equal "version" in the bundled JSON (enforced by CatalogSeederTest). Bump both together. */
-    public static final int BUNDLED_VERSION = 2;
+    public static final int BUNDLED_VERSION = 3;
 
     /** Where the JSON comes from: app assets in production, test resources in tests. */
     @FunctionalInterface

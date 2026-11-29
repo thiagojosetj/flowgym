@@ -6,7 +6,11 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import android.content.Context;
+import android.database.Cursor;
+
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule;
+import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import org.junit.After;
@@ -15,16 +19,21 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
+import java.time.DayOfWeek;
+import java.time.Duration;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
 import io.github.thiagojosetj.gym.AppContainer;
 import io.github.thiagojosetj.gym.data.local.AppDatabase;
 import io.github.thiagojosetj.gym.data.local.entity.ExerciseMuscleEntity;
+import io.github.thiagojosetj.gym.domain.library.CustomExerciseDraft;
 import io.github.thiagojosetj.gym.domain.library.Equipment;
 import io.github.thiagojosetj.gym.domain.library.ExerciseDetail;
 import io.github.thiagojosetj.gym.domain.library.ExerciseFilter;
@@ -32,9 +41,24 @@ import io.github.thiagojosetj.gym.domain.library.ExerciseSummary;
 import io.github.thiagojosetj.gym.domain.library.MuscleGroup;
 import io.github.thiagojosetj.gym.domain.library.MuscleNode;
 import io.github.thiagojosetj.gym.domain.library.MuscleRoleScope;
+import io.github.thiagojosetj.gym.domain.model.Laterality;
+import io.github.thiagojosetj.gym.domain.model.LoadBasis;
 import io.github.thiagojosetj.gym.domain.model.MuscleRole;
+import io.github.thiagojosetj.gym.domain.model.TrackingType;
+import io.github.thiagojosetj.gym.domain.model.Weight;
+import io.github.thiagojosetj.gym.domain.model.WeightUnit;
+import io.github.thiagojosetj.gym.domain.progress.ExerciseProgress;
+import io.github.thiagojosetj.gym.domain.progress.MuscleWorkload;
+import io.github.thiagojosetj.gym.domain.progress.ProgressSnapshot;
+import io.github.thiagojosetj.gym.domain.progress.TrainingPeriod;
+import io.github.thiagojosetj.gym.domain.session.ActiveSession;
+import io.github.thiagojosetj.gym.domain.session.SessionHistoryEntry;
+import io.github.thiagojosetj.gym.domain.session.SetValues;
 import io.github.thiagojosetj.gym.domain.template.ExerciseRef;
+import io.github.thiagojosetj.gym.domain.template.TemplateDefaults;
+import io.github.thiagojosetj.gym.domain.template.TemplateDraft;
 import io.github.thiagojosetj.gym.testutil.LiveDataTestUtil;
+import io.github.thiagojosetj.gym.testutil.MutableClock;
 import io.github.thiagojosetj.gym.testutil.TestContainers;
 
 @RunWith(AndroidJUnit4.class)
@@ -44,14 +68,18 @@ public class ExerciseRepositoryTest {
     public InstantTaskExecutorRule instantTaskExecutorRule = new InstantTaskExecutorRule();
 
     private AppDatabase database;
+    private AppContainer container;
+    private MutableClock clock;
     private ExerciseRepository repository;
     private List<MuscleGroup> groups;
     private List<Equipment> equipment;
 
     @Before
     public void setUp() throws Exception {
-        database = TestContainers.inMemoryDatabase();
-        AppContainer container = TestContainers.create(database);
+        Context context = ApplicationProvider.getApplicationContext();
+        database = TestContainers.inMemoryDatabase(context);
+        clock = MutableClock.at("2026-09-21T12:00:00Z");
+        container = TestContainers.create(context, database, clock);
         container.start(); // creates the local user and seeds the catalog (synchronously here)
         repository = container.exercises;
         groups = LiveDataTestUtil.getOrAwaitValue(repository.observeMuscleGroups());
@@ -215,6 +243,214 @@ public class ExerciseRepositoryTest {
         }
     }
 
+    @Test
+    public void customExerciseCanBeCreatedSearchedFilteredAndReadInDetail() throws Exception {
+        String upperChest = subgroup(group("chest"), "chest.upper").id();
+        String triceps = group("triceps").group().id();
+        String dumbbell = equipmentId("dumbbell");
+
+        CustomExerciseDraft first = CustomExerciseDraft.newExercise(container.ids);
+        first.rename("Supino no chão com halteres");
+        first.setAliases("Floor press, Supino chao");
+        first.setDescription("Amplitude reduzida pelo chão.");
+        first.setInstructions("Deite no chão\nEmpurre os halteres");
+        first.setTips("Controle a descida.");
+        first.setCommonMistakes("Bater os cotovelos no chão.");
+        first.setNotes("Bom para tríceps.");
+        first.setTrackingType(TrackingType.WEIGHT_REPS);
+        first.setLoadBasis(LoadBasis.PER_IMPLEMENT);
+        first.setImplementCount(2);
+        first.setLaterality(Laterality.BILATERAL);
+        first.setPrimaryMuscles(Collections.singletonList(upperChest));
+        first.setSecondaryMuscles(Collections.singletonList(triceps));
+        first.setEquipment(Collections.singletonList(dumbbell));
+        String firstId = saveCustom(first);
+
+        // Multiple custom exercises share null code without hitting the unique(code) index.
+        CustomExerciseDraft second = CustomExerciseDraft.newExercise(container.ids);
+        second.rename("Prancha lateral");
+        second.setTrackingType(TrackingType.DURATION);
+        second.setPrimaryMuscles(Collections.singletonList(group("abs").group().id()));
+        String secondId = saveCustom(second);
+
+        List<ExerciseSummary> byAlias = library(ExerciseFilter.none().withQuery("FLOOR PRESS"));
+        assertEquals(1, byAlias.size());
+        assertEquals(firstId, byAlias.get(0).id());
+        assertTrue(byAlias.get(0).custom());
+
+        List<ExerciseSummary> filtered = library(ExerciseFilter.none()
+                .withMuscleGroup(group("triceps").group().id())
+                .withRoleScope(MuscleRoleScope.SECONDARY)
+                .withEquipment(Collections.singleton(dumbbell)));
+        assertContains(filtered, "Supino no chão com halteres");
+
+        List<ExerciseSummary> secondFound = library(ExerciseFilter.none().withQuery("Prancha lateral"));
+        assertEquals(1, secondFound.size());
+        assertEquals(secondId, secondFound.get(0).id());
+        assertTrue(secondFound.get(0).custom());
+
+        ExerciseDetail detail = loadDetail(firstId);
+        assertNotNull(detail);
+        assertTrue(detail.custom());
+        assertEquals("Supino no chão com halteres", detail.name());
+        assertEquals(LoadBasis.PER_IMPLEMENT, detail.loadBasis());
+        assertEquals(2, detail.implementCount());
+        assertEquals(Arrays.asList("Deite no chão", "Empurre os halteres"), detail.instructionSteps());
+        assertEquals(1, detail.primaryMuscles().size());
+        assertEquals(1, detail.secondaryMuscles().size());
+        assertEquals(Collections.singletonList("Halteres"), detail.equipmentNames());
+    }
+
+    @Test
+    public void editingCustomExerciseUpdatesFieldsMusclesAndSyncStatusPreservingCreationTime()
+            throws Exception {
+        String chest = subgroup(group("chest"), "chest.middle").id();
+        String back = subgroup(group("back"), "back.lats").id();
+        String barbell = equipmentId("barbell");
+        String cable = equipmentId("cable");
+
+        CustomExerciseDraft created = CustomExerciseDraft.newExercise(container.ids);
+        created.rename("Exercício inicial");
+        created.setPrimaryMuscles(Collections.singletonList(chest));
+        created.setEquipment(Collections.singletonList(barbell));
+        String id = saveCustom(created);
+        long createdAt = scalarLong("SELECT created_at FROM exercise WHERE id = '" + id + "'");
+
+        clock.advance(Duration.ofMinutes(5));
+        AtomicReference<CustomExerciseDraft> loadedRef = new AtomicReference<>();
+        repository.loadDraft(id, loadedRef::set, e -> { throw new AssertionError(e); });
+        CustomExerciseDraft edited = loadedRef.get();
+        edited.rename("Exercício renomeado");
+        edited.setAliases("Apelido novo");
+        edited.setPrimaryMuscles(Collections.singletonList(back));
+        edited.setEquipment(Collections.singletonList(cable));
+        saveCustom(edited);
+
+        assertEquals(createdAt, scalarLong("SELECT created_at FROM exercise WHERE id = '" + id + "'"));
+        assertEquals(clock.millis(), scalarLong("SELECT updated_at FROM exercise WHERE id = '" + id + "'"));
+        assertEquals("PENDING", scalarString("SELECT sync_status FROM exercise WHERE id = '" + id + "'"));
+        assertEquals(1, library(ExerciseFilter.none().withQuery("apelido novo")).size());
+
+        ExerciseDetail detail = loadDetail(id);
+        assertEquals("Costas · Latíssimo do dorso", detail.primaryMuscles().get(0).qualifiedName());
+        assertEquals(Collections.singletonList("Polia (cabo)"), detail.equipmentNames());
+    }
+
+    @Test
+    public void systemAndForeignExercisesCannotBeLoadedEditedOrDeleted() {
+        String systemId = idOf("Supino reto com barra");
+        database.getOpenHelper().getWritableDatabase().execSQL(
+                "INSERT INTO exercise (id, owner_user_id, name, search_text, tracking_type, load_basis,"
+                        + " implement_count, laterality, is_active, created_at, updated_at, sync_status)"
+                        + " VALUES ('foreign-ex', 'someone-else', 'Exercício alheio',"
+                        + " 'exercicio alheio', 'WEIGHT_REPS', 'TOTAL', 1, 'BILATERAL', 1, 0, 0, 'SYNCED')");
+
+        for (String protectedId : Arrays.asList(systemId, "foreign-ex")) {
+            AtomicReference<Throwable> loadErr = new AtomicReference<>();
+            repository.loadDraft(protectedId, d -> { throw new AssertionError("Should refuse " + protectedId); },
+                    loadErr::set);
+            assertTrue(loadErr.get() instanceof ExerciseRepository.ExerciseNotFoundException);
+
+            CustomExerciseDraft forged = CustomExerciseDraft.existing(
+                    protectedId, "Alterado", null, null, null, null, null, null,
+                    TrackingType.WEIGHT_REPS, LoadBasis.TOTAL, 1, Laterality.BILATERAL,
+                    Collections.singletonList(group("chest").group().id()),
+                    Collections.emptyList(), Collections.emptyList());
+            AtomicReference<Throwable> saveErr = new AtomicReference<>();
+            repository.save(forged, id -> { throw new AssertionError("Should refuse " + protectedId); },
+                    saveErr::set);
+            assertTrue(saveErr.get() instanceof ExerciseRepository.ExerciseNotFoundException);
+
+            AtomicBoolean deleted = new AtomicBoolean(true);
+            repository.delete(protectedId, deleted::set, e -> { throw new AssertionError(e); });
+            assertFalse(deleted.get());
+        }
+
+        assertEquals(1, scalarLong("SELECT is_active FROM exercise WHERE id = '" + systemId + "'"));
+        assertEquals(1, scalarLong("SELECT is_active FROM exercise WHERE id = 'foreign-ex'"));
+    }
+
+    @Test
+    public void deletingCustomExerciseIsLogicalIdempotentAndPreservesHistoryStatsAndTemplates()
+            throws Exception {
+        String chestId = group("chest").group().id();
+        String middleChest = subgroup(group("chest"), "chest.middle").id();
+        CustomExerciseDraft draft = CustomExerciseDraft.newExercise(container.ids);
+        draft.rename("Supino guilhotina personalizado");
+        draft.setPrimaryMuscles(Collections.singletonList(middleChest));
+        String customId = saveCustom(draft);
+
+        // Add the custom exercise to a template, then train and finish a session with it.
+        AtomicReference<List<ExerciseRef>> refsRef = new AtomicReference<>();
+        repository.loadRefs(Collections.singletonList(customId), refsRef::set,
+                e -> { throw new AssertionError(e); });
+        TemplateDraft tpl = TemplateDraft.newTemplate(container.ids);
+        tpl.rename("Peito custom");
+        tpl.addExercises(refsRef.get(), TemplateDefaults.standard());
+        AtomicReference<String> templateIdRef = new AtomicReference<>();
+        container.templates.save(tpl, templateIdRef::set, e -> { throw new AssertionError(e); });
+        String templateId = templateIdRef.get();
+
+        AtomicReference<String> sessionIdRef = new AtomicReference<>();
+        container.activeSessions.startFromTemplate(templateId, sessionIdRef::set,
+                e -> { throw new AssertionError(e); });
+        String sessionId = sessionIdRef.get();
+        AtomicReference<ActiveSession> sessionRef = new AtomicReference<>();
+        container.activeSessions.loadSession(sessionId, sessionRef::set,
+                e -> { throw new AssertionError(e); });
+        String firstSetId = sessionRef.get().exercises().get(0).sets().get(0).id();
+        container.activeSessions.confirmSet(sessionId, firstSetId,
+                new SetValues(Weight.of(50, WeightUnit.KILOGRAM), 10, null, null, null),
+                () -> {}, e -> { throw new AssertionError(e); });
+        container.activeSessions.finish(sessionId, summary -> {},
+                e -> { throw new AssertionError(e); });
+
+        // Delete the custom exercise at t + 10 min, then delete again at t + 20 min.
+        clock.advance(Duration.ofMinutes(10));
+        long deletedAt = clock.millis();
+        AtomicBoolean firstDelete = new AtomicBoolean(false);
+        repository.delete(customId, firstDelete::set, e -> { throw new AssertionError(e); });
+        assertTrue(firstDelete.get());
+
+        clock.advance(Duration.ofMinutes(10));
+        AtomicBoolean secondDelete = new AtomicBoolean(true);
+        repository.delete(customId, secondDelete::set, e -> { throw new AssertionError(e); });
+        assertFalse(secondDelete.get());
+        // Deleting a second time must not move the tombstone timestamp.
+        assertEquals(deletedAt, scalarLong("SELECT deleted_at FROM exercise WHERE id = '" + customId + "'"));
+        assertEquals(0, scalarLong("SELECT is_active FROM exercise WHERE id = '" + customId + "'"));
+        assertEquals("PENDING", scalarString("SELECT sync_status FROM exercise WHERE id = '" + customId + "'"));
+
+        // Gone from the library and from detail lookup.
+        assertEquals(0, library(ExerciseFilter.none().withQuery("guilhotina")).size());
+        assertNull(loadDetail(customId));
+
+        // History, per-exercise progress (falls back to snapshot name), muscle stats, and template remain intact.
+        List<SessionHistoryEntry> history = LiveDataTestUtil.getOrAwaitValue(container.history.observeHistory());
+        assertEquals(1, history.size());
+        assertEquals(1, history.get(0).performedSets());
+
+        AtomicReference<ExerciseProgress> progressRef = new AtomicReference<>();
+        container.progress.loadExercise(customId, progressRef::set, e -> { throw new AssertionError(e); });
+        assertEquals("Supino guilhotina personalizado", progressRef.get().name());
+        assertEquals(1, progressRef.get().sessions().size());
+        assertEquals(500_000L, progressRef.get().sessions().get(0).volumeGrams());
+
+        LocalDate today = LocalDate.of(2026, 9, 21);
+        ProgressSnapshot snapshot = LiveDataTestUtil.getOrAwaitValue(
+                container.progress.observePeriod(TrainingPeriod.weekOf(today, DayOfWeek.MONDAY)));
+        assertEquals(1, snapshot.statistics().muscles().size());
+        MuscleWorkload workload = snapshot.statistics().muscles().get(0);
+        assertEquals(chestId, workload.muscleGroupId());
+        assertEquals(1, workload.primarySets());
+
+        AtomicReference<TemplateDraft> loadedTpl = new AtomicReference<>();
+        container.templates.loadDraft(templateId, loadedTpl::set, e -> { throw new AssertionError(e); });
+        assertEquals(1, loadedTpl.get().exercises().size());
+        assertEquals("Supino guilhotina personalizado",
+                loadedTpl.get().exercises().get(0).exercise().name());
+    }
+
     // ------------------------------------------------------------------ helpers
 
     private List<ExerciseSummary> library(ExerciseFilter filter) throws Exception {
@@ -284,5 +520,31 @@ public class ExerciseRepositoryTest {
 
     private static void assertContains(List<ExerciseSummary> list, String name) {
         assertTrue("Expected '" + name + "' in " + names(list), names(list).contains(name));
+    }
+
+    private String saveCustom(CustomExerciseDraft draft) {
+        AtomicReference<String> id = new AtomicReference<>();
+        repository.save(draft, id::set, e -> { throw new AssertionError(e); });
+        return id.get();
+    }
+
+    private ExerciseDetail loadDetail(String exerciseId) {
+        AtomicReference<ExerciseDetail> ref = new AtomicReference<>();
+        repository.loadDetail(exerciseId, ref::set, e -> { throw new AssertionError(e); });
+        return ref.get();
+    }
+
+    private long scalarLong(String sql) {
+        try (Cursor c = database.getOpenHelper().getReadableDatabase().query(sql)) {
+            assertTrue(c.moveToFirst());
+            return c.getLong(0);
+        }
+    }
+
+    private String scalarString(String sql) {
+        try (Cursor c = database.getOpenHelper().getReadableDatabase().query(sql)) {
+            assertTrue(c.moveToFirst());
+            return c.getString(0);
+        }
     }
 }

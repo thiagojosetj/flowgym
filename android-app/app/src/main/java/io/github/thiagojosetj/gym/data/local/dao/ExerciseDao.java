@@ -5,14 +5,20 @@ import static io.github.thiagojosetj.gym.data.local.entity.AppMetadataEntity.CUR
 import androidx.annotation.Nullable;
 import androidx.lifecycle.LiveData;
 import androidx.room.Dao;
+import androidx.room.Insert;
 import androidx.room.Query;
 
 import java.util.List;
 
 import io.github.thiagojosetj.gym.data.local.entity.ExerciseEntity;
+import io.github.thiagojosetj.gym.data.local.entity.ExerciseEquipmentEntity;
+import io.github.thiagojosetj.gym.data.local.entity.ExerciseMuscleEntity;
 import io.github.thiagojosetj.gym.data.local.row.ExerciseListRow;
 import io.github.thiagojosetj.gym.data.local.row.ExerciseMuscleRow;
 import io.github.thiagojosetj.gym.data.local.row.ExerciseRefRow;
+import io.github.thiagojosetj.gym.domain.model.Laterality;
+import io.github.thiagojosetj.gym.domain.model.LoadBasis;
+import io.github.thiagojosetj.gym.domain.model.TrackingType;
 
 @Dao
 public interface ExerciseDao {
@@ -53,7 +59,8 @@ public interface ExerciseDao {
     @Query("SELECT e.id, e.name, "
             + PRIMARY_MUSCLE_NAME_SQL + " AS primaryMuscleName, "
             + PRIMARY_GROUP_NAME_SQL + " AS primaryGroupName, "
-            + PRIMARY_EQUIPMENT_NAME_SQL + " AS primaryEquipmentName"
+            + PRIMARY_EQUIPMENT_NAME_SQL + " AS primaryEquipmentName, "
+            + "(e.owner_user_id IS NOT NULL) AS custom"
             + " FROM exercise e"
             + " WHERE " + VISIBLE_SQL + " AND e.is_active = 1"
             + " AND (:likeQuery = '' OR e.search_text LIKE '%' || :likeQuery || '%' ESCAPE '\\')"
@@ -93,4 +100,56 @@ public interface ExerciseDao {
             + PRIMARY_EQUIPMENT_CODE_SQL + " AS primaryEquipmentCode"
             + " FROM exercise e WHERE e.id IN (:ids) AND " + VISIBLE_SQL)
     List<ExerciseRefRow> findRefs(List<String> ids);
+
+    @Nullable
+    @Query("SELECT * FROM exercise WHERE id = :id AND owner_user_id = " + CURRENT_USER_ID_SQL
+            + " AND deleted_at IS NULL")
+    ExerciseEntity findOwnedById(String id);
+
+    @Query("SELECT ee.equipment_id FROM exercise_equipment ee JOIN equipment q ON q.id = ee.equipment_id"
+            + " WHERE ee.exercise_id = :exerciseId ORDER BY ee.is_primary DESC, q.sort_order")
+    List<String> findEquipmentIds(String exerciseId);
+
+    @Insert
+    void insertExercise(ExerciseEntity exercise);
+
+    @Query("UPDATE exercise SET name = :name, aliases = :aliases, search_text = :searchText,"
+            + " description = :description, instructions = :instructions, tips = :tips,"
+            + " common_mistakes = :commonMistakes, notes = :notes, tracking_type = :trackingType,"
+            + " load_basis = :loadBasis, implement_count = :implementCount, laterality = :laterality,"
+            + " updated_at = :now, sync_status = 'PENDING'"
+            + " WHERE id = :id AND owner_user_id = " + CURRENT_USER_ID_SQL
+            + " AND deleted_at IS NULL")
+    int updateOwnedExercise(String id,
+                            String name,
+                            @Nullable String aliases,
+                            String searchText,
+                            @Nullable String description,
+                            @Nullable String instructions,
+                            @Nullable String tips,
+                            @Nullable String commonMistakes,
+                            @Nullable String notes,
+                            TrackingType trackingType,
+                            LoadBasis loadBasis,
+                            int implementCount,
+                            Laterality laterality,
+                            long now);
+
+    @Query("DELETE FROM exercise_muscle WHERE exercise_id = :exerciseId")
+    void deleteMuscles(String exerciseId);
+
+    @Query("DELETE FROM exercise_equipment WHERE exercise_id = :exerciseId")
+    void deleteEquipment(String exerciseId);
+
+    @Insert
+    void insertMuscles(List<ExerciseMuscleEntity> links);
+
+    @Insert
+    void insertEquipment(List<ExerciseEquipmentEntity> links);
+
+    @Query("UPDATE exercise SET is_active = 0, deleted_at = :now, updated_at = :now,"
+            + " sync_status = 'PENDING'"
+            + " WHERE id = :id AND owner_user_id = " + CURRENT_USER_ID_SQL
+            + " AND deleted_at IS NULL")
+    int softDeleteOwned(String id, long now);
 }
