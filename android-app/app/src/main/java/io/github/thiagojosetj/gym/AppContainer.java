@@ -76,7 +76,7 @@ public final class AppContainer {
         this.ids = ids;
         this.uiPreferences = uiPreferences;
         this.users = new UserRepository(database, clock, ids);
-        this.exercises = new ExerciseRepository(database.exerciseDao(), database.catalogDao(), executors);
+        this.exercises = new ExerciseRepository(database, users, executors, clock);
         this.templates = new TemplateRepository(database, users, executors, clock, ids);
         this.techniques = new TechniqueRepository(database.techniqueDao(), executors);
         this.settings = new SettingsRepository(database.userSettingDao(), users, executors, clock);

@@ -75,8 +75,8 @@ aceita mais níveis; se forem necessários, o filtro passa a usar CTE recursiva.
 | Coluna | Tipo | Notas |
 |---|---|---|
 | `id` | TEXT PK | |
-| `owner_user_id` | TEXT NULL | `NULL` = sistema; preenchido = exercício personalizado (futuro) |
-| `code` | TEXT NULL UNIQUE | Slug estável do catálogo (ex.: `barbell_bench_press`) |
+| `owner_user_id` | TEXT NULL | `NULL` = sistema; preenchido = exercício personalizado do usuário |
+| `code` | TEXT NULL UNIQUE | Slug estável do catálogo (ex.: `barbell_bench_press`); `NULL` em exercícios personalizados |
 | `name` | TEXT NOT NULL | |
 | `aliases` | TEXT NULL | Outros nomes usados em academias ("puxador", "pulley") |
 | `search_text` | TEXT NOT NULL | `normalize(name + aliases)` — minúsculas, sem acentos |
@@ -95,6 +95,8 @@ primeiro PRIMARY é o destaque). FK para `exercise` com CASCADE. Índice em `mus
 
 ### `exercise_equipment`
 PK (`exercise_id`, `equipment_id`); `is_primary` INTEGER. Índice em `equipment_id`.
+
+Exclusão lógica de exercício personalizado marca `is_active = 0`, `deleted_at` e `sync_status = PENDING`, mas **preserva** seus vínculos em `exercise_muscle` e `exercise_equipment`: templates salvos, sessões passadas e estatísticas por músculo (PRG-04) continuam funcionando. No re-seed do catálogo, `CatalogDao` protege exercícios e técnicas do usuário com `WHERE owner_user_id IS NULL`.
 
 ### `workout_template` (raiz de agregado)
 | Coluna | Tipo | Notas |

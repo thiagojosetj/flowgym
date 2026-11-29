@@ -22,15 +22,26 @@ import org.junit.runner.RunWith;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.Collections;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicReference;
 
+import io.github.thiagojosetj.gym.AppContainer;
 import io.github.thiagojosetj.gym.data.local.AppDatabase;
 import io.github.thiagojosetj.gym.data.local.entity.AppMetadataEntity;
 import io.github.thiagojosetj.gym.data.local.entity.ExerciseEntity;
 import io.github.thiagojosetj.gym.data.local.entity.ExerciseMuscleEntity;
 import io.github.thiagojosetj.gym.data.local.entity.MuscleEntity;
+import io.github.thiagojosetj.gym.domain.library.CustomExerciseDraft;
+import io.github.thiagojosetj.gym.domain.library.Equipment;
+import io.github.thiagojosetj.gym.domain.library.ExerciseDetail;
+import io.github.thiagojosetj.gym.domain.library.ExerciseFilter;
+import io.github.thiagojosetj.gym.domain.library.ExerciseSummary;
+import io.github.thiagojosetj.gym.domain.library.MuscleGroup;
 import io.github.thiagojosetj.gym.domain.model.MuscleRole;
+import io.github.thiagojosetj.gym.testutil.LiveDataTestUtil;
 import io.github.thiagojosetj.gym.testutil.TestContainers;
 
 @RunWith(AndroidJUnit4.class)
@@ -168,5 +179,68 @@ public class CatalogSeederTest {
         assertTrue(seeder.seedIfNeeded());
 
         assertEquals(count, database.catalogDao().countActiveSystemExercises());
+    }
+
+    @Test
+    public void reseedingKeepsUserExercisesActiveVisibleAndWithTheirMusclesAndEquipment() throws Exception {
+        AppContainer app = TestContainers.create(database);
+        app.start();
+
+        List<MuscleGroup> groups = LiveDataTestUtil.getOrAwaitValue(app.exercises.observeMuscleGroups());
+        List<Equipment> equipment = LiveDataTestUtil.getOrAwaitValue(app.exercises.observeEquipment());
+        String primaryMuscleId = groups.get(0).subgroups().get(0).id();
+        String secondaryMuscleId = groups.get(1).group().id();
+        String equipmentId = equipment.get(0).id();
+
+        CustomExerciseDraft draft = CustomExerciseDraft.newExercise(app.ids);
+        draft.rename("Supino personalizado");
+        draft.setPrimaryMuscles(Collections.singletonList(primaryMuscleId));
+        draft.setSecondaryMuscles(Collections.singletonList(secondaryMuscleId));
+        draft.setEquipment(Collections.singletonList(equipmentId));
+        AtomicReference<String> savedId = new AtomicReference<>();
+        app.exercises.save(draft, savedId::set, e -> { throw new AssertionError(e); });
+        String customId = savedId.get();
+
+        // Simulate a newer catalog arriving on app update (stored version < BUNDLED_VERSION).
+        database.metadataDao().put(new AppMetadataEntity(AppMetadataEntity.KEY_CATALOG_VERSION, "0"));
+        assertTrue(seeder.seedIfNeeded());
+
+        assertEquals(1, count("SELECT is_active FROM exercise WHERE id = '" + customId + "'"));
+        assertEquals(1, count("SELECT COUNT(*) FROM exercise_muscle WHERE exercise_id = '"
+                + customId + "' AND role = 'PRIMARY'"));
+        assertEquals(1, count("SELECT COUNT(*) FROM exercise_muscle WHERE exercise_id = '"
+                + customId + "' AND role = 'SECONDARY'"));
+        assertEquals(1, count("SELECT COUNT(*) FROM exercise_equipment WHERE exercise_id = '"
+                + customId + "'"));
+
+        List<ExerciseSummary> visible = LiveDataTestUtil.getOrAwaitValue(
+                app.exercises.observeLibrary(ExerciseFilter.none().withQuery("Supino personalizado")));
+        assertEquals(1, visible.size());
+        assertEquals(customId, visible.get(0).id());
+
+        AtomicReference<ExerciseDetail> detailRef = new AtomicReference<>();
+        app.exercises.loadDetail(customId, detailRef::set, e -> { throw new AssertionError(e); });
+        ExerciseDetail detail = detailRef.get();
+        assertEquals(1, detail.primaryMuscles().size());
+        assertEquals(1, detail.secondaryMuscles().size());
+        assertEquals(Collections.singletonList(equipment.get(0).name()), detail.equipmentNames());
+    }
+
+    @Test
+    public void reseedingKeepsUserOwnedTechniquesActive() throws Exception {
+        AppContainer app = TestContainers.create(database);
+        app.start();
+        String userId = app.users.requireCurrentUserId();
+        database.getOpenHelper().getWritableDatabase().execSQL(
+                "INSERT INTO training_technique (id, owner_user_id, code, name, scope,"
+                        + " counts_as_working_set, sort_order, is_active, created_at, updated_at)"
+                        + " VALUES ('user-tech', '" + userId + "', 'UT1', 'Minha técnica', 'SET',"
+                        + " 1, 99, 1, 100, 100)");
+
+        database.metadataDao().put(new AppMetadataEntity(AppMetadataEntity.KEY_CATALOG_VERSION, "0"));
+        assertTrue(seeder.seedIfNeeded());
+
+        assertEquals(1, count("SELECT is_active FROM training_technique WHERE id = 'user-tech'"));
+        assertEquals(100, count("SELECT updated_at FROM training_technique WHERE id = 'user-tech'"));
     }
 }

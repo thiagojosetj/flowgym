@@ -23,4 +23,7 @@ public class ExerciseListRow {
     /** Name of the primary equipment. */
     @Nullable
     public String primaryEquipmentName;
+
+    /** True for custom exercises created by the user. */
+    public boolean custom;
 }
