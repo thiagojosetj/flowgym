@@ -37,4 +37,8 @@ public final class SettingsViewModel extends ViewModel {
     public void setWeightUnit(WeightUnit unit) {
         repository.setWeightUnit(unit);
     }
+
+    public void setPrefillFromPrevious(boolean enabled) {
+        repository.setPrefillFromPrevious(enabled);
+    }
 }

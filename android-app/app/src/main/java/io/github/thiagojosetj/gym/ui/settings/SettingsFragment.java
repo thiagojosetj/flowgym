@@ -108,6 +108,11 @@ public class SettingsFragment extends Fragment {
                 viewModel.setRestVibrationEnabled(checked);
             }
         });
+        binding.switchPrefillPrevious.setOnCheckedChangeListener((button, checked) -> {
+            if (!updatingViews) {
+                viewModel.setPrefillFromPrevious(checked);
+            }
+        });
         binding.unitGroup.setOnCheckedChangeListener((group, checkedId) -> {
             if (updatingViews) {
                 return;
@@ -144,6 +149,7 @@ public class SettingsFragment extends Fragment {
         }
         binding.switchSound.setChecked(settings.restSoundEnabled());
         binding.switchVibration.setChecked(settings.restVibrationEnabled());
+        binding.switchPrefillPrevious.setChecked(settings.prefillFromPrevious());
         int unitButton = settings.weightUnit() == WeightUnit.POUND ? R.id.unit_lb : R.id.unit_kg;
         if (binding.unitGroup.getCheckedRadioButtonId() != unitButton) {
             binding.unitGroup.check(unitButton);

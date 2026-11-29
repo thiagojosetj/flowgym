@@ -12,25 +12,28 @@ import io.github.thiagojosetj.gym.domain.template.TemplateRules;
 public class AppSettingsTest {
 
     @Test
-    public void standardDefaultsUseKilogramsSoundVibrationAndNinetySeconds() {
+    public void standardDefaultsUseKilogramsSoundVibrationPrefillAndNinetySeconds() {
         AppSettings settings = AppSettings.standard();
         assertEquals(90, settings.defaultRestSeconds());
         assertTrue(settings.restSoundEnabled());
         assertTrue(settings.restVibrationEnabled());
         assertEquals(WeightUnit.KILOGRAM, settings.weightUnit());
+        assertTrue(settings.prefillFromPrevious());
     }
 
     @Test
-    public void withWeightUnitPreservesOtherFields() {
+    public void withWeightUnitAndPrefillPreserveOtherFields() {
         AppSettings updated = AppSettings.standard()
                 .withDefaultRestSeconds(120)
                 .withRestSoundEnabled(false)
-                .withWeightUnit(WeightUnit.POUND);
+                .withWeightUnit(WeightUnit.POUND)
+                .withPrefillFromPrevious(false);
 
         assertEquals(120, updated.defaultRestSeconds());
         assertEquals(false, updated.restSoundEnabled());
         assertTrue(updated.restVibrationEnabled());
         assertEquals(WeightUnit.POUND, updated.weightUnit());
+        assertEquals(false, updated.prefillFromPrevious());
     }
 
     @Test

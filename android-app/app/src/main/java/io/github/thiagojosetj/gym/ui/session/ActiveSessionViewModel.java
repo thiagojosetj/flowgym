@@ -96,6 +96,13 @@ public final class ActiveSessionViewModel extends ViewModel {
         return current != null ? current.weightUnit() : AppSettings.standard().weightUnit();
     }
 
+    private boolean prefillFromPrevious() {
+        AppSettings current = settings.getValue();
+        return current != null
+                ? current.prefillFromPrevious()
+                : AppSettings.standard().prefillFromPrevious();
+    }
+
     public String sessionId() {
         return sessionId;
     }
@@ -245,7 +252,7 @@ public final class ActiveSessionViewModel extends ViewModel {
             events.setValue(new Event<>(SessionEvent.PER_SIDE_INCOMPLETE));
             return;
         }
-        SetValues values = withSuggestion(typed, set.suggestion(), exercise);
+        SetValues values = withSuggestion(typed, set.suggestion(prefillFromPrevious()), exercise);
         drafts.remove(setId);
         sessions.confirmSet(sessionId, setId, values, this::noop, this::onActionFailed);
     }
@@ -361,7 +368,8 @@ public final class ActiveSessionViewModel extends ViewModel {
         ActiveSession current = session.getValue();
         rows.setValue(current == null
                 ? Collections.emptyList()
-                : rowBuilder.build(current, collapsed, drafts, currentWeightUnit()));
+                : rowBuilder.build(current, collapsed, drafts, currentWeightUnit(),
+                        prefillFromPrevious()));
     }
 
     private void bumpLocalChanges() {

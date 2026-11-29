@@ -20,6 +20,7 @@ public class UserSettingEntity {
     public static final String KEY_REST_SOUND = "rest_sound_enabled";
     public static final String KEY_REST_VIBRATION = "rest_vibration_enabled";
     public static final String KEY_WEIGHT_UNIT = "weight_unit";
+    public static final String KEY_PREFILL_FROM_PREVIOUS = "prefill_from_previous";
 
     @NonNull
     @ColumnInfo(name = "owner_user_id")

@@ -110,12 +110,15 @@ Os IDs abaixo são usados no ROADMAP, nos commits e nos testes. Estado atualizad
 - **ACT-08** Recuperação: "Você possui um treino em andamento. [CONTINUAR]".
 - **ACT-09** Finalizar: validar séries parcialmente preenchidas (nunca descartar silenciosamente) e mostrar resumo.
 
-**Implementado (27/09/2026, registro por lado em 28/09):** ACT-01, ACT-02, ACT-04 (exceto
-segmentos de drop-set), ACT-05,
-ACT-06, ACT-07, ACT-08 e ACT-09. O pré-preenchimento (ACT-03) existe e vem da sessão anterior, mas
-ainda **não é configurável**; uma faixa planejada (8–10) de propósito **não** pré-preenche as
-repetições — escolher 8 pelo usuário seria inventar um resultado. Falta validar em aparelho a
-notificação, o serviço em primeiro plano e o alerta com a tela apagada.
+**Implementado (27/09/2026, registro por lado em 28/09, pré-preenchimento configurável em
+29/11/2026):** ACT-01, ACT-02, ACT-03, ACT-04 (exceto segmentos — nota: drop-set já existe),
+ACT-05, ACT-06, ACT-07, ACT-08 e ACT-09. O pré-preenchimento (ACT-03) vem ligado de fábrica e é
+configurável em Configurações (`prefill_from_previous`): quando ligado, sugere a sessão anterior;
+quando desligado, mantém "Anterior:" visível como referência (ACT-02) e sugere apenas o plano fixo.
+Em qualquer caso, sugestão nunca vira resultado sem confirmação do usuário e uma faixa planejada
+(8–10) **nunca** pré-preenche nem inventa repetições — escolher 8 pelo usuário seria inventar um
+resultado. Falta validar em aparelho a notificação, o serviço em primeiro plano e o alerta com a
+tela apagada.
 
 ### 4.4 Histórico e resumo (Fase 4)
 - **HIS-01** Resumo: nome, data, horário, duração total e efetiva, pausas, exercícios, séries, repetições, volume, recordes, comparação, medalhas, avaliação subjetiva opcional (1–5).
@@ -658,12 +661,13 @@ tamanho da interface (compacto/padrão/ampliado), notificações, pré-preenchim
 anterior, comportamento ao concluir série, conta (futuro).
 
 **Implementado:** tema (aparelho) e, na conta, **descanso padrão (90 s de fábrica, editável)**,
-**som** e **vibração** do fim do descanso (ligados de fábrica, conforme decidido em 23/09/2026) e
-**unidade de carga (`kg` padrão / `lb`, implementado em 29/11/2026)**. Todas as cargas continuam
-armazenadas e comparadas em gramas (ADR-0008); a conversão `kg ↔ lb` acontece apenas na borda de
-entrada e exibição em todo o app (editor de treino, folha de séries, treino em andamento, resumo,
-detalhe da sessão, progresso por exercício e aba Progresso). As preferências da conta ficam em
-`user_setting` e vão sincronizar; o tema fica só no aparelho.
+**som** e **vibração** do fim do descanso (ligados de fábrica, conforme decidido em 23/09/2026),
+**unidade de carga (`kg` padrão / `lb`, 29/11/2026)** e **pré-preenchimento pela sessão anterior
+(ligado de fábrica, editável, 29/11/2026)**. Todas as cargas continuam armazenadas e comparadas em
+gramas (ADR-0008); a conversão `kg ↔ lb` acontece apenas na borda de entrada e exibição em todo o
+app (editor de treino, folha de séries, treino em andamento, resumo, detalhe da sessão, progresso
+por exercício e aba Progresso). As preferências da conta ficam em `user_setting` e vão sincronizar;
+o tema fica só no aparelho.
 
 ## 17. Acessibilidade (desde o início)
 

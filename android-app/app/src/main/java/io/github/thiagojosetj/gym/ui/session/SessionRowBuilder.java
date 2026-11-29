@@ -48,7 +48,8 @@ final class SessionRowBuilder {
     }
 
     List<SessionRow> build(ActiveSession session, Set<String> collapsed,
-                           Map<String, SetDraft> drafts, WeightUnit unit) {
+                           Map<String, SetDraft> drafts, WeightUnit unit,
+                           boolean prefillFromPrevious) {
         List<SessionRow> rows = new ArrayList<>();
         for (SessionExercise exercise : session.exercises()) {
             boolean isCollapsed = collapsed.contains(exercise.id());
@@ -67,13 +68,14 @@ final class SessionRowBuilder {
                 continue;
             }
             for (LoggedSet set : exercise.sets()) {
-                rows.add(setRow(exercise, set, drafts.get(set.id()), unit));
+                rows.add(setRow(exercise, set, drafts.get(set.id()), unit, prefillFromPrevious));
                 // The drops follow their set, in order. Numbered from 1 and never counting the set:
                 // the set itself is the first step of a drop-set (PRODUCT_SPEC 9.1).
                 List<LoggedSet> segments = set.segments();
                 for (int i = 0; i < segments.size(); i++) {
                     LoggedSet segment = segments.get(i);
-                    rows.add(segmentRow(exercise, set, segment, i + 1, drafts.get(segment.id()), unit));
+                    rows.add(segmentRow(exercise, set, segment, i + 1, drafts.get(segment.id()),
+                            unit, prefillFromPrevious));
                 }
             }
             rows.add(new SessionRow.AddSet("add:" + exercise.id(), exercise.id(), exercise.name()));
@@ -82,9 +84,10 @@ final class SessionRowBuilder {
     }
 
     private SessionRow.SetRow setRow(SessionExercise exercise, LoggedSet set,
-                                     @Nullable SetDraft draft, WeightUnit unit) {
+                                     @Nullable SetDraft draft, WeightUnit unit,
+                                     boolean prefillFromPrevious) {
         boolean timed = isTimed(exercise);
-        Fields fields = fieldsOf(exercise, set, draft, unit);
+        Fields fields = fieldsOf(exercise, set, draft, unit, prefillFromPrevious);
         return new SessionRow.SetRow(
                 set.id(),
                 exercise.id(),
@@ -115,8 +118,9 @@ final class SessionRowBuilder {
      */
     private SessionRow.Segment segmentRow(SessionExercise exercise, LoggedSet parent,
                                           LoggedSet segment, int index,
-                                          @Nullable SetDraft draft, WeightUnit unit) {
-        Fields fields = fieldsOf(exercise, segment, draft, unit);
+                                          @Nullable SetDraft draft, WeightUnit unit,
+                                          boolean prefillFromPrevious) {
+        Fields fields = fieldsOf(exercise, segment, draft, unit, prefillFromPrevious);
         return new SessionRow.Segment(
                 segment.id(),
                 parent.id(),
@@ -159,9 +163,10 @@ final class SessionRowBuilder {
      * free to get them wrong again by itself.
      */
     private Fields fieldsOf(SessionExercise exercise, LoggedSet set,
-                            @Nullable SetDraft draft, WeightUnit unit) {
+                            @Nullable SetDraft draft, WeightUnit unit,
+                            boolean prefillFromPrevious) {
         boolean timed = isTimed(exercise);
-        SetValues suggestion = set.suggestion();
+        SetValues suggestion = set.suggestion(prefillFromPrevious);
 
         // A confirmed set shows what is stored, never a draft: the row must not display a number
         // the database refused to keep.

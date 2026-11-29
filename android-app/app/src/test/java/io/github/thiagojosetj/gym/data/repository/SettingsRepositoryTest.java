@@ -49,6 +49,7 @@ public class SettingsRepositoryTest {
         assertTrue(settings.restSoundEnabled());
         assertTrue(settings.restVibrationEnabled());
         assertEquals(WeightUnit.KILOGRAM, settings.weightUnit());
+        assertTrue(settings.prefillFromPrevious());
         assertEquals(90, settings.templateDefaults().restSeconds());
         assertEquals(3, settings.templateDefaults().setCount());
     }
@@ -58,17 +59,21 @@ public class SettingsRepositoryTest {
         app.settings.setDefaultRestSeconds(120);
         app.settings.setRestSoundEnabled(false);
         app.settings.setWeightUnit(WeightUnit.POUND);
+        app.settings.setPrefillFromPrevious(false);
 
         AppSettings settings = LiveDataTestUtil.getOrAwaitValue(app.settings.observeSettings());
         assertEquals(120, settings.defaultRestSeconds());
         assertFalse(settings.restSoundEnabled());
         assertTrue(settings.restVibrationEnabled()); // untouched
         assertEquals(WeightUnit.POUND, settings.weightUnit());
+        assertFalse(settings.prefillFromPrevious());
         assertEquals(120, settings.templateDefaults().restSeconds());
         assertEquals("PENDING", // will be pushed once accounts exist (docs/SYNC.md)
                 string("SELECT sync_status FROM user_setting WHERE setting_key = 'rest_default_seconds'"));
         assertEquals("PENDING",
                 string("SELECT sync_status FROM user_setting WHERE setting_key = 'weight_unit'"));
+        assertEquals("PENDING",
+                string("SELECT sync_status FROM user_setting WHERE setting_key = 'prefill_from_previous'"));
     }
 
     @Test
@@ -78,12 +83,15 @@ public class SettingsRepositoryTest {
         database.userSettingDao().upsert(new UserSettingEntity(app.users.requireCurrentUserId(),
                 UserSettingEntity.KEY_WEIGHT_UNIT, "STONE", 0));
         database.userSettingDao().upsert(new UserSettingEntity(app.users.requireCurrentUserId(),
+                UserSettingEntity.KEY_PREFILL_FROM_PREVIOUS, "maybe", 0));
+        database.userSettingDao().upsert(new UserSettingEntity(app.users.requireCurrentUserId(),
                 "setting_from_a_newer_version", "whatever", 0));
 
         AppSettings settings = SettingsRepository.toSettings(database.userSettingDao().findCurrentUser());
 
         assertEquals(90, settings.defaultRestSeconds());
         assertEquals(WeightUnit.KILOGRAM, settings.weightUnit());
+        assertTrue(settings.prefillFromPrevious());
     }
 
     private String string(String sql) {

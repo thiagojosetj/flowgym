@@ -62,17 +62,23 @@ public record LoggedSet(
     }
 
     /**
-     * What to pre-fill when the user opens this set: the previous session's result, or else the plan.
-     * It is only a suggestion - it becomes a result when the user confirms the set (ACT-03).
+     * What to pre-fill when the user opens this set: the previous session's result (when enabled),
+     * or else the plan. It is only a suggestion - it becomes a result when the user confirms the
+     * set (ACT-03).
      *
      * <p>A planned range (8-10) does not pre-fill the repetitions: picking 8 for the user would be
      * inventing a result. A fixed plan (12) does, because that is an unambiguous intention.
      */
     public SetValues suggestion() {
+        return suggestion(true);
+    }
+
+    /** Variant that respects the account preference for pre-filling from the previous session. */
+    public SetValues suggestion(boolean prefillFromPrevious) {
         if (!values.isEmpty()) {
             return values; // the user already typed something: never overwrite it
         }
-        if (previous != null && !previous.isEmpty()) {
+        if (prefillFromPrevious && previous != null && !previous.isEmpty()) {
             return previous;
         }
         Integer reps = plannedReps != null && plannedReps.isFixed() ? plannedReps.min() : null;

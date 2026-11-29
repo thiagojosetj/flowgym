@@ -63,6 +63,10 @@ public final class SettingsRepository {
         put(UserSettingEntity.KEY_WEIGHT_UNIT, unit.name());
     }
 
+    public void setPrefillFromPrevious(boolean enabled) {
+        put(UserSettingEntity.KEY_PREFILL_FROM_PREVIOUS, Boolean.toString(enabled));
+    }
+
     private void put(String key, String value) {
         executors.diskIO().execute(() -> {
             try {
@@ -88,6 +92,8 @@ public final class SettingsRepository {
                             settings = settings.withRestVibrationEnabled(Boolean.parseBoolean(row.value));
                     case UserSettingEntity.KEY_WEIGHT_UNIT ->
                             settings = settings.withWeightUnit(parseWeightUnit(row.value));
+                    case UserSettingEntity.KEY_PREFILL_FROM_PREVIOUS ->
+                            settings = settings.withPrefillFromPrevious(parseStrictBoolean(row.value));
                     default -> {
                         // A key written by a newer version: ignore it, do not lose it.
                     }
@@ -104,5 +110,19 @@ public final class SettingsRepository {
             throw new IllegalArgumentException("null weight unit");
         }
         return WeightUnit.valueOf(raw);
+    }
+
+    /**
+     * Boolean.parseBoolean("maybe") silently returns false, which would turn off a factory-on
+     * setting on a corrupt row instead of falling back to the default.
+     */
+    private static boolean parseStrictBoolean(String raw) {
+        if ("true".equals(raw)) {
+            return true;
+        }
+        if ("false".equals(raw)) {
+            return false;
+        }
+        throw new IllegalArgumentException("Invalid boolean setting value");
     }
 }

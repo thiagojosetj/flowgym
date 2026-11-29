@@ -603,6 +603,8 @@
     <string name="settings_rest_sound">Som ao terminar o descanso</string>
     <string name="settings_rest_vibration">Vibrar ao terminar o descanso</string>
     <string name="settings_rest_alerts_helper">Valem para o cronômetro de descanso do treino em andamento.</string>
+    <string name="settings_prefill_previous">Pré-preencher com a sessão anterior</string>
+    <string name="settings_prefill_previous_helper">Sugere carga e repetições da última sessão nos campos vazios do treino. Nada vira resultado até você confirmar a série.</string>
     <string name="settings_rest_invalid">Entre 0 e %d s</string>
     <string name="settings_theme">Tema</string>
     <string name="settings_theme_system">Seguir o sistema</string>

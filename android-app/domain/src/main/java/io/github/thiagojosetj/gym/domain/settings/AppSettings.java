@@ -13,9 +13,11 @@ import io.github.thiagojosetj.gym.domain.template.TemplateRules;
  * @param restSoundEnabled        play a sound when the rest timer reaches zero (Phase 3)
  * @param restVibrationEnabled    vibrate when the rest timer reaches zero (Phase 3)
  * @param weightUnit              display and input unit for loads (storage stays grams, ADR-0008)
+ * @param prefillFromPrevious     suggest previous session's values in empty set fields (ACT-03)
  */
 public record AppSettings(int defaultRestSeconds, boolean restSoundEnabled,
-                          boolean restVibrationEnabled, WeightUnit weightUnit) {
+                          boolean restVibrationEnabled, WeightUnit weightUnit,
+                          boolean prefillFromPrevious) {
 
     public AppSettings {
         if (defaultRestSeconds < 0 || defaultRestSeconds > TemplateRules.MAX_REST_SECONDS) {
@@ -26,25 +28,35 @@ public record AppSettings(int defaultRestSeconds, boolean restSoundEnabled,
         }
     }
 
-    /** Defaults for a fresh install: 90 s of rest, sound and vibration on, kg. */
+    /** Defaults for a fresh install: 90 s of rest, sound, vibration and prefill on, kg. */
     public static AppSettings standard() {
-        return new AppSettings(TemplateDefaults.DEFAULT_REST_SECONDS, true, true, WeightUnit.KILOGRAM);
+        return new AppSettings(TemplateDefaults.DEFAULT_REST_SECONDS, true, true,
+                WeightUnit.KILOGRAM, true);
     }
 
     public AppSettings withDefaultRestSeconds(int seconds) {
-        return new AppSettings(seconds, restSoundEnabled, restVibrationEnabled, weightUnit);
+        return new AppSettings(seconds, restSoundEnabled, restVibrationEnabled, weightUnit,
+                prefillFromPrevious);
     }
 
     public AppSettings withRestSoundEnabled(boolean enabled) {
-        return new AppSettings(defaultRestSeconds, enabled, restVibrationEnabled, weightUnit);
+        return new AppSettings(defaultRestSeconds, enabled, restVibrationEnabled, weightUnit,
+                prefillFromPrevious);
     }
 
     public AppSettings withRestVibrationEnabled(boolean enabled) {
-        return new AppSettings(defaultRestSeconds, restSoundEnabled, enabled, weightUnit);
+        return new AppSettings(defaultRestSeconds, restSoundEnabled, enabled, weightUnit,
+                prefillFromPrevious);
     }
 
     public AppSettings withWeightUnit(WeightUnit unit) {
-        return new AppSettings(defaultRestSeconds, restSoundEnabled, restVibrationEnabled, unit);
+        return new AppSettings(defaultRestSeconds, restSoundEnabled, restVibrationEnabled, unit,
+                prefillFromPrevious);
+    }
+
+    public AppSettings withPrefillFromPrevious(boolean enabled) {
+        return new AppSettings(defaultRestSeconds, restSoundEnabled, restVibrationEnabled,
+                weightUnit, enabled);
     }
 
     /** What "add exercise" applies: 3 × 12 (or 3 × 30 s when timed) with the user's rest. */

@@ -159,8 +159,19 @@ Legenda: ✅ concluído · 🟡 em andamento/parcial · ⬜ não iniciado.
 - ✅ **HIS-06 (parte desta tela) — avaliação 1–5** no resumo que aparece ao finalizar, gravada a
   cada toque e removível tocando de novo (ADR-0041 estende a imutabilidade: a nota é comentário
   de quem treinou, não medição). Avaliar depois e a observação em texto são da Fase 4.
+- ✅ **Pré-preenchimento pela sessão anterior configurável (`ACT-03`)** (29/11/2026): chave
+  `prefill_from_previous` em `user_setting` (ligado de fábrica, editável em Configurações, parsing
+  estrito com fallback para `true`). Quando desligado, mantém a linha "Anterior:" como referência
+  (ACT-02), ignora a sessão anterior nas sugestões (`LoggedSet.suggestion(false)` e
+  `ActiveSessionViewModel.confirmSet`), usa apenas metas fixas e continua sem inventar repetições
+  em faixas planejadas (8–10).
+  - Mutação (**9/9 mortas**): padrão `true` em `AppSettings`, `prefillFromPrevious=false` e proteção
+    de faixa em `LoggedSet`, leitura/gravação e parsing estrito de booleano em `SettingsRepository`,
+    switch em `SettingsFragment`, sugestões em `SessionRowBuilder` e adoção em
+    `ActiveSessionViewModel.confirmSet` — **todas matam** teste.
 - ⬜ **Validar no aparelho**: promoção do serviço com tipo `health` na API 34+, som e vibração com a
-  tela apagada, `POST_NOTIFICATIONS` negado, force stop e reboot, teclado real.
+  tela apagada, `POST_NOTIFICATIONS` negado, force stop e reboot, teclado real, e o switch de
+  pré-preenchimento em Configurações com fonte ampliada.
 
 **Revisão de 28/09/2026 (adversarial, ADR-0028):** encontrou 13 defeitos no código da Fase 3, todos
 corrigidos com teste de regressão quando era possível testar na JVM. Três só apareciam **fora** do
