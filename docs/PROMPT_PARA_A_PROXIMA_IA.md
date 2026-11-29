@@ -35,7 +35,7 @@ Leia, nesta ordem, **inteiros**:
    e **`docs/ROADMAP.md`** (o que está feito, o que falta, e o que falta **validar em aparelho**).
 
 Repositório: `https://github.com/thiagojosetj/flowgym` · branch de trabalho:
-`claude/determined-mccarthy-u3ttk4` · PR aberto: **#1** contra `main`.
+`claude/determined-mccarthy-u3ttk4` (reiniciada da `main`). **Nenhum PR aberto** — o #1 foi mesclado em 29/11/2026, e a `main` já carrega o projeto inteiro.
 
 ### As regras que não se negociam
 
@@ -107,7 +107,7 @@ máquina ainda pode ficar vermelho no CI.
 - **Documentação no mesmo commit que o código.** Nunca "depois". Isso inclui `PRODUCT_SPEC`,
   `DATABASE`, `ARCHITECTURE`, `ROADMAP` e `DECISIONS`. O `ROADMAP` tem de refletir o que foi
   **realmente** feito.
-- **Não abra PR sem o dono pedir.** Já existe o PR #1 aberto para esta branch: mantenha **título e
+- **Não abra PR sem o dono pedir**, e **nunca empurre para a `main`**: trabalhe na branch. Se já houver um PR aberto para ela, mantenha **título e
   descrição atualizados** em vez de abrir outro.
 - **Não refatore código que funciona de passagem.** Anote o que incomodou e conte ao dono.
 
@@ -125,7 +125,7 @@ a lista **"Validar no aparelho"** do `docs/ROADMAP.md`, com o que exatamente pre
 2. Criar a keystore de release e os 4 secrets do GitHub (`docs/DEVICE_SETUP.md`).
 3. Abrir o APK release (R8) pela primeira vez — uma regra de `keep` faltando só aparece aí.
 4. Conferir com fonte ampliada e com TalkBack.
-5. Revisar e mesclar o PR #1.
+5. Revisar e mesclar o PR da vez (o #1 já foi mesclado em 29/11/2026).
 
 ### Por onde começar
 

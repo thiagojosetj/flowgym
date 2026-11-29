@@ -18,9 +18,10 @@
 
 | | |
 |---|---|
-| **Branch** | `claude/determined-mccarthy-u3ttk4` |
-| **PR aberto** | [#1](https://github.com/thiagojosetj/flowgym/pull/1) contra `main`, `clean`, CI verde |
-| **Último portão rodado** | **633 testes** (377 app + 256 domain), **0 falhas**, **0 ignorados**, lint só com `AndroidGradlePluginVersion` (0 achados bloqueantes no SARIF), `assembleRelease` OK |
+| **Branch** | `claude/determined-mccarthy-u3ttk4`, **reiniciada da `main`** depois do merge |
+| **PR** | **nenhum aberto.** O [#1](https://github.com/thiagojosetj/flowgym/pull/1) foi mesclado em 29/11/2026 (`d50e3fd`, merge commit) |
+| **`main`** | carrega o projeto inteiro, inclusive `AGENTS.md` e os docs. Trabalhe na branch; **nunca empurre para a `main`** |
+| **Último portão rodado** | **633 testes** (377 app + 256 domain), **0 falhas**, **0 ignorados**, lint com **zero achados** no `lint-results-debug.xml` exceto `AndroidGradlePluginVersion` (a régua do `AGENTS.md` §3; "bloqueante" não é categoria deste portão), `assembleRelease` OK |
 | **Banco** | versão **4** |
 | **Último ADR** | **ADR-0043** (engine pura da Fase 6 no `:domain` antes da migração v5) |
 | **Quem desenvolve** | o Coordenador e seu time (este arquivo). O **Claude** entrou como **revisor** (`CLAUDE.md`) |
@@ -86,7 +87,7 @@ revisão da `ADR-0020` sobre idioma/locale).
 2. Criar a keystore de release e os 4 secrets do GitHub ([`DEVICE_SETUP.md`](DEVICE_SETUP.md)).
 3. Abrir o APK release (R8) pela primeira vez.
 4. Conferir com fonte ampliada e com TalkBack.
-5. Revisar e mesclar o PR #1.
+5. ~~Revisar e mesclar o PR #1.~~ **Feito em 29/11/2026.**
 
 **Na migração v5** (que por sua vez espera o item 1 acima):
 
@@ -99,9 +100,26 @@ revisão da `ADR-0020` sobre idioma/locale).
 Nenhuma. As decisões de 27–28/11 estão no `PRODUCT_SPEC` (§6.3.1) e no `ROADMAP`; nenhuma delas
 contradiz ADR existente, então não houve ADR novo.
 
+## Decidido pelo dono em 29/11/2026
+
+- **§18 Q2 — pular um slot quebra a sequência de aderência: SIM.** Remarcar (`SHIFT`) não quebra.
+  A engine da Fase 6 já fazia exatamente isso, então **não houve retrabalho**; o `PRODUCT_SPEC`
+  §18 foi atualizado de "proposta atual" para decidido.
+- **§18 Q3 — treinar em dia de descanso planejado NÃO afeta a aderência.** Conta como
+  `extraSessions`. Também já era o comportamento da engine.
+- **Mesclar o PR #1 agora.** Feito (`d50e3fd`).
+- **Fechar a fila de achados antes de avançar** (ordem no `ROADMAP`, seção de achados da revisão).
+
 ## Perguntas abertas para o dono
 
-1. **§10, empate entre bases de carga.** A §10 compara "a carga exata em gramas", então **12 kg por
+1. **`AGENTS.md` §10, autorização de commit/push automático.** O texto foi escrito pelo próprio
+   agente, no arquivo que o governa, sem o dono pedir. O conteúdo bate com o briefing original
+   ("commits pequenos e frequentes, empurrados conforme avança") e as grades ficaram de pé (nunca
+   `main`, nenhum PR sem pedir). Falta só o dono **autorizar explicitamente** e o §10 registrar a
+   data e de quem veio — é a convenção do projeto para decisão, e a permissão tem de rastrear
+   para o dono, não para um arquivo que o agente escreveu.
+
+2. **§10, empate entre bases de carga.** A §10 compara "a carga exata em gramas", então **12 kg por
    halter empata com uma barra de 12 kg**, apesar de ser o dobro do trabalho. Está implementado como
    a §10 está escrita. Misturar bases no mesmo exercício é raro (normalmente são dois exercícios
    diferentes do catálogo). Se for para mudar a regra, **muda na §10 primeiro** — é decisão de

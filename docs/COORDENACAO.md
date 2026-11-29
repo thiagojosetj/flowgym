@@ -46,7 +46,7 @@ da entrega. Se o teste do especialista não morre, o achado é contra o teste, n
 **Não faz:**
 
 - Não marca como feito o que não conseguiu provar.
-- Não abre PR sem o dono pedir. Já existe o PR #1 nesta branch: mantém título e descrição em dia.
+- Não abre PR sem o dono pedir, e **nunca empurra para a `main`**. Se houver um PR aberto para a branch, mantém título e descrição em dia. (O #1 foi mesclado em 29/11/2026.)
 - Não deixa dois especialistas escrevendo nos **mesmos arquivos** ao mesmo tempo (§4).
 - Não decide sozinho coisa que contradiz um ADR — isso é ADR novo, e ADR novo é conversa com o dono.
 - Não repassa para o dono uma pergunta que ele mesmo consegue responder lendo o repositório.

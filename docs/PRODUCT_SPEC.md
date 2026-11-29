@@ -688,8 +688,8 @@ navegação por teclado/TalkBack, e estados nunca indicados apenas por cor (ex.:
 | # | Pergunta | Proposta atual |
 |---|---|---|
 | Q1 | Nome definitivo e `applicationId` de publicação. | "FlowGym" provisório; definir antes da 1ª publicação. |
-| Q2 | Pular um slot deve quebrar a sequência de aderência? | Sim (remarcar não quebra). |
-| Q3 | Treinar num dia de descanso planejado afeta a aderência? | Não; conta como treino extra. |
+| Q2 | Pular um slot deve quebrar a sequência de aderência? | **DECIDIDO 29/11/2026: sim.** Remarcar (`SHIFT`) não quebra. Se pular não quebrasse, a aderência deixaria de medir aderência — e remarcar já é a saída honesta para quem precisa mudar o dia. |
+| Q3 | Treinar num dia de descanso planejado afeta a aderência? | **DECIDIDO 29/11/2026: não afeta.** Entra em `extraSessions`. Treinar além do planejado é esforço a mais, não falha de aderência; penalizar isso seria desonesto com o usuário. |
 | Q4 | Cargas planejadas no compartilhamento por padrão? | Não incluídas por padrão. |
 | Q5 | Conquistas desbloqueadas são revogadas se o usuário apagar sessões? | Não são revogadas. |
 | Q6 | Fórmula do 1RM estimado. | Epley, reps ≤ 10, rotulada "estimado". |

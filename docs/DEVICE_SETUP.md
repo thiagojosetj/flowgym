@@ -147,7 +147,7 @@ ainda **não** na `main`:
 ```bash
 cd caminho/para/flowgym
 git fetch origin
-git checkout claude/determined-mccarthy-u3ttk4
+git checkout main   # desde 29/11/2026 a main carrega o projeto inteiro
 ```
 
 **✅ confira:** `git log --oneline -1` mostra um commit de `fix(ci)` ou `fix(test)`, e
