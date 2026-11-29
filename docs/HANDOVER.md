@@ -86,6 +86,13 @@ shutil.move(FILE + ".bak", FILE)
 
 Guarde-o **fora do repositório** (ele é ferramenta de quem está trabalhando, não do projeto).
 
+> ⚠️ **O `replace(OLD, NEW, 1)` troca só a PRIMEIRA ocorrência.** Se o trecho que você escolheu
+> aparece mais de uma vez no arquivo, a mutação cai no lugar errado e você lê o resultado de um
+> teste que não é o seu. Em 28/11/2026 isso deu uma mutação "SURVIVED" falsa: o trecho
+> `" WHERE id = :id AND deleted_at IS NULL")` existia no `softDelete` **antes** do `setArchived`,
+> então a mutação foi para o método errado. Confira com `grep -c` que o trecho é único antes de
+> rodar — e um "SURVIVED" inesperado é motivo para desconfiar do trecho, não só do teste.
+
 ---
 
 ## 3. O que já existe
