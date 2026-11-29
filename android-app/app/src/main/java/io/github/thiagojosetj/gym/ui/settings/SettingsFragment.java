@@ -20,6 +20,7 @@ import io.github.thiagojosetj.gym.R;
 import io.github.thiagojosetj.gym.data.prefs.UiPreferences;
 import io.github.thiagojosetj.gym.data.prefs.UiPreferences.ThemeMode;
 import io.github.thiagojosetj.gym.databinding.FragmentSettingsBinding;
+import io.github.thiagojosetj.gym.domain.model.WeightUnit;
 import io.github.thiagojosetj.gym.domain.settings.AppSettings;
 import io.github.thiagojosetj.gym.domain.template.TemplateRules;
 import io.github.thiagojosetj.gym.ui.common.NumberInput;
@@ -107,6 +108,13 @@ public class SettingsFragment extends Fragment {
                 viewModel.setRestVibrationEnabled(checked);
             }
         });
+        binding.unitGroup.setOnCheckedChangeListener((group, checkedId) -> {
+            if (updatingViews) {
+                return;
+            }
+            WeightUnit unit = checkedId == R.id.unit_lb ? WeightUnit.POUND : WeightUnit.KILOGRAM;
+            viewModel.setWeightUnit(unit);
+        });
     }
 
     private void saveRestSeconds(String text) {
@@ -136,6 +144,10 @@ public class SettingsFragment extends Fragment {
         }
         binding.switchSound.setChecked(settings.restSoundEnabled());
         binding.switchVibration.setChecked(settings.restVibrationEnabled());
+        int unitButton = settings.weightUnit() == WeightUnit.POUND ? R.id.unit_lb : R.id.unit_kg;
+        if (binding.unitGroup.getCheckedRadioButtonId() != unitButton) {
+            binding.unitGroup.check(unitButton);
+        }
         updatingViews = false;
     }
 

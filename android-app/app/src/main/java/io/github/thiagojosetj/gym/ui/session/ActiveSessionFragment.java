@@ -74,8 +74,8 @@ public class ActiveSessionFragment extends Fragment implements SessionRowAdapter
         AppContainer app = ViewModelFactories.container(this);
         String sessionId = requireArguments().getString(ARG_SESSION_ID);
         viewModel = new ViewModelProvider(this, ViewModelFactories.of(ActiveSessionViewModel.class,
-                () -> new ActiveSessionViewModel(app.activeSessions, app.techniques, app.history, app.clock,
-                        getResources(), sessionId))).get(ActiveSessionViewModel.class);
+                () -> new ActiveSessionViewModel(app.activeSessions, app.techniques, app.history,
+                        app.settings, app.clock, getResources(), sessionId))).get(ActiveSessionViewModel.class);
 
         adapter = new SessionRowAdapter(this, app.executors.diskIO());
         binding.list.setLayoutManager(new LinearLayoutManager(requireContext()));
@@ -380,11 +380,12 @@ public class ActiveSessionFragment extends Fragment implements SessionRowAdapter
                 Durations.clock(summary.effectiveMs())));
         lines.add(getString(R.string.summary_sets, summary.performedSets(), summary.totalReps()));
         if (summary.hasVolume()) {
+            WeightUnit unit = viewModel.currentWeightUnit();
             String value = NumberInput.formatDecimal(
-                    WeightUnit.KILOGRAM.fromGrams(summary.volumeGrams()),
+                    unit.fromGrams(summary.volumeGrams()),
                     getResources().getConfiguration().getLocales().get(0));
             lines.add(getString(R.string.summary_volume,
-                    getString(R.string.session_weight_value, value, WeightUnit.KILOGRAM.symbol())));
+                    getString(R.string.session_weight_value, value, unit.symbol())));
         }
         if (summary.setsOutsideVolume() > 0) {
             // Transparency required by PRODUCT_SPEC section 9: say what is not in the total.

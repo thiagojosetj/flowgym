@@ -5,6 +5,7 @@ import android.util.Log;
 import androidx.annotation.Nullable;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
+import androidx.lifecycle.Transformations;
 import androidx.lifecycle.ViewModel;
 
 import java.util.ArrayList;
@@ -21,6 +22,8 @@ import io.github.thiagojosetj.gym.data.repository.ExerciseRepository;
 import io.github.thiagojosetj.gym.data.repository.SettingsRepository;
 import io.github.thiagojosetj.gym.data.repository.TechniqueRepository;
 import io.github.thiagojosetj.gym.data.repository.TemplateRepository;
+import io.github.thiagojosetj.gym.domain.model.WeightUnit;
+import io.github.thiagojosetj.gym.domain.settings.AppSettings;
 import io.github.thiagojosetj.gym.domain.template.ExerciseGroup;
 import io.github.thiagojosetj.gym.domain.template.ExercisePlanUpdate;
 import io.github.thiagojosetj.gym.domain.technique.TechniqueCatalog;
@@ -85,6 +88,7 @@ public final class TemplateEditorViewModel extends ViewModel {
     private Set<String> savedExerciseIds = Collections.emptySet();
     /** Where a new group's rest starts: the user's default, until the settings say otherwise. */
     private int defaultRestSeconds = TemplateDefaults.DEFAULT_REST_SECONDS;
+    private final LiveData<WeightUnit> weightUnit;
 
     public TemplateEditorViewModel(TemplateRepository templates, ExerciseRepository exercises,
                                    TechniqueRepository techniques, SettingsRepository settings,
@@ -92,6 +96,8 @@ public final class TemplateEditorViewModel extends ViewModel {
         this.templates = templates;
         this.exercises = exercises;
         this.settingsRepository = settings;
+        this.weightUnit = Transformations.distinctUntilChanged(
+                Transformations.map(settings.observeSettings(), AppSettings::weightUnit));
         // Techniques are needed to validate set plans and to show badges; load them once.
         techniques.loadCatalog(techniqueCatalog::setValue, error -> {
             // Without the catalog a set that already has a technique cannot be validated, so the
@@ -135,6 +141,15 @@ public final class TemplateEditorViewModel extends ViewModel {
     /** Techniques available for a single set, for the plan sheet picker. */
     public LiveData<TechniqueCatalog> techniqueCatalog() {
         return techniqueCatalog;
+    }
+
+    public LiveData<WeightUnit> weightUnit() {
+        return weightUnit;
+    }
+
+    public WeightUnit currentWeightUnit() {
+        WeightUnit unit = weightUnit.getValue();
+        return unit != null ? unit : AppSettings.standard().weightUnit();
     }
 
     public boolean hasUnsavedChanges() {

@@ -658,8 +658,12 @@ tamanho da interface (compacto/padrão/ampliado), notificações, pré-preenchim
 anterior, comportamento ao concluir série, conta (futuro).
 
 **Implementado:** tema (aparelho) e, na conta, **descanso padrão (90 s de fábrica, editável)**,
-**som** e **vibração** do fim do descanso — ligados de fábrica, conforme decidido em 23/09/2026. As
-preferências da conta ficam em `user_setting` e vão sincronizar; o tema fica só no aparelho.
+**som** e **vibração** do fim do descanso (ligados de fábrica, conforme decidido em 23/09/2026) e
+**unidade de carga (`kg` padrão / `lb`, implementado em 29/11/2026)**. Todas as cargas continuam
+armazenadas e comparadas em gramas (ADR-0008); a conversão `kg ↔ lb` acontece apenas na borda de
+entrada e exibição em todo o app (editor de treino, folha de séries, treino em andamento, resumo,
+detalhe da sessão, progresso por exercício e aba Progresso). As preferências da conta ficam em
+`user_setting` e vão sincronizar; o tema fica só no aparelho.
 
 ## 17. Acessibilidade (desde o início)
 

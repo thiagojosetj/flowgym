@@ -2,15 +2,19 @@ package io.github.thiagojosetj.gym.ui.progress;
 
 import androidx.annotation.Nullable;
 import androidx.lifecycle.LiveData;
-import androidx.lifecycle.MutableLiveData;
+import androidx.lifecycle.MediatorLiveData;
+import androidx.lifecycle.Transformations;
 import androidx.lifecycle.ViewModel;
 
 import java.util.Collections;
 import java.util.List;
 
 import io.github.thiagojosetj.gym.data.repository.ProgressRepository;
+import io.github.thiagojosetj.gym.data.repository.SettingsRepository;
+import io.github.thiagojosetj.gym.domain.model.WeightUnit;
 import io.github.thiagojosetj.gym.domain.progress.ExerciseProgress;
 import io.github.thiagojosetj.gym.domain.progress.ProgressWindow;
+import io.github.thiagojosetj.gym.domain.settings.AppSettings;
 
 /**
  * State of "Progresso" for one exercise (PRODUCT_SPEC PRG-03, with the windows of PRG-02).
@@ -40,23 +44,44 @@ public final class ExerciseProgressViewModel extends ViewModel {
      */
     public record State(boolean loading, @Nullable ExerciseProgress progress, boolean failed,
                         ProgressWindow window, ChartMeasure measure,
-                        List<ExerciseProgress.Point> shown) {
+                        List<ExerciseProgress.Point> shown, WeightUnit weightUnit) {
+        public State {
+            weightUnit = weightUnit == null ? AppSettings.standard().weightUnit() : weightUnit;
+        }
     }
 
-    private final MutableLiveData<State> state = new MutableLiveData<>(
-            new State(true, null, false, ProgressWindow.ALL, ChartMeasure.LOAD,
-                    Collections.emptyList()));
+    private final MediatorLiveData<State> state = new MediatorLiveData<>();
 
+    private boolean loadedDone;
     @Nullable
     private ExerciseProgress loaded;
+    private boolean loadFailed;
     private ProgressWindow window = ProgressWindow.ALL;
     private ChartMeasure measure = ChartMeasure.LOAD;
+    @Nullable
+    private WeightUnit currentUnit;
 
-    public ExerciseProgressViewModel(ProgressRepository progress, String exerciseId) {
+    public ExerciseProgressViewModel(ProgressRepository progress, SettingsRepository settings,
+                                     String exerciseId) {
+        state.setValue(new State(true, null, false, ProgressWindow.ALL, ChartMeasure.LOAD,
+                Collections.emptyList(), AppSettings.standard().weightUnit()));
+        LiveData<WeightUnit> unitSource = Transformations.distinctUntilChanged(
+                Transformations.map(settings.observeSettings(), AppSettings::weightUnit));
+        state.addSource(unitSource, unit -> {
+            currentUnit = unit;
+            publish();
+        });
         progress.loadExercise(exerciseId, result -> {
             loaded = result;
-            publish(false);
-        }, error -> publish(true));
+            loadFailed = false;
+            loadedDone = true;
+            publish();
+        }, error -> {
+            loaded = null;
+            loadFailed = true;
+            loadedDone = true;
+            publish();
+        });
     }
 
     public LiveData<State> state() {
@@ -75,7 +100,7 @@ public final class ExerciseProgressViewModel extends ViewModel {
             return;
         }
         window = next;
-        publish(state.getValue() != null && state.getValue().failed());
+        publish();
     }
 
     /** Which measure the chart draws (PRG-01). Kept here so a rotation does not reset it. */
@@ -84,13 +109,16 @@ public final class ExerciseProgressViewModel extends ViewModel {
             return;
         }
         measure = next;
-        publish(state.getValue() != null && state.getValue().failed());
+        publish();
     }
 
-    private void publish(boolean failed) {
+    private void publish() {
+        if (!loadedDone || currentUnit == null) {
+            return;
+        }
         List<ExerciseProgress.Point> shown = loaded == null
                 ? Collections.emptyList()
                 : window.applyTo(loaded.sessions());
-        state.setValue(new State(false, loaded, failed, window, measure, shown));
+        state.setValue(new State(false, loaded, loadFailed, window, measure, shown, currentUnit));
     }
 }

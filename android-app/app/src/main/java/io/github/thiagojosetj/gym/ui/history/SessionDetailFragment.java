@@ -45,8 +45,6 @@ import io.github.thiagojosetj.gym.ui.common.ViewModelFactories;
 public class SessionDetailFragment extends Fragment implements SessionDetailAdapter.Listener {
 
     private static final String ARG_SESSION_ID = "sessionId";
-    /** Units are kg for now; lb support is planned (docs/ROADMAP.md). */
-    private static final WeightUnit UNIT = WeightUnit.KILOGRAM;
 
     private FragmentSessionDetailBinding binding;
     private SessionDetailAdapter adapter;
@@ -73,7 +71,7 @@ public class SessionDetailFragment extends Fragment implements SessionDetailAdap
         AppContainer app = ViewModelFactories.container(this);
         viewModel = new ViewModelProvider(this, ViewModelFactories.of(
                 SessionDetailViewModel.class,
-                () -> new SessionDetailViewModel(app.history, sessionId)))
+                () -> new SessionDetailViewModel(app.history, app.settings, sessionId)))
                 .get(SessionDetailViewModel.class);
 
         adapter = new SessionDetailAdapter(this, app.executors.diskIO());
@@ -151,11 +149,12 @@ public class SessionDetailFragment extends Fragment implements SessionDetailAdap
      * exercise followed by its sets.
      */
     private List<DetailRow> rowsOf(SessionDetail detail, SessionDetailViewModel.State state) {
+        WeightUnit unit = state.weightUnit();
         List<DetailRow> rows = new ArrayList<>();
-        rows.add(summaryRow(detail));
-        addComparisonRows(rows, detail, state);
+        rows.add(summaryRow(detail, unit));
+        addComparisonRows(rows, detail, state, unit);
         for (SessionExerciseSummary summary : detail.exercises()) {
-            rows.add(exerciseRow(summary));
+            rows.add(exerciseRow(summary, unit));
             SessionExercise exercise = detail.session().exerciseById(summary.sessionExerciseId());
             if (exercise == null) {
                 continue; // cannot happen: the summary was built from this very exercise
@@ -163,13 +162,13 @@ public class SessionDetailFragment extends Fragment implements SessionDetailAdap
             List<LoggedSet> sets = new ArrayList<>(exercise.sets());
             sets.sort(Comparator.comparingInt(LoggedSet::position));
             for (LoggedSet set : sets) {
-                rows.add(setRow(exercise, set));
+                rows.add(setRow(exercise, set, unit));
             }
         }
         return rows;
     }
 
-    private DetailRow.Summary summaryRow(SessionDetail detail) {
+    private DetailRow.Summary summaryRow(SessionDetail detail, WeightUnit unit) {
         SessionSummary summary = detail.summary();
         String zone = detail.timeZone();
         long startedAt = detail.session().header().clock().startedAt();
@@ -185,7 +184,7 @@ public class SessionDetailFragment extends Fragment implements SessionDetailAdap
         String sets = getString(R.string.summary_sets,
                 summary.performedSets(), summary.totalReps());
         String volume = summary.hasVolume()
-                ? getString(R.string.summary_volume, loadText(summary.volumeGrams()))
+                ? getString(R.string.summary_volume, loadText(summary.volumeGrams(), unit))
                 : getString(R.string.history_no_volume);
         // PRODUCT_SPEC section 9: whatever is not in the total has to be said, never hidden.
         int outside = summary.setsOutsideVolume();
@@ -200,7 +199,7 @@ public class SessionDetailFragment extends Fragment implements SessionDetailAdap
                     getString(R.string.history_time_under_tension, Durations.clock(millis)),
                     getString(R.string.history_time_under_tension, Durations.spoken(millis)));
         }
-        DetailRow.Comparison comparison = detail.hasComparison() ? comparisonOf(detail) : null;
+        DetailRow.Comparison comparison = detail.hasComparison() ? comparisonOf(detail, unit) : null;
         String noComparison = comparison == null
                 ? getString(R.string.history_comparison_none) : null;
         String exercisesTitle = detail.exercises().isEmpty()
@@ -214,7 +213,7 @@ public class SessionDetailFragment extends Fragment implements SessionDetailAdap
 
     // ------------------------------------------------------------------ comparison
 
-    private DetailRow.Comparison comparisonOf(SessionDetail detail) {
+    private DetailRow.Comparison comparisonOf(SessionDetail detail, WeightUnit unit) {
         SessionComparison comparison = detail.comparison();
         // The previous session's zone, not this one's: the same workout either side of a flight
         // belongs to the day it was performed on, and the history list already names it that way.
@@ -223,7 +222,7 @@ public class SessionDetailFragment extends Fragment implements SessionDetailAdap
         return new DetailRow.Comparison(
                 getString(R.string.history_comparison_subtitle, previousDay),
                 metricLine(R.string.history_comparison_volume, comparison.volumeGrams(),
-                        this::loadText, this::loadText),
+                        grams -> loadText(grams, unit), grams -> loadText(grams, unit)),
                 metricLine(R.string.history_comparison_sets, comparison.performedSets(),
                         Long::toString, Long::toString),
                 metricLine(R.string.history_comparison_reps, comparison.totalReps(),
@@ -316,7 +315,7 @@ public class SessionDetailFragment extends Fragment implements SessionDetailAdap
      * an empty table under a sentence explaining the emptiness is noise.
      */
     private void addComparisonRows(List<DetailRow> rows, SessionDetail detail,
-                                   SessionDetailViewModel.State state) {
+                                   SessionDetailViewModel.State state, WeightUnit unit) {
         SessionComparison comparison = detail.comparison();
         if (comparison == null) {
             return;
@@ -331,10 +330,10 @@ public class SessionDetailFragment extends Fragment implements SessionDetailAdap
                 getString(R.string.history_comparison_by_exercise)));
         for (ExerciseComparison exercise : comparison.exercises()) {
             boolean expanded = state.isExpanded(exercise.current().id());
-            rows.add(comparisonRow(exercise, expanded));
+            rows.add(comparisonRow(exercise, expanded, unit));
             if (expanded) {
                 for (ExerciseComparison.SetPair pair : exercise.sets()) {
-                    rows.add(setComparisonRow(exercise, pair));
+                    rows.add(setComparisonRow(exercise, pair, unit));
                 }
             }
         }
@@ -354,7 +353,7 @@ public class SessionDetailFragment extends Fragment implements SessionDetailAdap
     }
 
     private DetailRow.ExerciseComparisonRow comparisonRow(ExerciseComparison exercise,
-                                                          boolean expanded) {
+                                                          boolean expanded, WeightUnit unit) {
         int sets = exercise.sets().size();
         String expandLabel = null;
         if (sets > 0) {
@@ -371,7 +370,7 @@ public class SessionDetailFragment extends Fragment implements SessionDetailAdap
                 exercise.current().id(),
                 exercise.name(),
                 hasVolume ? metricLine(R.string.history_comparison_volume, exercise.volumeGrams(),
-                        this::loadText, this::loadText) : null,
+                        grams -> loadText(grams, unit), grams -> loadText(grams, unit)) : null,
                 hasVolume ? null : getString(R.string.history_exercise_no_volume),
                 metricLine(R.string.history_comparison_sets, exercise.performedSets(),
                         Long::toString, Long::toString),
@@ -382,14 +381,15 @@ public class SessionDetailFragment extends Fragment implements SessionDetailAdap
     }
 
     private DetailRow.SetComparisonRow setComparisonRow(ExerciseComparison exercise,
-                                                        ExerciseComparison.SetPair pair) {
+                                                        ExerciseComparison.SetPair pair,
+                                                        WeightUnit unit) {
         // Spelled out, not the bare "1" the set list uses: here the number sits next to two sets
         // of values and a column of its own would be the only thing saying what it is.
         String number = getString(R.string.history_comparison_set_number, pair.number());
         // Each side read with ITS OWN snapshot: the same exercise can have been logged with
         // dumbbells then and a barbell now, and the two numbers are not the same measurement.
-        String previous = cellOf(exercise.previous(), pair.previous());
-        String current = cellOf(exercise.current(), pair.current());
+        String previous = cellOf(exercise.previous(), pair.previous(), unit);
+        String current = cellOf(exercise.current(), pair.current(), unit);
         String change = pair.volumeGrams() == null
                 ? null
                 : getString(arrowOf(pair.volumeGrams().direction()));
@@ -397,8 +397,8 @@ public class SessionDetailFragment extends Fragment implements SessionDetailAdap
                 ? getString(R.string.history_comparison_no_change_to_show)
                 : getString(wordOf(pair.volumeGrams().direction()));
         String spoken = getString(R.string.history_comparison_set_spoken, number,
-                spokenCellOf(exercise.previous(), pair.previous()),
-                spokenCellOf(exercise.current(), pair.current()),
+                spokenCellOf(exercise.previous(), pair.previous(), unit),
+                spokenCellOf(exercise.current(), pair.current(), unit),
                 spokenChange);
         return new DetailRow.SetComparisonRow(
                 "comparison:set:" + exercise.current().id() + ":" + pair.number()
@@ -407,50 +407,50 @@ public class SessionDetailFragment extends Fragment implements SessionDetailAdap
     }
 
     /** What one side of a set row shows: what was done, that it was not done, or that it is absent. */
-    private String cellOf(SessionExercise exercise, @Nullable LoggedSet set) {
+    private String cellOf(SessionExercise exercise, @Nullable LoggedSet set, WeightUnit unit) {
         if (set == null) {
             return getString(R.string.history_set_no_value);
         }
         return set.isCompleted()
-                ? performedText(exercise, set.values())
+                ? performedText(exercise, set.values(), unit)
                 : getString(R.string.history_set_skipped);
     }
 
     /** The same, spoken: a dash is not a word, and "nothing" is not the same as "not done". */
-    private String spokenCellOf(SessionExercise exercise, @Nullable LoggedSet set) {
+    private String spokenCellOf(SessionExercise exercise, @Nullable LoggedSet set, WeightUnit unit) {
         return set == null ? getString(R.string.history_comparison_set_absent)
-                : cellOf(exercise, set);
+                : cellOf(exercise, set, unit);
     }
 
     // ------------------------------------------------------------------ exercises and sets
 
-    private DetailRow.ExerciseHeader exerciseRow(SessionExerciseSummary summary) {
+    private DetailRow.ExerciseHeader exerciseRow(SessionExerciseSummary summary, WeightUnit unit) {
         // Performed out of everything the exercise had, so the skipped sets show in the gap.
         int total = summary.performedSets() + summary.skippedSets();
         String sets = getResources().getQuantityString(R.plurals.session_progress, total,
                 summary.performedSets(), total);
         String volume = summary.hasVolume()
-                ? getString(R.string.summary_volume, loadText(summary.totals().loadGrams()))
+                ? getString(R.string.summary_volume, loadText(summary.totals().loadGrams(), unit))
                 : getString(R.string.history_exercise_no_volume);
         return new DetailRow.ExerciseHeader("exercise:" + summary.sessionExerciseId(),
                 summary.name(), sets, volume);
     }
 
-    private DetailRow.SetRow setRow(SessionExercise exercise, LoggedSet set) {
+    private DetailRow.SetRow setRow(SessionExercise exercise, LoggedSet set, WeightUnit unit) {
         String number = set.workingNumber() == null
                 ? getString(R.string.session_set_warmup_badge)
                 : getString(R.string.session_set_number, set.workingNumber());
         // Only a performed set has results. A skipped one may still hold typed values (they are
         // kept on purpose), but they were not performed, so they are not shown as if they were.
         String performed = set.isCompleted()
-                ? performedText(exercise, set.values())
+                ? performedText(exercise, set.values(), unit)
                 : getString(R.string.history_set_skipped);
         return new DetailRow.SetRow("set:" + set.id(), number, performed,
-                plannedText(exercise, set));
+                plannedText(exercise, set, unit));
     }
 
     /** What was actually done, slot by slot: a slot nobody filled in is a dash, never a zero. */
-    private String performedText(SessionExercise exercise, SetValues values) {
+    private String performedText(SessionExercise exercise, SetValues values, WeightUnit unit) {
         TrackingType tracking = exercise.trackingType();
         String none = getString(R.string.history_set_no_value);
         List<String> parts = new ArrayList<>();
@@ -464,14 +464,14 @@ public class SessionDetailFragment extends Fragment implements SessionDetailAdap
         }
         if (tracking.usesWeight()) {
             Weight weight = values.weight();
-            parts.add(weight == null ? none : weightText(exercise, weight));
+            parts.add(weight == null ? none : weightText(exercise, weight, unit));
         }
         return parts.isEmpty() ? none : joined(parts);
     }
 
     /** What the session's snapshot planned ("Planejado: 12 reps - 40 kg"), or null for nothing. */
     @Nullable
-    private String plannedText(SessionExercise exercise, LoggedSet set) {
+    private String plannedText(SessionExercise exercise, LoggedSet set, WeightUnit unit) {
         TrackingType tracking = exercise.trackingType();
         boolean timed = tracking.usesDuration() && !tracking.usesReps();
         List<String> parts = new ArrayList<>();
@@ -481,7 +481,7 @@ public class SessionDetailFragment extends Fragment implements SessionDetailAdap
             parts.add(getString(R.string.session_reps_value, set.plannedReps().format()));
         }
         if (set.plannedWeight() != null && tracking.usesWeight()) {
-            parts.add(weightText(exercise, set.plannedWeight()));
+            parts.add(weightText(exercise, set.plannedWeight(), unit));
         }
         return parts.isEmpty() ? null : getString(R.string.history_set_planned, joined(parts));
     }
@@ -508,18 +508,18 @@ public class SessionDetailFragment extends Fragment implements SessionDetailAdap
      * The load as it was typed: "40 kg", or "12 kg/halter" when it is per implement. The summed
      * load of two dumbbells is never shown as the set's load (PRODUCT_SPEC section 6.4).
      */
-    private String weightText(SessionExercise exercise, Weight weight) {
-        String value = NumberInput.formatDecimal(weight.in(UNIT), locale());
+    private String weightText(SessionExercise exercise, Weight weight, WeightUnit unit) {
+        String value = NumberInput.formatDecimal(weight.in(unit), locale());
         return getString(exercise.isLoadPerImplement()
                         ? R.string.session_weight_per_implement_value
                         : R.string.session_weight_value,
-                value, UNIT.symbol());
+                value, unit.symbol());
     }
 
     /** Grams in the display unit, formatted exactly like the summary dialog does. */
-    private String loadText(long grams) {
-        String value = NumberInput.formatDecimal(UNIT.fromGrams(grams), locale());
-        return getString(R.string.session_weight_value, value, UNIT.symbol());
+    private String loadText(long grams, WeightUnit unit) {
+        String value = NumberInput.formatDecimal(unit.fromGrams(grams), locale());
+        return getString(R.string.session_weight_value, value, unit.symbol());
     }
 
     private String joined(List<String> parts) {

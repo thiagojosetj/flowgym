@@ -12,7 +12,7 @@
 
 ## Atualizado em
 
-**29/11/2026** · por: Coordenador · commit da entrega LIB-06: `3e3d2d9` (seguido pela atualização de regras de commit/push automático)
+**29/11/2026** · por: Coordenador · entrega **Unidade de carga configurável (`kg` / `lb`)** concluída
 
 ## Onde estamos
 
@@ -20,15 +20,16 @@
 |---|---|
 | **Branch** | `claude/determined-mccarthy-u3ttk4` |
 | **PR aberto** | [#1](https://github.com/thiagojosetj/flowgym/pull/1) contra `main`, `clean`, CI verde |
-| **Último portão rodado** | **596 testes** (367 app + 229 domain), **0 falhas**, lint só com `AndroidGradlePluginVersion`, `assembleRelease` OK |
+| **Último portão rodado** | **603 testes** (371 app + 232 domain), **0 falhas**, lint só com `AndroidGradlePluginVersion` (0 achados bloqueantes no SARIF), `assembleRelease` OK |
 | **Banco** | versão **4** |
 | **Último ADR** | **ADR-0042** (gráficos em `Canvas`, sem biblioteca) |
 | **Quem desenvolve** | o Coordenador e seu time (este arquivo). O **Claude** entrou como **revisor** (`CLAUDE.md`) |
 
 ## O que está pronto e provado
 
-Fases 0 a 4 inteiras, Fase 5 em tudo que não toca no banco, e **exercícios personalizados do
-usuário (LIB-06)** + **proteção do `CatalogSeeder`** em 29/11/2026:
+Fases 0 a 4 inteiras, Fase 5 em tudo que não toca no banco, **exercícios personalizados do
+usuário (LIB-06)** + **proteção do `CatalogSeeder`** e **unidade de carga configurável (`kg` / `lb`,
+PRODUCT_SPEC §16)** em 29/11/2026:
 
 - Criação, edição, visualização com selo "Personalizado", busca por apelidos e exclusão lógica
   (preservando vínculos em `exercise_muscle`/`exercise_equipment` para templates, snapshots de
@@ -36,28 +37,26 @@ usuário (LIB-06)** + **proteção do `CatalogSeeder`** em 29/11/2026:
 - `CatalogSeederTest` agora prova que re-seed com catálogo mais novo mantém exercícios e técnicas
   do usuário ativos, visíveis e com seus vínculos intactos (todas as 4 guardas `WHERE owner_user_id IS NULL`
   de `CatalogDao` matam mutação).
+- Unidade de carga configurável (`kg` / `lb`) persistida em `user_setting` (`weight_unit`, fallback
+  seguro para `KILOGRAM`), seletor em `SettingsFragment` e conversão aplicada nos 7 pontos antes
+  fixos em `KILOGRAM`, mantendo gramas no banco e nas comparações (ADR-0008). 13/13 mutações mortas.
 
 O detalhe item por item, com todas as mutações e pendências de aparelho, está no
 [`ROADMAP.md`](ROADMAP.md). Não copie para cá: lá é a fonte.
 
 ## Em andamento agora
 
-**Nada.** A árvore está limpa e o último commit está empurrado. Quem assume começa uma tarefa nova.
+**Próxima entrega da fila (sessão atual):** pré-preenchimento pela sessão anterior configurável (ACT-03).
 
 ## Próximo passo recomendado
 
-Livre de aparelho **e** de banco novo (tudo compatível com a v4) — pode rodar em bloco único:
+Livre de aparelho **e** de banco novo (tudo compatível com a v4):
 
-1. **Unidade de carga configurável (`kg` / `lb`) em todo o app** (`user_setting` + `AppSettings` +
-   `SettingsFragment` + substituir os 7 pontos hoje fixos em `WeightUnit.KILOGRAM`:
-   `TemplateEditorFragment`, `ExercisePlanSheet`, `ActiveSessionViewModel`,
-   `ActiveSessionFragment`, `SessionDetailFragment`, `ExerciseProgressFragment` e
-   `ProgressFragment`).
-2. **Pré-preenchimento pela sessão anterior configurável (`ACT-03`, `PRODUCT_SPEC §4.3 e §16`)**
+1. **Pré-preenchimento pela sessão anterior configurável (`ACT-03`, `PRODUCT_SPEC §4.3 e §16`)**
    (`user_setting` + `AppSettings` + `SettingsFragment` + aplicação no treino ativo).
-3. **Ampliar o catálogo** de exercícios (`catalog.json` v2 → v3 + `CatalogSeeder.BUNDLED_VERSION = 3` +
+2. **Ampliar o catálogo** de exercícios (`catalog.json` v2 → v3 + `CatalogSeeder.BUNDLED_VERSION = 3` +
    regenerar `docs/EXERCISE_ART.md` via `tools/exercise_art_prompts.py`).
-4. **Ilustração do movimento por exercício** — os prompts atuais estão em
+3. **Ilustração do movimento por exercício** — os prompts atuais estão em
    [`EXERCISE_ART.md`](EXERCISE_ART.md).
 
 ## Bloqueado, e em quem

@@ -32,7 +32,6 @@ import java.util.List;
 import io.github.thiagojosetj.gym.AppContainer;
 import io.github.thiagojosetj.gym.R;
 import io.github.thiagojosetj.gym.databinding.FragmentTemplateEditorBinding;
-import io.github.thiagojosetj.gym.domain.model.WeightUnit;
 import io.github.thiagojosetj.gym.domain.template.TemplateDraft;
 import io.github.thiagojosetj.gym.domain.template.TemplateRules;
 import io.github.thiagojosetj.gym.ui.common.SafeNavigation;
@@ -95,8 +94,8 @@ public class TemplateEditorFragment extends Fragment implements EditorExerciseAd
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         headerAdapter = new EditorHeaderAdapter(viewModel::rename, viewModel::setDescription, viewModel::setNotes);
-        // Units are kg for now; lb support is planned (docs/ROADMAP.md) and only needs this value.
-        exerciseAdapter = new EditorExerciseAdapter(this, new PlanFormatter(getResources(), WeightUnit.KILOGRAM));
+        exerciseAdapter = new EditorExerciseAdapter(this,
+                new PlanFormatter(getResources(), viewModel.currentWeightUnit()));
         footerAdapter = new EditorFooterAdapter(this::openPicker);
         binding.list.setAdapter(new ConcatAdapter(headerAdapter, exerciseAdapter, footerAdapter));
 
@@ -113,6 +112,11 @@ public class TemplateEditorFragment extends Fragment implements EditorExerciseAd
         addSaveMenu();
 
         viewModel.state().observe(getViewLifecycleOwner(), this::render);
+        viewModel.weightUnit().observe(getViewLifecycleOwner(), unit -> {
+            if (exerciseAdapter != null) {
+                exerciseAdapter.setFormatter(new PlanFormatter(getResources(), unit));
+            }
+        });
         viewModel.events().observe(getViewLifecycleOwner(), event -> {
             TemplateEditorViewModel.EditorEvent e = event.consume();
             if (e == null) {

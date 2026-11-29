@@ -367,8 +367,8 @@
     <string name="session_set_warmup_badge">AQ</string>
     <string name="session_planned">Planejado: %s</string>
     <string name="session_previous">Anterior: %s</string>
-    <string name="session_weight_hint">kg</string>
-    <string name="session_weight_hint_per_implement">kg/halter</string>
+    <string name="session_weight_hint">Carga</string>
+    <string name="session_weight_hint_per_implement">%s/halter</string>
     <string name="session_reps_hint">reps</string>
     <!-- Per-side logging: short labels, because two fields share the row with the weight. -->
     <string name="session_reps_left_hint">E</string>
@@ -609,7 +609,9 @@
     <string name="settings_theme_light">Claro</string>
     <string name="settings_theme_dark">Escuro</string>
     <string name="settings_units">Unidade de carga</string>
-    <string name="settings_units_value">Quilogramas (kg). O suporte a libras (lb) já está previsto no modelo de dados e entra em uma próxima versão.</string>
+    <string name="settings_unit_kg">Quilogramas (kg)</string>
+    <string name="settings_unit_lb">Libras (lb)</string>
+    <string name="settings_units_helper">As cargas são guardadas em gramas e exibidas na unidade escolhida.</string>
     <string name="settings_about">Sobre</string>
     <!-- Name and code: two builds can share a name, and the code is what the phone compares. -->
     <string name="settings_version">Versão %1$s (%2$d)</string>

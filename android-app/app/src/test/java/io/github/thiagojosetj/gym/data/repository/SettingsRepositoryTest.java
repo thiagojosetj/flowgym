@@ -16,6 +16,7 @@ import org.junit.runner.RunWith;
 import io.github.thiagojosetj.gym.AppContainer;
 import io.github.thiagojosetj.gym.data.local.AppDatabase;
 import io.github.thiagojosetj.gym.data.local.entity.UserSettingEntity;
+import io.github.thiagojosetj.gym.domain.model.WeightUnit;
 import io.github.thiagojosetj.gym.domain.settings.AppSettings;
 import io.github.thiagojosetj.gym.testutil.LiveDataTestUtil;
 import io.github.thiagojosetj.gym.testutil.TestContainers;
@@ -47,6 +48,7 @@ public class SettingsRepositoryTest {
         assertEquals(90, settings.defaultRestSeconds());
         assertTrue(settings.restSoundEnabled());
         assertTrue(settings.restVibrationEnabled());
+        assertEquals(WeightUnit.KILOGRAM, settings.weightUnit());
         assertEquals(90, settings.templateDefaults().restSeconds());
         assertEquals(3, settings.templateDefaults().setCount());
     }
@@ -55,14 +57,18 @@ public class SettingsRepositoryTest {
     public void changesArePersistedAndObserved() throws Exception {
         app.settings.setDefaultRestSeconds(120);
         app.settings.setRestSoundEnabled(false);
+        app.settings.setWeightUnit(WeightUnit.POUND);
 
         AppSettings settings = LiveDataTestUtil.getOrAwaitValue(app.settings.observeSettings());
         assertEquals(120, settings.defaultRestSeconds());
         assertFalse(settings.restSoundEnabled());
         assertTrue(settings.restVibrationEnabled()); // untouched
+        assertEquals(WeightUnit.POUND, settings.weightUnit());
         assertEquals(120, settings.templateDefaults().restSeconds());
         assertEquals("PENDING", // will be pushed once accounts exist (docs/SYNC.md)
                 string("SELECT sync_status FROM user_setting WHERE setting_key = 'rest_default_seconds'"));
+        assertEquals("PENDING",
+                string("SELECT sync_status FROM user_setting WHERE setting_key = 'weight_unit'"));
     }
 
     @Test
@@ -70,11 +76,14 @@ public class SettingsRepositoryTest {
         database.userSettingDao().upsert(new UserSettingEntity(app.users.requireCurrentUserId(),
                 UserSettingEntity.KEY_REST_DEFAULT_SECONDS, "not a number", 0));
         database.userSettingDao().upsert(new UserSettingEntity(app.users.requireCurrentUserId(),
+                UserSettingEntity.KEY_WEIGHT_UNIT, "STONE", 0));
+        database.userSettingDao().upsert(new UserSettingEntity(app.users.requireCurrentUserId(),
                 "setting_from_a_newer_version", "whatever", 0));
 
         AppSettings settings = SettingsRepository.toSettings(database.userSettingDao().findCurrentUser());
 
         assertEquals(90, settings.defaultRestSeconds());
+        assertEquals(WeightUnit.KILOGRAM, settings.weightUnit());
     }
 
     private String string(String sql) {

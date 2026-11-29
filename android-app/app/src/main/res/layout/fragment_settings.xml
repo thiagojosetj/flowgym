@@ -112,11 +112,32 @@
                 android:layout_height="wrap_content"
                 android:text="@string/settings_units" />
 
+            <RadioGroup
+                android:id="@+id/unit_group"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_xs">
+
+                <RadioButton
+                    android:id="@+id/unit_kg"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="@dimen/touch_target_min"
+                    android:text="@string/settings_unit_kg" />
+
+                <RadioButton
+                    android:id="@+id/unit_lb"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="@dimen/touch_target_min"
+                    android:text="@string/settings_unit_lb" />
+            </RadioGroup>
+
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/settings_units_value"
-                android:textAppearance="?attr/textAppearanceBodyMedium"
+                android:text="@string/settings_units_helper"
+                android:textAppearance="?attr/textAppearanceBodySmall"
                 android:textColor="?attr/colorOnSurfaceVariant" />
 
             <TextView

@@ -69,7 +69,18 @@ Legenda: ✅ concluído · 🟡 em andamento/parcial · ⬜ não iniciado.
 - ✅ Reordenar (arrastar e soltar + mover pelo menu, acessível), remover exercício, duplicar e excluir (lógico) treino.
 - ✅ Edição série a série (cada série com suas reps/carga; "copiar a 1ª para todas" como atalho).
 - ✅ Técnicas avançadas como dados (12 métodos), escolha por série com badge e ⓘ explicando o método.
-- ✅ Configurações da conta: descanso padrão (90 s de fábrica, editável), som e vibração do descanso.
+- ✅ Configurações da conta: descanso padrão (90 s de fábrica, editável), som e vibração do descanso,
+  e **unidade de carga (`kg` / `lb`)** (29/11/2026). Armazenamento e comparações permanecem em gramas
+  (ADR-0008), com conversão apenas na entrada e exibição em todas as 7 telas/pontos (editor, folha
+  de séries, treino ativo, resumo, detalhe da sessão, progresso por exercício e aba Progresso) e
+  fallback seguro para `KILOGRAM` em valor ausente ou corrompido.
+  - Mutação (**13/13 mortas**): padrão `KILOGRAM` e guarda `weightUnit == null` em `AppSettings`;
+    leitura/gravação de `weight_unit` em `SettingsRepository`; seletor em `SettingsFragment`;
+    conversão e exibição nos 7 pontos (`TemplateEditorFragment`, `ExercisePlanSheet`,
+    `ActiveSessionViewModel`, `SessionRowBuilder`, `ActiveSessionFragment`, `SessionDetailFragment`,
+    `ExerciseProgressFragment`, `ProgressFragment`) — **todas matam** teste.
+- ⬜ **Validar no aparelho**: seletor de unidade (`kg` / `lb`) em `SettingsFragment` com rolagem e
+  fonte ampliada, rótulos `"lb/halter"` e hints de campo no treino ativo a 360 dp com fonte ampliada.
 - ✅ Banco na versão 2 com migration explícita e testada.
 - ✅ Grupos de exercícios (supersérie, bi-set, tri-set, giant set): banco v4, dados e editor.
   Agrupar e desagrupar pelo menu do exercício, rótulo A1/A2 derivado (nunca digitado), descanso por

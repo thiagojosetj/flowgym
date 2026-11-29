@@ -19,6 +19,7 @@ import java.util.Set;
 import io.github.thiagojosetj.gym.core.Event;
 import io.github.thiagojosetj.gym.data.repository.ActiveSessionRepository;
 import io.github.thiagojosetj.gym.data.repository.HistoryRepository;
+import io.github.thiagojosetj.gym.data.repository.SettingsRepository;
 import io.github.thiagojosetj.gym.data.repository.TechniqueRepository;
 import io.github.thiagojosetj.gym.domain.model.SideMode;
 import io.github.thiagojosetj.gym.domain.model.Weight;
@@ -29,6 +30,7 @@ import io.github.thiagojosetj.gym.domain.session.LoggedSet;
 import io.github.thiagojosetj.gym.domain.session.SessionExercise;
 import io.github.thiagojosetj.gym.domain.session.SessionSummary;
 import io.github.thiagojosetj.gym.domain.session.SetValues;
+import io.github.thiagojosetj.gym.domain.settings.AppSettings;
 import io.github.thiagojosetj.gym.domain.technique.TechniqueCatalog;
 import io.github.thiagojosetj.gym.ui.common.NumberInput;
 
@@ -46,9 +48,6 @@ public final class ActiveSessionViewModel extends ViewModel {
         PER_SIDE_INCOMPLETE
     }
 
-    /** Units are kg for now; lb support is planned (docs/ROADMAP.md). */
-    private static final WeightUnit UNIT = WeightUnit.KILOGRAM;
-
     private final ActiveSessionRepository sessions;
     /** Rating is a write on a FINISHED session, which is this repository's side of the line. */
     private final HistoryRepository history;
@@ -57,6 +56,7 @@ public final class ActiveSessionViewModel extends ViewModel {
     private final SessionRowBuilder rowBuilder;
 
     private final LiveData<ActiveSession> session;
+    private final LiveData<AppSettings> settings;
     private final TickerLiveData ticker;
     private final MutableLiveData<Event<SessionEvent>> events = new MutableLiveData<>();
     private final MediatorLiveData<List<SessionRow>> rows = new MediatorLiveData<>();
@@ -66,6 +66,8 @@ public final class ActiveSessionViewModel extends ViewModel {
 
     private final Set<String> collapsed = new HashSet<>();
     private final Map<String, SetDraft> drafts = new HashMap<>();
+    @Nullable
+    private WeightUnit lastWeightUnit;
 
     @Nullable
     private SessionSummary summary;
@@ -73,18 +75,25 @@ public final class ActiveSessionViewModel extends ViewModel {
     private boolean summaryShown;
 
     public ActiveSessionViewModel(ActiveSessionRepository sessions, TechniqueRepository techniqueRepository,
-                                  HistoryRepository history, Clock clock, Resources resources,
-                                  String sessionId) {
+                                  HistoryRepository history, SettingsRepository settingsRepository,
+                                  Clock clock, Resources resources, String sessionId) {
         this.sessions = sessions;
         this.history = history;
         this.clock = clock;
         this.sessionId = sessionId;
-        this.rowBuilder = new SessionRowBuilder(resources, UNIT);
+        this.rowBuilder = new SessionRowBuilder(resources);
         this.session = sessions.observeSession(sessionId);
+        this.settings = settingsRepository.observeSettings();
         this.ticker = new TickerLiveData(clock);
         rows.addSource(session, ignored -> rebuildRows());
+        rows.addSource(settings, this::onSettingsChanged);
         rows.addSource(localChanges, ignored -> rebuildRows());
         techniqueRepository.loadCatalog(techniques::setValue, error -> techniques.setValue(null));
+    }
+
+    public WeightUnit currentWeightUnit() {
+        AppSettings current = settings.getValue();
+        return current != null ? current.weightUnit() : AppSettings.standard().weightUnit();
     }
 
     public String sessionId() {
@@ -159,6 +168,10 @@ public final class ActiveSessionViewModel extends ViewModel {
 
     /** Called when a field loses focus and when the screen stops: keeps typing across a restart. */
     public void flushDraft(String setId) {
+        flushDraft(setId, currentWeightUnit());
+    }
+
+    private void flushDraft(String setId, WeightUnit unit) {
         SetDraft draft = drafts.get(setId);
         if (draft == null) {
             return; // nothing was typed at all
@@ -175,15 +188,19 @@ public final class ActiveSessionViewModel extends ViewModel {
         }
         SessionExercise exercise = row.exercise();
         LoggedSet set = row.set();
-        SetValues parsed = parse(exercise, set, draft);
+        SetValues parsed = parse(exercise, set, draft, unit);
         if (parsed != null) {
             sessions.saveTypedValues(setId, parsed);
         }
     }
 
     public void flushAllDrafts() {
+        flushAllDrafts(currentWeightUnit());
+    }
+
+    private void flushAllDrafts(WeightUnit unit) {
         for (String setId : new HashSet<>(drafts.keySet())) {
-            flushDraft(setId);
+            flushDraft(setId, unit);
         }
     }
 
@@ -204,7 +221,7 @@ public final class ActiveSessionViewModel extends ViewModel {
         }
         SessionExercise exercise = row.exercise();
         LoggedSet set = row.set();
-        SetValues typed = parse(exercise, set, drafts.get(setId));
+        SetValues typed = parse(exercise, set, drafts.get(setId), currentWeightUnit());
         if (typed == null) {
             events.setValue(new Event<>(SessionEvent.ACTION_FAILED));
             return;
@@ -329,11 +346,22 @@ public final class ActiveSessionViewModel extends ViewModel {
 
     // ------------------------------------------------------------------ internals
 
+    private void onSettingsChanged(@Nullable AppSettings next) {
+        WeightUnit nextUnit = next != null ? next.weightUnit() : AppSettings.standard().weightUnit();
+        if (lastWeightUnit != null && lastWeightUnit != nextUnit && !drafts.isEmpty()) {
+            // Convert any in-flight text under the unit it was typed in before re-rendering in the new unit.
+            flushAllDrafts(lastWeightUnit);
+            drafts.clear();
+        }
+        lastWeightUnit = nextUnit;
+        rebuildRows();
+    }
+
     private void rebuildRows() {
         ActiveSession current = session.getValue();
         rows.setValue(current == null
                 ? Collections.emptyList()
-                : rowBuilder.build(current, collapsed, drafts));
+                : rowBuilder.build(current, collapsed, drafts, currentWeightUnit()));
     }
 
     private void bumpLocalChanges() {
@@ -375,7 +403,7 @@ public final class ActiveSessionViewModel extends ViewModel {
 
     /** Parses the typed text; null means the text is not a number the app can accept. */
     @Nullable
-    private SetValues parse(SessionExercise exercise, LoggedSet set, @Nullable SetDraft draft) {
+    private SetValues parse(SessionExercise exercise, LoggedSet set, @Nullable SetDraft draft, WeightUnit unit) {
         boolean timed = exercise.trackingType().usesDuration() && !exercise.trackingType().usesReps();
         boolean perSide = !timed && exercise.isUnilateral()
                 && exercise.sideMode() == SideMode.PER_SIDE;
@@ -390,7 +418,7 @@ public final class ActiveSessionViewModel extends ViewModel {
                     // A typed 0 is a result (an unloaded or assisted set), not an empty field:
                     // collapsing it to null let withSuggestion replace it with last time's load.
                     Double value = NumberInput.parseDecimal(trimSeparator(draft.weightText()));
-                    weight = value == null ? null : Weight.of(value, UNIT);
+                    weight = value == null ? null : Weight.of(value, unit);
                 }
                 if (draft.repsText() != null) {
                     Integer value = NumberInput.parseWholeNumber(draft.repsText());

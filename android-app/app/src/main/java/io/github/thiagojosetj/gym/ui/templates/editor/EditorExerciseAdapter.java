@@ -39,12 +39,19 @@ final class EditorExerciseAdapter extends RecyclerView.Adapter<EditorExerciseAda
     }
 
     private final Listener listener;
-    private final PlanFormatter formatter;
+    private PlanFormatter formatter;
     private final List<TemplateExerciseItem> items = new ArrayList<>();
 
     EditorExerciseAdapter(Listener listener, PlanFormatter formatter) {
         this.listener = listener;
         this.formatter = formatter;
+    }
+
+    void setFormatter(PlanFormatter next) {
+        this.formatter = next;
+        if (!items.isEmpty()) {
+            notifyItemRangeChanged(0, items.size());
+        }
     }
 
     void submit(List<TemplateExerciseItem> next) {

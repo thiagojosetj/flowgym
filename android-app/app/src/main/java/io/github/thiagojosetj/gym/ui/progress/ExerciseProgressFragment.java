@@ -45,9 +45,6 @@ public class ExerciseProgressFragment extends Fragment {
 
     private static final String ARG_EXERCISE_ID = "exerciseId";
 
-    /** Units are kg for now; lb support is planned (docs/ROADMAP.md). */
-    private static final WeightUnit UNIT = WeightUnit.KILOGRAM;
-
     /**
      * How many loads the "most repetitions at this load" list shows.
      *
@@ -85,7 +82,7 @@ public class ExerciseProgressFragment extends Fragment {
         AppContainer app = ViewModelFactories.container(this);
         viewModel = new ViewModelProvider(this, ViewModelFactories.of(
                 ExerciseProgressViewModel.class,
-                () -> new ExerciseProgressViewModel(app.progress, exerciseId)))
+                () -> new ExerciseProgressViewModel(app.progress, app.settings, exerciseId)))
                 .get(ExerciseProgressViewModel.class);
 
         binding.windowGroup.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
@@ -126,11 +123,12 @@ public class ExerciseProgressFragment extends Fragment {
         if (!any) {
             return;
         }
+        WeightUnit unit = state.weightUnit();
         binding.span.setText(spanOf(progress));
-        renderRecords(progress.records());
+        renderRecords(progress.records(), unit);
         renderWindow(state.window(), progress.sessions().size(), state.shown().size());
-        renderChart(state.measure(), state.shown(), progress.records());
-        renderSessions(state.shown(), progress.records());
+        renderChart(state.measure(), state.shown(), progress.records(), unit);
+        renderSessions(state.shown(), progress.records(), unit);
     }
 
     /**
@@ -142,7 +140,7 @@ public class ExerciseProgressFragment extends Fragment {
      * number and twice the work, so a line through both would be comparing nothing.
      */
     private void renderChart(ChartMeasure measure, List<ExerciseProgress.Point> points,
-                             ExercisePersonalRecords records) {
+                             ExercisePersonalRecords records, WeightUnit unit) {
         applyingState = true;
         binding.measureGroup.check(idOf(measure));
         applyingState = false;
@@ -166,9 +164,9 @@ public class ExerciseProgressFragment extends Fragment {
         // is still stated, once, where it is read first.
         binding.chart.setPoints(plotted, value -> measure == ChartMeasure.REPS
                 ? String.valueOf(value)
-                : loadText(value, false));
+                : loadText(value, false, unit));
         binding.chartHalo.setVisibility(recordSession == null ? View.GONE : View.VISIBLE);
-        binding.chart.setContentDescription(spokenChart(measure, perImplement, points));
+        binding.chart.setContentDescription(spokenChart(measure, perImplement, points, unit));
         readOut(binding.chart.selectedIndex());
     }
 
@@ -180,10 +178,11 @@ public class ExerciseProgressFragment extends Fragment {
         }
         ExerciseProgress.Point point = state.shown().get(index);
         ChartMeasure measure = state.measure();
+        WeightUnit unit = state.weightUnit();
         String value = measure == ChartMeasure.REPS
                 ? String.valueOf(point.totalReps())
                 : loadText(valueOf(measure, point),
-                        measure == ChartMeasure.LOAD && point.loadPerImplement());
+                        measure == ChartMeasure.LOAD && point.loadPerImplement(), unit);
         String record = state.progress() == null
                 ? null : recordSessionOf(measure, state.progress().records());
         binding.chartReading.setText(getString(
@@ -272,7 +271,7 @@ public class ExerciseProgressFragment extends Fragment {
 
     /** A canvas says nothing to a screen reader, so the chart states what it draws. */
     private String spokenChart(ChartMeasure measure, boolean perImplement,
-                               List<ExerciseProgress.Point> points) {
+                               List<ExerciseProgress.Point> points, WeightUnit unit) {
         long min = valueOf(measure, points.get(0));
         long max = min;
         for (ExerciseProgress.Point point : points) {
@@ -283,8 +282,8 @@ public class ExerciseProgressFragment extends Fragment {
                 points.size(), captionOf(measure, perImplement), points.size(),
                 dayOf(points.get(0).localDate()),
                 dayOf(points.get(points.size() - 1).localDate()),
-                measure == ChartMeasure.REPS ? String.valueOf(min) : loadText(min, false),
-                measure == ChartMeasure.REPS ? String.valueOf(max) : loadText(max, false));
+                measure == ChartMeasure.REPS ? String.valueOf(min) : loadText(min, false, unit),
+                measure == ChartMeasure.REPS ? String.valueOf(max) : loadText(max, false, unit));
     }
 
     private static int idOf(ChartMeasure measure) {
@@ -387,28 +386,28 @@ public class ExerciseProgressFragment extends Fragment {
                 dayOf(points.get(points.size() - 1).localDate()));
     }
 
-    private void renderRecords(ExercisePersonalRecords records) {
+    private void renderRecords(ExercisePersonalRecords records, WeightUnit unit) {
         binding.recordRows.removeAllViews();
         boolean anyLoadRecord = records.maxLoad() != null || records.maxSetVolume() != null
                 || records.maxSessionVolume() != null;
         binding.recordsCard.setVisibility(anyLoadRecord ? View.VISIBLE : View.GONE);
         binding.noRecords.setVisibility(anyLoadRecord ? View.GONE : View.VISIBLE);
         if (anyLoadRecord) {
-            addRecord(R.string.exercise_progress_record_max_load, records.maxLoad());
-            addRecord(R.string.exercise_progress_record_set_volume, records.maxSetVolume());
+            addRecord(R.string.exercise_progress_record_max_load, records.maxLoad(), unit);
+            addRecord(R.string.exercise_progress_record_set_volume, records.maxSetVolume(), unit);
             addRecord(R.string.exercise_progress_record_session_volume,
-                    records.maxSessionVolume());
+                    records.maxSessionVolume(), unit);
         }
-        renderRepsAtLoad(records.repsAtLoad());
+        renderRepsAtLoad(records.repsAtLoad(), unit);
     }
 
     /** A record that was never set draws no row: an absent record is not a zero. */
-    private void addRecord(int labelId, @Nullable ExercisePersonalRecords.Record record) {
+    private void addRecord(int labelId, @Nullable ExercisePersonalRecords.Record record, WeightUnit unit) {
         if (record == null) {
             return;
         }
         String value = getString(R.string.exercise_progress_record_value,
-                loadText(record.value(), record.loadPerImplement()), dayOf(record.localDate()));
+                loadText(record.value(), record.loadPerImplement(), unit), dayOf(record.localDate()));
         // Section 10: the first time is a baseline, not an achievement. Saying so stops the screen
         // congratulating somebody for turning up once.
         if (record.isBaseline()) {
@@ -418,7 +417,7 @@ public class ExerciseProgressFragment extends Fragment {
         addLabelled(binding.recordRows, getString(labelId), value);
     }
 
-    private void renderRepsAtLoad(List<ExercisePersonalRecords.RepsAtLoad> reps) {
+    private void renderRepsAtLoad(List<ExercisePersonalRecords.RepsAtLoad> reps, WeightUnit unit) {
         binding.repsRows.removeAllViews();
         boolean any = !reps.isEmpty();
         binding.repsTitle.setVisibility(any ? View.VISIBLE : View.GONE);
@@ -427,7 +426,7 @@ public class ExerciseProgressFragment extends Fragment {
             ExercisePersonalRecords.RepsAtLoad row = reps.get(i);
             String count = getResources().getQuantityString(R.plurals.exercise_progress_reps,
                     row.reps(), row.reps());
-            addLabelled(binding.repsRows, loadText(row.loadGrams(), row.loadPerImplement()),
+            addLabelled(binding.repsRows, loadText(row.loadGrams(), row.loadPerImplement(), unit),
                     count + getString(R.string.separator_dot) + dayOf(row.localDate()));
         }
         int hidden = reps.size() - shown;
@@ -457,7 +456,7 @@ public class ExerciseProgressFragment extends Fragment {
      * last is what the person is looking for.
      */
     private void renderSessions(List<ExerciseProgress.Point> points,
-                                ExercisePersonalRecords records) {
+                                ExercisePersonalRecords records, WeightUnit unit) {
         binding.sessionRows.removeAllViews();
         Set<String> recordHolders = recordHolders(records);
         LayoutInflater inflater = LayoutInflater.from(requireContext());
@@ -466,7 +465,7 @@ public class ExerciseProgressFragment extends Fragment {
             ItemExerciseProgressSessionBinding row = ItemExerciseProgressSessionBinding.inflate(
                     inflater, binding.sessionRows, false);
             String day = dayOf(point.localDate());
-            String counts = countsOf(point);
+            String counts = countsOf(point, unit);
             row.sessionDay.setText(day);
             row.sessionCounts.setText(counts);
             row.sessionRecord.setVisibility(
@@ -495,30 +494,30 @@ public class ExerciseProgressFragment extends Fragment {
         return holders;
     }
 
-    private String countsOf(ExerciseProgress.Point point) {
+    private String countsOf(ExerciseProgress.Point point, WeightUnit unit) {
         List<String> parts = new ArrayList<>(3);
         parts.add(getString(R.string.exercise_progress_point_sets, point.performedSets(),
                 point.totalReps()));
         parts.add(point.hasLoad()
                 ? getString(R.string.exercise_progress_point_max_load,
-                        loadText(point.maxLoadGrams(), point.loadPerImplement()))
+                        loadText(point.maxLoadGrams(), point.loadPerImplement(), unit))
                 : getString(R.string.exercise_progress_point_no_load));
         // Section 9: a body-weight or timed exercise has no load volume, and that is said rather
         // than printed as a zero - the repetitions beside it are the work that was done.
         parts.add(point.hasVolume()
                 ? getString(R.string.exercise_progress_point_volume,
-                        loadText(point.volumeGrams(), false))
+                        loadText(point.volumeGrams(), false, unit))
                 : getString(R.string.exercise_progress_point_no_volume));
         return String.join(getString(R.string.separator_dot), parts);
     }
 
     /** "40 kg", or "20 kg/halter" where that is the basis it was logged on (section 6.4). */
-    private String loadText(long grams, boolean perImplement) {
-        String value = NumberInput.formatDecimal(UNIT.fromGrams(grams), locale());
+    private String loadText(long grams, boolean perImplement, WeightUnit unit) {
+        String value = NumberInput.formatDecimal(unit.fromGrams(grams), locale());
         return getString(perImplement
                         ? R.string.session_weight_per_implement_value
                         : R.string.session_weight_value,
-                value, UNIT.symbol());
+                value, unit.symbol());
     }
 
     /**

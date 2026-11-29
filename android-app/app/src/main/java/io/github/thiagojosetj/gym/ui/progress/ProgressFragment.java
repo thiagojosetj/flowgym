@@ -43,9 +43,6 @@ import io.github.thiagojosetj.gym.domain.model.WeightUnit;
  */
 public class ProgressFragment extends Fragment {
 
-    /** Units are kg for now; lb support is planned (docs/ROADMAP.md). */
-    private static final WeightUnit UNIT = WeightUnit.KILOGRAM;
-
     /** Tag the range picker is found again by after a rotation. */
     private static final String DATE_PICKER_TAG = "progress-date-range";
 
@@ -65,7 +62,7 @@ public class ProgressFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         AppContainer app = ViewModelFactories.container(this);
         viewModel = new ViewModelProvider(this, ViewModelFactories.of(ProgressViewModel.class,
-                () -> new ProgressViewModel(app.progress, app.clock, app.zone)))
+                () -> new ProgressViewModel(app.progress, app.settings, app.clock, app.zone)))
                 .get(ProgressViewModel.class);
 
         // Where a week starts belongs to the locale, and the locale belongs to the screen: the
@@ -134,8 +131,9 @@ public class ProgressFragment extends Fragment {
             binding.chartNote.setVisibility(View.GONE);
             return;
         }
-        renderTotals(snapshot.statistics());
-        renderChart(state.measure(), snapshot.sessions());
+        WeightUnit unit = state.weightUnit();
+        renderTotals(snapshot.statistics(), unit);
+        renderChart(state.measure(), snapshot.sessions(), unit);
         renderMuscles(snapshot.statistics());
     }
 
@@ -146,7 +144,7 @@ public class ProgressFragment extends Fragment {
      * so a point and a total can never be two opinions of the same sets. Three measures and not
      * four: there is no honest "load of a session" when a session is many exercises.
      */
-    private void renderChart(PeriodMeasure measure, List<PeriodSession> sessions) {
+    private void renderChart(PeriodMeasure measure, List<PeriodSession> sessions, WeightUnit unit) {
         applyingState = true;
         binding.measureGroup.check(idOf(measure));
         applyingState = false;
@@ -167,9 +165,9 @@ public class ProgressFragment extends Fragment {
         }
         binding.chartCaption.setText(captionOf(measure));
         binding.chart.setPoints(plotted, value -> measure == PeriodMeasure.VOLUME
-                ? loadText(value)
+                ? loadText(value, unit)
                 : String.valueOf(value));
-        binding.chart.setContentDescription(spokenChart(measure, sessions));
+        binding.chart.setContentDescription(spokenChart(measure, sessions, unit));
         readOut(binding.chart.selectedIndex());
     }
 
@@ -182,7 +180,7 @@ public class ProgressFragment extends Fragment {
         PeriodSession session = state.snapshot().sessions().get(index);
         PeriodMeasure measure = state.measure();
         binding.chartReading.setText(getString(R.string.progress_chart_reading,
-                dayOf(session.localDate()), textOf(measure, session)));
+                dayOf(session.localDate()), textOf(measure, session, state.weightUnit())));
     }
 
     @Nullable
@@ -214,9 +212,9 @@ public class ProgressFragment extends Fragment {
         }
     }
 
-    private String textOf(PeriodMeasure measure, PeriodSession session) {
+    private String textOf(PeriodMeasure measure, PeriodSession session, WeightUnit unit) {
         return measure == PeriodMeasure.VOLUME
-                ? loadText(session.volumeGrams())
+                ? loadText(session.volumeGrams(), unit)
                 : String.valueOf(valueOf(measure, session));
     }
 
@@ -232,7 +230,7 @@ public class ProgressFragment extends Fragment {
     }
 
     /** A canvas says nothing to a screen reader, so the chart states what it draws. */
-    private String spokenChart(PeriodMeasure measure, List<PeriodSession> sessions) {
+    private String spokenChart(PeriodMeasure measure, List<PeriodSession> sessions, WeightUnit unit) {
         long min = valueOf(measure, sessions.get(0));
         long max = min;
         for (PeriodSession session : sessions) {
@@ -242,8 +240,8 @@ public class ProgressFragment extends Fragment {
         return getResources().getQuantityString(R.plurals.progress_chart_spoken, sessions.size(),
                 captionOf(measure), sessions.size(), spokenDayOf(sessions.get(0).localDate()),
                 spokenDayOf(sessions.get(sessions.size() - 1).localDate()),
-                measure == PeriodMeasure.VOLUME ? loadText(min) : String.valueOf(min),
-                measure == PeriodMeasure.VOLUME ? loadText(max) : String.valueOf(max));
+                measure == PeriodMeasure.VOLUME ? loadText(min, unit) : String.valueOf(min),
+                measure == PeriodMeasure.VOLUME ? loadText(max, unit) : String.valueOf(max));
     }
 
     private static int idOf(PeriodMeasure measure) {
@@ -296,7 +294,7 @@ public class ProgressFragment extends Fragment {
         }
     }
 
-    private void renderTotals(PeriodStatistics statistics) {
+    private void renderTotals(PeriodStatistics statistics, WeightUnit unit) {
         binding.sessions.setText(getResources().getQuantityString(R.plurals.progress_sessions,
                 statistics.sessions(), statistics.sessions()));
         binding.sets.setText(getString(R.string.progress_sets, statistics.performedSets(),
@@ -306,7 +304,7 @@ public class ProgressFragment extends Fragment {
                         statistics.warmUpSets(), statistics.warmUpSets())
                 : null);
         binding.volume.setText(statistics.hasVolume()
-                ? getString(R.string.progress_volume, loadText(statistics.volumeGrams()))
+                ? getString(R.string.progress_volume, loadText(statistics.volumeGrams(), unit))
                 : getString(R.string.progress_no_volume));
         // PRODUCT_SPEC section 9: whatever is not in the total has to be said, never hidden.
         int outside = statistics.setsOutsideVolume();
@@ -441,9 +439,9 @@ public class ProgressFragment extends Fragment {
         view.setVisibility(text == null ? View.GONE : View.VISIBLE);
     }
 
-    private String loadText(long grams) {
+    private String loadText(long grams, WeightUnit unit) {
         return getString(R.string.session_weight_value,
-                NumberInput.formatDecimal(UNIT.fromGrams(grams), locale()), UNIT.symbol());
+                NumberInput.formatDecimal(unit.fromGrams(grams), locale()), unit.symbol());
     }
 
     private Locale locale() {

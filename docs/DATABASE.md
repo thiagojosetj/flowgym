@@ -143,7 +143,8 @@ vários `NULL` são considerados distintos em índices únicos.
 
 ### `user_setting` (v2)
 PK (`owner_user_id`, `setting_key`) · `value` TEXT · `updated_at` · `sync_status`. Chaves atuais:
-`rest_default_seconds`, `rest_sound_enabled`, `rest_vibration_enabled`. Preferências **da conta**
+`rest_default_seconds`, `rest_sound_enabled`, `rest_vibration_enabled`, `weight_unit` (`KILOGRAM` ou
+`POUND`, com fallback para `KILOGRAM` em valor ausente ou corrompido). Preferências **da conta**
 ficam aqui (seguem o usuário para outro aparelho); as **do aparelho** (tema, tamanho da interface)
 ficam em SharedPreferences.
 
@@ -337,8 +338,8 @@ As sessões **já existem** (ver §2). Continuam planejados, e **não foram cria
   `session_id`. Único por (`owner_user_id`, `tier_id`). Progresso é **calculado**, não armazenado.
 
 ### Configurações e sync
-- `user_setting`: **já implementada** (ver §2). Faltam as chaves de unidade (kg/lb) e de
-  pré-preenchimento, que entram com as funções que as usam.
+- `user_setting`: **já implementada** (ver §2). `weight_unit` já implementada; falta a chave de
+  pré-preenchimento, que entra com a função que a usa.
 - `sync_state` (Fase 9): cursor de pull por escopo.
 
 ### Somente no servidor (Fase 8+)

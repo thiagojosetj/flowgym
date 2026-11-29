@@ -12,6 +12,7 @@ import java.util.function.Consumer;
 import io.github.thiagojosetj.gym.core.AppExecutors;
 import io.github.thiagojosetj.gym.data.local.dao.UserSettingDao;
 import io.github.thiagojosetj.gym.data.local.entity.UserSettingEntity;
+import io.github.thiagojosetj.gym.domain.model.WeightUnit;
 import io.github.thiagojosetj.gym.domain.settings.AppSettings;
 
 /**
@@ -55,6 +56,13 @@ public final class SettingsRepository {
         put(UserSettingEntity.KEY_REST_VIBRATION, Boolean.toString(enabled));
     }
 
+    public void setWeightUnit(WeightUnit unit) {
+        if (unit == null) {
+            throw new IllegalArgumentException("weightUnit is required");
+        }
+        put(UserSettingEntity.KEY_WEIGHT_UNIT, unit.name());
+    }
+
     private void put(String key, String value) {
         executors.diskIO().execute(() -> {
             try {
@@ -78,6 +86,8 @@ public final class SettingsRepository {
                             settings = settings.withRestSoundEnabled(Boolean.parseBoolean(row.value));
                     case UserSettingEntity.KEY_REST_VIBRATION ->
                             settings = settings.withRestVibrationEnabled(Boolean.parseBoolean(row.value));
+                    case UserSettingEntity.KEY_WEIGHT_UNIT ->
+                            settings = settings.withWeightUnit(parseWeightUnit(row.value));
                     default -> {
                         // A key written by a newer version: ignore it, do not lose it.
                     }
@@ -87,5 +97,12 @@ public final class SettingsRepository {
             }
         }
         return settings;
+    }
+
+    private static WeightUnit parseWeightUnit(String raw) {
+        if (raw == null) {
+            throw new IllegalArgumentException("null weight unit");
+        }
+        return WeightUnit.valueOf(raw);
     }
 }

@@ -33,11 +33,9 @@ import io.github.thiagojosetj.gym.ui.common.NumberInput;
 final class SessionRowBuilder {
 
     private final Resources res;
-    private final WeightUnit unit;
 
-    SessionRowBuilder(Resources res, WeightUnit unit) {
+    SessionRowBuilder(Resources res) {
         this.res = res;
-        this.unit = unit;
     }
 
     /**
@@ -49,7 +47,8 @@ final class SessionRowBuilder {
         return res.getConfiguration().getLocales().get(0);
     }
 
-    List<SessionRow> build(ActiveSession session, Set<String> collapsed, Map<String, SetDraft> drafts) {
+    List<SessionRow> build(ActiveSession session, Set<String> collapsed,
+                           Map<String, SetDraft> drafts, WeightUnit unit) {
         List<SessionRow> rows = new ArrayList<>();
         for (SessionExercise exercise : session.exercises()) {
             boolean isCollapsed = collapsed.contains(exercise.id());
@@ -68,13 +67,13 @@ final class SessionRowBuilder {
                 continue;
             }
             for (LoggedSet set : exercise.sets()) {
-                rows.add(setRow(exercise, set, drafts.get(set.id())));
+                rows.add(setRow(exercise, set, drafts.get(set.id()), unit));
                 // The drops follow their set, in order. Numbered from 1 and never counting the set:
                 // the set itself is the first step of a drop-set (PRODUCT_SPEC 9.1).
                 List<LoggedSet> segments = set.segments();
                 for (int i = 0; i < segments.size(); i++) {
                     LoggedSet segment = segments.get(i);
-                    rows.add(segmentRow(exercise, set, segment, i + 1, drafts.get(segment.id())));
+                    rows.add(segmentRow(exercise, set, segment, i + 1, drafts.get(segment.id()), unit));
                 }
             }
             rows.add(new SessionRow.AddSet("add:" + exercise.id(), exercise.id(), exercise.name()));
@@ -82,16 +81,17 @@ final class SessionRowBuilder {
         return rows;
     }
 
-    private SessionRow.SetRow setRow(SessionExercise exercise, LoggedSet set, @Nullable SetDraft draft) {
+    private SessionRow.SetRow setRow(SessionExercise exercise, LoggedSet set,
+                                     @Nullable SetDraft draft, WeightUnit unit) {
         boolean timed = isTimed(exercise);
-        Fields fields = fieldsOf(exercise, set, draft);
+        Fields fields = fieldsOf(exercise, set, draft, unit);
         return new SessionRow.SetRow(
                 set.id(),
                 exercise.id(),
                 set.workingNumber(),
                 set.techniqueCode(),
-                plannedText(exercise, set, timed),
-                previousText(exercise, set, timed),
+                plannedText(exercise, set, timed, unit),
+                previousText(exercise, set, timed, unit),
                 fields.showWeight(),
                 true,
                 fields.weightText(),
@@ -114,8 +114,9 @@ final class SessionRowBuilder {
      * suggestion and a confirmed value mean exactly the same thing on both rows.
      */
     private SessionRow.Segment segmentRow(SessionExercise exercise, LoggedSet parent,
-                                          LoggedSet segment, int index, @Nullable SetDraft draft) {
-        Fields fields = fieldsOf(exercise, segment, draft);
+                                          LoggedSet segment, int index,
+                                          @Nullable SetDraft draft, WeightUnit unit) {
+        Fields fields = fieldsOf(exercise, segment, draft, unit);
         return new SessionRow.Segment(
                 segment.id(),
                 parent.id(),
@@ -157,7 +158,8 @@ final class SessionRowBuilder {
      * screen has already got wrong once (a confirmed row showing a draft). A second copy would be
      * free to get them wrong again by itself.
      */
-    private Fields fieldsOf(SessionExercise exercise, LoggedSet set, @Nullable SetDraft draft) {
+    private Fields fieldsOf(SessionExercise exercise, LoggedSet set,
+                            @Nullable SetDraft draft, WeightUnit unit) {
         boolean timed = isTimed(exercise);
         SetValues suggestion = set.suggestion();
 
@@ -166,7 +168,7 @@ final class SessionRowBuilder {
         SetDraft pending = set.isCompleted() ? null : draft;
         String weightText = pending != null && pending.weightText() != null
                 ? pending.weightText()
-                : weightOf(set.values());
+                : weightOf(set.values(), unit);
         String repsText = pending != null && pending.repsText() != null
                 ? pending.repsText()
                 : timed ? intOf(set.values().durationSeconds()) : intOf(set.values().reps());
@@ -184,9 +186,9 @@ final class SessionRowBuilder {
                 exercise.trackingType().usesWeight(),
                 weightText,
                 repsText,
-                weightOf(suggestion),
+                weightOf(suggestion, unit),
                 timed ? intOf(suggestion.durationSeconds()) : intOf(suggestion.reps()),
-                weightLabel(exercise),
+                weightLabel(exercise, unit),
                 res.getString(timed ? R.string.session_duration_hint : R.string.session_reps_hint),
                 perSide,
                 repsLeftText,
@@ -201,7 +203,7 @@ final class SessionRowBuilder {
     }
 
     /** "Planejado: 12 reps · 40 kg" - what the template asked for, never overwritten. */
-    private String plannedText(SessionExercise exercise, LoggedSet set, boolean timed) {
+    private String plannedText(SessionExercise exercise, LoggedSet set, boolean timed, WeightUnit unit) {
         StringBuilder text = new StringBuilder();
         if (timed && set.plannedDurationSeconds() != null) {
             text.append(res.getString(R.string.session_duration_value, set.plannedDurationSeconds()));
@@ -209,7 +211,7 @@ final class SessionRowBuilder {
             text.append(res.getString(R.string.session_reps_value, set.plannedReps().format()));
         }
         if (set.plannedWeight() != null && exercise.trackingType().usesWeight()) {
-            appendWithSeparator(text, weightWithUnit(set.plannedWeight(), exercise));
+            appendWithSeparator(text, weightWithUnit(set.plannedWeight(), exercise, unit));
         }
         if (text.length() == 0) {
             return null;
@@ -218,7 +220,7 @@ final class SessionRowBuilder {
     }
 
     /** "Anterior: 10 reps · 40 kg", or null when there is no comparable set - never a made-up value. */
-    private String previousText(SessionExercise exercise, LoggedSet set, boolean timed) {
+    private String previousText(SessionExercise exercise, LoggedSet set, boolean timed, WeightUnit unit) {
         SetValues previous = set.previous();
         if (previous == null || previous.isEmpty()) {
             return null;
@@ -233,7 +235,7 @@ final class SessionRowBuilder {
             text.append(res.getString(R.string.session_reps_value, String.valueOf(previous.reps())));
         }
         if (previous.weight() != null && exercise.trackingType().usesWeight()) {
-            appendWithSeparator(text, weightWithUnit(previous.weight(), exercise));
+            appendWithSeparator(text, weightWithUnit(previous.weight(), exercise, unit));
         }
         if (text.length() == 0) {
             return null;
@@ -241,14 +243,14 @@ final class SessionRowBuilder {
         return res.getString(R.string.session_previous, text.toString());
     }
 
-    private String weightLabel(SessionExercise exercise) {
-        return res.getString(exercise.loadBasis() == LoadBasis.PER_IMPLEMENT
-                ? R.string.session_weight_hint_per_implement
-                : R.string.session_weight_hint);
+    private String weightLabel(SessionExercise exercise, WeightUnit unit) {
+        return exercise.loadBasis() == LoadBasis.PER_IMPLEMENT
+                ? res.getString(R.string.session_weight_hint_per_implement, unit.symbol())
+                : unit.symbol();
     }
 
     /** The number as typed, per implement for dumbbells (PRODUCT_SPEC section 6.4). */
-    private String weightWithUnit(Weight weight, SessionExercise exercise) {
+    private String weightWithUnit(Weight weight, SessionExercise exercise, WeightUnit unit) {
         String value = NumberInput.formatDecimal(Math.abs(weight.in(unit)), locale());
         if (exercise.loadBasis() == LoadBasis.PER_IMPLEMENT) {
             return res.getString(R.string.session_weight_per_implement_value, value, unit.symbol());
@@ -256,7 +258,7 @@ final class SessionRowBuilder {
         return res.getString(R.string.session_weight_value, value, unit.symbol());
     }
 
-    private String weightOf(SetValues values) {
+    private String weightOf(SetValues values, WeightUnit unit) {
         Weight weight = values.weight();
         if (weight == null) {
             return null; // zero IS a value and is shown as "0"
