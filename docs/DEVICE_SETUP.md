@@ -141,16 +141,18 @@ adb shell getprop ro.build.version.sdk      # 34 = Android 14, 35 = 15, 36 = 16
 
 ## Parte 5 — Pegar o código deste trabalho
 
-As mudanças novas (histórico, registro por lado, drop-set, supersérie, banco v4) estão numa branch,
-ainda **não** na `main`:
+Desde **29/11/2026** tudo está na `main` (o PR #1 foi mesclado): histórico, registro por lado,
+drop-set, supersérie, banco **v4**, exercícios personalizados, unidade kg/lb e o catálogo com 81
+exercícios.
 
 ```bash
 cd caminho/para/flowgym
 git fetch origin
-git checkout main   # desde 29/11/2026 a main carrega o projeto inteiro
+git checkout main
+git pull --ff-only
 ```
 
-**✅ confira:** `git log --oneline -1` mostra um commit de `fix(ci)` ou `fix(test)`, e
+**✅ confira:** `git log --oneline -1` mostra `Merge pull request #1` (ou algo mais novo), e
 `docs/DEVICE_TESTING.md` existe.
 
 ---
