@@ -12,14 +12,14 @@
 
 ## Atualizado em
 
-**29/11/2026** · por: Coordenador · correção dos 3 defeitos de teste instrumentado (**F8**, **F9**, **F10**) encontrados na 1ª execução no Galaxy S24+ (API 37)
+**30/11/2026** · por: Claude (revisor) · **PR #2 mesclado** na `main` (`575d9d3`): a 2ª execução em aparelho passou em 3 dos 4 testes, provando a **migração v3 → v4 em SQLite real** e o **serviço de primeiro plano `health`**, e o achado **F11** (escopo do pin de serialização vazando para o app publicado) foi corrigido
 
 ## Onde estamos
 
 | | |
 |---|---|
-| **Branch** | `claude/determined-mccarthy-u3ttk4`, **reiniciada da `main`** depois do merge (`b636565`) |
-| **PR** | **nenhum aberto.** O [#1](https://github.com/thiagojosetj/flowgym/pull/1) foi mesclado em 29/11/2026 (`d50e3fd`, merge commit) |
+| **Branch** | `claude/determined-mccarthy-u3ttk4`, **alinhada com a `main`** (`575d9d3`) depois do merge do PR #2. Zero commits à frente |
+| **PR** | **nenhum aberto.** O [#1](https://github.com/thiagojosetj/flowgym/pull/1) foi mesclado em 29/11/2026 (`d50e3fd`) e o [#2](https://github.com/thiagojosetj/flowgym/pull/2) em 30/11/2026 (`575d9d3`) — ambos **merge commit**, para preservar os corpos dos commits |
 | **`main`** | carrega o projeto inteiro, inclusive `AGENTS.md` e os docs. Trabalhe na branch; **nunca empurre para a `main`** |
 | **Último portão rodado** | **635 testes** (378 app + 257 domain), **0 falhas**, **0 ignorados**, lint com **zero achados** no `lint-results-debug.xml` exceto `AndroidGradlePluginVersion` (a régua do `AGENTS.md` §3; "bloqueante" não é categoria deste portão), `assembleDebugAndroidTest` OK, `assembleRelease` OK |
 | **Banco** | versão **4** |
@@ -88,26 +88,38 @@ em 29/11/2026:
     com o catálogo v3 (81 exercícios em ordem alfabética; `RecyclerView` só infla o topo visível).
     Corrigido para verificar o seeding pelo `result_count` (`containsString("exercícios")`) e usar
     a mesma espera pós-salvamento de F9.
-  - **Pendência mantida:** todos os 4 testes continuam **não validados no aparelho** até nova
-    execução de `:app:connectedDebugAndroidTest` no Galaxy S24+.
+  - **F11 (`app/build.gradle.kts`, achado contra a correção de F8, 30/11/2026):** a correção usava
+    `configurations.configureEach`, que também alcançava o `releaseRuntimeClasspath` — o **app
+    publicado** levava a biblioteca subida para `1.8.1` por um motivo que só existe no teste, e sem
+    ADR. Reduzido para `configurations.matching { it.name.contains("AndroidTest") }`; confirmado por
+    `dependencyInsight` que o `releaseRuntimeClasspath` resolve **1.7.3** e o
+    `debugAndroidTestRuntimeClasspath` resolve **1.8.1**.
+  - **Resolvido na 2ª execução (29/11/2026):** 3 dos 4 testes passaram no Galaxy S24+. O 4º
+    (`DeviceSmokeTest`) segue vermelho por **timing do teclado real**, e é defeito do teste.
 
 O detalhe item por item, com todas as mutações e pendências de aparelho, está no
 [`ROADMAP.md`](ROADMAP.md). Não copie para cá: lá é a fonte.
 
 ## Em andamento agora
 
-Correções de F8, F9 e F10 aplicadas e compilando em `:app:assembleDebugAndroidTest`; aguardando
-nova execução de `:app:connectedDebugAndroidTest` no Galaxy S24+ (API 37) para provar as
-migrações no SQLite real, o serviço `health` + notificação contínua e o smoke test.
+**Nada em andamento.** A branch está alinhada com a `main` (`575d9d3`), a árvore está limpa e o
+portão está verde. Não há trabalho não commitado.
+
+A única coisa aberta herdada do ciclo anterior é um **defeito de teste**, não de app:
+`DeviceSmokeTest` não tolera o tempo do **teclado real** entre o `button_apply` do diálogo de plano
+e o `action_save`. O app está correto — o dono verificou à mão no aparelho que ele salva e navega.
+**Conserte a espera, não o app.**
 
 ## Próximo passo recomendado
 
-1. **No dono (desbloqueia o projeto):** reexecutar `:app:connectedDebugAndroidTest` no Galaxy S24+
-   e seguir [`DEVICE_TESTING.md`](DEVICE_TESTING.md) — em especial a **migração v3 → v4 com dados
-   reais**, abrir o APK release (R8) e configurar a keystore ([`DEVICE_SETUP.md`](DEVICE_SETUP.md)),
-   liberando assim a **migração v5**.
-2. **Sem aparelho/v5 (se quiser priorizar antes disso):** estruturar `backend/` e `api/` (Fase 8,
-   Spring Boot + OpenAPI) ou definir licença das imagens de `LIB-05` ([`EXERCISE_ART.md`](EXERCISE_ART.md)).
+1. **A migração v5**, agora liberada pela execução em aparelho. Ela destrava, nesta ordem:
+   **PRG-05** (peso corporal), o **histórico de recordes** da §10 e as **telas da Fase 6** — a engine
+   do `domain.routine` já está pronta e com 18/18 mutações mortas, esperando só as tabelas.
+   Toda mudança de esquema = **nova versão + `Migration` explícita + teste de migração**
+   (`AGENTS.md`); nunca `fallbackToDestructiveMigration`.
+2. **Consertar a espera do `DeviceSmokeTest`** (defeito do teste, descrito em "Em andamento agora").
+3. **No dono:** criar a keystore de release e os 4 secrets ([`DEVICE_SETUP.md`](DEVICE_SETUP.md)),
+   abrir o APK release (R8) pela primeira vez, e conferir com fonte ampliada e TalkBack.
 
 ## Verificado em aparelho — 29/11/2026 (o que mudou de verdade)
 
@@ -130,18 +142,20 @@ qualquer teste com dados reais, nunca depois. As duas coisas estão no `DEVICE_T
 
 **No dono** (nenhum agente consegue; não marque como feito):
 
-1. Rodar [`DEVICE_TESTING.md`](DEVICE_TESTING.md) desde o passo 0 — em especial a **migração
-   v3 → v4 com dados reais, com backup antes**.
-2. Criar a keystore de release e os 4 secrets do GitHub ([`DEVICE_SETUP.md`](DEVICE_SETUP.md)).
-3. Abrir o APK release (R8) pela primeira vez.
-4. Conferir com fonte ampliada e com TalkBack.
-5. ~~Revisar e mesclar o PR #1.~~ **Feito em 29/11/2026.**
+1. Criar a keystore de release e os 4 secrets do GitHub ([`DEVICE_SETUP.md`](DEVICE_SETUP.md)).
+2. Abrir o APK release (R8) pela primeira vez.
+3. Conferir com fonte ampliada e com TalkBack.
+4. ~~Revisar e mesclar o PR #1.~~ **Feito em 29/11/2026** (`d50e3fd`).
+5. ~~Rodar [`DEVICE_TESTING.md`](DEVICE_TESTING.md) desde o passo 0 — em especial a migração
+   v3 → v4 com dados reais.~~ **Feito em 29/11/2026**, com backup de 397 KB antes.
+6. ~~Revisar e mesclar o PR #2.~~ **Feito em 30/11/2026** (`575d9d3`).
 
-**Na migração v5** (que por sua vez espera o item 1 acima):
+**Na migração v5:** nada mais a esperar — ela está **liberada**. O que ela destrava:
 
 - **PRG-05 (peso corporal)** e o **histórico** de recordes da §10.
 - **Técnicas de escopo exercício** (pirâmides, PIR/PIV): `template_exercise` não tem coluna de
   técnica, então as duas técnicas seguem no catálogo sem uso.
+- As **telas da Fase 6** sobre a engine já pronta do `domain.routine` (ADR-0043).
 
 ## Decisões deste chat que ainda não estão em ADR
 
@@ -156,6 +170,8 @@ contradiz ADR existente, então não houve ADR novo.
 - **§18 Q3 — treinar em dia de descanso planejado NÃO afeta a aderência.** Conta como
   `extraSessions`. Também já era o comportamento da engine.
 - **Mesclar o PR #1 agora.** Feito (`d50e3fd`).
+- **Mesclar o PR #2** ("Acha que ja tem alterações suficientes e ja testadas para integrar a main?").
+  Feito em 30/11/2026 (`575d9d3`), depois do CI verde — merge commit, pelo mesmo motivo do #1.
 - **Fechar a fila de achados antes de avançar** (F6, F5, F3, F4 e F7 concluídos).
 - **`AGENTS.md` §10, commit/push automático na branch de trabalho: AUTORIZADO explicitamente pelo
   dono em 29/11/2026** e registrado diretamente no `AGENTS.md` §10 (nunca `main`, sem abrir PR sem

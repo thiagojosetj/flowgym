@@ -580,15 +580,22 @@ Levantadas pela revisão de 22/09/2026 e **não corrigidas às cegas**, porque d
     perdendo o "de" — **todas matam** teste (`PortuguesePluralsTest`).
 
 ## Próxima etapa recomendada
-**Rodar as Fases 3 e 4 no aparelho** (`./gradlew :app:connectedDebugAndroidTest` + uso real no
-S24+): é o único jeito de provar a notificação, o serviço em primeiro plano na API 34+, o alerta de
-descanso com a tela apagada, o teclado, e **a migração v3 → v4 com dados reais**.
+**Escrever a migração v5** — ela deixou de ser aposta. A execução em aparelho de 29/11/2026
+(seção "Verificado em APARELHO" acima) provou a **migração v3 → v4 em SQLite real** e o **serviço
+de primeiro plano `health` na API 37**, que eram o bloqueio da Fase 5 desde a Fase 3. Uma v5 agora
+empilha sobre uma v4 que já rodou com dados.
 
-Essa migração é hoje o **bloqueio da Fase 5**: o que falta nela — peso corporal (PRG-05) e o
-histórico de recordes da §10 — precisa de uma **v5**, e empilhar uma v5 sobre uma v4 que nunca
-rodou com dados reais é apostar duas migrações de uma vez. Tudo o mais da Fase 5 já está pronto:
-os gráficos deixaram de ser decisão pendente (**ADR-0042**, `Canvas` sem biblioteca) e os recordes
-pessoais da §10 já existem, derivados do histórico e sem tabela.
+A v5 destrava, nesta ordem: **PRG-05** (peso corporal), o **histórico de recordes** da §10 e as
+**telas da Fase 6** sobre a engine já pronta do `domain.routine` (**ADR-0043**, 18/18 mutações
+mortas). Toda mudança de esquema continua sendo **nova versão + `Migration` explícita + teste de
+migração**; nunca `fallbackToDestructiveMigration`.
+
+Tudo o mais da Fase 5 já está pronto: os gráficos deixaram de ser decisão pendente (**ADR-0042**,
+`Canvas` sem biblioteca) e os recordes pessoais da §10 já existem, derivados do histórico e sem
+tabela.
+
+O que **ainda** só o aparelho prova, e segue pendente: o alerta de descanso com a **tela apagada**,
+o APK **release (R8)** aberto pela primeira vez, e a conferência com **fonte ampliada e TalkBack**.
 
 Quem for continuar o projeto começa por [`HANDOVER.md`](HANDOVER.md), depois do
 [`AGENTS.md`](../AGENTS.md).

@@ -3,7 +3,7 @@
 Documento de passagem de bastão. Leia depois do [`AGENTS.md`](../AGENTS.md), que é o contrato; este
 aqui é o estado das coisas.
 
-**Última atualização:** 26/11/2026.
+**Última atualização:** 30/11/2026.
 
 ---
 
@@ -12,19 +12,24 @@ aqui é o estado das coisas.
 | | |
 |---|---|
 | **O que é** | App de musculação **offline-first**, Android, **Java** + Views/XML + Material 3 |
-| **Estado** | 🟡 Dá para treinar com ele. Fases 0–4 feitas, Fase 5 feita em tudo que não toca no banco |
-| **Branch de trabalho** | `claude/determined-mccarthy-u3ttk4`, reiniciada da `main` depois do merge |
-| **PR** | nenhum aberto. O [#1](https://github.com/thiagojosetj/flowgym/pull/1) foi **mesclado em 29/11/2026** (`d50e3fd`): a `main` carrega o projeto inteiro |
-| **Portão** | 570 testes (349 app + 221 domain), 0 falhas, lint só com o aviso de AGP |
+| **Estado** | 🟡 Dá para treinar com ele. Fases 0–4 feitas, Fase 5 feita em tudo que não toca no banco, engine da Fase 6 pronta no `:domain`. **A migração v3 → v4 e o serviço de primeiro plano foram verificados em aparelho em 29/11/2026** |
+| **Branch de trabalho** | `claude/determined-mccarthy-u3ttk4`, **alinhada com a `main`** (`575d9d3`) depois do merge do PR #2 |
+| **PR** | **nenhum aberto.** O [#1](https://github.com/thiagojosetj/flowgym/pull/1) foi mesclado em 29/11/2026 (`d50e3fd`) e o [#2](https://github.com/thiagojosetj/flowgym/pull/2) em 30/11/2026 (`575d9d3`), ambos como **merge commit** para preservar os corpos dos commits |
+| **Portão** | **635 testes** (378 app + 257 domain), 0 falhas, 0 ignorados, lint só com o aviso de AGP, `assembleDebugAndroidTest` OK, `assembleRelease` OK |
 | **Banco** | versão **4** |
-| **Último ADR** | **ADR-0042** (gráficos em `Canvas`) |
-| **Bloqueio principal** | a migração v3 → v4 **nunca foi rodada em aparelho com dados reais** |
+| **Último ADR** | **ADR-0043** (engine pura da Fase 6 no `:domain`) |
+| **Bloqueio principal** | a **keystore de release e os 4 secrets** do GitHub, e o **primeiro `assembleRelease` aberto no aparelho** (R8). Só o dono faz — veja §5 |
 | **Quem desenvolve** | outra IA, a partir de [`PROMPT_PARA_A_PROXIMA_IA.md`](PROMPT_PARA_A_PROXIMA_IA.md). O Claude **revisa** (`CLAUDE.md`) |
 | **Como é organizado** | um **Coordenador** fala com o dono e despacha os especialistas — [`COORDENACAO.md`](COORDENACAO.md) |
 | **Onde o chat anterior parou** | [`ESTADO.md`](ESTADO.md). Leia **sempre** ao assumir um chat novo |
 
-> ⚠️ **Nada neste projeto foi validado em aparelho.** Tudo foi provado em JVM/Robolectric. A lista
-> do que falta está em [`ROADMAP.md`](ROADMAP.md), seção "Pendências conhecidas".
+> ⚠️ **Quase nada neste projeto foi validado em aparelho** — e "quase" é novo. Em **29/11/2026**
+> rodou a primeira bateria instrumentada num Galaxy S24+ (API 37) e provou **três** coisas: a
+> **migração v3 → v4 em SQLite real** com dados, o **serviço de primeiro plano `health` com
+> notificação persistente** e a sessão sobrevivendo à rotação. Todo o resto segue provado só em
+> JVM/Robolectric, que **não prova nada sobre corrida de threads** (os testes usam executores
+> síncronos). A lista completa está em [`ROADMAP.md`](ROADMAP.md): o que foi verificado em aparelho
+> está na seção "Verificado em APARELHO — 29/11/2026", e o que falta em "Pendências conhecidas".
 
 ---
 
@@ -140,18 +145,25 @@ android-app/app/.../
 
 Em ordem. O primeiro item é do **dono**, não seu.
 
-### 4.1 🔴 Bloqueio: a migração v3 → v4 no aparelho (só o dono faz)
+### 4.1 🟢 Desbloqueado: a migração v3 → v4 rodou em aparelho (29/11/2026)
 
-Siga `docs/DEVICE_TESTING.md` **a partir do passo 0**, com backup antes. Enquanto isso não
-acontecer, **não crie a versão 5 do banco.** Empilhar uma v5 sobre uma v4 que nunca rodou com
-dados reais é apostar duas migrações de uma vez.
+Era o bloqueio principal deste documento desde a Fase 3. `MigrationOnDeviceTest` passou num
+**Galaxy S24+ (API 37)** com `runMigrationsAndValidate`, em SQLite real, e `ServiceOnDeviceTest`
+provou o serviço de primeiro plano `health` com notificação persistente.
 
-### 4.2 Depois que a v4 estiver provada: Fase 5, o resto
+Com isso **a versão 5 do banco está liberada** — ela empilha sobre uma v4 que já rodou com dados.
+
+> Uma ressalva honesta, que está também no `ROADMAP.md`: o teste constrói o banco v3 **pelo próprio
+> esquema do Room**, não a partir do banco que estava no aparelho do dono. Ele prova que a migração
+> v3 → v4 roda e valida em SQLite real; não prova que *aquele* banco específico migra sem perda. O
+> dono já tem o backup de 397 KB se algum dia a diferença importar.
+
+### 4.2 Agora que a v4 está provada: Fase 5, o resto
 
 | item | o que é | por que está parado |
 |---|---|---|
-| **PRG-05** | registro de peso corporal + gráfico | tabelas novas → migração **v5** |
-| **Histórico de recordes** (§10) | guardar **cada PR já batido**, não só o atual | tabela `personal_record` → migração **v5** |
+| **PRG-05** | registro de peso corporal + gráfico | tabelas novas → migração **v5**, agora **liberada** |
+| **Histórico de recordes** (§10) | guardar **cada PR já batido**, não só o atual | tabela `personal_record` → migração **v5**, agora **liberada** |
 
 Nota importante sobre o segundo: os recordes de **hoje** já funcionam e são **derivados** do
 histórico, sem tabela nenhuma — é o que `ExercisePersonalRecords` faz. O que falta é só o
@@ -181,8 +193,10 @@ for para mudar a regra, **muda na §10 primeiro** — e isso é decisão do dono
 
 Nenhum agente consegue estes. Não marque nenhum como feito.
 
-1. **Rodar `docs/DEVICE_TESTING.md` desde o passo 0** — em especial a migração v3 → v4 com dados
-   reais, com backup antes.
+1. ~~Rodar `docs/DEVICE_TESTING.md` desde o passo 0 — em especial a migração v3 → v4 com dados
+   reais.~~ **Feito em 29/11/2026** no Galaxy S24+ (API 37), com backup de 397 KB antes. Três de
+   quatro testes passaram; o quarto (`DeviceSmokeTest`) segue vermelho e é **defeito do teste**, não
+   do app — veja o `ROADMAP.md`.
 2. **Criar a keystore de release e os 4 secrets do GitHub** (`docs/DEVICE_SETUP.md`). Sem a chave,
    o CI não publica APK — e isso é o comportamento certo, porque o Android recusa instalar um APK
    sem assinatura.
