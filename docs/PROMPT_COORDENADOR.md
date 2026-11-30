@@ -75,7 +75,7 @@ Documentação no MESMO commit que o código, nunca depois. Assim que cada entre
 portão verde, mutação morta e documentação atualizada, faça `git commit` e `git push`
 automaticamente na branch de trabalho sem pedir licença nem esperar o dono lembrar. Commit em
 inglês, corpo explicando o POR QUÊ; documentos em português. Nunca empurre para `main` e não abra
-PR sem o dono pedir — já existe o PR #1 nesta branch, mantenha título e descrição em dia.
+PR sem o dono pedir — se houver um aberto para a branch, mantenha título e descrição em dia (o #1 foi mesclado em 29/11/2026).
 
 O repositório é PÚBLICO: nada de segredo versionado (local.properties, *.jks, token, .env).
 Não copie nada do HEVY. Não altere a autenticação Git/GitHub da máquina.

@@ -178,6 +178,19 @@ public class CustomExerciseDraftTest {
         assertFalse(draft.isModified());
     }
 
+    @Test
+    public void existingDraftRemovesPrimaryOverlapFromSecondaryMuscles() {
+        CustomExerciseDraft draft = CustomExerciseDraft.existing(
+                "ex-2", "Supino", null, null, null, null, null, null,
+                TrackingType.WEIGHT_REPS, LoadBasis.TOTAL, 1, Laterality.BILATERAL,
+                Arrays.asList("chest", "chest", "triceps"),
+                Arrays.asList("chest", "shoulders", "triceps", "shoulders"),
+                Collections.singletonList("barbell"));
+
+        assertEquals(Arrays.asList("chest", "triceps"), draft.primaryMuscleIds());
+        assertEquals(Collections.singletonList("shoulders"), draft.secondaryMuscleIds());
+    }
+
     private static String repeat(char ch, int count) {
         StringBuilder sb = new StringBuilder(count);
         for (int i = 0; i < count; i++) {

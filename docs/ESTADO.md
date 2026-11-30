@@ -12,15 +12,16 @@
 
 ## Atualizado em
 
-**29/11/2026** · por: Coordenador · **Engine da Fase 6 (Rotinas, Metas, Aderência e Lembretes)** implementada no `:domain` (ADR-0043)
+**29/11/2026** · por: Coordenador · correção dos 3 defeitos de teste instrumentado (**F8**, **F9**, **F10**) encontrados na 1ª execução no Galaxy S24+ (API 37)
 
 ## Onde estamos
 
 | | |
 |---|---|
-| **Branch** | `claude/determined-mccarthy-u3ttk4` |
-| **PR aberto** | [#1](https://github.com/thiagojosetj/flowgym/pull/1) contra `main`, `clean`, CI verde |
-| **Último portão rodado** | **633 testes** (377 app + 256 domain), **0 falhas**, **0 ignorados**, lint só com `AndroidGradlePluginVersion` (0 achados bloqueantes no SARIF), `assembleRelease` OK |
+| **Branch** | `claude/determined-mccarthy-u3ttk4`, **reiniciada da `main`** depois do merge (`b636565`) |
+| **PR** | **nenhum aberto.** O [#1](https://github.com/thiagojosetj/flowgym/pull/1) foi mesclado em 29/11/2026 (`d50e3fd`, merge commit) |
+| **`main`** | carrega o projeto inteiro, inclusive `AGENTS.md` e os docs. Trabalhe na branch; **nunca empurre para a `main`** |
+| **Último portão rodado** | **635 testes** (378 app + 257 domain), **0 falhas**, **0 ignorados**, lint com **zero achados** no `lint-results-debug.xml` exceto `AndroidGradlePluginVersion` (a régua do `AGENTS.md` §3; "bloqueante" não é categoria deste portão), `assembleDebugAndroidTest` OK, `assembleRelease` OK |
 | **Banco** | versão **4** |
 | **Último ADR** | **ADR-0043** (engine pura da Fase 6 no `:domain` antes da migração v5) |
 | **Quem desenvolve** | o Coordenador e seu time (este arquivo). O **Claude** entrou como **revisor** (`CLAUDE.md`) |
@@ -58,24 +59,72 @@ em 29/11/2026:
   quando há zero dias decididos), metas semanais (`WeeklyGoalProgress`, `ROU-05`) e política de
   lembretes (`RoutineReminderPolicy`, `ROU-04`), compatível com API 28+. 18/18 mutações mortas.
 
+- **Fila de achados da revisão encerrada (29/11/2026):**
+  - **F6 (`ActiveSessionViewModel`):** `WeightUnitFlowTest.switchingUnitWithUnconfirmedWeightDraftPreservesTypedGrams`
+    garante que trocar a unidade de `kg` para `lb` com rascunho em aberto persiste os gramas na
+    unidade digitada (`lastWeightUnit` -> `100_000 g`), matando a mutação `flushAllDrafts(nextUnit)`.
+  - **F5 (`AGENTS.md` §10):** redação corrigida para exigir zero achados no `lint-results-debug.xml`
+    exceto `AndroidGradlePluginVersion` (régua da §3 e CI).
+  - **F3 (`ExerciseDetailFragment:133`):** `CustomExerciseFlowTest.systemExerciseDoesNotOfferEditOrDelete`
+    agora verifica também que `action_delete` fica oculto para exercícios do sistema, matando
+    `delete.setVisible(true)`.
+  - **F4 (`CustomExerciseDraft:81`):** `CustomExerciseDraftTest.existingDraftRemovesPrimaryOverlapFromSecondaryMuscles`
+    prova a disjunção entre músculos principais e secundários no construtor, matando a remoção de
+    `subtract(...)`.
+
+- **Correções da 1ª execução em aparelho real (Galaxy S24+ / SM-S926B, API 37, 29/11/2026):**
+  Os 4 testes de `:app:connectedDebugAndroidTest` falharam na primeira rodada por 3 defeitos nos
+  próprios testes/classpath (invisíveis na JVM), nenhum no app:
+  - **F8 (`app/build.gradle.kts`):** `lifecycle-viewmodel-savedstate` puxava
+    `kotlinx-serialization-core:1.7.3` no runtime do app e a *consistent resolution* do AGP
+    rebaixava o runtime do `androidTest`, quebrando o `SchemaBundle` do `room-testing:2.8.5`
+    (`AbstractMethodError: GeneratedSerializer.typeParametersSerializers()`) antes de qualquer
+    migração rodar. Alinhado para `1.8.1` via `resolutionStrategy.eachDependency`.
+  - **F9 (`ActiveWorkoutDeviceTest`):** `await(withText(TEMPLATE))` após salvar casava com o
+    `name_input` ainda aberto no editor; corrigido para esperar vistas exclusivas da lista
+    (`fab_new` + `"1 exercício · 3 séries"`), além de desambiguar `sessionRow(1, ...)` na tela alta,
+    aguardar diálogos/popBackStack na limpeza e manter `hasOngoingNotification()`.
+  - **F10 (`DeviceSmokeTest`):** esperar `"Supino reto com barra"` na biblioteca sem filtro falhava
+    com o catálogo v3 (81 exercícios em ordem alfabética; `RecyclerView` só infla o topo visível).
+    Corrigido para verificar o seeding pelo `result_count` (`containsString("exercícios")`) e usar
+    a mesma espera pós-salvamento de F9.
+  - **Pendência mantida:** todos os 4 testes continuam **não validados no aparelho** até nova
+    execução de `:app:connectedDebugAndroidTest` no Galaxy S24+.
+
 O detalhe item por item, com todas as mutações e pendências de aparelho, está no
 [`ROADMAP.md`](ROADMAP.md). Não copie para cá: lá é a fonte.
 
 ## Em andamento agora
 
-Engine pura da Fase 6 entregue no `:domain` (`domain.routine`) sem tocar no banco v4. As demais
-frentes listadas no item 2 dependem de decisão/insumos do dono antes de entrar no código
-(termos de licença das ilustrações `LIB-05` para repo público, início da Fase 8 `backend/` ou
-revisão da `ADR-0020` sobre idioma/locale).
+Correções de F8, F9 e F10 aplicadas e compilando em `:app:assembleDebugAndroidTest`; aguardando
+nova execução de `:app:connectedDebugAndroidTest` no Galaxy S24+ (API 37) para provar as
+migrações no SQLite real, o serviço `health` + notificação contínua e o smoke test.
 
 ## Próximo passo recomendado
 
-1. **No dono (desbloqueia o projeto):** validar a **migração v3 → v4 em aparelho real** seguindo
-   [`DEVICE_TESTING.md`](DEVICE_TESTING.md), abrir o APK release (R8) e configurar a keystore
-   ([`DEVICE_SETUP.md`](DEVICE_SETUP.md)), liberando assim a **migração v5** (PRG-05, histórico de
-   recordes, pirâmides em `template_exercise`, persistência/UI da Fase 6).
+1. **No dono (desbloqueia o projeto):** reexecutar `:app:connectedDebugAndroidTest` no Galaxy S24+
+   e seguir [`DEVICE_TESTING.md`](DEVICE_TESTING.md) — em especial a **migração v3 → v4 com dados
+   reais**, abrir o APK release (R8) e configurar a keystore ([`DEVICE_SETUP.md`](DEVICE_SETUP.md)),
+   liberando assim a **migração v5**.
 2. **Sem aparelho/v5 (se quiser priorizar antes disso):** estruturar `backend/` e `api/` (Fase 8,
    Spring Boot + OpenAPI) ou definir licença das imagens de `LIB-05` ([`EXERCISE_ART.md`](EXERCISE_ART.md)).
+
+## Verificado em aparelho — 29/11/2026 (o que mudou de verdade)
+
+Galaxy S24+ (SM-S926B), **API 37**. Detalhe item a item no `ROADMAP`, seção "Verificado em
+APARELHO". O essencial:
+
+- **A migração v5 está DESTRAVADA.** `MigrationOnDeviceTest` passou nos dois casos (v1→v4 e
+  v2→v4) no SQLite real do aparelho. Saem da fila: **PRG-05** (peso corporal), o **histórico de
+  recordes** da §10 e as **telas da Fase 6** — a engine do `domain.routine` já está pronta e
+  testada esperando as tabelas.
+- **O serviço `health` e a notificação persistente funcionam na API 37.** Pendência aberta desde
+  a Fase 3, a mais crítica do projeto, fechada.
+- `DeviceSmokeTest` continua vermelho por **timing do teclado real**, não por defeito do app.
+
+**Nunca leia o `gym.db` sozinho.** `force-stop` não consolida o WAL; backup e inspeção são os
+**três** arquivos. E `connectedAndroidTest` **desinstala o app e apaga o banco** — rode-o antes de
+qualquer teste com dados reais, nunca depois. As duas coisas estão no `DEVICE_TESTING.md`.
 
 ## Bloqueado, e em quem
 
@@ -86,7 +135,7 @@ revisão da `ADR-0020` sobre idioma/locale).
 2. Criar a keystore de release e os 4 secrets do GitHub ([`DEVICE_SETUP.md`](DEVICE_SETUP.md)).
 3. Abrir o APK release (R8) pela primeira vez.
 4. Conferir com fonte ampliada e com TalkBack.
-5. Revisar e mesclar o PR #1.
+5. ~~Revisar e mesclar o PR #1.~~ **Feito em 29/11/2026.**
 
 **Na migração v5** (que por sua vez espera o item 1 acima):
 
@@ -98,6 +147,19 @@ revisão da `ADR-0020` sobre idioma/locale).
 
 Nenhuma. As decisões de 27–28/11 estão no `PRODUCT_SPEC` (§6.3.1) e no `ROADMAP`; nenhuma delas
 contradiz ADR existente, então não houve ADR novo.
+
+## Decidido pelo dono em 29/11/2026
+
+- **§18 Q2 — pular um slot quebra a sequência de aderência: SIM.** Remarcar (`SHIFT`) não quebra.
+  A engine da Fase 6 já fazia exatamente isso, então **não houve retrabalho**; o `PRODUCT_SPEC`
+  §18 foi atualizado de "proposta atual" para decidido.
+- **§18 Q3 — treinar em dia de descanso planejado NÃO afeta a aderência.** Conta como
+  `extraSessions`. Também já era o comportamento da engine.
+- **Mesclar o PR #1 agora.** Feito (`d50e3fd`).
+- **Fechar a fila de achados antes de avançar** (F6, F5, F3, F4 e F7 concluídos).
+- **`AGENTS.md` §10, commit/push automático na branch de trabalho: AUTORIZADO explicitamente pelo
+  dono em 29/11/2026** e registrado diretamente no `AGENTS.md` §10 (nunca `main`, sem abrir PR sem
+  pedido).
 
 ## Perguntas abertas para o dono
 

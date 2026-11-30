@@ -20,12 +20,17 @@ import static androidx.test.espresso.matcher.ViewMatchers.withText;
 import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.robolectric.Shadows.shadowOf;
 
 import android.os.Looper;
+import android.view.MenuItem;
 import android.view.View;
 import android.widget.ListAdapter;
 import android.widget.ListView;
+
+import com.google.android.material.appbar.MaterialToolbar;
 
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.core.app.ApplicationProvider;
@@ -187,7 +192,7 @@ public class CustomExerciseFlowTest {
 
     @Test
     public void systemExerciseDoesNotOfferEditOrDelete() {
-        try (ActivityScenario<MainActivity> ignored = ActivityScenario.launch(MainActivity.class)) {
+        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
             onView(withId(R.id.exerciseLibraryFragment)).perform(click());
             onView(withId(R.id.search_input)).perform(replaceText("Supino reto com barra"));
             waitForSearchDebounce();
@@ -196,6 +201,12 @@ public class CustomExerciseFlowTest {
             onView(withId(R.id.custom_badge))
                     .check(matches(withEffectiveVisibility(Visibility.GONE)));
             onView(withId(R.id.action_edit)).check(doesNotExist());
+            scenario.onActivity(activity -> {
+                MaterialToolbar toolbar = activity.findViewById(R.id.toolbar);
+                MenuItem deleteItem = toolbar.getMenu().findItem(R.id.action_delete);
+                assertNotNull(deleteItem);
+                assertFalse(deleteItem.isVisible());
+            });
         }
     }
 

@@ -26,8 +26,12 @@ Legenda: ✅ concluído · 🟡 em andamento/parcial · ⬜ não iniciado.
   `:app:lintDebug` e `assembleRelease`, com cache do Gradle e a plataforma `android-37.0` instalada
   explicitamente. O job **reprova em qualquer achado de lint**, não só em erro (ADR-0035). Badge no
   README. Ainda não observado rodando no GitHub — ver pendências.
-- ✅ Testes instrumentados (`androidTest`): smoke test do fluxo principal e migration 1 → 2 com o
-  `MigrationTestHelper` — escritos, aguardando a primeira execução em aparelho.
+- 🟡 **Testes instrumentados (`androidTest`):** `MigrationOnDeviceTest` (1 → 4 e 2 → 4),
+  `ActiveWorkoutDeviceTest` (serviço `health` + notificação na API 34+) e `DeviceSmokeTest`. Na
+  1ª execução no Galaxy S24+ (API 37), os 4 falharam por defeitos nos próprios testes/classpath
+  (F8 `kotlinx-serialization` 1.7.3 vs 1.8.1 no `SchemaBundle`, F9 espera ainda dentro do editor em
+  `ActiveWorkoutDeviceTest` e F10 virtualização de `RecyclerView` com 81 exercícios em
+  `DeviceSmokeTest`); corrigidos em código (29/11/2026) e **aguardando nova execução em aparelho**.
 
 ### Fase 1 — Biblioteca 🟡
 - ✅ Grupos/subgrupos hierárquicos (13 grupos, 38 subgrupos), 14 equipamentos, **81 exercícios** (catálogo **v3**) com textos próprios em pt-BR (JSON com UUIDs fixos).
@@ -72,9 +76,41 @@ Legenda: ✅ concluído · 🟡 em andamento/parcial · ⬜ não iniciado.
     (`deactivateSystemExercises`, `deleteSystemExerciseMuscles`, `deleteSystemExerciseEquipment`,
     `deactivateSystemTechniques`), 4 regras de `CustomExerciseDraft`, 3 guardas de dono/exclusão
     de `ExerciseDao`, 5 regras de UI (`ExerciseDetailFragment`, `ExerciseLibraryFragment`,
-    `ExerciseEditorFragment`, `ExerciseEditorViewModel`) e 2 regressões da revisão adversarial
+    `ExerciseEditorFragment`, `ExerciseEditorViewModel`), 2 regressões da revisão adversarial
     (preservar espaços/quebras de linha durante a digitação e limpar seleção obsoleta ao excluir
-    pelo seletor) — **todas matam** teste.
+    pelo seletor) e, na fila de achados de 29/11/2026, mais 2 mutações mortas (**F3** em
+    `ExerciseDetailFragment.delete.setVisible` e **F4** na disjunção principal/secundário no
+    construtor de `CustomExerciseDraft`) — **todas matam** teste.
+
+### Verificado em APARELHO — 29/11/2026 🟢
+
+Primeiros itens a sair da lista "Validar no aparelho" na história do projeto. Galaxy S24+
+(SM-S926B), **API 37** — `targetSdk` igual à API do aparelho, então o Android não aplica nenhuma
+camada de compatibilidade: é o caso mais severo possível.
+
+- ✅ **Migração no SQLite real, v1 → v4 e v2 → v4**, preservando as séries planejadas
+  (`MigrationOnDeviceTest`, os dois casos). **Isto destrava a migração v5** — e com ela PRG-05
+  (peso corporal), o histórico de recordes da §10 e as telas da Fase 6, que já têm o motor pronto.
+  - Ressalva honesta: foram dados de *fixture*, não um banco com meses de uso real. O dono não
+    tem dados, e a próxima instalação limpa já nasce na v4, então esse caso não é mais
+    alcançável — e não é motivo para manter um bloqueio esperando um teste impossível.
+- ✅ **Serviço em primeiro plano `health` sobe e a notificação persistente aparece**
+  (`ActiveWorkoutDeviceTest`, incluindo `hasOngoingNotification()`). Pendência aberta desde a
+  Fase 3, a mais crítica do projeto, e a única que nenhum teste de JVM podia alcançar.
+- ✅ **Salvar treino depois de editar o plano** grava e navega — verificado à mão.
+- ⬜ `DeviceSmokeTest` segue vermelho, e é **defeito do teste, não do app**: ele não tolera o
+  tempo real do teclado do aparelho entre fechar o diálogo de plano e tocar no ✓. O
+  `ActiveWorkoutDeviceTest` usa a mesma espera pós-salvamento e passa, porque não passa pelo
+  diálogo.
+
+**Duas armadilhas medidas no caminho, as duas em documento meu:**
+
+- `adb shell am force-stop` **não** consolida o WAL. Depois dele o `gym.db-wal` continua cheio e
+  o `gym.db` segue parado na data do último checkpoint. Procurar um treino no `gym.db` sozinho
+  disse "não gravou" com o app **correto** — o registro estava no WAL. Backup são os **três**
+  arquivos, e nunca se conclui nada lendo só o `.db`.
+- `connectedAndroidTest` **desinstala o app e apaga o banco** no fim. A ordem antiga do
+  `DEVICE_TESTING.md` levava quem tem dados a confirmar a migração e apagar tudo em seguida.
 
 ### Fase 2 — Templates 🟡
 - ✅ Criar, editar, salvar e reabrir; defaults 3 × 12; faixa de reps, carga (por halter / peso corporal ±), descanso, observações.
@@ -89,7 +125,8 @@ Legenda: ✅ concluído · 🟡 em andamento/parcial · ⬜ não iniciado.
   - Mutação (**13/13 mortas**): padrão `KILOGRAM` e guarda `weightUnit == null` em `AppSettings`;
     leitura/gravação de `weight_unit` em `SettingsRepository`; seletor em `SettingsFragment`;
     conversão e exibição nos 7 pontos (`TemplateEditorFragment`, `ExercisePlanSheet`,
-    `ActiveSessionViewModel`, `SessionRowBuilder`, `ActiveSessionFragment`, `SessionDetailFragment`,
+    `ActiveSessionViewModel` incluindo **F6** em `flushAllDrafts(lastWeightUnit)` — mutação morta
+    em 29/11/2026, `SessionRowBuilder`, `ActiveSessionFragment`, `SessionDetailFragment`,
     `ExerciseProgressFragment`, `ProgressFragment`) — **todas matam** teste.
 - ⬜ **Validar no aparelho**: seletor de unidade (`kg` / `lb`) em `SettingsFragment` com rolagem e
   fonte ampliada, rótulos `"lb/halter"` e hints de campo no treino ativo a 360 dp com fonte ampliada.

@@ -4,11 +4,17 @@ import static androidx.test.espresso.Espresso.onView;
 import static androidx.test.espresso.action.ViewActions.click;
 import static androidx.test.espresso.action.ViewActions.closeSoftKeyboard;
 import static androidx.test.espresso.action.ViewActions.replaceText;
+import static androidx.test.espresso.assertion.ViewAssertions.doesNotExist;
 import static androidx.test.espresso.assertion.ViewAssertions.matches;
 import static androidx.test.espresso.matcher.RootMatchers.isDialog;
+import static androidx.test.espresso.matcher.ViewMatchers.hasSibling;
 import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
 import static androidx.test.espresso.matcher.ViewMatchers.withId;
 import static androidx.test.espresso.matcher.ViewMatchers.withText;
+import static org.hamcrest.Matchers.allOf;
+import static org.hamcrest.Matchers.containsString;
+
+import android.view.View;
 
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -17,8 +23,6 @@ import androidx.test.filters.LargeTest;
 import org.hamcrest.Matcher;
 import org.junit.Test;
 import org.junit.runner.RunWith;
-
-import android.view.View;
 
 import io.github.thiagojosetj.gym.R;
 
@@ -42,9 +46,11 @@ public class DeviceSmokeTest {
     @Test
     public void createsATemplateWithOneExerciseAndRemovesIt() {
         try (ActivityScenario<MainActivity> ignored = ActivityScenario.launch(MainActivity.class)) {
-            // The bundled catalog is seeded on first launch.
+            // The bundled catalog is seeded on first launch. Unfiltered, RecyclerView virtualization
+            // only inflates the top alphabetical items, so verify seeding via result_count (empty
+            // state renders "Nenhum exercício encontrado", which does not contain "exercícios").
             onView(withId(R.id.exerciseLibraryFragment)).perform(click());
-            await(withText("Supino reto com barra"));
+            await(allOf(withId(R.id.result_count), withText(containsString("exercícios"))));
 
             onView(withId(R.id.templateListFragment)).perform(click());
             onView(withId(R.id.fab_new)).perform(click());
@@ -64,14 +70,17 @@ public class DeviceSmokeTest {
             await(withText("descanso 2:00 min"));
 
             onView(withId(R.id.action_save)).perform(click());
-            await(withText(TEMPLATE_NAME));
-            onView(withText("1 exercício · 3 séries")).check(matches(isDisplayed()));
+            // Wait for views that only exist on TemplateListFragment after leaving the editor.
+            await(withId(R.id.fab_new));
+            await(withText("1 exercício · 3 séries"));
+            onView(withText(TEMPLATE_NAME)).check(matches(isDisplayed()));
 
             // Clean up through the UI, which also exercises the delete confirmation.
-            onView(withId(R.id.button_more)).perform(click());
+            onView(allOf(withId(R.id.button_more), hasSibling(withText(TEMPLATE_NAME))))
+                    .perform(click());
             onView(withText(R.string.template_action_delete)).perform(click());
             onView(withText(R.string.action_delete)).inRoot(isDialog()).perform(click());
-            await(withText(R.string.templates_empty_title));
+            awaitAbsent(withText(TEMPLATE_NAME));
         }
     }
 
@@ -91,8 +100,19 @@ public class DeviceSmokeTest {
         throw last == null ? new AssertionError("never appeared: " + matcher) : last;
     }
 
-    private static void await(int stringResId) {
-        await(withText(stringResId));
+    private static void awaitAbsent(Matcher<View> matcher) {
+        long deadline = System.currentTimeMillis() + TIMEOUT_MS;
+        AssertionError last = null;
+        while (System.currentTimeMillis() < deadline) {
+            try {
+                onView(matcher).check(doesNotExist());
+                return;
+            } catch (AssertionError | RuntimeException e) {
+                last = e instanceof AssertionError error ? error : new AssertionError(e);
+                sleep();
+            }
+        }
+        throw last == null ? new AssertionError("never disappeared: " + matcher) : last;
     }
 
     private static void sleep() {

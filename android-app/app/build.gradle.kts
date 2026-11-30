@@ -17,8 +17,8 @@ android {
         targetSdk = 37
         // Bumped with each batch of work that can land on a phone, so a sideloaded build can be
         // told apart from the one already installed: Settings shows both the name and the code.
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.3.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -148,4 +148,25 @@ dependencies {
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.espresso.core)
     androidTestImplementation(libs.androidx.room.testing)
+}
+
+// F8: lifecycle-viewmodel-savedstate pulls kotlinx-serialization-core 1.7.3 into app runtime,
+// so AGP consistent resolution pins 1.7.3 into androidTest and breaks room-testing 2.8.5's
+// 1.8.1 SchemaBundle serializer (AbstractMethodError: GeneratedSerializer.typeParametersSerializers).
+//
+// Scoped to the androidTest configurations ON PURPOSE (F11). With configurations.configureEach the
+// rule also hit releaseRuntimeClasspath, so the SHIPPED app got the library bumped to 1.8.1 for a
+// test-only reason, with no ADR - a dependency decision nobody made. Measured with
+// `dependencyInsight`: scoped this way, release resolves 1.7.3 again and debugAndroidTest still
+// gets 1.8.1. A `constraint` on androidTestImplementation does NOT work here, because AGP's
+// consistent resolution pins {strictly 1.7.3}; eachDependency rewrites the request instead.
+configurations.matching { it.name.contains("AndroidTest") }.configureEach {
+    resolutionStrategy.eachDependency {
+        if (requested.group == "org.jetbrains.kotlinx"
+            && requested.name.startsWith("kotlinx-serialization")
+        ) {
+            useVersion("1.8.1")
+            because("Match the 1.8.1 serializer runtime required by room-testing 2.8.5")
+        }
+    }
 }

@@ -13,8 +13,8 @@ aqui é o estado das coisas.
 |---|---|
 | **O que é** | App de musculação **offline-first**, Android, **Java** + Views/XML + Material 3 |
 | **Estado** | 🟡 Dá para treinar com ele. Fases 0–4 feitas, Fase 5 feita em tudo que não toca no banco |
-| **Branch de trabalho** | `claude/determined-mccarthy-u3ttk4` |
-| **PR aberto** | [#1](https://github.com/thiagojosetj/flowgym/pull/1) contra `main` |
+| **Branch de trabalho** | `claude/determined-mccarthy-u3ttk4`, reiniciada da `main` depois do merge |
+| **PR** | nenhum aberto. O [#1](https://github.com/thiagojosetj/flowgym/pull/1) foi **mesclado em 29/11/2026** (`d50e3fd`): a `main` carrega o projeto inteiro |
 | **Portão** | 570 testes (349 app + 221 domain), 0 falhas, lint só com o aviso de AGP |
 | **Banco** | versão **4** |
 | **Último ADR** | **ADR-0042** (gráficos em `Canvas`) |
@@ -188,7 +188,7 @@ Nenhum agente consegue estes. Não marque nenhum como feito.
    sem assinatura.
 3. **Abrir o APK release (R8) pela primeira vez** — uma regra de `keep` faltando só aparece aí.
 4. **Conferir com fonte ampliada e com TalkBack.**
-5. **Revisar e mesclar o PR #1.**
+5. ~~Revisar e mesclar o PR #1.~~ **Feito em 29/11/2026** (`d50e3fd`, merge commit para preservar os corpos dos 68 commits).
 6. Decidir o que foi deixado como pergunta de produto (seção 4.4) e qualquer ADR com que ele
    discorde.
 
