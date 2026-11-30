@@ -1,0 +1,128 @@
+package io.github.thiagojosetj.gym.ui.progress;
+
+import androidx.annotation.Nullable;
+import androidx.lifecycle.LiveData;
+import androidx.lifecycle.MutableLiveData;
+import androidx.lifecycle.Transformations;
+import androidx.lifecycle.ViewModel;
+
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.List;
+
+import io.github.thiagojosetj.gym.core.Event;
+import io.github.thiagojosetj.gym.data.repository.BodyMeasurementRepository;
+import io.github.thiagojosetj.gym.data.repository.SettingsRepository;
+import io.github.thiagojosetj.gym.domain.body.BodyWeightEntry;
+import io.github.thiagojosetj.gym.domain.body.BodyWeightHistory;
+import io.github.thiagojosetj.gym.domain.model.WeightUnit;
+import io.github.thiagojosetj.gym.domain.progress.ProgressWindow;
+import io.github.thiagojosetj.gym.domain.settings.AppSettings;
+import io.github.thiagojosetj.gym.ui.common.Today;
+
+/**
+ * State of "Peso corporal" (PRODUCT_SPEC PRG-05): single observed state combining the complete
+ * body weight history, active window filter and display weight unit.
+ */
+public final class BodyWeightViewModel extends ViewModel {
+
+    public enum Message {
+        SAVED, UPDATED, DELETED, FAILED
+    }
+
+    public record State(BodyWeightHistory history, ProgressWindow window,
+                        List<BodyWeightEntry> shown, WeightUnit weightUnit) {
+        public State {
+            weightUnit = weightUnit == null ? AppSettings.standard().weightUnit() : weightUnit;
+        }
+    }
+
+    private final BodyMeasurementRepository repository;
+    private final Clock clock;
+    private final ZoneId zone;
+    private final MutableLiveData<ProgressWindow> window = new MutableLiveData<>(ProgressWindow.ALL);
+    private final MutableLiveData<Event<Message>> messages = new MutableLiveData<>();
+    private final LiveData<State> state;
+
+    public BodyWeightViewModel(BodyMeasurementRepository repository, SettingsRepository settings,
+                               Clock clock, ZoneId zone) {
+        this.repository = repository;
+        this.clock = clock;
+        this.zone = zone;
+        LiveData<WeightUnit> unit = Transformations.distinctUntilChanged(
+                Transformations.map(settings.observeSettings(), AppSettings::weightUnit));
+        this.state = Transformations.switchMap(repository.observeBodyWeightHistory(), history ->
+                Transformations.switchMap(window, activeWindow ->
+                        Transformations.map(unit, weightUnit ->
+                                toState(history, activeWindow, weightUnit))));
+    }
+
+    public LiveData<State> state() {
+        return state;
+    }
+
+    public LiveData<Event<Message>> messages() {
+        return messages;
+    }
+
+    public void show(ProgressWindow next) {
+        if (next != null && next != window.getValue()) {
+            window.setValue(next);
+        }
+    }
+
+    public void record(long weightGrams, LocalDate date, @Nullable String notes) {
+        repository.recordBodyWeight(weightGrams, date, notes,
+                id -> messages.setValue(new Event<>(Message.SAVED)),
+                error -> messages.setValue(new Event<>(Message.FAILED)));
+    }
+
+    public void update(String id, long weightGrams, LocalDate date, @Nullable String notes) {
+        repository.updateBodyWeight(id, weightGrams, date, notes,
+                () -> messages.setValue(new Event<>(Message.UPDATED)),
+                error -> messages.setValue(new Event<>(Message.FAILED)));
+    }
+
+    public void delete(String id) {
+        repository.deleteMeasurement(id,
+                () -> messages.setValue(new Event<>(Message.DELETED)),
+                error -> messages.setValue(new Event<>(Message.FAILED)));
+    }
+
+    @Nullable
+    public BodyWeightEntry findEntry(String id) {
+        State current = state.getValue();
+        if (current == null || id == null) {
+            return null;
+        }
+        for (BodyWeightEntry entry : current.history().entriesNewestFirst()) {
+            if (entry.id().equals(id)) {
+                return entry;
+            }
+        }
+        return null;
+    }
+
+    public WeightUnit currentWeightUnit() {
+        State current = state.getValue();
+        return current != null ? current.weightUnit() : AppSettings.standard().weightUnit();
+    }
+
+    public LocalDate today() {
+        return Today.of(clock, zone);
+    }
+
+    private static State toState(BodyWeightHistory history, ProgressWindow requested,
+                                 WeightUnit weightUnit) {
+        BodyWeightHistory effectiveHistory = history == null ? BodyWeightHistory.empty() : history;
+        ProgressWindow effectiveWindow = requested == null ? ProgressWindow.ALL : requested;
+        // If deletions drop the total below a selected narrowing window, fall back to ALL so a
+        // disabled window button is never left checked.
+        if (effectiveWindow != ProgressWindow.ALL && !effectiveWindow.narrows(effectiveHistory.size())) {
+            effectiveWindow = ProgressWindow.ALL;
+        }
+        List<BodyWeightEntry> shown = effectiveHistory.windowEntries(effectiveWindow);
+        return new State(effectiveHistory, effectiveWindow, shown, weightUnit);
+    }
+}

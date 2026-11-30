@@ -12,17 +12,17 @@
 
 ## Atualizado em
 
-**29/11/2026** · por: Coordenador · **3/4** testes verdes no Galaxy S24+ (API 37), **F11** fechado e verificado via `dependencyInsight`, espera de foco/teclado do `DeviceSmokeTest` corrigida (aguardando reexecução no aparelho) e **migração v5 destravada**
+**30/11/2026** · por: Coordenador · **Migração v5 e `PRG-05` (peso corporal) entregues**: banco na versão **5** (`body_metric_definition`, `body_measurement`, `body_metric_value`), regras puras em `domain.body`, tela com gráfico em `Canvas` (`SessionChartView`), filtro de janela, suporte a `kg`/`lb`, **15/15 mutações mortas**
 
 ## Onde estamos
 
 | | |
 |---|---|
-| **Branch** | `claude/determined-mccarthy-u3ttk4`, **à frente de `main` (`575d9d3`)** com a correção do `DeviceSmokeTest` e atualização de docs |
+| **Branch** | `claude/determined-mccarthy-u3ttk4`, **à frente de `main` (`575d9d3`)** com a correção do `DeviceSmokeTest` e a entrega de **migração v5 + PRG-05** |
 | **PR** | **nenhum aberto.** O [#1](https://github.com/thiagojosetj/flowgym/pull/1) foi mesclado em 29/11/2026 (`d50e3fd`) e o [#2](https://github.com/thiagojosetj/flowgym/pull/2) em 30/11/2026 (`575d9d3`) — ambos **merge commit**, para preservar os corpos dos commits |
 | **`main`** | carrega o projeto inteiro, inclusive `AGENTS.md` e os docs. Trabalhe na branch; **nunca empurre para a `main`** |
-| **Último portão rodado** | **635 testes** (378 app + 257 domain), **0 falhas**, **0 ignorados**, lint com **zero achados** no `lint-results-debug.xml` exceto `AndroidGradlePluginVersion` (a régua do `AGENTS.md` §3; "bloqueante" não é categoria deste portão), `assembleDebugAndroidTest` OK, `assembleRelease` OK |
-| **Banco** | versão **4** |
+| **Último portão rodado** | **657 testes** (391 app + 266 domain), **0 falhas**, **0 ignorados**, lint com **zero achados** no `lint-results-debug.xml` exceto `AndroidGradlePluginVersion` (a régua do `AGENTS.md` §3; "bloqueante" não é categoria deste portão), `assembleDebugAndroidTest` OK, `assembleRelease` OK |
+| **Banco** | versão **5** |
 | **Último ADR** | **ADR-0043** (engine pura da Fase 6 no `:domain` antes da migração v5) |
 | **Quem desenvolve** | o Coordenador e seu time (este arquivo). O **Claude** entrou como **revisor** (`CLAUDE.md`) |
 
@@ -58,6 +58,15 @@ em 29/11/2026:
   treino (`ROU-03`), separação entre `ConsistencyMetrics` e `AdherenceMetrics` (sem inventar `%`
   quando há zero dias decididos), metas semanais (`WeeklyGoalProgress`, `ROU-05`) e política de
   lembretes (`RoutineReminderPolicy`, `ROU-04`), compatível com API 28+. 18/18 mutações mortas.
+- **Migração v5 e Peso Corporal (`PRG-05`, 30/11/2026):** banco na versão **5**
+  (`body_metric_definition`, `body_measurement`, `body_metric_value`, semente de `body_weight` em
+  `unit = "g"`, `MigrationTest` v1→v5 e `SchemaTest` verdes; `MigrationOnDeviceTest` atualizado
+  para v5 aguardando execução em aparelho), módulo `:domain` (`domain.body`, API 28+), repositório
+  concreto com isolamento por usuário e `SyncStatus.PENDING`, entrada `"Peso corporal"` na toolbar
+  de Progresso (`menu_progress`, sem ícone), `BodyWeightFragment` + `BodyWeightEntrySheet` com
+  gráfico em `Canvas` (`SessionChartView`), variação neutra (linha de base sem delta contra zero na
+  1ª medição), janela `ProgressWindow` com aviso explícito, conversão `kg`/`lb` e seletor de datas
+  via `PickedDays`. **15/15 mutações mortas.**
 
 - **Fila de achados da revisão encerrada (29/11/2026):**
   - **F6 (`ActiveSessionViewModel`):** `WeightUnitFlowTest.switchingUnitWithUnconfirmedWeightDraftPreservesTypedGrams`
@@ -107,23 +116,24 @@ O detalhe item por item, com todas as mutações e pendências de aparelho, est�
 
 ## Em andamento agora
 
-**3/4** testes verdes no Galaxy S24+ (API 37) e **migração v5 destravada**. **F11** está fechado e
-verificado via `dependencyInsight` (`releaseRuntimeClasspath` em `1.7.3`,
-`debugAndroidTestRuntimeClasspath` em `1.8.1`), e a espera de foco/teclado real do `DeviceSmokeTest`
-foi corrigida em código (aguardando reexecução no aparelho). Parado antes de iniciar a migração v5
-para o dono escolher a próxima frente.
+**Migração v5 + `PRG-05` (peso corporal) concluídos, testados (15/15 mutações mortas) e com portão
+verde.** Nenhuma alteração solta em andamento. Aguardando validação no aparelho de
+`:app:connectedDebugAndroidTest` (agora cobrindo `MigrationOnDeviceTest` até v5 e a correção de
+espera do `DeviceSmokeTest`) e a escolha da próxima frente (Fase 6 ou histórico de recordes da §10).
 
 ## Próximo passo recomendado
 
-1. **Escolher a próxima frente da migração v5**, agora liberada pela execução em aparelho:
-   **PRG-05** (peso corporal) + **histórico de recordes** da §10 (Fase 5), ou **telas/persistência
-   da Fase 6** — a engine do `domain.routine` já está pronta e com 18/18 mutações mortas,
-   esperando só as tabelas. Toda mudança de esquema = **nova versão + `Migration` explícita +
-   teste de migração** (`AGENTS.md`); nunca `fallbackToDestructiveMigration`.
+1. **Escolher a próxima frente (próxima evolução de esquema/telas):**
+   - **Fase 6 (Rotinas e Metas):** persistência (`routine`, `routine_slot`, `routine_adjustment`,
+     `goal`, `workout_session.routine_id/.routine_date`), telas na Home e lembretes via WorkManager
+     sobre a engine já pronta em `domain.routine` (18/18 mutações mortas).
+   - **Histórico de recordes da §10 (`personal_record`)** e **técnicas de escopo exercício**
+     (`PIR`/`PIV`) — após decisão sobre a pergunta aberta #1 (empate entre bases de carga na §10).
 2. **No dono (aparelho):** reexecutar `:app:connectedDebugAndroidTest` no Galaxy S24+ para confirmar
-   **4/4** verdes após a correção do `DeviceSmokeTest`, criar a keystore de release e os 4 secrets
-   ([`DEVICE_SETUP.md`](DEVICE_SETUP.md)), abrir o APK release (R8) pela primeira vez, e conferir
-   com fonte ampliada, TalkBack e som/vibração com a tela apagada.
+   **4/4** verdes (agora validando também v4→v5 e `DeviceSmokeTest`), criar a keystore de release e os
+   4 secrets ([`DEVICE_SETUP.md`](DEVICE_SETUP.md)), abrir o APK release (R8) pela primeira vez, e
+   conferir com fonte ampliada (incluindo `BodyWeightFragment` e toolbar de Progresso), TalkBack e
+   som/vibração com a tela apagada.
 
 ## Verificado em aparelho — 29/11/2026 (o que mudou de verdade)
 
@@ -155,12 +165,16 @@ qualquer teste com dados reais, nunca depois. As duas coisas estão no `DEVICE_T
    v3 → v4 com dados reais.~~ **Feito em 29/11/2026**, com backup de 397 KB antes.
 6. ~~Revisar e mesclar o PR #2.~~ **Feito em 30/11/2026** (`575d9d3`).
 
-**Na migração v5:** nada mais a esperar — ela está **liberada**. O que ela destrava:
+**Na fila das próximas evoluções de esquema (v6+):**
 
-- **PRG-05 (peso corporal)** e o **histórico** de recordes da §10.
-- **Técnicas de escopo exercício** (pirâmides, PIR/PIV): `template_exercise` não tem coluna de
-  técnica, então as duas técnicas seguem no catálogo sem uso.
-- As **telas da Fase 6** sobre a engine já pronta do `domain.routine` (ADR-0043).
+- **Fase 6 (Rotinas e Metas):** persistência (`routine`, `routine_slot`, `routine_adjustment`,
+  `goal`, `workout_session.routine_id/.routine_date`), UI na Home e lembretes via WorkManager.
+- **Histórico de recordes da §10 (`personal_record`)**: aguarda decisão na pergunta aberta #1
+  (empate barra vs. halter na §10).
+- **Técnicas de escopo exercício** (pirâmides, `PIR`/`PIV`): `template_exercise` ainda não tem
+  coluna de técnica.
+
+*(**PRG-05 peso corporal** já entrou na **v5** em 30/11/2026.)*
 
 ## Decisões deste chat que ainda não estão em ADR
 

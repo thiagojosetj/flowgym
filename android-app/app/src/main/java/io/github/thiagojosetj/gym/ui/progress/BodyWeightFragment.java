@@ -1,0 +1,320 @@
+package io.github.thiagojosetj.gym.ui.progress;
+
+import android.os.Bundle;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.widget.PopupMenu;
+import androidx.fragment.app.Fragment;
+import androidx.lifecycle.ViewModelProvider;
+
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.snackbar.Snackbar;
+
+import java.text.NumberFormat;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.time.format.FormatStyle;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+import io.github.thiagojosetj.gym.AppContainer;
+import io.github.thiagojosetj.gym.R;
+import io.github.thiagojosetj.gym.databinding.FragmentBodyWeightBinding;
+import io.github.thiagojosetj.gym.databinding.ItemBodyWeightEntryBinding;
+import io.github.thiagojosetj.gym.domain.body.BodyWeightDelta;
+import io.github.thiagojosetj.gym.domain.body.BodyWeightEntry;
+import io.github.thiagojosetj.gym.domain.body.BodyWeightHistory;
+import io.github.thiagojosetj.gym.domain.model.WeightUnit;
+import io.github.thiagojosetj.gym.domain.progress.ProgressWindow;
+import io.github.thiagojosetj.gym.ui.common.NumberInput;
+import io.github.thiagojosetj.gym.ui.common.ViewModelFactories;
+
+/**
+ * Body weight tracking and trend chart (PRODUCT_SPEC PRG-05).
+ *
+ * <p>Reuses {@link SessionChartView} (ADR-0042) with no new dependencies. Never invents a change
+ * from zero on the first measurement and never draws a trend line for a single point.
+ */
+public class BodyWeightFragment extends Fragment {
+
+    private static final String ENTRY_SHEET_TAG = "body_weight_entry_sheet";
+    private static final float DISABLED_ALPHA = 0.38f;
+
+    private FragmentBodyWeightBinding binding;
+    private BodyWeightViewModel viewModel;
+    private boolean applyingState;
+    @Nullable
+    private AlertDialog deleteDialog;
+
+    @Override
+    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
+                             @Nullable Bundle savedInstanceState) {
+        binding = FragmentBodyWeightBinding.inflate(inflater, container, false);
+        return binding.getRoot();
+    }
+
+    @Override
+    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        AppContainer app = ViewModelFactories.container(this);
+        viewModel = new ViewModelProvider(this, ViewModelFactories.of(BodyWeightViewModel.class,
+                () -> new BodyWeightViewModel(app.bodyMeasurements, app.settings, app.clock, app.zone)))
+                .get(BodyWeightViewModel.class);
+
+        binding.buttonRecordFirst.setOnClickListener(v -> openNewEntrySheet());
+        binding.fabAddWeight.setOnClickListener(v -> openNewEntrySheet());
+        binding.windowGroup.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
+            if (applyingState || !isChecked) {
+                return;
+            }
+            viewModel.show(windowOf(checkedId));
+        });
+        binding.chart.setOnPointSelectedListener(this::readOut);
+
+        viewModel.state().observe(getViewLifecycleOwner(), this::render);
+        viewModel.messages().observe(getViewLifecycleOwner(), event -> {
+            BodyWeightViewModel.Message message = event.consume();
+            if (message == null || binding == null) {
+                return;
+            }
+            int textId = switch (message) {
+                case SAVED -> R.string.body_weight_saved;
+                case UPDATED -> R.string.body_weight_updated;
+                case DELETED -> R.string.body_weight_deleted;
+                case FAILED -> R.string.body_weight_operation_failed;
+            };
+            Snackbar.make(binding.getRoot(), textId, Snackbar.LENGTH_SHORT).show();
+        });
+    }
+
+    private void render(BodyWeightViewModel.State state) {
+        BodyWeightHistory history = state.history();
+        boolean empty = history.isEmpty();
+        binding.emptyState.setVisibility(empty ? View.VISIBLE : View.GONE);
+        binding.content.setVisibility(empty ? View.GONE : View.VISIBLE);
+        if (empty) {
+            binding.entriesList.removeAllViews();
+            return;
+        }
+        WeightUnit unit = state.weightUnit();
+        renderSummary(history, state.shown().size(), unit);
+        renderWindow(state.window(), history.size(), state.shown().size());
+        renderChart(state.shown(), unit);
+        renderEntries(state.shown(), unit);
+    }
+
+    private void renderSummary(BodyWeightHistory history, int shownCount, WeightUnit unit) {
+        BodyWeightEntry latest = history.latest();
+        if (latest == null) {
+            return;
+        }
+        binding.latestWeight.setText(loadText(latest.weightGrams(), unit));
+        binding.latestDate.setText(spokenDayOf(latest.localDate()));
+
+        BodyWeightDelta delta = history.latestDelta();
+        BodyWeightEntry previous = history.previous();
+        if (delta == null || previous == null) {
+            // First measurement is a baseline, never a gain from zero.
+            binding.latestDelta.setText(R.string.body_weight_baseline);
+        } else {
+            String previousDate = spokenDayOf(previous.localDate());
+            String formattedDelta = loadText(Math.abs(delta.deltaGrams()), unit);
+            switch (delta.direction()) {
+                case UP -> binding.latestDelta.setText(
+                        getString(R.string.body_weight_delta_up, formattedDelta, previousDate));
+                case DOWN -> binding.latestDelta.setText(
+                        getString(R.string.body_weight_delta_down, formattedDelta, previousDate));
+                case UNCHANGED -> binding.latestDelta.setText(
+                        getString(R.string.body_weight_delta_same, previousDate));
+            }
+        }
+        binding.summaryScopeNote.setVisibility(
+                shownCount < history.size() ? View.VISIBLE : View.GONE);
+    }
+
+    private void renderWindow(ProgressWindow window, int total, int shown) {
+        applyingState = true;
+        for (ProgressWindow option : ProgressWindow.values()) {
+            View button = binding.getRoot().findViewById(idOf(option));
+            if (option != ProgressWindow.ALL) {
+                ((android.widget.Button) button).setText(numberOf(option.size()));
+                button.setContentDescription(getResources().getQuantityString(
+                        R.plurals.body_weight_window_last, option.size(), option.size()));
+            } else {
+                button.setContentDescription(getString(R.string.body_weight_window_all_spoken));
+            }
+            boolean usable = option == ProgressWindow.ALL || option.narrows(total);
+            button.setEnabled(usable);
+            button.setAlpha(usable ? 1f : DISABLED_ALPHA);
+        }
+        binding.windowGroup.check(idOf(window));
+        applyingState = false;
+
+        boolean narrowed = shown < total;
+        binding.windowNote.setVisibility(narrowed ? View.VISIBLE : View.GONE);
+        if (narrowed) {
+            binding.windowNote.setText(getResources().getQuantityString(
+                    R.plurals.body_weight_showing, total, shown, total));
+        }
+    }
+
+    private void renderChart(List<BodyWeightEntry> entries, WeightUnit unit) {
+        boolean hasTrend = entries.size() >= 2;
+        binding.chartCard.setVisibility(hasTrend ? View.VISIBLE : View.GONE);
+        binding.chartNote.setVisibility(hasTrend ? View.GONE : View.VISIBLE);
+        if (!hasTrend) {
+            binding.chartNote.setText(R.string.body_weight_chart_needs_two);
+            return;
+        }
+        List<SessionChartView.Point> plotted = new ArrayList<>(entries.size());
+        for (BodyWeightEntry entry : entries) {
+            plotted.add(new SessionChartView.Point(
+                    entry.weightGrams(), shortDayOf(entry.localDate()), false));
+        }
+        binding.chartCaption.setText(getString(R.string.body_weight_chart_caption, unit.symbol()));
+        binding.chart.setPoints(plotted, value -> loadText(value, unit));
+        binding.chart.setContentDescription(spokenChart(entries, unit));
+        readOut(binding.chart.selectedIndex());
+    }
+
+    private void readOut(int index) {
+        BodyWeightViewModel.State state = viewModel.state().getValue();
+        if (state == null || index < 0 || index >= state.shown().size()) {
+            return;
+        }
+        BodyWeightEntry entry = state.shown().get(index);
+        binding.chartReading.setText(getString(R.string.body_weight_chart_reading,
+                shortDayOf(entry.localDate()), loadText(entry.weightGrams(), state.weightUnit())));
+    }
+
+    private void renderEntries(List<BodyWeightEntry> entries, WeightUnit unit) {
+        binding.entriesList.removeAllViews();
+        LayoutInflater inflater = LayoutInflater.from(requireContext());
+        for (int i = entries.size() - 1; i >= 0; i--) {
+            BodyWeightEntry entry = entries.get(i);
+            ItemBodyWeightEntryBinding row =
+                    ItemBodyWeightEntryBinding.inflate(inflater, binding.entriesList, false);
+            String weightText = loadText(entry.weightGrams(), unit);
+            String dateText = spokenDayOf(entry.localDate());
+            row.entryWeight.setText(weightText);
+            row.entryDate.setText(dateText);
+            boolean hasNotes = entry.notes() != null;
+            row.entryNotes.setVisibility(hasNotes ? View.VISIBLE : View.GONE);
+            row.entryNotes.setText(entry.notes());
+            row.buttonMore.setContentDescription(
+                    getString(R.string.body_weight_more_options, dateText));
+            row.buttonMore.setOnClickListener(v -> showEntryMenu(entry, weightText, dateText, v));
+            binding.entriesList.addView(row.getRoot());
+        }
+    }
+
+    private void showEntryMenu(BodyWeightEntry entry, String weightText, String dateText, View anchor) {
+        PopupMenu popup = new PopupMenu(requireContext(), anchor);
+        popup.inflate(R.menu.menu_body_weight_entry);
+        popup.setOnMenuItemClickListener(item -> {
+            int id = item.getItemId();
+            if (id == R.id.action_edit) {
+                openEditEntrySheet(entry.id());
+                return true;
+            }
+            if (id == R.id.action_delete) {
+                confirmDelete(entry.id(), weightText, dateText);
+                return true;
+            }
+            return false;
+        });
+        popup.show();
+    }
+
+    private void confirmDelete(String entryId, String weightText, String dateText) {
+        deleteDialog = new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.body_weight_delete_title)
+                .setMessage(getString(R.string.body_weight_delete_message, weightText, dateText))
+                .setNegativeButton(R.string.action_cancel, null)
+                .setPositiveButton(R.string.action_delete, (d, which) -> viewModel.delete(entryId))
+                .show();
+    }
+
+    private void openNewEntrySheet() {
+        if (getChildFragmentManager().findFragmentByTag(ENTRY_SHEET_TAG) == null) {
+            BodyWeightEntrySheet.newInstance().show(getChildFragmentManager(), ENTRY_SHEET_TAG);
+        }
+    }
+
+    private void openEditEntrySheet(String entryId) {
+        if (getChildFragmentManager().findFragmentByTag(ENTRY_SHEET_TAG) == null) {
+            BodyWeightEntrySheet.forEdit(entryId).show(getChildFragmentManager(), ENTRY_SHEET_TAG);
+        }
+    }
+
+    private String spokenChart(List<BodyWeightEntry> entries, WeightUnit unit) {
+        long min = BodyWeightHistory.minGrams(entries);
+        long max = BodyWeightHistory.maxGrams(entries);
+        return getResources().getQuantityString(R.plurals.body_weight_chart_spoken, entries.size(),
+                entries.size(),
+                spokenDayOf(entries.get(0).localDate()),
+                spokenDayOf(entries.get(entries.size() - 1).localDate()),
+                loadText(min, unit),
+                loadText(max, unit));
+    }
+
+    private String loadText(long grams, WeightUnit unit) {
+        return getString(R.string.session_weight_value,
+                NumberInput.formatDecimal(unit.fromGrams(grams), locale()), unit.symbol());
+    }
+
+    private String shortDayOf(LocalDate date) {
+        return DateTimeFormatter.ofPattern("d MMM", locale()).format(date);
+    }
+
+    private String spokenDayOf(LocalDate date) {
+        return DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
+                .withLocale(locale())
+                .format(date);
+    }
+
+    private String numberOf(int value) {
+        return NumberFormat.getIntegerInstance(locale()).format(value);
+    }
+
+    private Locale locale() {
+        return getResources().getConfiguration().getLocales().get(0);
+    }
+
+    private static int idOf(ProgressWindow window) {
+        return switch (window) {
+            case LAST_5 -> R.id.window_5;
+            case LAST_10 -> R.id.window_10;
+            case LAST_30 -> R.id.window_30;
+            case ALL -> R.id.window_all;
+        };
+    }
+
+    private static ProgressWindow windowOf(int buttonId) {
+        if (buttonId == R.id.window_5) {
+            return ProgressWindow.LAST_5;
+        }
+        if (buttonId == R.id.window_10) {
+            return ProgressWindow.LAST_10;
+        }
+        if (buttonId == R.id.window_30) {
+            return ProgressWindow.LAST_30;
+        }
+        return ProgressWindow.ALL;
+    }
+
+    @Override
+    public void onDestroyView() {
+        super.onDestroyView();
+        if (deleteDialog != null) {
+            deleteDialog.dismiss();
+            deleteDialog = null;
+        }
+        binding = null;
+    }
+}

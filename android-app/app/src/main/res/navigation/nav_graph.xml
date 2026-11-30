@@ -38,7 +38,17 @@
     <fragment
         android:id="@+id/progressFragment"
         android:name="io.github.thiagojosetj.gym.ui.progress.ProgressFragment"
-        android:label="@string/nav_progress" />
+        android:label="@string/nav_progress">
+        <action
+            android:id="@+id/action_progress_to_body_weight"
+            app:destination="@id/bodyWeightFragment" />
+    </fragment>
+
+    <!-- Body weight tracking and trend chart (PRG-05). -->
+    <fragment
+        android:id="@+id/bodyWeightFragment"
+        android:name="io.github.thiagojosetj.gym.ui.progress.BodyWeightFragment"
+        android:label="@string/body_weight_title" />
 
     <fragment
         android:id="@+id/exerciseLibraryFragment"

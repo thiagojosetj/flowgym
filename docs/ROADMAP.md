@@ -457,10 +457,28 @@ achados ao implementar: **salvar** um treino desagrupava tudo (o rascunho não c
   - ⬜ **Validar no aparelho**: o Robolectric mede texto a 1 px por caractere, então o PNG prova
     a geometria do desenho e **não** prova que os rótulos cabem com fonte real. Checar com fonte
     ampliada e um exercício de ~50 sessões.
-- ⬜ **PRG-05** — peso corporal (tabelas novas → migração v5, **destravada**).
+- ✅ **PRG-05 — Peso corporal** (30/11/2026): banco na **versão 5** (`body_metric_definition` com
+  `body_weight` semeado em gramas `unit = "g"`, `body_measurement` com `deleted_at`/sync e
+  `body_metric_value` com CASCADE + índice único `(measurement_id, metric_id)`), regras puras no
+  `:domain` (`domain.body`), repositório concreto com isolamento por usuário, entrada na toolbar de
+  Progresso (`menu_progress`, sem ícone), criação/edição com `PickedDays` (UTC seguro) e
+  `WeightUnit` (`kg`/`lb`), exclusão lógica com confirmação, variação neutra com linha de base na
+  1ª medição, janela `ProgressWindow` com contagem explícita e gráfico em `Canvas` reaproveitando
+  `SessionChartView` (ADR-0042).
+  - Mutação (**15/15 mortas**): limites inferior/superior e normalização de branco em
+    `BodyWeightRules`; delta inventado do zero na 1ª medição, linha de tendência com 1 ponto e
+    fatiamento pelos primeiros N em `BodyWeightHistory`; filtros `deleted_at` (leitura e
+    `softDelete`) e `owner_user_id` em `BodyMeasurementDao`; `SyncStatus.SYNCED` em
+    `BodyMeasurementRepository`; índice único omitido em `MIGRATION_4_5`; gráfico com 1 ponto,
+    unidade fixa `KILOGRAM` e omissão do aviso de janela em `BodyWeightFragment`; leitura do seletor
+    no fuso do aparelho em `BodyWeightEntrySheet` — **todas matam** teste.
+- ⬜ **Validar no aparelho (PRG-05 / v5):** migração v4 → v5 no SQLite real via
+  `MigrationOnDeviceTest` atualizado, entrada `"Peso corporal"` na toolbar de Progresso e fluxo
+  completo de `BodyWeightFragment` / `BodyWeightEntrySheet` com teclado real e fonte ampliada a
+  360 dp.
 - ⬜ **Histórico de recordes** (§10: "cada novo PR é um novo registro") — `personal_record`,
-  migração v5 (**destravada**). Os recordes de **hoje** já estão prontos e derivados; o que falta é
-  guardar cada PR já batido, que é a única pergunta que o cálculo não responde.
+  próxima frente de esquema/persistência (os recordes de **hoje** já estão prontos e derivados; o
+  que falta é guardar cada PR já batido, que é a única pergunta que o cálculo não responde).
 - ⬜ **Validar no aparelho**: a lista de grupos musculares com fonte ampliada a 360 dp, e o
   desempenho de um mês com muitas sessões (uma consulta por sessão).
 
@@ -590,24 +608,21 @@ Levantadas pela revisão de 22/09/2026 e **não corrigidas às cegas**, porque d
     perdendo o "de" — **todas matam** teste (`PortuguesePluralsTest`).
 
 ## Próxima etapa recomendada
-**Escrever a migração v5** — ela deixou de ser aposta. A execução em aparelho de 29/11/2026
-(seção "Verificado em APARELHO" acima) provou a **migração v3 → v4 em SQLite real** e o **serviço
-de primeiro plano `health` na API 37**, que eram o bloqueio da Fase 5 desde a Fase 3. Uma v5 agora
-empilha sobre uma v4 que já rodou com dados.
+**PRG-05 e a migração v5 já estão entregues** (30/11/2026): as tabelas de medição corporal já estão
+na v5, com teste de migração v1 → v5 na JVM e 15/15 mutações mortas. A partir daqui seguem:
 
-A v5 destrava, nesta ordem: **PRG-05** (peso corporal), o **histórico de recordes** da §10 e as
-**telas da Fase 6** sobre a engine já pronta do `domain.routine` (**ADR-0043**, 18/18 mutações
-mortas). Toda mudança de esquema continua sendo **nova versão + `Migration` explícita + teste de
-migração**; nunca `fallbackToDestructiveMigration`.
-
-Tudo o mais da Fase 5 já está pronto: os gráficos deixaram de ser decisão pendente (**ADR-0042**,
-`Canvas` sem biblioteca) e os recordes pessoais da §10 já existem, derivados do histórico e sem
-tabela.
-
-O que **ainda** só o aparelho prova, e segue pendente: reexecutar `DeviceSmokeTest` no aparelho
-após a correção da espera de teclado/foco (para fechar 4/4 verdes), o alerta de descanso com a
-**tela apagada**, o APK **release (R8)** aberto pela primeira vez, e a conferência com **fonte
-ampliada e TalkBack**.
+1. **Confirmar a v5 e o `DeviceSmokeTest` no aparelho** (`./gradlew :app:connectedDebugAndroidTest`
+   no Galaxy S24+): valida `MigrationOnDeviceTest` (agora indo até a **v5**, incluindo v4 → v5) e a
+   correção de espera de teclado do `DeviceSmokeTest`.
+2. **Próximas frentes de esquema e telas (sobre v5 / v6):**
+   - **Fase 6 (Rotinas e Metas):** tabelas `routine`, `routine_slot`, `routine_adjustment`, `goal`
+     e `workout_session.routine_id/.routine_date` + telas na Home e lembretes via WorkManager
+     sobre a engine já pronta em `domain.routine` (**ADR-0043**, 18/18 mutações mortas).
+   - **Histórico de recordes da §10 (`personal_record`)** — após decisão do dono sobre a pergunta
+     aberta de empate entre bases de carga (§10) — e **técnicas de escopo exercício** (`PIR`/`PIV`).
+3. **Pendências manuais que só o aparelho prova:** alerta de descanso com a **tela apagada**,
+   APK **release (R8)** aberto pela primeira vez, e conferência com **fonte ampliada e TalkBack**
+   (incluindo a nova tela `BodyWeightFragment` e a entrada `"Peso corporal"` na toolbar de Progresso).
 
 Quem for continuar o projeto começa por [`HANDOVER.md`](HANDOVER.md), depois do
 [`AGENTS.md`](../AGENTS.md).

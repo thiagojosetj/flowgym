@@ -703,4 +703,55 @@
     <string name="exercise_progress_point_no_volume">Sem volume de carga</string>
     <string name="exercise_progress_point_record">Recorde</string>
     <string name="exercise_progress_point_spoken">%1$s. %2$s</string>
+
+    <!-- Peso corporal (PRODUCT_SPEC PRG-05) -->
+    <string name="body_weight_title">Peso corporal</string>
+    <string name="body_weight_add">Registrar peso</string>
+    <string name="body_weight_edit">Editar registro</string>
+    <string name="body_weight_empty_title">Nenhum registro de peso corporal</string>
+    <string name="body_weight_empty_body">Registre seu peso ao longo do tempo para acompanhar a tendência no gráfico.</string>
+    <string name="body_weight_latest_title">Último registro</string>
+    <string name="body_weight_baseline">Primeira medição</string>
+    <string name="body_weight_delta_up">↑ +%1$s desde %2$s</string>
+    <string name="body_weight_delta_down">↓ −%1$s desde %2$s</string>
+    <string name="body_weight_delta_same">= Sem variação desde %s</string>
+    <string name="body_weight_summary_scope">Mostrando o último registro de todo o histórico, independente do filtro abaixo.</string>
+    <string name="body_weight_window_label">Últimos registros</string>
+    <plurals name="body_weight_window_last">
+        <item quantity="one">Último %d registro</item>
+        <item quantity="many">Últimos %d de registros</item>
+        <item quantity="other">Últimos %d registros</item>
+    </plurals>
+    <string name="body_weight_window_all_spoken">Todos os registros</string>
+    <plurals name="body_weight_showing">
+        <item quantity="one">Mostrando %1$d de %2$d registro.</item>
+        <item quantity="many">Mostrando os últimos %1$d de %2$d de registros.</item>
+        <item quantity="other">Mostrando os últimos %1$d de %2$d registros.</item>
+    </plurals>
+    <string name="body_weight_chart_title">Gráfico</string>
+    <string name="body_weight_chart_caption">Peso corporal (%s)</string>
+    <string name="body_weight_chart_reading">%1$s · %2$s</string>
+    <string name="body_weight_chart_needs_two">Um gráfico precisa de pelo menos dois registros no período.</string>
+    <plurals name="body_weight_chart_spoken">
+        <item quantity="one">Peso corporal. %1$d registro, em %2$s. Valor %4$s.</item>
+        <item quantity="many">Peso corporal. %1$d de registros, de %2$s a %3$s. Do menor, %4$s, ao maior, %5$s.</item>
+        <item quantity="other">Peso corporal. %1$d registros, de %2$s a %3$s. Do menor, %4$s, ao maior, %5$s.</item>
+    </plurals>
+    <string name="body_weight_history_title">Histórico</string>
+    <string name="body_weight_more_options">Mais opções para registro de %s</string>
+    <string name="body_weight_action_edit">Editar</string>
+    <string name="body_weight_action_delete">Excluir</string>
+    <string name="body_weight_delete_title">Excluir registro?</string>
+    <string name="body_weight_delete_message">O registro de %1$s em %2$s sairá do seu histórico.</string>
+    <string name="body_weight_saved">Peso registrado</string>
+    <string name="body_weight_updated">Registro atualizado</string>
+    <string name="body_weight_deleted">Registro excluído</string>
+    <string name="body_weight_operation_failed">Não foi possível concluir a ação. Tente novamente.</string>
+    <string name="body_weight_sheet_weight">Peso</string>
+    <string name="body_weight_sheet_date">Data</string>
+    <string name="body_weight_sheet_notes">Observações (opcional)</string>
+    <string name="body_weight_error_weight_required">Informe o peso.</string>
+    <string name="body_weight_error_weight_invalid">Número inválido.</string>
+    <string name="body_weight_error_weight_range">Informe um peso entre %1$s e %2$s.</string>
+    <string name="body_weight_error_notes_long">Máximo de %d caracteres.</string>
 </resources>

@@ -352,6 +352,25 @@ Progresso, sessão a sessão dentro do período escolhido).
   nunca são duas opiniões sobre as mesmas séries. E o período inteiro sem volume (uma semana só
   de peso corporal) diz isso, em vez de desenhar uma reta no zero.
 
+**PRG-05 implementado (30/11/2026)**, acessível pela entrada **"Peso corporal"** na barra da aba
+**Progresso**.
+
+- **Armazenamento em gramas (`unit = "g"`), exibição em `kg` ou `lb`** (ADR-0008). Limites
+  plausíveis no `:domain` (`BodyWeightRules`: 20 kg a 500 kg, observações até 500 caracteres, em
+  branco normalizado para `NULL`).
+- **Primeira medição é linha de base ("Primeira medição"):** o app nunca calcula variação a partir
+  de zero. A partir da segunda medição, a variação (`↑` / `↓` / `=`) é apresentada de forma neutra,
+  sem declarar se subir ou descer peso é bom ou ruim.
+- **Gráfico de tendência (`SessionChartView`, ADR-0042):** precisa de pelo menos dois registros na
+  janela ativa; com apenas um, a tela explica em texto por que não desenha linha. Descrição falada e
+  lista cronológica inversa logo abaixo garantem o mesmo dado em texto.
+- **Filtro por janela (`ProgressWindow`: últimas 5 / 10 / 30 / Tudo):** janelas que não escondem
+  nada ficam desabilitadas e esmaecidas; quando ativas, a tela informa quantos registros ficaram de
+  fora e esclarece que o cartão do último registro continua refletindo todo o histórico.
+- **Data vivida e fuso seguro:** o seletor de datas usa `PickedDays` (UTC ↔ `LocalDate`) para não
+  voltar um dia em fusos a oeste de Greenwich. Exclusão lógica (`deleted_at`) exige confirmação
+  nomeando peso e data.
+
 ### 4.6 Rotinas, metas e notificações (Fase 6)
 - **ROU-01** Rotina semanal fixa (segunda → Push...).
 - **ROU-02** Ciclo de N dias independente do dia da semana (ex.: A, B, C, descanso, D, E, descanso).
@@ -661,6 +680,10 @@ registro de séries).
 Medição com data/hora e métricas opcionais (peso, % gordura, massa gorda, massa muscular, massa
 magra, água, gordura visceral e outras). Valores ausentes são aceitos. Métricas são definidas como
 dados, pois cada equipamento de bioimpedância fornece um conjunto diferente.
+
+**Implementado (Fase 5, 30/11/2026):** modelo `body_metric_definition` + `body_measurement` +
+`body_metric_value` na versão 5 do banco, com entrada, edição, exclusão lógica e gráfico de **peso
+corporal** (`PRG-05`). Métricas de bioimpedância ficam para a Fase 11 sobre o mesmo modelo.
 
 ## 16. Configurações
 

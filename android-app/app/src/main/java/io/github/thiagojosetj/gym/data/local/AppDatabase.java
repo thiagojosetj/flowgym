@@ -9,6 +9,7 @@ import androidx.room.RoomDatabase;
 import androidx.room.migration.Migration;
 import androidx.sqlite.db.SupportSQLiteDatabase;
 
+import io.github.thiagojosetj.gym.data.local.dao.BodyMeasurementDao;
 import io.github.thiagojosetj.gym.data.local.dao.CatalogDao;
 import io.github.thiagojosetj.gym.data.local.dao.ExerciseDao;
 import io.github.thiagojosetj.gym.data.local.dao.MetadataDao;
@@ -18,6 +19,9 @@ import io.github.thiagojosetj.gym.data.local.dao.TemplateDao;
 import io.github.thiagojosetj.gym.data.local.dao.UserSettingDao;
 import io.github.thiagojosetj.gym.data.local.dao.UserProfileDao;
 import io.github.thiagojosetj.gym.data.local.entity.AppMetadataEntity;
+import io.github.thiagojosetj.gym.data.local.entity.BodyMeasurementEntity;
+import io.github.thiagojosetj.gym.data.local.entity.BodyMetricDefinitionEntity;
+import io.github.thiagojosetj.gym.data.local.entity.BodyMetricValueEntity;
 import io.github.thiagojosetj.gym.data.local.entity.EquipmentEntity;
 import io.github.thiagojosetj.gym.data.local.entity.ExerciseEntity;
 import io.github.thiagojosetj.gym.data.local.entity.ExerciseEquipmentEntity;
@@ -63,12 +67,15 @@ import io.github.thiagojosetj.gym.data.local.entity.WorkoutTemplateEntity;
                 SessionPauseEntity.class,
                 SessionExerciseEntity.class,
                 SessionExerciseGroupEntity.class,
-                SetLogEntity.class
+                SetLogEntity.class,
+                BodyMetricDefinitionEntity.class,
+                BodyMeasurementEntity.class,
+                BodyMetricValueEntity.class
         })
 public abstract class AppDatabase extends RoomDatabase {
 
     /** Current schema version. Bump together with a Migration and a migration test. */
-    public static final int VERSION = 4;
+    public static final int VERSION = 5;
 
     public static final String FILE_NAME = "gym.db";
 
@@ -87,6 +94,8 @@ public abstract class AppDatabase extends RoomDatabase {
     public abstract SessionDao sessionDao();
 
     public abstract UserSettingDao userSettingDao();
+
+    public abstract BodyMeasurementDao bodyMeasurementDao();
 
     /**
      * v1 → v2: training techniques (data-driven, PRODUCT_SPEC §6.2), account-level settings, and the
@@ -239,12 +248,63 @@ public abstract class AppDatabase extends RoomDatabase {
     };
 
     /**
+     * v4 -> v5: body measurement catalog and records (PRG-05 in Phase 5; bioimpedance-ready
+     * key-value schema for Phase 11).
+     *
+     * <p>Only adds three new tables and seeds the {@code body_weight} metric definition; existing
+     * workout templates and sessions are untouched.
+     */
+    public static final Migration MIGRATION_4_5 = new Migration(4, 5) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase db) {
+            db.execSQL("CREATE TABLE IF NOT EXISTS `body_metric_definition` (`id` TEXT NOT NULL,"
+                    + " `code` TEXT NOT NULL, `name` TEXT NOT NULL, `unit` TEXT NOT NULL,"
+                    + " `sort_order` INTEGER NOT NULL, PRIMARY KEY(`id`))");
+            db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_body_metric_definition_code`"
+                    + " ON `body_metric_definition` (`code`)");
+
+            db.execSQL("CREATE TABLE IF NOT EXISTS `body_measurement` (`id` TEXT NOT NULL,"
+                    + " `owner_user_id` TEXT NOT NULL, `measured_at` INTEGER NOT NULL,"
+                    + " `local_date` TEXT NOT NULL, `source` TEXT NOT NULL, `device_name` TEXT,"
+                    + " `notes` TEXT, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL,"
+                    + " `deleted_at` INTEGER, `sync_status` TEXT NOT NULL, `server_version` INTEGER,"
+                    + " PRIMARY KEY(`id`))");
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_body_measurement_owner_user_id`"
+                    + " ON `body_measurement` (`owner_user_id`)");
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_body_measurement_owner_user_id_local_date`"
+                    + " ON `body_measurement` (`owner_user_id`, `local_date`)");
+
+            db.execSQL("CREATE TABLE IF NOT EXISTS `body_metric_value` (`id` TEXT NOT NULL,"
+                    + " `measurement_id` TEXT NOT NULL, `metric_id` TEXT NOT NULL,"
+                    + " `value` REAL NOT NULL, PRIMARY KEY(`id`),"
+                    + " FOREIGN KEY(`measurement_id`) REFERENCES `body_measurement`(`id`)"
+                    + " ON UPDATE NO ACTION ON DELETE CASCADE ,"
+                    + " FOREIGN KEY(`metric_id`) REFERENCES `body_metric_definition`(`id`)"
+                    + " ON UPDATE NO ACTION ON DELETE NO ACTION )");
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_body_metric_value_measurement_id`"
+                    + " ON `body_metric_value` (`measurement_id`)");
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_body_metric_value_metric_id`"
+                    + " ON `body_metric_value` (`metric_id`)");
+            db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS"
+                    + " `index_body_metric_value_measurement_id_metric_id`"
+                    + " ON `body_metric_value` (`measurement_id`, `metric_id`)");
+
+            db.execSQL("INSERT OR IGNORE INTO `body_metric_definition`"
+                    + " (`id`, `code`, `name`, `unit`, `sort_order`)"
+                    + " VALUES ('" + BodyMetricDefinitionEntity.BODY_WEIGHT_ID + "', '"
+                    + BodyMetricDefinitionEntity.CODE_BODY_WEIGHT + "', '"
+                    + BodyMetricDefinitionEntity.NAME_BODY_WEIGHT + "', '"
+                    + BodyMetricDefinitionEntity.UNIT_GRAMS + "', 0)");
+        }
+    };
+
+    /**
      * Opens the on-disk database. Called once by the AppContainer, which owns the only instance
      * (no static singleton here - ADR-0005).
      */
     public static AppDatabase open(Context context) {
         return Room.databaseBuilder(context.getApplicationContext(), AppDatabase.class, FILE_NAME)
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                 .build();
     }
 }

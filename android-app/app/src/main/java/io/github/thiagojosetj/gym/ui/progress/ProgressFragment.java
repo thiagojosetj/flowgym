@@ -2,13 +2,18 @@ package io.github.thiagojosetj.gym.ui.progress;
 
 import android.os.Bundle;
 import android.view.LayoutInflater;
+import android.view.Menu;
+import android.view.MenuInflater;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.util.Pair;
+import androidx.core.view.MenuProvider;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.Lifecycle;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.google.android.material.datepicker.MaterialDatePicker;
@@ -31,6 +36,7 @@ import io.github.thiagojosetj.gym.domain.progress.TrainingPeriod;
 import io.github.thiagojosetj.gym.ui.common.Durations;
 import io.github.thiagojosetj.gym.ui.common.NumberInput;
 import io.github.thiagojosetj.gym.ui.common.PickedDays;
+import io.github.thiagojosetj.gym.ui.common.SafeNavigation;
 import io.github.thiagojosetj.gym.ui.common.ViewModelFactories;
 import io.github.thiagojosetj.gym.domain.model.WeightUnit;
 
@@ -96,6 +102,22 @@ public class ProgressFragment extends Fragment {
         binding.chart.setOnPointSelectedListener(this::readOut);
         binding.previousPeriod.setOnClickListener(v -> viewModel.step(-1));
         binding.nextPeriod.setOnClickListener(v -> viewModel.step(1));
+
+        requireActivity().addMenuProvider(new MenuProvider() {
+            @Override
+            public void onCreateMenu(@NonNull Menu menu, @NonNull MenuInflater menuInflater) {
+                menuInflater.inflate(R.menu.menu_progress, menu);
+            }
+
+            @Override
+            public boolean onMenuItemSelected(@NonNull MenuItem item) {
+                if (item.getItemId() == R.id.action_body_weight) {
+                    SafeNavigation.navigate(ProgressFragment.this, R.id.action_progress_to_body_weight);
+                    return true;
+                }
+                return false;
+            }
+        }, getViewLifecycleOwner(), Lifecycle.State.RESUMED);
 
         viewModel.state().observe(getViewLifecycleOwner(), this::render);
     }

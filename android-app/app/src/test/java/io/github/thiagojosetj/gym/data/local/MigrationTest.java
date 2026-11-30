@@ -6,6 +6,7 @@ import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
 import android.database.Cursor;
+import android.database.sqlite.SQLiteConstraintException;
 import android.database.sqlite.SQLiteDatabase;
 
 import androidx.room.Room;
@@ -60,7 +61,7 @@ public class MigrationTest {
 
         database = Room.databaseBuilder(context, AppDatabase.class, DB_NAME)
                 .addMigrations(AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3,
-                        AppDatabase.MIGRATION_3_4)
+                        AppDatabase.MIGRATION_3_4, AppDatabase.MIGRATION_4_5)
                 .allowMainThreadQueries()
                 .build();
         // Opening runs every migration and validates the schema against the current version.
@@ -115,6 +116,27 @@ public class MigrationTest {
         assertEquals(0, count("SELECT COUNT(*) FROM session_exercise"));
         assertEquals(0, count("SELECT COUNT(*) FROM session_pause"));
         assertEquals(0, count("SELECT COUNT(*) FROM set_log"));
+
+        // v5: body_weight definition is seeded, values follow unique metric-per-measurement, and cascade on delete.
+        try (Cursor def = db.query("SELECT id, unit FROM body_metric_definition WHERE code = 'body_weight'")) {
+            assertTrue(def.moveToFirst());
+            assertEquals("g", def.getString(1));
+        }
+        db.execSQL("INSERT INTO body_measurement (id, owner_user_id, measured_at, local_date, source,"
+                + " created_at, updated_at, sync_status)"
+                + " VALUES ('bm-1', 'user-1', 100, '2026-09-25', 'MANUAL', 100, 100, 'PENDING')");
+        db.execSQL("INSERT INTO body_metric_value (id, measurement_id, metric_id, value)"
+                + " VALUES ('bmv-1', 'bm-1', 'b8c4f1d2-6e9a-4f3c-9b2d-1a7e5c8d3f01', 80500.0)");
+        boolean duplicateRejected = false;
+        try {
+            db.execSQL("INSERT INTO body_metric_value (id, measurement_id, metric_id, value)"
+                    + " VALUES ('bmv-2', 'bm-1', 'b8c4f1d2-6e9a-4f3c-9b2d-1a7e5c8d3f01', 81000.0)");
+        } catch (SQLiteConstraintException expected) {
+            duplicateRejected = true;
+        }
+        assertTrue("unique index on (measurement_id, metric_id) must reject duplicates", duplicateRejected);
+        db.execSQL("DELETE FROM body_measurement WHERE id = 'bm-1'");
+        assertEquals(0, count("SELECT COUNT(*) FROM body_metric_value"));
     }
 
     /** Creates the v1 database exactly as Room would have left it (schema + identity hash). */

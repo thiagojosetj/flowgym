@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Entry to Body Weight tracking (PRG-05).
+    No icon on purpose: ActionMenuItemView hides text when an icon is present on phone widths
+    (config_allowActionMenuItemTextWithIcon = false).
+-->
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item
+        android:id="@+id/action_body_weight"
+        android:title="@string/body_weight_title"
+        app:showAsAction="always" />
+</menu>

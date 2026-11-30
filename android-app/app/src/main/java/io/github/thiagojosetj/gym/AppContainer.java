@@ -10,6 +10,7 @@ import io.github.thiagojosetj.gym.core.AppExecutors;
 import io.github.thiagojosetj.gym.data.local.AppDatabase;
 import io.github.thiagojosetj.gym.data.prefs.UiPreferences;
 import io.github.thiagojosetj.gym.data.repository.ActiveSessionRepository;
+import io.github.thiagojosetj.gym.data.repository.BodyMeasurementRepository;
 import io.github.thiagojosetj.gym.data.repository.ExerciseRepository;
 import io.github.thiagojosetj.gym.data.repository.HistoryRepository;
 import io.github.thiagojosetj.gym.data.repository.ProgressRepository;
@@ -46,6 +47,7 @@ public final class AppContainer {
     public final ActiveSessionRepository activeSessions;
     public final HistoryRepository history;
     public final ProgressRepository progress;
+    public final BodyMeasurementRepository bodyMeasurements;
     private final CatalogSeeder catalogSeeder;
 
     /** Production wiring. */
@@ -85,6 +87,7 @@ public final class AppContainer {
                 () -> zone, ids);
         this.history = new HistoryRepository(database, executors, clock);
         this.progress = new ProgressRepository(database, executors);
+        this.bodyMeasurements = new BodyMeasurementRepository(database, users, executors, clock, ids);
         this.catalogSeeder = new CatalogSeeder(database, catalogSource, clock);
     }
 
@@ -95,6 +98,7 @@ public final class AppContainer {
     public void start() {
         executors.diskIO().execute(() -> {
             users.ensureCurrentUser();
+            bodyMeasurements.ensureDefinitions();
             try {
                 catalogSeeder.seedIfNeeded();
             } catch (Exception e) {

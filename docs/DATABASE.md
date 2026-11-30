@@ -288,6 +288,45 @@ apagaria o exercício junto com o grupo — perder o treino do usuário para cor
 O descanso fica no **grupo**, não em cada exercício: numa supersérie A1/A2 ele começa quando a
 **rodada** termina (PRODUCT_SPEC §6.3), então pertence à rodada, não a um exercício dela.
 
+## 2c. Esquema — versão 5 (peso corporal e métricas corporais)
+
+Primeira mudança de esquema após a validação em aparelho da v4. Só **cria** três tabelas novas e
+semeia a definição `body_weight` — nenhuma tabela existente é alterada.
+
+### `body_metric_definition` (catálogo, v5)
+| Coluna | Tipo | Notas |
+|---|---|---|
+| `id` | TEXT PK | UUID fixo da métrica (`b8c4f1d2-6e9a-4f3c-9b2d-1a7e5c8d3f01` para `body_weight`) |
+| `code` | TEXT NOT NULL UNIQUE | Código estável (`body_weight`) |
+| `name` | TEXT NOT NULL | Nome em pt-BR (`Peso corporal`) |
+| `unit` | TEXT NOT NULL | `"g"` para peso corporal (gramas inteiros, ADR-0008; conversão kg/lb só na borda) |
+| `sort_order` | INTEGER NOT NULL | Ordem de exibição |
+
+### `body_measurement` (raiz de agregado, v5)
+| Coluna | Tipo | Notas |
+|---|---|---|
+| `id` | TEXT PK | UUID v7 |
+| `owner_user_id` | TEXT NOT NULL | |
+| `measured_at` | INTEGER NOT NULL | Epoch ms UTC da gravação |
+| `local_date` | TEXT NOT NULL | Data ISO `YYYY-MM-DD` vivida pela pessoa |
+| `source` | TEXT NOT NULL | `MANUAL` (PRG-05; futuras fontes externas na Fase 11) |
+| `device_name` | TEXT NULL | Reservado para balanças/dispositivos (Fase 11) |
+| `notes` | TEXT NULL | Observação opcional (em branco normaliza para `NULL`) |
+| `created_at`, `updated_at`, `deleted_at` | INTEGER | Exclusão lógica (`deleted_at`) |
+| `sync_status`, `server_version` | TEXT, INTEGER NULL | |
+
+Índices: `owner_user_id` e (`owner_user_id`, `local_date`).
+
+### `body_metric_value` (filho, v5)
+`id` TEXT PK · `measurement_id` TEXT NOT NULL FK → `body_measurement.id` (`ON DELETE CASCADE`) ·
+`metric_id` TEXT NOT NULL FK → `body_metric_definition.id` (`ON DELETE NO ACTION`) · `value` REAL
+NOT NULL.
+
+Índices: `measurement_id`, `metric_id` e índice **único** em (`measurement_id`, `metric_id`),
+garantindo no banco que uma mesma medição nunca carregue duas vezes a mesma métrica. Modelo
+chave-valor pronto para receber as métricas opcionais de bioimpedância da Fase 11 sem nova
+migração.
+
 ## 3. Tabelas planejadas (próximas migrations)
 
 ### Fase 1 — mídia
@@ -313,11 +352,7 @@ As sessões **já existem** (ver §2). Continuam planejados, e **não foram cria
   `MAX_REPS_AT_WEIGHT`, `MAX_SET_VOLUME`, `MAX_SESSION_VOLUME`, `EST_1RM`), `value` INTEGER,
   `weight_g`, `reps`, `session_id`, `set_log_id`, `achieved_at`, `is_baseline`. Um registro por novo
   PR (histórico preservado). Dado **derivado**: pode ser recalculado a partir das sessões.
-- `body_metric_definition` (catálogo): `id`, `code`, `name`, `unit`, `sort_order`.
-- `body_measurement` (raiz): `id`, `owner_user_id`, `measured_at`, `local_date`, `source`,
-  `device_name`, `notes`, colunas de sync.
-- `body_metric_value`: `id`, `measurement_id`, `metric_id`, `value` REAL. Modelo chave-valor
-  proposital: cada balança de bioimpedância fornece métricas diferentes e valores ausentes são normais.
+- ✅ `body_metric_definition`, `body_measurement` e `body_metric_value` entraram na **v5** (ver §2c).
 
 ### Fase 6 — rotinas e metas
 - `routine` (raiz): `id`, `owner_user_id`, `name`, `kind` (`WEEKLY`/`CYCLE`), `anchor_date`,
@@ -369,6 +404,14 @@ revogação), `change_log` (sequência monotônica por usuário para o pull).
   nada existente é tocado, então uma atualização interrompida não pode danificar os treinos que o
   usuário já tem. O `MigrationTest` vai de v1 a v3 e também prova o cascade: excluir uma sessão
   remove pausas, exercícios e séries.
+- **v3 → v4** (`AppDatabase.MIGRATION_3_4`): cria `template_exercise_group` e
+  `session_exercise_group`, e adiciona `group_id` (`ON DELETE SET NULL`) em `template_exercise` e
+  `session_exercise`. Validada no SQLite real do aparelho (Galaxy S24+, API 37) via
+  `MigrationOnDeviceTest`.
+- **v4 → v5** (`AppDatabase.MIGRATION_4_5`): cria `body_metric_definition`, `body_measurement` e
+  `body_metric_value` (com índice único em `(measurement_id, metric_id)` e cascade no filho) e
+  semeia `body_weight` (`unit = "g"`) com `INSERT OR IGNORE`. O `MigrationTest` vai de v1 a v5 e
+  prova a semente, a unicidade por medição/métrica e o cascade.
 - **Nunca** `fallbackToDestructiveMigration` em builds de release: o usuário usa o app de verdade.
 
 ## 6. Correspondência com PostgreSQL (Fase 8)
