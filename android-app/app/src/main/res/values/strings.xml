@@ -44,7 +44,7 @@
     <!-- Home -->
     <string name="home_greeting">Pronto para treinar?</string>
     <string name="home_next_workout_title">Próximo treino</string>
-    <string name="home_next_workout_empty">Rotinas semanais e cíclicas chegam em breve. Por enquanto, monte seus treinos e escolha qual fazer.</string>
+    <string name="home_next_workout_empty">Nenhuma rotina ativa. Configure uma rotina semanal fixa ou um ciclo de dias para planejar seus treinos.</string>
     <string name="home_templates_title">Meus treinos</string>
     <plurals name="home_templates_count">
         <item quantity="one">%d treino criado</item>
@@ -797,4 +797,166 @@
     <string name="routine_reminder_body_scheduled">Planejado para %1$s. Toque para abrir o FlowGym.</string>
     <string name="routine_reminder_body_default">Toque para abrir o FlowGym e iniciar o treino planejado.</string>
     <string name="routine_workout_fallback">Treino</string>
+
+    <!-- Rotinas, Próximo treino, Consistência x Aderência e Metas (Fase 6 / ROU-01..ROU-05) -->
+    <string name="routine_list_title">Rotinas</string>
+    <string name="routine_editor_title">Rotina</string>
+    <string name="routine_editor_new_title">Nova rotina</string>
+    <string name="routine_editor_edit_title">Editar rotina</string>
+
+    <string name="home_routine_manage">Gerenciar rotinas</string>
+    <string name="home_routine_setup">Configurar rotina</string>
+    <string name="home_routine_kind_weekly">Semanal fixa</string>
+    <string name="home_routine_kind_cycle">Ciclo de %d dias</string>
+    <string name="home_routine_meta">%1$s · %2$s</string>
+    <string name="home_routine_starts_on">Começa em %1$s (%2$s)</string>
+    <string name="home_routine_today_workout">Hoje: %1$s (pendente)</string>
+    <string name="home_routine_today_completed">Hoje: %1$s (concluído)</string>
+    <string name="home_routine_today_skipped">Hoje: %1$s (pulado)</string>
+    <string name="home_routine_today_rest">Hoje: descanso planejado</string>
+    <string name="home_routine_today_rescheduled">Hoje: descanso (remarcado)</string>
+    <string name="home_routine_next_today">Próximo: %1$s (hoje)</string>
+    <plurals name="home_routine_next_in_days">
+        <item quantity="one">Em %1$d dia · %2$s</item>
+        <item quantity="many">Em %1$d de dias · %2$s</item>
+        <item quantity="other">Em %1$d dias · %2$s</item>
+    </plurals>
+    <string name="home_routine_action_start">Iniciar %1$s</string>
+    <string name="home_routine_action_advance">Adiantar próximo</string>
+    <string name="home_routine_action_reschedule">Remarcar</string>
+    <string name="home_routine_action_skip">Pular hoje</string>
+    <string name="home_routine_action_different">Treino diferente</string>
+    <string name="home_routine_active_session_conflict">Já existe um treino em andamento. Conclua ou descarte antes de iniciar outro.</string>
+    <string name="home_routine_no_templates_for_different">Crie ao menos um treino em Meus treinos para escolher outro.</string>
+    <string name="home_routine_reschedule_title">Adiar cronograma em quantos dias?</string>
+    <plurals name="home_routine_reschedule_days">
+        <item quantity="one">+%d dia</item>
+        <item quantity="many">+%d dias</item>
+        <item quantity="other">+%d dias</item>
+    </plurals>
+    <string name="home_routine_different_pick_title">Escolher outro treino</string>
+    <string name="home_routine_different_mode_title">Como registrar %1$s?</string>
+    <string name="home_routine_different_substitute">Substituir o planejado de hoje</string>
+    <string name="home_routine_different_extra">Fazer como treino extra (mantém o plano)</string>
+    <string name="home_routine_preview_title">Prévia do cronograma</string>
+    <string name="home_routine_preview_confirm">Aplicar ajuste</string>
+    <string name="home_routine_preview_confirm_start">Confirmar e iniciar</string>
+    <string name="home_routine_preview_skip_note">Pular quebra a sequência de aderência sem mover os próximos dias do ciclo.</string>
+    <string name="home_routine_preview_no_change">Nenhuma mudança visível nos próximos 7 dias.</string>
+    <string name="home_routine_preview_day_changed">%1$s: %2$s → %3$s</string>
+    <string name="home_routine_preview_day_same">%1$s: %2$s</string>
+    <string name="home_routine_slot_rest">Descanso</string>
+    <string name="home_routine_slot_rescheduled">Descanso (remarcado)</string>
+    <string name="home_routine_slot_skipped">%1$s (pulado)</string>
+    <string name="home_routine_slot_completed">%1$s (concluído)</string>
+    <string name="home_routine_slot_substituted">%1$s (substituído)</string>
+
+    <string name="home_metrics_title">Frequência</string>
+    <string name="home_consistency_title">Consistência</string>
+    <string name="home_consistency_empty">Nenhum treino finalizado ainda.</string>
+    <string name="home_consistency_summary">Sequência atual: %1$s · Melhor: %2$s · Nesta semana: %3$s</string>
+    <string name="home_adherence_title">Aderência à rotina</string>
+    <string name="home_adherence_undecided">Ainda não há dias decididos nesta rotina. Percentuais aparecem após o primeiro dia concluído, descanso respeitado ou falha.</string>
+    <string name="home_adherence_summary">%1$d%% no plano (%2$d%% nos treinos) · Sequência: %3$s</string>
+    <string name="home_adherence_breakdown">Feitos: %1$d · Descansos respeitados: %2$d · Pulados: %3$d · Perdidos: %4$d</string>
+    <plurals name="home_adherence_extras">
+        <item quantity="one">%d treino extra</item>
+        <item quantity="many">%d de treinos extras</item>
+        <item quantity="other">%d treinos extras</item>
+    </plurals>
+    <plurals name="home_adherence_rescheduled">
+        <item quantity="one">%d dia remarcado</item>
+        <item quantity="many">%d de dias remarcados</item>
+        <item quantity="other">%d dias remarcados</item>
+    </plurals>
+    <string name="home_adherence_optional_notes">%1$s · %2$s</string>
+    <plurals name="home_days_count">
+        <item quantity="one">%d dia</item>
+        <item quantity="many">%d de dias</item>
+        <item quantity="other">%d dias</item>
+    </plurals>
+    <plurals name="home_sessions_count">
+        <item quantity="one">%d treino</item>
+        <item quantity="many">%d de treinos</item>
+        <item quantity="other">%d treinos</item>
+    </plurals>
+    <plurals name="home_weeks_count">
+        <item quantity="one">%d semana</item>
+        <item quantity="many">%d de semanas</item>
+        <item quantity="other">%d semanas</item>
+    </plurals>
+
+    <string name="home_goal_title">Meta semanal</string>
+    <string name="home_goal_empty">Nenhuma meta semanal definida.</string>
+    <string name="home_goal_set">Definir meta</string>
+    <string name="home_goal_edit">Editar meta</string>
+    <string name="home_goal_clear">Remover</string>
+    <string name="home_goal_progress">%1$d de %2$d treinos nesta semana</string>
+    <string name="home_goal_status_met">Meta atingida nesta semana</string>
+    <string name="home_goal_status_in_progress">Semana em aberto</string>
+    <string name="home_goal_streak">Sequência de metas cumpridas: %1$s (melhor: %2$s)</string>
+    <string name="home_goal_dialog_title">Meta de treinos por semana</string>
+    <string name="home_goal_dialog_hint">Treinos por semana</string>
+    <string name="home_goal_dialog_helper">Entre 1 e 14 treinos por semana</string>
+    <string name="home_goal_error_range">Informe um número inteiro entre 1 e 14.</string>
+    <string name="home_goal_clear_title">Remover meta semanal?</string>
+    <string name="home_goal_clear_message">A meta atual será desativada, sem apagar seu histórico de treinos.</string>
+
+    <string name="routine_list_empty_title">Nenhuma rotina criada</string>
+    <string name="routine_list_empty_body">Monte uma rotina semanal fixa ou um ciclo de dias para organizar seu próximo treino e receber lembretes.</string>
+    <string name="routine_list_create">Criar rotina</string>
+    <string name="routine_badge_active">Ativa</string>
+    <string name="routine_action_activate">Ativar</string>
+    <string name="routine_action_deactivate">Desativar</string>
+    <string name="routine_action_edit">Editar</string>
+    <string name="routine_action_delete">Excluir</string>
+    <string name="routine_delete_title">Excluir rotina?</string>
+    <string name="routine_delete_message">A rotina \"%1$s\" será removida. As sessões já realizadas permanecem intactas no histórico.</string>
+    <string name="routine_reminder_summary_on">Lembrete às %1$s (%2$d min antes)</string>
+    <string name="routine_reminder_summary_off">Lembrete desligado</string>
+    <plurals name="routine_cycle_days_count">
+        <item quantity="one">Ciclo de %d dia</item>
+        <item quantity="many">Ciclo de %d de dias</item>
+        <item quantity="other">Ciclo de %d dias</item>
+    </plurals>
+    <plurals name="routine_workout_days_count">
+        <item quantity="one">%d dia de treino</item>
+        <item quantity="many">%d de dias de treino</item>
+        <item quantity="other">%d dias de treino</item>
+    </plurals>
+    <string name="routine_summary_line">%1$s · %2$s · %3$s</string>
+
+    <string name="routine_editor_name_hint">Nome da rotina</string>
+    <string name="routine_editor_kind_label">Tipo de agenda</string>
+    <string name="routine_editor_kind_weekly">Semanal fixa</string>
+    <string name="routine_editor_kind_cycle">Ciclo de N dias</string>
+    <string name="routine_editor_anchor_label">Data âncora: %1$s</string>
+    <string name="routine_editor_anchor_picker_title">Selecionar data âncora</string>
+    <string name="routine_editor_slots_label">Dias da rotina</string>
+    <string name="routine_editor_add_day">+ Dia no ciclo</string>
+    <string name="routine_editor_remove_day">− Dia</string>
+    <string name="routine_editor_day_number">Dia %d</string>
+    <string name="routine_editor_slot_rest">Descanso</string>
+    <string name="routine_editor_slot_pick_title">Escolher treino para %1$s</string>
+    <string name="routine_editor_no_templates">Crie treinos na aba Treinos para vinculá-los aqui (por enquanto só é possível deixar Descanso).</string>
+    <string name="routine_editor_reminder_toggle">Ativar lembrete em dias de treino</string>
+    <string name="routine_editor_reminder_time_hint">Horário (HH:mm)</string>
+    <string name="routine_editor_reminder_time_helper">Exemplo: 07:30</string>
+    <string name="routine_editor_reminder_lead_hint">Antecedência (minutos)</string>
+    <string name="routine_editor_reminder_lead_helper">Entre 0 e 720 minutos</string>
+    <string name="routine_editor_active_toggle">Deixar esta rotina ativa na tela inicial</string>
+    <string name="routine_editor_save">Salvar rotina</string>
+    <string name="routine_editor_error_name">Informe um nome de até 80 caracteres.</string>
+    <string name="routine_editor_error_no_workout">Escolha ao menos um dia de treino antes de salvar.</string>
+    <string name="routine_editor_error_time">Informe um horário válido no formato HH:mm.</string>
+    <string name="routine_editor_error_lead">Informe uma antecedência entre 0 e 720 minutos.</string>
+    <string name="routine_error_action_failed">Não foi possível concluir a operação.</string>
+
+    <string name="weekday_mon">Segunda</string>
+    <string name="weekday_tue">Terça</string>
+    <string name="weekday_wed">Quarta</string>
+    <string name="weekday_thu">Quinta</string>
+    <string name="weekday_fri">Sexta</string>
+    <string name="weekday_sat">Sábado</string>
+    <string name="weekday_sun">Domingo</string>
 </resources>

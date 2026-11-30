@@ -12,16 +12,16 @@
 
 ## Atualizado em
 
-**30/11/2026** · por: Coordenador · **Etapa 2a da Fase 6 entregue (migração v7, repositórios e lembretes via WorkManager, `ADR-0044`)**: banco na versão **7** (`routine`, `routine_slot`, `routine_adjustment`, `goal`, `workout_session.routine_id/.routine_date`), `RoutineRepository`, `GoalRepository`, `RoutineReminderScheduler` + `RoutineReminderWorker` (`androidx.work:work-runtime:2.12.0`, +240.767 bytes no APK release), **14/14 mutações mortas**
+**30/11/2026** · por: Coordenador · **Fase 6 entregue em código/JVM (`Etapa 1` + `Etapa 2a` + `Etapa 2b`)**: banco na versão **7**, histórico de recordes (`personal_record`, **v6**, **15/15** mutações), rotinas/metas/WorkManager (`ADR-0044`, **v7**, **14/14** mutações) e UI da Fase 6 (`ROU-01`..`ROU-05`, **12/12** mutações), fechando **691 testes** verdes e **41/41 mutações mortas** neste ciclo (restam validações em aparelho para v5/v6/v7, WorkManager e layout 360 dp)
 
 ## Onde estamos
 
 | | |
 |---|---|
-| **Branch** | `claude/determined-mccarthy-u3ttk4`, **à frente de `main` (`575d9d3`)** com **v5 + PRG-05**, **v6 + Histórico de PRs** e **Etapa 2a da Fase 6 (v7 + repositórios + WorkManager)** |
+| **Branch** | `claude/determined-mccarthy-u3ttk4`, **à frente de `main` (`575d9d3`)** com **v5 + PRG-05**, **v6 + Histórico de PRs** (`7dac70f`), **Etapa 2a v7 + WorkManager** (`6e26cbf`) e **Etapa 2b UI da Fase 6** |
 | **PR** | **nenhum aberto.** O [#1](https://github.com/thiagojosetj/flowgym/pull/1) foi mesclado em 29/11/2026 (`d50e3fd`) e o [#2](https://github.com/thiagojosetj/flowgym/pull/2) em 30/11/2026 (`575d9d3`) — ambos **merge commit**, para preservar os corpos dos commits |
 | **`main`** | carrega o projeto inteiro, inclusive `AGENTS.md` e os docs. Trabalhe na branch; **nunca empurre para a `main`** |
-| **Último portão rodado** | **686 testes** (412 app + 274 domain), **0 falhas**, **0 ignorados**, lint com **zero achados** no `lint-results-debug.xml` e `lint-results-debug.sarif` exceto `AndroidGradlePluginVersion` (a régua do `AGENTS.md` §3), `assembleDebugAndroidTest` OK, `assembleRelease` OK (APK release sem assinatura: 4.134.856 bytes) |
+| **Último portão rodado** | **691 testes** (417 app + 274 domain), **0 falhas**, **0 ignorados**, lint com **zero achados** no `lint-results-debug.xml` e `lint-results-debug.sarif` exceto `AndroidGradlePluginVersion` (a régua do `AGENTS.md` §3), `assembleDebugAndroidTest` OK, `assembleRelease` OK (APK release sem assinatura: 4.247.645 bytes) |
 | **Banco** | versão **7** |
 | **Último ADR** | **ADR-0044** (agendamento de lembretes de rotina via `androidx.work:work-runtime`) |
 | **Quem desenvolve** | o Coordenador e seu time (este arquivo). O **Claude** entrou como **revisor** (`CLAUDE.md`) |
@@ -88,6 +88,19 @@ em 29/11/2026:
   `RoutineReminderWorker`, testado com `WorkManagerTestInitHelper` e `TestWorkerBuilder`). Custo
   medido no APK release: `+240.767 bytes` (~`+235 KB`). **14/14 mutações mortas.**
 
+- **Etapa 2b da Fase 6 — Telas e Fluxos de UI (`ROU-01`..`ROU-05`, 30/11/2026):**
+  `RoutineListFragment`/`RoutineListAdapter` (`ListDiffing.config` em `diskIO`, confirmação de
+  exclusão), `RoutineEditorFragment`/`RoutineEditorViewModel` (semanal fixa e cíclica 1..30 dias,
+  `PickedDays` UTC no seletor de âncora, lembrete liga/desliga + horário `HH:mm` + antecedência e
+  ativação), e `HomeFragment`/`HomeViewModel` (`refreshIfDayChanged()` na virada de dia, cartão
+  **"Próximo treino"** com prévia antes/depois obrigatória via `SchedulePreviewFormatter` para
+  adiantar/remarcar/pular/substituir e escolha explícita entre substituir ou treino extra,
+  separação **Consistência × Aderência** sem inventar `0%` com zero dias decididos, e **Meta
+  semanal** `1..14`). Corrigido também empate de `created_at` no mesmo milissegundo em
+  `RoutineRepository` (`nextEventMillis`, `recordShift`/`recordSkip`) e resolução do nome do treino
+  substituído (`plannedWorkoutName`). Testado ponta a ponta em `RoutineAndGoalFlowTest` (5/5
+  verdes). **12/12 mutações mortas.**
+
 - **Fila de achados da revisão encerrada (29/11/2026):**
   - **F6 (`ActiveSessionViewModel`):** `WeightUnitFlowTest.switchingUnitWithUnconfirmedWeightDraftPreservesTypedGrams`
     garante que trocar a unidade de `kg` para `lb` com rascunho em aberto persiste os gramas na
@@ -136,24 +149,22 @@ O detalhe item por item, com todas as mutações e pendências de aparelho, est�
 
 ## Em andamento agora
 
-**Etapa 2a da Fase 6 concluída no código/JVM** (migração v7, repositórios `RoutineRepository` /
-`GoalRepository`, vínculo de sessões e lembretes via WorkManager com **ADR-0044** e 14/14 mutações
-mortas). Próxima etapa imediata: **Etapa 2b — Telas da Fase 6 (`ROU-01`..`ROU-05` em Java +
-Views/XML + Material 3)**.
+**Etapa 2b da Fase 6 concluída no código/JVM** (`ROU-01`..`ROU-05` UI completas, **12/12 mutações
+mortas**, **691/691** testes verdes, **0 achados** bloqueantes de lint). Próximas etapas:
+validação em aparelho físico para v5/v6/v7 + WorkManager + layout 360 dp, e depois **Fase 7 —
+Conquistas**.
 
 ## Próximo passo recomendado
 
-1. **Etapa 2b — Telas da Fase 6 (`ROU-01`..`ROU-05` UI):**
-   - Criar/editar/ativar rotina semanal (`ROU-01`) e cíclica de N dias (`ROU-02`) com configuração
-     de lembrete (`ROU-04`), cartão **"Próximo treino"** na `HomeFragment` (`ROU-03`) com as 5 ações
-     e prévia antes/depois, e cards de **Consistência × Aderência** (§12.3) + **Metas semanais**
-     (`ROU-05`), tudo usando `SafeNavigation`, Views/XML e Material 3.
-2. **No dono (aparelho):** reexecutar `:app:connectedDebugAndroidTest` no Galaxy S24+ para confirmar
-   **4/4** verdes (agora validando v4→v5, v5→v6, **v6→v7** e `DeviceSmokeTest`), criar a keystore de
-   release e os 4 secrets ([`DEVICE_SETUP.md`](DEVICE_SETUP.md)), abrir o APK release (R8) pela
-   primeira vez, validar disparo real de lembretes do WorkManager em segundo plano / Doze / reboot, e
-   conferir com fonte ampliada e TalkBack (`BodyWeightFragment`, histórico de PRs, cartão/selo `"PR"` e
-   as telas da Fase 6 após a Etapa 2b).
+1. **No dono (aparelho):** executar `:app:connectedDebugAndroidTest` no Galaxy S24+ para confirmar
+   **4/4** verdes (validando `v4→v5→v6→v7` e `DeviceSmokeTest`), criar a keystore de release e os 4
+   secrets ([`DEVICE_SETUP.md`](DEVICE_SETUP.md)), abrir o APK release (R8) pela primeira vez,
+   validar disparo real de lembretes do WorkManager em segundo plano / Doze / reboot (`ROU-04`), e
+   conferir teclado numérico, `MaterialDatePicker`, fonte ampliada e TalkBack a 360 dp
+   (`BodyWeightFragment`, histórico de PRs, cartão/selo `"PR"`, `HomeFragment`, `RoutineListFragment`
+   e `RoutineEditorFragment`).
+2. **Fase 7 — Conquistas** (conforme `PRODUCT_SPEC.md` §13 e `ROADMAP.md`), após revisão/validação
+   das entregas v5–v7.
 
 ## Verificado em aparelho — 29/11/2026 (o que mudou de verdade)
 

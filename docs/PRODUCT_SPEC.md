@@ -385,11 +385,15 @@ Progresso, sessão a sessão dentro do período escolhido).
 - **ROU-03** Próximo treino na tela inicial, com ações: iniciar, adiantar, pular, remarcar, treino diferente — sempre com confirmação quando o cronograma muda.
 - **ROU-04** Notificação "Treino de hoje: Pull" (liga/desliga, horário, antecedência).
 - **ROU-05** Metas (ex.: 4 treinos por semana) e sequências (aderência ≠ consistência — §12).
-  - **Estado em código (29/11/2026):** todas as regras puras de `ROU-01`..`ROU-05` e da §12
-    (resolução semanal/cíclica, prévia antes/depois de ajustes *append-only*, resumo do próximo
-    treino, consistência × aderência sem inventar percentuais em zero dias decididos, metas
-    semanais e política de próximo lembrete) já estão implementadas no `:domain`
-    (`domain.routine`, **ADR-0043**), aguardando migração v5, telas e WorkManager.
+  - **Implementado (30/11/2026, v7):** engine pura no `:domain` (`domain.routine`, **ADR-0043**),
+    persistência Room (`routine`, `routine_slot`, `routine_adjustment` *append-only*, `goal` e
+    `workout_session.routine_id/.routine_date`), agendamento de lembretes via
+    `androidx.work:work-runtime` (**ADR-0044**), telas em Java + Views/XML + Material 3
+    (`RoutineListFragment`, `RoutineEditorFragment` com data âncora via `PickedDays`) e cartão
+    "Próximo treino" na `HomeFragment` com prévia antes/depois obrigatória, escolha explícita entre
+    substituir ou treino extra, separação visual entre Consistência e Aderência (nunca inventando
+    `0%` sem dias decididos) e meta semanal. Pendente de validação em aparelho físico (WorkManager
+    real em segundo plano/Doze/reboot e layout a 360 dp com fonte ampliada/TalkBack).
 
 ### 4.7 Conquistas (Fase 7), Backend (Fase 8), Sync (Fase 9), Compartilhamento (Fase 10), Dados corporais (Fase 11)
 Descritos em §13–§16 e nos documentos [SYNC.md](SYNC.md) e [ARCHITECTURE.md](ARCHITECTURE.md).

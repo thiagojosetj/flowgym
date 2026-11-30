@@ -529,12 +529,14 @@ achados ao implementar: **salvar** um treino desagrupava tudo (o rascunho não c
   `workout_session`, `goal`, e colunas anuláveis `workout_session.routine_id/.routine_date`;
   `MigrationTest` v1 → v7 e `SessionRecoveryTest` verdes; `MigrationOnDeviceTest` atualizado para
   v7), `GoalKind` no `:domain`, repositórios concretos (`RoutineRepository` com leitura atômica única
-  de painel `HomeDashboard` e transações `advanceAndStart`/`substituteAndStart`, e `GoalRepository`
-  com exclusividade por `kind` e isolamento por usuário), atualização automática de lembretes ao
-  salvar/ajustar rotina, concluir ou excluir sessão, e agendamento via `androidx.work:work-runtime`
-  (`2.12.0`, `RoutineReminderScheduler` + `RoutineReminderWorker` com revalidação de dia `PENDING` e
-  cheque seguro de `POST_NOTIFICATIONS` na API 33+, testado com `WorkManagerTestInitHelper` e
-  `TestWorkerBuilder`). Custo medido no APK release (R8): +240.767 bytes (~+235 KB).
+  de painel `HomeDashboard` e transações `advanceAndStart`/`substituteAndStart`, além de
+  timestamp monotônico para ajustes consecutivos no mesmo milissegundo via `recordShift`/`recordSkip`,
+  e `GoalRepository` com exclusividade por `kind` e isolamento por usuário), atualização automática
+  de lembretes ao salvar/ajustar rotina, concluir ou excluir sessão, e agendamento via
+  `androidx.work:work-runtime` (`2.12.0`, `RoutineReminderScheduler` + `RoutineReminderWorker` com
+  revalidação de dia `PENDING` e cheque seguro de `POST_NOTIFICATIONS` na API 33+, testado com
+  `WorkManagerTestInitHelper` e `TestWorkerBuilder`). Custo medido no APK release (R8): +240.767
+  bytes (~+235 KB).
   - Mutação (**14/14 mortas** via `mut.py`): omitir índice único `index_routine_slot_routine_id_day_index`
     e `index_workout_session_routine_id` em `MIGRATION_6_7`; remover `deleted_at IS NULL` e guarda
     `owner_user_id` em `RoutineDao`; remover `owner_user_id` em `GoalDao`; omitir `deactivateAll`,
@@ -543,12 +545,30 @@ achados ao implementar: **salvar** um treino desagrupava tudo (o rascunho não c
     `routine_date` e pular `routineReminders.refreshSync()` (`ActiveSessionRepository`); pular
     `gateway.cancel()` (`RoutineReminderScheduler`); e remover guarda `DayStatus.PENDING`
     (`RoutineReminderWorker`) — **todas matam** teste.
-- ⬜ **Telas da Fase 6 (`ROU-01`..`ROU-05` UI):** criação/edição/ativação de rotina semanal e cíclica,
-  cartão "Próximo treino" na `HomeFragment` com prévia antes/depois, exibição separada de
-  Consistência × Aderência e metas semanais (`Etapa 2b`).
-- ⬜ **Validar no aparelho (Fase 6 / v7 / WorkManager):** migração v6 → v7 no SQLite real via
+- ✅ **Telas da Fase 6 (`ROU-01`..`ROU-05` UI)** (30/11/2026, JVM/Robolectric/Espresso):
+  - `RoutineListFragment` / `RoutineListAdapter` (`ListDiffing.config` no `diskIO` + sem
+    animação de mudança) e `RoutineEditorFragment` / `RoutineEditorViewModel` para criar, editar,
+    ativar/desativar e excluir rotinas semanais fixas (`ROU-01`) e cíclicas de N dias (`ROU-02`),
+    configurar lembrete (`ROU-04`: liga/desliga, horário `HH:mm` e antecedência) e escolher data
+    âncora via `MaterialDatePicker` + `PickedDays` (UTC seguro).
+  - `HomeFragment` / `HomeViewModel` (refresh automático na virada do dia em `onResume`) com cartão
+    **"Próximo treino"** (`ROU-03`: iniciar planejado ligado à sessão, adiantar `-k`, remarcar
+    `+k`, pular e treino diferente como substituição ou extra — prévia antes/depois obrigatória
+    via `SchedulePreviewFormatter` antes de mutar o cronograma), cartão **Frequência** (§12.3) com
+    **Consistência** e **Aderência** separadas (sem inventar `0%` em zero dias decididos) e cartão
+    **Meta semanal** (`ROU-05`) com validação `1..14`, progresso da semana e remoção confirmada.
+  - Mutação (**12/12 mortas** via `mut.py` contra `RoutineAndGoalFlowTest`): remover guarda
+    `summary.canAdvance()` em `showAdvance`; pular diálogo de prévia ao pular (`SKIP`), remarcar
+    (`RESCHEDULE`) ou substituir (`SUBSTITUTE`); inventar `"0%"` com zero dias decididos; ocultar
+    resumo de consistência ou progresso de meta semanal; iniciar planejado sem vincular à rotina;
+    forçar `RoutineKind.WEEKLY` ao selecionar ciclo; ignorar toggle do lembrete (`false`); ler
+    `MaterialDatePicker` no fuso do sistema; e excluir rotina sem diálogo de confirmação — **todas
+    matam** teste.
+- ⬜ **Validar no aparelho (Fase 6 / v7 / WorkManager / UI):** migração v6 → v7 no SQLite real via
   `MigrationOnDeviceTest`, disparo real do `RoutineReminderWorker` em segundo plano / Doze / após
-  reboot e comportamento com `POST_NOTIFICATIONS` negado.
+  reboot, comportamento com `POST_NOTIFICATIONS` negado, abertura do seletor de data
+  (`MaterialDatePicker`) + teclado numérico para horário/antecedência/meta, e layout a 360 dp com
+  fonte ampliada e TalkBack em `HomeFragment`, `RoutineListFragment` e `RoutineEditorFragment`.
 
 ### Fase 7 — Conquistas ⬜
 Definições como dados, níveis, progresso, modal de desbloqueio.

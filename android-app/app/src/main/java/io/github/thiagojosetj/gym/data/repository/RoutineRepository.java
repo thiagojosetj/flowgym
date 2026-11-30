@@ -160,8 +160,10 @@ public final class RoutineRepository {
             List<RoutineSession> sessions = RoutineMapper.toSessions(
                     dao.findCompletedRoutineSessions());
             LocalDate today = Today.of(clock, zone.get());
+            RoutineAdjustment normalized = withEventTime(
+                    candidate, nextEventMillis(adjustments, candidate.createdAtMillis()));
             return RoutineEngine.previewAdjustment(
-                    routine, adjustments, candidate, sessions, today, from, to);
+                    routine, adjustments, normalized, sessions, today, from, to);
         }), onResult, error -> onError.accept(unwrap(error)));
     }
 
@@ -275,6 +277,20 @@ public final class RoutineRepository {
         }, ignored -> onDone.run(), error -> onError.accept(unwrap(error)));
     }
 
+    public void recordShift(String routineId, LocalDate effectiveDate, int days,
+                            Runnable onDone, Consumer<Throwable> onError) {
+        recordAdjustment(routineId,
+                RoutineAdjustment.shift(ids.newId(), effectiveDate, days, clock.millis()),
+                onDone, onError);
+    }
+
+    public void recordSkip(String routineId, LocalDate effectiveDate,
+                           Runnable onDone, Consumer<Throwable> onError) {
+        recordAdjustment(routineId,
+                RoutineAdjustment.skip(ids.newId(), effectiveDate, clock.millis()),
+                onDone, onError);
+    }
+
     public void recordAdjustment(String routineId, RoutineAdjustment candidate,
                                  Runnable onDone, Consumer<Throwable> onError) {
         Objects.requireNonNull(candidate, "candidate is required");
@@ -288,10 +304,12 @@ public final class RoutineRepository {
                 List<RoutineSession> sessions = RoutineMapper.toSessions(
                         dao.findCompletedRoutineSessions());
                 LocalDate today = Today.of(clock, zone.get());
+                RoutineAdjustment normalized = withEventTime(
+                        candidate, nextEventMillis(existing, candidate.createdAtMillis()));
                 RoutineEngine.previewAdjustment(
-                        routine, existing, candidate, sessions, today, today, today);
+                        routine, existing, normalized, sessions, today, today, today);
 
-                insertAdjustmentAndTouch(entity, candidate, now);
+                insertAdjustmentAndTouch(entity, normalized, now);
                 routineReminders.refreshSync();
             });
             return null;
@@ -322,8 +340,9 @@ public final class RoutineRepository {
             List<RoutineSession> sessions = RoutineMapper.toSessions(
                     dao.findCompletedRoutineSessions());
 
+            long eventMillis = nextEventMillis(existing, now);
             RoutineAdjustment shift = RoutineAdjustment.shift(
-                    ids.newId(), today, -daysUntilNext, now);
+                    ids.newId(), today, -daysUntilNext, eventMillis);
             SchedulePreview preview = RoutineEngine.previewAdjustment(
                     routine, existing, shift, sessions, today, today, today);
             PlannedDay resolvedToday = preview.after().get(0);
@@ -357,8 +376,9 @@ public final class RoutineRepository {
                     dao.findCompletedRoutineSessions());
 
             String sessionId = activeSessions.startFromTemplateSync(templateId, routineId, today);
+            long eventMillis = nextEventMillis(existing, now);
             RoutineAdjustment substitute = RoutineAdjustment.substitute(
-                    ids.newId(), today, templateId, sessionId, now);
+                    ids.newId(), today, templateId, sessionId, eventMillis);
             RoutineEngine.previewAdjustment(
                     routine, existing, substitute, sessions, today, today, today);
 
@@ -501,6 +521,32 @@ public final class RoutineRepository {
             entities.add(entity);
         }
         return entities;
+    }
+
+    private static long nextEventMillis(List<RoutineAdjustment> existing, long candidateOrNow) {
+        if (existing.isEmpty()) {
+            return candidateOrNow;
+        }
+        long max = existing.get(0).createdAtMillis();
+        for (int i = 1; i < existing.size(); i++) {
+            max = Math.max(max, existing.get(i).createdAtMillis());
+        }
+        return Math.max(candidateOrNow, max + 1L);
+    }
+
+    private static RoutineAdjustment withEventTime(RoutineAdjustment source, long eventMillis) {
+        if (source.createdAtMillis() == eventMillis) {
+            return source;
+        }
+        return switch (source.kind()) {
+            case SHIFT -> RoutineAdjustment.shift(
+                    source.id(), source.effectiveDate(), source.days(), eventMillis);
+            case SKIP -> RoutineAdjustment.skip(
+                    source.id(), source.effectiveDate(), eventMillis);
+            case SUBSTITUTE -> RoutineAdjustment.substitute(
+                    source.id(), source.effectiveDate(), source.templateId(),
+                    source.sessionId(), eventMillis);
+        };
     }
 
     private static String formatTime(LocalTime time) {

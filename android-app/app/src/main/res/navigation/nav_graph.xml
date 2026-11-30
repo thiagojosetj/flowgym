@@ -21,6 +21,30 @@
         <action
             android:id="@+id/action_home_to_session"
             app:destination="@id/activeSessionFragment" />
+        <action
+            android:id="@+id/action_home_to_routines"
+            app:destination="@id/routineListFragment" />
+    </fragment>
+
+    <!-- Routines management & editor (ROU-01, ROU-02, ROU-04). -->
+    <fragment
+        android:id="@+id/routineListFragment"
+        android:name="io.github.thiagojosetj.gym.ui.routines.RoutineListFragment"
+        android:label="@string/routine_list_title">
+        <action
+            android:id="@+id/action_routines_to_editor"
+            app:destination="@id/routineEditorFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/routineEditorFragment"
+        android:name="io.github.thiagojosetj.gym.ui.routines.RoutineEditorFragment"
+        android:label="@string/routine_editor_title">
+        <argument
+            android:name="routineId"
+            android:defaultValue="@null"
+            app:argType="string"
+            app:nullable="true" />
     </fragment>
 
     <fragment
