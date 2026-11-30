@@ -12,13 +12,13 @@
 
 ## Atualizado em
 
-**30/11/2026** · por: Claude (revisor) · **PR #2 mesclado** na `main` (`575d9d3`): a 2ª execução em aparelho passou em 3 dos 4 testes, provando a **migração v3 → v4 em SQLite real** e o **serviço de primeiro plano `health`**, e o achado **F11** (escopo do pin de serialização vazando para o app publicado) foi corrigido
+**29/11/2026** · por: Coordenador · **3/4** testes verdes no Galaxy S24+ (API 37), **F11** fechado e verificado via `dependencyInsight`, espera de foco/teclado do `DeviceSmokeTest` corrigida (aguardando reexecução no aparelho) e **migração v5 destravada**
 
 ## Onde estamos
 
 | | |
 |---|---|
-| **Branch** | `claude/determined-mccarthy-u3ttk4`, **alinhada com a `main`** (`575d9d3`) depois do merge do PR #2. Zero commits à frente |
+| **Branch** | `claude/determined-mccarthy-u3ttk4`, **à frente de `main` (`575d9d3`)** com a correção do `DeviceSmokeTest` e atualização de docs |
 | **PR** | **nenhum aberto.** O [#1](https://github.com/thiagojosetj/flowgym/pull/1) foi mesclado em 29/11/2026 (`d50e3fd`) e o [#2](https://github.com/thiagojosetj/flowgym/pull/2) em 30/11/2026 (`575d9d3`) — ambos **merge commit**, para preservar os corpos dos commits |
 | **`main`** | carrega o projeto inteiro, inclusive `AGENTS.md` e os docs. Trabalhe na branch; **nunca empurre para a `main`** |
 | **Último portão rodado** | **635 testes** (378 app + 257 domain), **0 falhas**, **0 ignorados**, lint com **zero achados** no `lint-results-debug.xml` exceto `AndroidGradlePluginVersion` (a régua do `AGENTS.md` §3; "bloqueante" não é categoria deste portão), `assembleDebugAndroidTest` OK, `assembleRelease` OK |
@@ -94,32 +94,36 @@ em 29/11/2026:
     ADR. Reduzido para `configurations.matching { it.name.contains("AndroidTest") }`; confirmado por
     `dependencyInsight` que o `releaseRuntimeClasspath` resolve **1.7.3** e o
     `debugAndroidTestRuntimeClasspath` resolve **1.8.1**.
-  - **Resolvido na 2ª execução (29/11/2026):** 3 dos 4 testes passaram no Galaxy S24+. O 4º
-    (`DeviceSmokeTest`) segue vermelho por **timing do teclado real**, e é defeito do teste.
+  - **Resolvido na 2ª execução (29/11/2026):** 3 dos 4 testes passaram no Galaxy S24+ (`MigrationOnDeviceTest`
+    nos 2 casos e `ActiveWorkoutDeviceTest` incluindo `hasOngoingNotification()`). O 4º
+    (`DeviceSmokeTest`) falhou por **timing do teclado real** entre o `button_apply` de
+    `ExercisePlanSheet` e `action_save` (defeito do teste, não do app — validado à mão). A espera
+    do teste foi corrigida em código (`awaitMainWindowReady` + `awaitClick` + `awaitInDialog` +
+    `scrollIntoView` compatível com `NestedScrollView`) e **aguarda reexecução no aparelho** para
+    fechar 4/4 verdes.
 
 O detalhe item por item, com todas as mutações e pendências de aparelho, está no
 [`ROADMAP.md`](ROADMAP.md). Não copie para cá: lá é a fonte.
 
 ## Em andamento agora
 
-**Nada em andamento.** A branch está alinhada com a `main` (`575d9d3`), a árvore está limpa e o
-portão está verde. Não há trabalho não commitado.
-
-A única coisa aberta herdada do ciclo anterior é um **defeito de teste**, não de app:
-`DeviceSmokeTest` não tolera o tempo do **teclado real** entre o `button_apply` do diálogo de plano
-e o `action_save`. O app está correto — o dono verificou à mão no aparelho que ele salva e navega.
-**Conserte a espera, não o app.**
+**3/4** testes verdes no Galaxy S24+ (API 37) e **migração v5 destravada**. **F11** está fechado e
+verificado via `dependencyInsight` (`releaseRuntimeClasspath` em `1.7.3`,
+`debugAndroidTestRuntimeClasspath` em `1.8.1`), e a espera de foco/teclado real do `DeviceSmokeTest`
+foi corrigida em código (aguardando reexecução no aparelho). Parado antes de iniciar a migração v5
+para o dono escolher a próxima frente.
 
 ## Próximo passo recomendado
 
-1. **A migração v5**, agora liberada pela execução em aparelho. Ela destrava, nesta ordem:
-   **PRG-05** (peso corporal), o **histórico de recordes** da §10 e as **telas da Fase 6** — a engine
-   do `domain.routine` já está pronta e com 18/18 mutações mortas, esperando só as tabelas.
-   Toda mudança de esquema = **nova versão + `Migration` explícita + teste de migração**
-   (`AGENTS.md`); nunca `fallbackToDestructiveMigration`.
-2. **Consertar a espera do `DeviceSmokeTest`** (defeito do teste, descrito em "Em andamento agora").
-3. **No dono:** criar a keystore de release e os 4 secrets ([`DEVICE_SETUP.md`](DEVICE_SETUP.md)),
-   abrir o APK release (R8) pela primeira vez, e conferir com fonte ampliada e TalkBack.
+1. **Escolher a próxima frente da migração v5**, agora liberada pela execução em aparelho:
+   **PRG-05** (peso corporal) + **histórico de recordes** da §10 (Fase 5), ou **telas/persistência
+   da Fase 6** — a engine do `domain.routine` já está pronta e com 18/18 mutações mortas,
+   esperando só as tabelas. Toda mudança de esquema = **nova versão + `Migration` explícita +
+   teste de migração** (`AGENTS.md`); nunca `fallbackToDestructiveMigration`.
+2. **No dono (aparelho):** reexecutar `:app:connectedDebugAndroidTest` no Galaxy S24+ para confirmar
+   **4/4** verdes após a correção do `DeviceSmokeTest`, criar a keystore de release e os 4 secrets
+   ([`DEVICE_SETUP.md`](DEVICE_SETUP.md)), abrir o APK release (R8) pela primeira vez, e conferir
+   com fonte ampliada, TalkBack e som/vibração com a tela apagada.
 
 ## Verificado em aparelho — 29/11/2026 (o que mudou de verdade)
 
@@ -132,7 +136,8 @@ APARELHO". O essencial:
   testada esperando as tabelas.
 - **O serviço `health` e a notificação persistente funcionam na API 37.** Pendência aberta desde
   a Fase 3, a mais crítica do projeto, fechada.
-- `DeviceSmokeTest` continua vermelho por **timing do teclado real**, não por defeito do app.
+- `DeviceSmokeTest` teve a espera de foco e teclado real corrigida em código e **aguarda
+  reexecução no aparelho** para fechar os 4/4 verdes.
 
 **Nunca leia o `gym.db` sozinho.** `force-stop` não consolida o WAL; backup e inspeção são os
 **três** arquivos. E `connectedAndroidTest` **desinstala o app e apaga o banco** — rode-o antes de
@@ -187,8 +192,14 @@ contradiz ADR existente, então não houve ADR novo.
 
 ## Armadilhas medidas que voltam a morder
 
-As antigas estão em `AGENTS.md` §8 — **leia a lista inteira**, elas voltam. As duas mais recentes:
+As antigas estão em `AGENTS.md` §8 — **leia a lista inteira**, elas voltam. As mais recentes:
 
+- **Nunca tire conclusão nenhuma lendo `gym.db` sozinho.** `adb shell am force-stop` **não**
+  consolida o WAL (`gym.db-wal`) — ele mata o processo e o SQLite só faz checkpoint num fechamento
+  limpo. Backup e inspeção exigem os **três** arquivos (`gym.db`, `gym.db-wal`, `gym.db-shm`).
+- **`connectedAndroidTest` desinstala o app e apaga o banco ao terminar.** Sempre rode testes
+  instrumentados **antes** de qualquer teste com dados reais (ou faça o backup dos três arquivos
+  antes, como descrito em [`DEVICE_TESTING.md`](DEVICE_TESTING.md)).
 - **`ActionMenuItemView` esconde o texto quando o item tem ícone**, em largura de telefone
   (`config_allowActionMenuItemTextWithIcon` é `false`). O item da toolbar que mostra a contagem de
   arquivados ficou **sem ícone** por isso. Medido imprimindo a hierarquia real da toolbar.

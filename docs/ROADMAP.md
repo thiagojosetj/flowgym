@@ -31,7 +31,12 @@ Legenda: ✅ concluído · 🟡 em andamento/parcial · ⬜ não iniciado.
   1ª execução no Galaxy S24+ (API 37), os 4 falharam por defeitos nos próprios testes/classpath
   (F8 `kotlinx-serialization` 1.7.3 vs 1.8.1 no `SchemaBundle`, F9 espera ainda dentro do editor em
   `ActiveWorkoutDeviceTest` e F10 virtualização de `RecyclerView` com 81 exercícios em
-  `DeviceSmokeTest`); corrigidos em código (29/11/2026) e **aguardando nova execução em aparelho**.
+  `DeviceSmokeTest`). Na 2ª execução no Galaxy S24+ (API 37), **3 de 4 passaram**
+  (`MigrationOnDeviceTest` nos 2 casos e `ActiveWorkoutDeviceTest`, incluindo
+  `hasOngoingNotification()`). Em seguida, **F11** isolou o pino de `kotlinx-serialization` apenas
+  em `*AndroidTest` (verificado via `dependencyInsight`: `1.7.3` em `releaseRuntimeClasspath` e
+  `1.8.1` em `debugAndroidTestRuntimeClasspath`), e a espera de foco e teclado real de
+  `DeviceSmokeTest` foi corrigida — **aguardando reexecução em aparelho** para fechar 4/4 verdes.
 
 ### Fase 1 — Biblioteca 🟡
 - ✅ Grupos/subgrupos hierárquicos (13 grupos, 38 subgrupos), 14 equipamentos, **81 exercícios** (catálogo **v3**) com textos próprios em pt-BR (JSON com UUIDs fixos).
@@ -98,10 +103,14 @@ camada de compatibilidade: é o caso mais severo possível.
   (`ActiveWorkoutDeviceTest`, incluindo `hasOngoingNotification()`). Pendência aberta desde a
   Fase 3, a mais crítica do projeto, e a única que nenhum teste de JVM podia alcançar.
 - ✅ **Salvar treino depois de editar o plano** grava e navega — verificado à mão.
-- ⬜ `DeviceSmokeTest` segue vermelho, e é **defeito do teste, não do app**: ele não tolera o
-  tempo real do teclado do aparelho entre fechar o diálogo de plano e tocar no ✓. O
-  `ActiveWorkoutDeviceTest` usa a mesma espera pós-salvamento e passa, porque não passa pelo
-  diálogo.
+- ✅ **F11 fechado e verificado via `dependencyInsight`:** o pino de `kotlinx-serialization` para
+  `1.8.1` ficou restrito às configurações `*AndroidTest`; `releaseRuntimeClasspath` voltou a resolver
+  `1.7.3` e `debugAndroidTestRuntimeClasspath` manteve `1.8.1`.
+- ⬜ `DeviceSmokeTest` falhou por **defeito do teste, não do app**: ele não tolerava o tempo real
+  do teclado do aparelho entre fechar o diálogo de plano e tocar no ✓. O `ActiveWorkoutDeviceTest`
+  usa a mesma espera pós-salvamento e passa, porque não passa pelo diálogo. Espera de foco e
+  fechamento estável do teclado real corrigida em código (`awaitMainWindowReady` + `awaitClick`),
+  **aguardando reexecução no aparelho** para confirmar 4/4 verdes.
 
 **Duas armadilhas medidas no caminho, as duas em documento meu:**
 
@@ -174,8 +183,8 @@ camada de compatibilidade: é o caso mais severo possível.
   título "Treinos" — no Robolectric o texto mede 1 px por caractere, então o teste prova que o
   rótulo está lá e **não** que ele cabe. E o Snackbar com "Desfazer" (o teste não o verifica: ver
   o comentário no topo do `TemplateFlowTest`).
-- ⬜ Técnicas de escopo exercício (pirâmides). **Bloqueado na v5**: `template_exercise` não tem
-  coluna de técnica, então PIR e PIV seguem sem uso.
+- ⬜ Técnicas de escopo exercício (pirâmides). **Fila da migração v5 (destravada)**:
+  `template_exercise` não tem coluna de técnica, então PIR e PIV seguem sem uso.
 - ✅ Exercícios personalizados do usuário (implementado em 29/11/2026 — ver Fase 1, LIB-06). Sem
   migração.
 
@@ -218,9 +227,10 @@ camada de compatibilidade: é o caso mais severo possível.
     de faixa em `LoggedSet`, leitura/gravação e parsing estrito de booleano em `SettingsRepository`,
     switch em `SettingsFragment`, sugestões em `SessionRowBuilder` e adoção em
     `ActiveSessionViewModel.confirmSet` — **todas matam** teste.
-- ⬜ **Validar no aparelho**: promoção do serviço com tipo `health` na API 34+, som e vibração com a
-  tela apagada, `POST_NOTIFICATIONS` negado, force stop e reboot, teclado real, e o switch de
-  pré-preenchimento em Configurações com fonte ampliada.
+- ⬜ **Validar no aparelho**: som e vibração com a tela apagada, `POST_NOTIFICATIONS` negado,
+  force stop e reboot, teclado real, e o switch de pré-preenchimento em Configurações com fonte
+  ampliada. (Promoção do serviço com tipo `health` e notificação persistente na API 37 já
+  **verificada no Galaxy S24+** via `ActiveWorkoutDeviceTest`.)
 
 **Revisão de 28/09/2026 (adversarial, ADR-0028):** encontrou 13 defeitos no código da Fase 3, todos
 corrigidos com teste de regressão quando era possível testar na JVM. Três só apareciam **fora** do
@@ -447,10 +457,10 @@ achados ao implementar: **salvar** um treino desagrupava tudo (o rascunho não c
   - ⬜ **Validar no aparelho**: o Robolectric mede texto a 1 px por caractere, então o PNG prova
     a geometria do desenho e **não** prova que os rótulos cabem com fonte real. Checar com fonte
     ampliada e um exercício de ~50 sessões.
-- ⬜ **PRG-05** — peso corporal (tabelas novas → migração v5).
+- ⬜ **PRG-05** — peso corporal (tabelas novas → migração v5, **destravada**).
 - ⬜ **Histórico de recordes** (§10: "cada novo PR é um novo registro") — `personal_record`,
-  migração v5. Os recordes de **hoje** já estão prontos e derivados; o que falta é guardar cada PR
-  já batido, que é a única pergunta que o cálculo não responde.
+  migração v5 (**destravada**). Os recordes de **hoje** já estão prontos e derivados; o que falta é
+  guardar cada PR já batido, que é a única pergunta que o cálculo não responde.
 - ⬜ **Validar no aparelho**: a lista de grupos musculares com fonte ampliada a 360 dp, e o
   desempenho de um mês com muitas sessões (uma consulta por sessão).
 
@@ -472,7 +482,7 @@ achados ao implementar: **salvar** um treino desagrupava tudo (o rascunho não c
     meta quebrando na semana atual em aberto, meta contando antes de `startsOn` e lembrete
     disparando no limite exato `now == triggerAt` — todas matam `:domain:test`.
 - ⬜ **Persistência, UI e lembretes:** tabelas `routine`, `routine_slot`, `routine_adjustment` e
-  `goal` + colunas `workout_session.routine_id/.routine_date` (**bloqueado na migração v5**),
+  `goal` + colunas `workout_session.routine_id/.routine_date` (**migração v5 destravada**),
   telas de criação/prévia na Home e agendamento via WorkManager (**a validar em aparelho** após UI/v5).
 
 ### Fase 7 — Conquistas ⬜
@@ -545,11 +555,11 @@ Levantadas pela revisão de 22/09/2026 e **não corrigidas às cegas**, porque d
 - **Biblioteca em paisagem / telas baixas:** busca + chips + filtros ocupam um bloco fixo no topo e
   sobra pouco espaço para a lista. Provável solução: recolher o cabeçalho ao rolar (AppBarLayout).
 - Validar em aparelho o teclado, o arrastar e soltar e o contraste real dos dois temas.
-- **Fase 3, nada disso roda em Robolectric:** promoção do foreground service com tipo `health` na
-  API 34+ (um tipo errado ou uma permissão-pré-requisito faltando só falha no aparelho, no momento em
-  que o usuário toca "Iniciar treino"), cronômetro e contagem regressiva da notificação, som e
+- **Fase 3, pendências manuais de aparelho:** cronômetro e contagem regressiva da notificação, som e
   vibração de fim de descanso com a tela apagada, `POST_NOTIFICATIONS` negado, force stop e reboot no
-  meio do treino, e rolagem/foco com o teclado real numa sessão de 20 × 5 séries.
+  meio do treino, e rolagem/foco com o teclado real numa sessão de 20 × 5 séries. (Promoção do
+  foreground service com tipo `health` na API 37 e notificação contínua verificadas no Galaxy S24+
+  via `ActiveWorkoutDeviceTest`.)
 
 ## Pendências de qualidade (não precisam de aparelho)
 
@@ -594,8 +604,10 @@ Tudo o mais da Fase 5 já está pronto: os gráficos deixaram de ser decisão pe
 `Canvas` sem biblioteca) e os recordes pessoais da §10 já existem, derivados do histórico e sem
 tabela.
 
-O que **ainda** só o aparelho prova, e segue pendente: o alerta de descanso com a **tela apagada**,
-o APK **release (R8)** aberto pela primeira vez, e a conferência com **fonte ampliada e TalkBack**.
+O que **ainda** só o aparelho prova, e segue pendente: reexecutar `DeviceSmokeTest` no aparelho
+após a correção da espera de teclado/foco (para fechar 4/4 verdes), o alerta de descanso com a
+**tela apagada**, o APK **release (R8)** aberto pela primeira vez, e a conferência com **fonte
+ampliada e TalkBack**.
 
 Quem for continuar o projeto começa por [`HANDOVER.md`](HANDOVER.md), depois do
 [`AGENTS.md`](../AGENTS.md).
