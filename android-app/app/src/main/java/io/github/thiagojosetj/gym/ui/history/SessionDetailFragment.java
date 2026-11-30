@@ -27,6 +27,7 @@ import io.github.thiagojosetj.gym.databinding.FragmentSessionDetailBinding;
 import io.github.thiagojosetj.gym.domain.model.TrackingType;
 import io.github.thiagojosetj.gym.domain.model.Weight;
 import io.github.thiagojosetj.gym.domain.model.WeightUnit;
+import io.github.thiagojosetj.gym.domain.progress.PersonalRecordEntry;
 import io.github.thiagojosetj.gym.domain.session.ExerciseComparison;
 import io.github.thiagojosetj.gym.domain.session.LoggedSet;
 import io.github.thiagojosetj.gym.domain.session.MetricChange;
@@ -38,6 +39,7 @@ import io.github.thiagojosetj.gym.domain.session.SessionSummary;
 import io.github.thiagojosetj.gym.domain.session.SetValues;
 import io.github.thiagojosetj.gym.ui.common.Durations;
 import io.github.thiagojosetj.gym.ui.common.NumberInput;
+import io.github.thiagojosetj.gym.ui.common.PersonalRecordFormatter;
 import io.github.thiagojosetj.gym.ui.common.SessionDates;
 import io.github.thiagojosetj.gym.ui.common.ViewModelFactories;
 
@@ -154,7 +156,7 @@ public class SessionDetailFragment extends Fragment implements SessionDetailAdap
         rows.add(summaryRow(detail, unit));
         addComparisonRows(rows, detail, state, unit);
         for (SessionExerciseSummary summary : detail.exercises()) {
-            rows.add(exerciseRow(summary, unit));
+            rows.add(exerciseRow(detail, summary, unit));
             SessionExercise exercise = detail.session().exerciseById(summary.sessionExerciseId());
             if (exercise == null) {
                 continue; // cannot happen: the summary was built from this very exercise
@@ -204,11 +206,24 @@ public class SessionDetailFragment extends Fragment implements SessionDetailAdap
                 ? getString(R.string.history_comparison_none) : null;
         String exercisesTitle = detail.exercises().isEmpty()
                 ? null : getString(R.string.history_exercises_title);
+        List<PersonalRecordEntry> achieved = detail.achievedRecords();
+        String recordsTitle = achieved.isEmpty()
+                ? null
+                : getResources().getQuantityString(R.plurals.history_records_title,
+                        achieved.size(), achieved.size());
+        List<DetailRow.Line> recordLines = new ArrayList<>(achieved.size());
+        Locale locale = locale();
+        for (PersonalRecordEntry entry : achieved) {
+            recordLines.add(DetailRow.Line.of(getString(R.string.history_record_line,
+                    entry.exerciseName(),
+                    PersonalRecordFormatter.typeLabel(getResources(), entry, unit, locale),
+                    PersonalRecordFormatter.valueText(getResources(), entry, unit, locale))));
+        }
         return new DetailRow.Summary("summary", summary.name(), dateTime, duration, sets, volume,
                 // Null means no rating at all, and the control shows nothing chosen: it is never
                 // drawn as a rating of zero.
-                outsideVolume, timeUnderTension, detail.rating(), detail.notes(), comparison,
-                noComparison, exercisesTitle);
+                outsideVolume, timeUnderTension, detail.rating(), detail.notes(),
+                recordsTitle, recordLines, comparison, noComparison, exercisesTitle);
     }
 
     // ------------------------------------------------------------------ comparison
@@ -424,7 +439,8 @@ public class SessionDetailFragment extends Fragment implements SessionDetailAdap
 
     // ------------------------------------------------------------------ exercises and sets
 
-    private DetailRow.ExerciseHeader exerciseRow(SessionExerciseSummary summary, WeightUnit unit) {
+    private DetailRow.ExerciseHeader exerciseRow(SessionDetail detail,
+                                                 SessionExerciseSummary summary, WeightUnit unit) {
         // Performed out of everything the exercise had, so the skipped sets show in the gap.
         int total = summary.performedSets() + summary.skippedSets();
         String sets = getResources().getQuantityString(R.plurals.session_progress, total,
@@ -433,7 +449,8 @@ public class SessionDetailFragment extends Fragment implements SessionDetailAdap
                 ? getString(R.string.summary_volume, loadText(summary.totals().loadGrams(), unit))
                 : getString(R.string.history_exercise_no_volume);
         return new DetailRow.ExerciseHeader("exercise:" + summary.sessionExerciseId(),
-                summary.name(), sets, volume);
+                summary.name(), sets, volume,
+                detail.hasPersonalRecordForExercise(summary.exerciseId()));
     }
 
     private DetailRow.SetRow setRow(SessionExercise exercise, LoggedSet set, WeightUnit unit) {

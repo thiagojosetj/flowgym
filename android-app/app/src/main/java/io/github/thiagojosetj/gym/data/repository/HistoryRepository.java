@@ -16,10 +16,12 @@ import java.util.function.Consumer;
 
 import io.github.thiagojosetj.gym.core.AppExecutors;
 import io.github.thiagojosetj.gym.data.local.AppDatabase;
+import io.github.thiagojosetj.gym.data.local.dao.PersonalRecordDao;
 import io.github.thiagojosetj.gym.data.local.dao.SessionDao;
 import io.github.thiagojosetj.gym.data.local.entity.WorkoutSessionEntity;
 import io.github.thiagojosetj.gym.data.local.row.SessionHeaderRow;
 import io.github.thiagojosetj.gym.data.local.row.SessionHistoryRow;
+import io.github.thiagojosetj.gym.domain.progress.PersonalRecordEntry;
 import io.github.thiagojosetj.gym.domain.session.ActiveSession;
 import io.github.thiagojosetj.gym.domain.session.SessionClock;
 import io.github.thiagojosetj.gym.domain.session.SessionDetail;
@@ -53,7 +55,10 @@ import io.github.thiagojosetj.gym.domain.session.SessionSummary;
  */
 public final class HistoryRepository {
 
+    private final AppDatabase database;
     private final SessionDao dao;
+    private final PersonalRecordDao personalRecordDao;
+    private final PersonalRecordRepository personalRecords;
     private final AppExecutors executors;
     /** Injected rather than System.currentTimeMillis, so a test can say when a removal happened. */
     private final Clock clock;
@@ -64,8 +69,12 @@ public final class HistoryRepository {
     private final LiveData<List<SessionHistoryEntry>> history;
     private final LiveData<Set<LocalDate>> trainedDates;
 
-    public HistoryRepository(AppDatabase database, AppExecutors executors, Clock clock) {
+    public HistoryRepository(AppDatabase database, PersonalRecordRepository personalRecords,
+                             AppExecutors executors, Clock clock) {
+        this.database = database;
         this.dao = database.sessionDao();
+        this.personalRecordDao = database.personalRecordDao();
+        this.personalRecords = personalRecords;
         this.executors = executors;
         this.clock = clock;
         // Nothing touches the database here: a Room LiveData runs its query the first time it is
@@ -102,8 +111,14 @@ public final class HistoryRepository {
      *               deleting twice is not an error, and the screen has nothing different to do.
      */
     public void delete(String sessionId, Consumer<Boolean> onDone, Consumer<Throwable> onError) {
-        executors.runOnDisk(() -> dao.softDeleteSession(sessionId, clock.millis()) > 0,
-                onDone, onError);
+        executors.runOnDisk(() -> database.runInTransaction(() -> {
+            List<String> exerciseIds = personalRecordDao.findDistinctExerciseIdsInSession(sessionId);
+            boolean removed = dao.softDeleteSession(sessionId, clock.millis()) > 0;
+            if (removed && !exerciseIds.isEmpty()) {
+                personalRecords.recalculateForCurrentUserExercisesSync(exerciseIds);
+            }
+            return removed;
+        }), onDone, onError);
     }
 
     /**
@@ -223,8 +238,9 @@ public final class HistoryRepository {
                 }
             }
         }
+        List<PersonalRecordEntry> achieved = personalRecords.findAchievedBySessionSync(sessionId);
         return SessionDetail.of(session, entity.localDate, entity.timeZone, entity.rating,
-                previousSummary, previousExercises, previousStartedAt, previousTimeZone);
+                previousSummary, previousExercises, previousStartedAt, previousTimeZone, achieved);
     }
 
     private static List<SessionHistoryEntry> toEntries(List<SessionHistoryRow> rows) {

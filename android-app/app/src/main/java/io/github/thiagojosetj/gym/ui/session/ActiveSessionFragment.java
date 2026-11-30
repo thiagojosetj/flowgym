@@ -19,10 +19,12 @@ import com.google.android.material.snackbar.Snackbar;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 import io.github.thiagojosetj.gym.AppContainer;
 import io.github.thiagojosetj.gym.R;
 import io.github.thiagojosetj.gym.databinding.FragmentActiveSessionBinding;
+import io.github.thiagojosetj.gym.domain.progress.PersonalRecordEntry;
 import io.github.thiagojosetj.gym.domain.session.ActiveSession;
 import io.github.thiagojosetj.gym.domain.session.FinishReview;
 import io.github.thiagojosetj.gym.domain.session.SessionSummary;
@@ -32,6 +34,7 @@ import io.github.thiagojosetj.gym.domain.technique.TechniqueScope;
 import io.github.thiagojosetj.gym.domain.technique.TrainingTechnique;
 import io.github.thiagojosetj.gym.ui.common.Durations;
 import io.github.thiagojosetj.gym.ui.common.NumberInput;
+import io.github.thiagojosetj.gym.ui.common.PersonalRecordFormatter;
 import io.github.thiagojosetj.gym.ui.common.SafeNavigation;
 import io.github.thiagojosetj.gym.ui.common.TechniqueDialogs;
 import io.github.thiagojosetj.gym.ui.common.ViewModelFactories;
@@ -48,6 +51,7 @@ public class ActiveSessionFragment extends Fragment implements SessionRowAdapter
     private static final String ARG_SESSION_ID = "sessionId";
     /** Seconds at which the rest is announced to a screen reader; every second would be noise. */
     private static final int[] ANNOUNCE_AT_SECONDS = {60, 30, 10, 0};
+    private static final int MAX_SUMMARY_RECORDS = 5;
 
     private FragmentActiveSessionBinding binding;
     private ActiveSessionViewModel viewModel;
@@ -391,6 +395,27 @@ public class ActiveSessionFragment extends Fragment implements SessionRowAdapter
             // Transparency required by PRODUCT_SPEC section 9: say what is not in the total.
             lines.add(getResources().getQuantityString(R.plurals.summary_outside_volume,
                     summary.setsOutsideVolume(), summary.setsOutsideVolume()));
+        }
+        if (summary.hasAchievedRecords()) {
+            WeightUnit unit = viewModel.currentWeightUnit();
+            Locale locale = getResources().getConfiguration().getLocales().get(0);
+            int total = summary.achievedRecords().size();
+            lines.add("");
+            lines.add(getResources().getQuantityString(
+                    R.plurals.summary_records_achieved, total, total));
+            int shown = Math.min(total, MAX_SUMMARY_RECORDS);
+            for (int i = 0; i < shown; i++) {
+                PersonalRecordEntry entry = summary.achievedRecords().get(i);
+                lines.add(getString(R.string.summary_record_line,
+                        entry.exerciseName(),
+                        PersonalRecordFormatter.typeLabel(getResources(), entry, unit, locale),
+                        PersonalRecordFormatter.valueText(getResources(), entry, unit, locale)));
+            }
+            int hidden = total - shown;
+            if (hidden > 0) {
+                lines.add(getResources().getQuantityString(
+                        R.plurals.summary_records_more, hidden, hidden));
+            }
         }
         openDialog = new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(R.string.summary_title)

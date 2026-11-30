@@ -39,7 +39,7 @@ erDiagram
 ### `app_metadata`
 | Coluna | Tipo | Notas |
 |---|---|---|
-| `meta_key` | TEXT PK | `catalog_version`, `current_user_id` |
+| `meta_key` | TEXT PK | `catalog_version`, `current_user_id`, `pr_history_version` |
 | `meta_value` | TEXT NOT NULL | |
 
 Fica dentro do banco (e não em SharedPreferences) para que catálogo e banco nunca fiquem
@@ -327,6 +327,36 @@ garantindo no banco que uma mesma medição nunca carregue duas vezes a mesma m�
 chave-valor pronto para receber as métricas opcionais de bioimpedância da Fase 11 sem nova
 migração.
 
+## 2d. Esquema — versão 6 (histórico de recordes pessoais)
+
+Primeira mudança de esquema após a v5: cria apenas `personal_record` e seus cinco índices, sem
+alterar nenhuma tabela existente. O histórico de bancos anteriores é reconstruído uma única vez na
+abertura (`PersonalRecordRepository.ensureBackfilled`, controlado por `app_metadata.pr_history_version`).
+
+### `personal_record` (v6)
+| Coluna | Tipo | Notas |
+|---|---|---|
+| `id` | TEXT PK | UUID v7 gerado no cliente |
+| `owner_user_id` | TEXT NOT NULL | |
+| `exercise_id` | TEXT NOT NULL FK → `exercise.id` (`ON DELETE NO ACTION`) | Catálogo só é desativado |
+| `record_type` | TEXT NOT NULL | `MAX_WEIGHT`, `MAX_REPS_AT_WEIGHT`, `MAX_SET_VOLUME`, `MAX_SESSION_VOLUME`, `EST_1RM` |
+| `value` | INTEGER NOT NULL | Valor do marco: gramas em carga/volume/1RM; número de reps em `MAX_REPS_AT_WEIGHT` |
+| `weight_g` | INTEGER NULL | Carga exata em gramas que chaveia `MAX_REPS_AT_WEIGHT`; `NULL` em `MAX_WEIGHT` (onde `value` já é gramas) e recordes de volume |
+| `reps` | INTEGER NULL | Repetições associadas à série recordista (`NULL` em `MAX_SESSION_VOLUME`) |
+| `load_basis` | TEXT NOT NULL | `TOTAL` ou `PER_IMPLEMENT`, preservado do snapshot da sessão (volume usa `TOTAL`) |
+| `session_id` | TEXT NOT NULL FK → `workout_session.id` (`ON DELETE CASCADE`) | Sessão em que o marco aconteceu |
+| `set_log_id` | TEXT NULL FK → `set_log.id` (`ON DELETE SET NULL`) | Série específica do recorde (`NULL` em `MAX_SESSION_VOLUME` ou se a série for apagada) |
+| `achieved_at` | INTEGER NOT NULL | Epoch ms UTC do registro |
+| `is_baseline` | INTEGER NOT NULL | `1` na 1ª ocorrência do tipo (linha de base, sem celebração); `0` em superação real |
+
+Índices: `owner_user_id`, (`owner_user_id`, `exercise_id`), `exercise_id`, `session_id` e `set_log_id`.
+
+**Dado derivado e recalculável:** `PersonalRecordRepository` grava novos marcos dentro da mesma
+transação de finalização do treino (`ActiveSessionRepository.finish`), e recalcula os exercícios
+afetados dentro da transação de exclusão lógica de sessão (`HistoryRepository.delete`), usando a
+mesma engine pura `PersonalRecordHistory` no `:domain`. Leitura em `PersonalRecordDao` também
+exige `s.owner_user_id = current_user_id`, `s.deleted_at IS NULL` e `s.status = 'COMPLETED'`.
+
 ## 3. Tabelas planejadas (próximas migrations)
 
 ### Fase 1 — mídia
@@ -348,10 +378,7 @@ As sessões **já existem** (ver §2). Continuam planejados, e **não foram cria
   filtram `parent_set_id IS NULL`; falta a interface para registrar as etapas.
 
 ### Fase 5 — recordes e peso corporal
-- `personal_record`: `id`, `owner_user_id`, `exercise_id`, `record_type` (`MAX_WEIGHT`,
-  `MAX_REPS_AT_WEIGHT`, `MAX_SET_VOLUME`, `MAX_SESSION_VOLUME`, `EST_1RM`), `value` INTEGER,
-  `weight_g`, `reps`, `session_id`, `set_log_id`, `achieved_at`, `is_baseline`. Um registro por novo
-  PR (histórico preservado). Dado **derivado**: pode ser recalculado a partir das sessões.
+- ✅ `personal_record` entrou na **v6** (ver §2d).
 - ✅ `body_metric_definition`, `body_measurement` e `body_metric_value` entraram na **v5** (ver §2c).
 
 ### Fase 6 — rotinas e metas
@@ -412,6 +439,10 @@ revogação), `change_log` (sequência monotônica por usuário para o pull).
   `body_metric_value` (com índice único em `(measurement_id, metric_id)` e cascade no filho) e
   semeia `body_weight` (`unit = "g"`) com `INSERT OR IGNORE`. O `MigrationTest` vai de v1 a v5 e
   prova a semente, a unicidade por medição/métrica e o cascade.
+- **v5 → v6** (`AppDatabase.MIGRATION_5_6`): cria `personal_record` (com FKs `exercise` `NO ACTION`,
+  `workout_session` `CASCADE` e `set_log` `SET NULL`, incluindo `load_basis`) e seus 5 índices. O
+  `MigrationTest` vai de v1 a v6 e prova a preservação de `load_basis`/`is_baseline`, `SET NULL` ao
+  excluir `set_log` e `CASCADE` ao remover `workout_session`.
 - **Nunca** `fallbackToDestructiveMigration` em builds de release: o usuário usa o app de verdade.
 
 ## 6. Correspondência com PostgreSQL (Fase 8)

@@ -22,6 +22,7 @@ import io.github.thiagojosetj.gym.databinding.ItemHistoryComparisonExerciseBindi
 import io.github.thiagojosetj.gym.databinding.ItemHistoryComparisonNoteBinding;
 import io.github.thiagojosetj.gym.databinding.ItemHistoryComparisonSetBinding;
 import io.github.thiagojosetj.gym.databinding.ItemHistoryExerciseBinding;
+import io.github.thiagojosetj.gym.databinding.ItemHistoryRecordBinding;
 import io.github.thiagojosetj.gym.databinding.ItemHistorySectionTitleBinding;
 import io.github.thiagojosetj.gym.databinding.ItemHistorySetBinding;
 import io.github.thiagojosetj.gym.databinding.ItemHistorySummaryBinding;
@@ -158,8 +159,27 @@ final class SessionDetailAdapter extends ListAdapter<DetailRow, RecyclerView.Vie
             setLine(views.timeUnderTension, row.timeUnderTension());
             bindRating(row);
             bindNote(row);
+            bindRecords(row);
             bindComparison(row);
             setOptional(views.exercisesTitle, row.exercisesTitle());
+        }
+
+        private void bindRecords(DetailRow.Summary row) {
+            views.sessionRecordsRows.removeAllViews();
+            boolean any = row.recordsTitle() != null && !row.records().isEmpty();
+            views.sessionRecordsCard.setVisibility(any ? View.VISIBLE : View.GONE);
+            if (!any) {
+                return;
+            }
+            views.sessionRecordsTitle.setText(row.recordsTitle());
+            LayoutInflater inflater = LayoutInflater.from(itemView.getContext());
+            for (DetailRow.Line line : row.records()) {
+                ItemHistoryRecordBinding item = ItemHistoryRecordBinding.inflate(
+                        inflater, views.sessionRecordsRows, false);
+                item.sessionRecordLine.setText(line.text());
+                item.sessionRecordLine.setContentDescription(line.spoken());
+                views.sessionRecordsRows.addView(item.getRoot());
+            }
         }
 
         /**
@@ -256,6 +276,8 @@ final class SessionDetailAdapter extends ListAdapter<DetailRow, RecyclerView.Vie
 
         void bind(DetailRow.ExerciseHeader row) {
             views.name.setText(row.name());
+            views.exercisePrBadge.setVisibility(
+                    row.hasPersonalRecord() ? View.VISIBLE : View.GONE);
             views.sets.setText(row.sets());
             views.volume.setText(row.volume());
         }

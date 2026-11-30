@@ -33,6 +33,7 @@ import io.github.thiagojosetj.gym.data.local.row.PreviousSetRow;
 import io.github.thiagojosetj.gym.data.local.row.SessionHeaderRow;
 import io.github.thiagojosetj.gym.data.local.row.TemplateExerciseRow;
 import io.github.thiagojosetj.gym.data.local.row.TemplateGroupRow;
+import io.github.thiagojosetj.gym.domain.progress.PersonalRecordEntry;
 import io.github.thiagojosetj.gym.domain.session.ActiveSession;
 import io.github.thiagojosetj.gym.domain.session.FinishReview;
 import io.github.thiagojosetj.gym.domain.session.GroupRounds;
@@ -79,6 +80,7 @@ public final class ActiveSessionRepository {
     private final SessionDao dao;
     private final TemplateDao templates;
     private final UserRepository users;
+    private final PersonalRecordRepository personalRecords;
     private final AppExecutors executors;
     private final Clock clock;
     private final Supplier<ZoneId> zone;
@@ -89,12 +91,15 @@ public final class ActiveSessionRepository {
      *             flight or a manual time-zone change, and {@code time_zone} must record the zone the
      *             workout was actually performed in.
      */
-    public ActiveSessionRepository(AppDatabase database, UserRepository users, AppExecutors executors,
-                                   Clock clock, Supplier<ZoneId> zone, IdGenerator ids) {
+    public ActiveSessionRepository(AppDatabase database, UserRepository users,
+                                   PersonalRecordRepository personalRecords,
+                                   AppExecutors executors, Clock clock, Supplier<ZoneId> zone,
+                                   IdGenerator ids) {
         this.database = database;
         this.dao = database.sessionDao();
         this.templates = database.templateDao();
         this.users = users;
+        this.personalRecords = personalRecords;
         this.executors = executors;
         this.clock = clock;
         this.zone = zone;
@@ -272,9 +277,12 @@ public final class ActiveSessionRepository {
                 if (session.status != SessionStatus.ACTIVE) {
                     // Already finished or discarded: re-finishing would move ended_at and inflate
                     // the duration. The summary is rebuilt from what is stored instead.
-                    summary[0] = SessionSummary.of(SessionMapper.toSession(requireHeader(sessionId),
-                            dao.findRows(sessionId), dao.findPreviousSets(sessionId)),
+                    SessionSummary base = SessionSummary.of(SessionMapper.toSession(
+                                    requireHeader(sessionId),
+                                    dao.findRows(sessionId), dao.findPreviousSets(sessionId)),
                             session.endedAt == null ? now : session.endedAt);
+                    summary[0] = base.withAchievedRecords(
+                            personalRecords.findAchievedBySessionSync(sessionId));
                     return;
                 }
                 ActiveSession snapshot = SessionMapper.toSession(requireHeader(sessionId),
@@ -298,9 +306,19 @@ public final class ActiveSessionRepository {
                 touch(session, now);
                 dao.updateSession(session);
 
+                List<PersonalRecordEntry> milestones =
+                        personalRecords.recordForFinishedSessionSync(session.ownerUserId, sessionId);
+                List<PersonalRecordEntry> achieved = new ArrayList<>();
+                for (PersonalRecordEntry entry : milestones) {
+                    if (entry.isAchievement()) {
+                        achieved.add(entry);
+                    }
+                }
+
                 // Re-read so the summary describes what is now in the database, not what was planned.
                 summary[0] = SessionSummary.of(SessionMapper.toSession(requireHeader(sessionId),
-                        dao.findRows(sessionId), dao.findPreviousSets(sessionId)), now);
+                        dao.findRows(sessionId), dao.findPreviousSets(sessionId)), now)
+                        .withAchievedRecords(achieved);
             });
             return summary[0];
         }, onFinished, error -> onError.accept(unwrap(error)));

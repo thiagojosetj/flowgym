@@ -12,17 +12,17 @@
 
 ## Atualizado em
 
-**30/11/2026** · por: Coordenador · **Migração v5 e `PRG-05` (peso corporal) entregues**: banco na versão **5** (`body_metric_definition`, `body_measurement`, `body_metric_value`), regras puras em `domain.body`, tela com gráfico em `Canvas` (`SessionChartView`), filtro de janela, suporte a `kg`/`lb`, **15/15 mutações mortas**
+**30/11/2026** · por: Coordenador · **Migração v6 e Histórico de Recordes (`personal_record`, `PRODUCT_SPEC` §10) entregues**: banco na versão **6** (`personal_record`), Fase 5 **100% fechada no código/JVM**, cálculo puro no `:domain` (`PersonalRecordHistory`, API 28+), backfill único, gravação na finalização, recálculo ao excluir sessão, histórico cronológico em `ExerciseProgressFragment`, celebração no resumo e cartão/selo `"PR"` em `SessionDetailFragment`, **15/15 mutações mortas**
 
 ## Onde estamos
 
 | | |
 |---|---|
-| **Branch** | `claude/determined-mccarthy-u3ttk4`, **à frente de `main` (`575d9d3`)** com a correção do `DeviceSmokeTest` e a entrega de **migração v5 + PRG-05** |
+| **Branch** | `claude/determined-mccarthy-u3ttk4`, **à frente de `main` (`575d9d3`)** com as entregas de **migração v5 + `PRG-05`** e **migração v6 + histórico de recordes (`personal_record`)** |
 | **PR** | **nenhum aberto.** O [#1](https://github.com/thiagojosetj/flowgym/pull/1) foi mesclado em 29/11/2026 (`d50e3fd`) e o [#2](https://github.com/thiagojosetj/flowgym/pull/2) em 30/11/2026 (`575d9d3`) — ambos **merge commit**, para preservar os corpos dos commits |
 | **`main`** | carrega o projeto inteiro, inclusive `AGENTS.md` e os docs. Trabalhe na branch; **nunca empurre para a `main`** |
-| **Último portão rodado** | **657 testes** (391 app + 266 domain), **0 falhas**, **0 ignorados**, lint com **zero achados** no `lint-results-debug.xml` exceto `AndroidGradlePluginVersion` (a régua do `AGENTS.md` §3; "bloqueante" não é categoria deste portão), `assembleDebugAndroidTest` OK, `assembleRelease` OK |
-| **Banco** | versão **5** |
+| **Último portão rodado** | **676 testes** (402 app + 274 domain), **0 falhas**, **0 ignorados**, lint com **zero achados** no `lint-results-debug.xml` e `lint-results-debug.sarif` exceto `AndroidGradlePluginVersion` (a régua do `AGENTS.md` §3), `assembleDebugAndroidTest` OK, `assembleRelease` OK (APK release sem assinatura: 3.894.089 bytes) |
+| **Banco** | versão **6** |
 | **Último ADR** | **ADR-0043** (engine pura da Fase 6 no `:domain` antes da migração v5) |
 | **Quem desenvolve** | o Coordenador e seu time (este arquivo). O **Claude** entrou como **revisor** (`CLAUDE.md`) |
 
@@ -67,6 +67,17 @@ em 29/11/2026:
   gráfico em `Canvas` (`SessionChartView`), variação neutra (linha de base sem delta contra zero na
   1ª medição), janela `ProgressWindow` com aviso explícito, conversão `kg`/`lb` e seletor de datas
   via `PickedDays`. **15/15 mutações mortas.**
+- **Migração v6 e Histórico de Recordes (`personal_record`, `PRODUCT_SPEC` §10, 30/11/2026):** banco
+  na versão **6** (`personal_record` com FKs `exercise` `NO ACTION`, `workout_session` `CASCADE` e
+  `set_log` `SET NULL`, `load_basis` por marco, `MigrationTest` v1→v6, `SessionRecoveryTest` e
+  `MigrationOnDeviceTest` atualizado para v6), cálculo único em `domain.progress.PersonalRecordHistory`
+  (API 28+, etapas concluídas de drop-set em `MAX_WEIGHT`, `is_baseline` na 1ª ocorrência, empate
+  excluído, chave `(gramas, loadBasis)` para `MAX_REPS_AT_WEIGHT`), backfill único para sessões
+  pré-v6 (`app_metadata.pr_history_version`), gravação na finalização (`ActiveSessionRepository.finish`),
+  recálculo atômico na exclusão lógica de sessão (`HistoryRepository.delete`), histórico cronológico
+  em `ExerciseProgressFragment` (mais recentes primeiro, limite 10 com expandir/recolher, fora da
+  janela `ProgressWindow`), celebração apenas de superações reais no resumo ao finalizar e cartão +
+  selo `"PR"` em `SessionDetailFragment` preservando `/halter` e `kg`/`lb`. **15/15 mutações mortas.**
 
 - **Fila de achados da revisão encerrada (29/11/2026):**
   - **F6 (`ActiveSessionViewModel`):** `WeightUnitFlowTest.switchingUnitWithUnconfirmedWeightDraftPreservesTypedGrams`
@@ -116,24 +127,26 @@ O detalhe item por item, com todas as mutações e pendências de aparelho, est�
 
 ## Em andamento agora
 
-**Migração v5 + `PRG-05` (peso corporal) concluídos, testados (15/15 mutações mortas) e com portão
-verde.** Nenhuma alteração solta em andamento. Aguardando validação no aparelho de
-`:app:connectedDebugAndroidTest` (agora cobrindo `MigrationOnDeviceTest` até v5 e a correção de
-espera do `DeviceSmokeTest`) e a escolha da próxima frente (Fase 6 ou histórico de recordes da §10).
+**Fase 5 está 100% fechada no código/JVM** (`PRG-05` na v5 e **Histórico de Recordes** `personal_record`
+na v6, com 15/15 mutações mortas em cada entrega e portão completo verde). Próxima etapa imediata:
+**Etapa 2 — Fase 6 (Rotinas, Metas e Lembretes, `ROU-01`..`ROU-05`)** com migração v7, telas em
+Java/Views/Material 3 sobre `domain.routine` (ADR-0043) e agendamento de lembretes via WorkManager
+(**ADR-0044**).
 
 ## Próximo passo recomendado
 
-1. **Escolher a próxima frente (próxima evolução de esquema/telas):**
-   - **Fase 6 (Rotinas e Metas):** persistência (`routine`, `routine_slot`, `routine_adjustment`,
-     `goal`, `workout_session.routine_id/.routine_date`), telas na Home e lembretes via WorkManager
-     sobre a engine já pronta em `domain.routine` (18/18 mutações mortas).
-   - **Histórico de recordes da §10 (`personal_record`)** e **técnicas de escopo exercício**
-     (`PIR`/`PIV`) — após decisão sobre a pergunta aberta #1 (empate entre bases de carga na §10).
+1. **Etapa 2 — Fase 6 (Rotinas, Metas e Lembretes, `ROU-01`..`ROU-05`):**
+   - Migração v7 (`routine`, `routine_slot`, `routine_adjustment`, `goal`,
+     `workout_session.routine_id/.routine_date`), repositórios concretos, integração de finalização e
+     cartão **"Próximo treino"** em `HomeFragment` com prévia antes/depois, **Consistência ×
+     Aderência** (§12.3) e **Metas semanais** (`ROU-05`), além de lembretes com
+     `androidx.work:work-runtime` + `RoutineReminderPolicy` e novo **ADR-0044**.
 2. **No dono (aparelho):** reexecutar `:app:connectedDebugAndroidTest` no Galaxy S24+ para confirmar
-   **4/4** verdes (agora validando também v4→v5 e `DeviceSmokeTest`), criar a keystore de release e os
-   4 secrets ([`DEVICE_SETUP.md`](DEVICE_SETUP.md)), abrir o APK release (R8) pela primeira vez, e
-   conferir com fonte ampliada (incluindo `BodyWeightFragment` e toolbar de Progresso), TalkBack e
-   som/vibração com a tela apagada.
+   **4/4** verdes (agora validando v4→v5, **v5→v6** e `DeviceSmokeTest`), criar a keystore de release
+   e os 4 secrets ([`DEVICE_SETUP.md`](DEVICE_SETUP.md)), abrir o APK release (R8) pela primeira vez,
+   e conferir com fonte ampliada e TalkBack (`BodyWeightFragment`, histórico de PRs em
+   `ExerciseProgressFragment` e cartão/selo `"PR"` em `SessionDetailFragment`/resumo), além de som e
+   vibração com a tela apagada.
 
 ## Verificado em aparelho — 29/11/2026 (o que mudou de verdade)
 
@@ -165,16 +178,15 @@ qualquer teste com dados reais, nunca depois. As duas coisas estão no `DEVICE_T
    v3 → v4 com dados reais.~~ **Feito em 29/11/2026**, com backup de 397 KB antes.
 6. ~~Revisar e mesclar o PR #2.~~ **Feito em 30/11/2026** (`575d9d3`).
 
-**Na fila das próximas evoluções de esquema (v6+):**
+**Na fila das próximas evoluções de esquema (v7+):**
 
 - **Fase 6 (Rotinas e Metas):** persistência (`routine`, `routine_slot`, `routine_adjustment`,
   `goal`, `workout_session.routine_id/.routine_date`), UI na Home e lembretes via WorkManager.
-- **Histórico de recordes da §10 (`personal_record`)**: aguarda decisão na pergunta aberta #1
-  (empate barra vs. halter na §10).
 - **Técnicas de escopo exercício** (pirâmides, `PIR`/`PIV`): `template_exercise` ainda não tem
   coluna de técnica.
 
-*(**PRG-05 peso corporal** já entrou na **v5** em 30/11/2026.)*
+*(**PRG-05 peso corporal** entrou na **v5** em 30/11/2026; **histórico de recordes `personal_record`**
+entrou na **v6** em 30/11/2026.)*
 
 ## Decisões deste chat que ainda não estão em ADR
 
@@ -199,10 +211,10 @@ contradiz ADR existente, então não houve ADR novo.
 ## Perguntas abertas para o dono
 
 1. **§10, empate entre bases de carga.** A §10 compara "a carga exata em gramas", então **12 kg por
-   halter empata com uma barra de 12 kg**, apesar de ser o dobro do trabalho. Está implementado como
-   a §10 está escrita. Misturar bases no mesmo exercício é raro (normalmente são dois exercícios
-   diferentes do catálogo). Se for para mudar a regra, **muda na §10 primeiro** — é decisão de
-   produto, não de código.
+   halter empata com uma barra de 12 kg**, apesar de ser o dobro do trabalho. Conforme orientação
+   do dono em 30/11/2026, o comportamento da §10 foi **mantido sem alteração silenciosa** na
+   entrega da v6, preservando a `load_basis` no snapshot persistido e na exibição. Se no futuro for
+   para mudar a regra, **muda na §10 primeiro**.
 
 ## Armadilhas medidas que voltam a morder
 

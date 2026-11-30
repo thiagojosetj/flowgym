@@ -7,21 +7,12 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-import io.github.thiagojosetj.gym.domain.model.Weight;
-import io.github.thiagojosetj.gym.domain.session.LoggedSet;
-import io.github.thiagojosetj.gym.domain.session.SessionExercise;
-import io.github.thiagojosetj.gym.domain.session.SessionVolume;
-
 /**
- * The personal records of one exercise (PRODUCT_SPEC section 10), computed from the history.
+ * The current personal records of one exercise (PRODUCT_SPEC section 10), derived from its
+ * chronological record history.
  *
- * <p><b>Derived, not stored.</b> Section 10 says a PR can always be recomputed from the sessions,
- * and so it is: there is no table here and nothing to keep in step. What a table would add is the
- * HISTORY of records - every PR ever beaten, kept as its own row - and that is the one thing this
- * cannot answer. It answers what the records are now and when each was set.
- *
- * <p><b>A tie is not a record.</b> Equalling your best is not beating it, so every comparison here
- * is strictly greater. And the first time an exercise is performed sets a <b>baseline</b>, not an
+ * <p><b>A tie is not a record.</b> Equalling your best is not beating it, so every comparison is
+ * strictly greater. And the first time an exercise is performed sets a <b>baseline</b>, not an
  * achievement: there was nothing to beat. {@code isBaseline} says which, so a screen can show the
  * number without congratulating anybody for turning up.
  *
@@ -86,50 +77,57 @@ public record ExercisePersonalRecords(
     }
 
     /**
-     * Reads the records out of an exercise's whole history.
+     * Reads the current headline records out of an exercise's whole history.
      *
      * @param appearances every time the exercise was performed, OLDEST FIRST. The order decides
      *                    which values are a baseline, so a caller that hands them over newest
      *                    first would turn the first session's numbers into achievements
      */
     public static ExercisePersonalRecords of(List<ExerciseAppearance> appearances) {
-        if (appearances == null || appearances.isEmpty()) {
+        return fromHistory(PersonalRecordHistory.of(appearances));
+    }
+
+    /**
+     * Projects the current headline records from an oldest-first list of
+     * {@link PersonalRecordEntry} milestones.
+     */
+    public static ExercisePersonalRecords fromHistory(List<PersonalRecordEntry> history) {
+        if (history == null || history.isEmpty()) {
             return NONE;
         }
-        String firstSessionId = appearances.get(0).sessionId();
         Record maxLoad = null;
         Record maxSetVolume = null;
         Record maxSessionVolume = null;
         Map<LoadKey, RepsAtLoad> bestRepsByLoad = new LinkedHashMap<>();
 
-        for (ExerciseAppearance appearance : appearances) {
-            SessionExercise exercise = appearance.exercise();
-            boolean baseline = appearance.sessionId().equals(firstSessionId);
-            boolean perImplement = exercise.isLoadPerImplement();
-            long sessionVolume = 0L;
-            for (LoggedSet set : exercise.sets()) {
-                if (!set.isCompleted() || set.isWarmUp()) {
-                    continue;
+        for (PersonalRecordEntry entry : history) {
+            switch (entry.recordType()) {
+                case MAX_WEIGHT -> maxLoad = new Record(
+                        entry.value(), entry.sessionId(), entry.localDate(),
+                        entry.isBaseline(), entry.isLoadPerImplement());
+                case MAX_SET_VOLUME -> maxSetVolume = new Record(
+                        entry.value(), entry.sessionId(), entry.localDate(),
+                        entry.isBaseline(), false);
+                case MAX_SESSION_VOLUME -> maxSessionVolume = new Record(
+                        entry.value(), entry.sessionId(), entry.localDate(),
+                        entry.isBaseline(), false);
+                case MAX_REPS_AT_WEIGHT -> {
+                    if (entry.weightGrams() != null) {
+                        boolean perImplement = entry.isLoadPerImplement();
+                        bestRepsByLoad.put(
+                                new LoadKey(entry.weightGrams(), perImplement),
+                                new RepsAtLoad(
+                                        entry.weightGrams(),
+                                        (int) entry.value(),
+                                        entry.sessionId(),
+                                        entry.localDate(),
+                                        entry.isBaseline(),
+                                        perImplement));
+                    }
                 }
-                Integer reps = exercise.totalRepsOf(set);
-                Weight typed = set.values().weight();
-                if (typed != null && reps != null && reps >= 1 && exercise.trackingType().usesWeight()) {
-                    // A tie is not a record, here and everywhere below.
-                    maxLoad = better(maxLoad, typed.grams(), appearance, baseline, perImplement);
-                    bestRepsByLoad.merge(new LoadKey(typed.grams(), perImplement),
-                            new RepsAtLoad(typed.grams(), reps, appearance.sessionId(),
-                                    appearance.localDate(), baseline, perImplement),
-                            (old, fresh) -> fresh.reps() > old.reps() ? fresh : old);
+                case EST_1RM -> {
+                    // Reserved for PRODUCT_SPEC §18 Q6.
                 }
-                long setVolume = SessionVolume.ofSet(exercise, set).loadGrams();
-                if (setVolume > 0L) {
-                    maxSetVolume = better(maxSetVolume, setVolume, appearance, baseline, false);
-                    sessionVolume += setVolume;
-                }
-            }
-            if (sessionVolume > 0L) {
-                maxSessionVolume = better(maxSessionVolume, sessionVolume, appearance, baseline,
-                        false);
             }
         }
         List<RepsAtLoad> reps = new ArrayList<>(bestRepsByLoad.values());
@@ -140,14 +138,5 @@ public record ExercisePersonalRecords(
                 .thenComparing(RepsAtLoad::loadPerImplement)
                 .reversed());
         return new ExercisePersonalRecords(maxLoad, maxSetVolume, maxSessionVolume, reps);
-    }
-
-    private static Record better(Record current, long candidate, ExerciseAppearance appearance,
-                                 boolean baseline, boolean perImplement) {
-        if (current != null && candidate <= current.value()) {
-            return current;
-        }
-        return new Record(candidate, appearance.sessionId(), appearance.localDate(), baseline,
-                perImplement);
     }
 }

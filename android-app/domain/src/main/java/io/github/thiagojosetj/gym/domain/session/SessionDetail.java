@@ -4,6 +4,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import io.github.thiagojosetj.gym.domain.progress.PersonalRecordEntry;
+
 /**
  * Everything the screen of one finished session shows (PRODUCT_SPEC HIS-01, HIS-03 and HIS-04),
  * built only from what that session itself stored.
@@ -16,9 +18,11 @@ import java.util.List;
  * no later value to wait for. That also removes a whole class of bug: nothing here can be rendered
  * half-built while a second query is still on its way.
  *
- * @param rating     the 1-5 rating the person gave, or null when they gave none. Null is not zero
- * @param comparison the previous session of the same workout, or null when this was the first time
- *                   that workout was performed
+ * @param rating          the 1-5 rating the person gave, or null when they gave none. Null is not
+ *                        zero
+ * @param comparison      the previous session of the same workout, or null when this was the first
+ *                        time that workout was performed
+ * @param achievedRecords non-baseline personal records broken in this session (PRODUCT_SPEC §10)
  */
 public record SessionDetail(
         ActiveSession session,
@@ -27,12 +31,29 @@ public record SessionDetail(
         String timeZone,
         Integer rating,
         List<SessionExerciseSummary> exercises,
-        SessionComparison comparison) {
+        SessionComparison comparison,
+        List<PersonalRecordEntry> achievedRecords) {
 
     public SessionDetail {
         exercises = exercises == null
                 ? Collections.emptyList()
                 : Collections.unmodifiableList(new ArrayList<>(exercises));
+        achievedRecords = achievedRecords == null
+                ? Collections.emptyList()
+                : Collections.unmodifiableList(new ArrayList<>(achievedRecords));
+    }
+
+    /** Backwards-compatible constructor without PR achievements. */
+    public SessionDetail(
+            ActiveSession session,
+            SessionSummary summary,
+            String localDate,
+            String timeZone,
+            Integer rating,
+            List<SessionExerciseSummary> exercises,
+            SessionComparison comparison) {
+        this(session, summary, localDate, timeZone, rating, exercises, comparison,
+                Collections.emptyList());
     }
 
     /**
@@ -50,22 +71,45 @@ public record SessionDetail(
                                    Integer rating, SessionSummary previous,
                                    List<SessionExercise> previousExercises,
                                    long previousStartedAt, String previousTimeZone) {
+        return of(session, localDate, timeZone, rating, previous, previousExercises,
+                previousStartedAt, previousTimeZone, Collections.emptyList());
+    }
+
+    public static SessionDetail of(ActiveSession session, String localDate, String timeZone,
+                                   Integer rating, SessionSummary previous,
+                                   List<SessionExercise> previousExercises,
+                                   long previousStartedAt, String previousTimeZone,
+                                   List<PersonalRecordEntry> achievedRecords) {
         SessionClock clock = session.header().clock();
         // A finished session's clock ignores "now" entirely; passing the end instant keeps the call
         // honest if this is ever handed a session that is somehow still running.
         long now = clock.endedAt() == null ? clock.startedAt() : clock.endedAt();
-        SessionSummary summary = SessionSummary.of(session, now);
+        SessionSummary summary = SessionSummary.of(session, now)
+                .withAchievedRecords(achievedRecords);
         List<SessionExerciseSummary> rollups = new ArrayList<>(session.exercises().size());
         for (SessionExercise exercise : session.exercises()) {
             rollups.add(SessionExerciseSummary.of(exercise));
         }
         return new SessionDetail(session, summary, localDate, timeZone, rating, rollups,
                 SessionComparison.between(summary, session.exercises(), previous,
-                        previousExercises, previousStartedAt, previousTimeZone));
+                        previousExercises, previousStartedAt, previousTimeZone),
+                achievedRecords);
     }
 
     public boolean hasComparison() {
         return comparison != null;
+    }
+
+    public boolean hasPersonalRecordForExercise(String exerciseId) {
+        if (exerciseId == null) {
+            return false;
+        }
+        for (PersonalRecordEntry entry : achievedRecords) {
+            if (exerciseId.equals(entry.exerciseId())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -77,7 +121,7 @@ public record SessionDetail(
      */
     public SessionDetail withRating(Integer newRating) {
         return new SessionDetail(session, summary, localDate, timeZone, newRating, exercises,
-                comparison);
+                comparison, achievedRecords);
     }
 
     /**
@@ -90,7 +134,7 @@ public record SessionDetail(
      */
     public SessionDetail withNotes(String newNotes) {
         return new SessionDetail(session.withNotes(newNotes), summary, localDate, timeZone,
-                rating, exercises, comparison);
+                rating, exercises, comparison, achievedRecords);
     }
 
     /** What the person wrote about this session, or null when they wrote nothing. */

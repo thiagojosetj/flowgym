@@ -10,8 +10,8 @@ import io.github.thiagojosetj.gym.domain.session.SessionExercise;
 import io.github.thiagojosetj.gym.domain.session.SessionVolume;
 
 /**
- * One exercise across its whole history (PRODUCT_SPEC PRG-03): what each session did with it, and
- * the records that came out of that.
+ * One exercise across its whole history (PRODUCT_SPEC PRG-03): what each session did with it, the
+ * current records, and the full chronological history of record milestones.
  *
  * <p>Oldest first, because that is the order a chart reads and the order that decides what counts
  * as a baseline (section 10).
@@ -22,7 +22,14 @@ import io.github.thiagojosetj.gym.domain.session.SessionVolume;
  * is how a screen invents a jump nobody lifted.
  */
 public record ExerciseProgress(String exerciseId, String name, List<Point> sessions,
-                               ExercisePersonalRecords records) {
+                               ExercisePersonalRecords records,
+                               List<PersonalRecordEntry> recordHistory) {
+
+    /** Backwards-compatible constructor without persisted PR timeline. */
+    public ExerciseProgress(String exerciseId, String name, List<Point> sessions,
+                            ExercisePersonalRecords records) {
+        this(exerciseId, name, sessions, records, Collections.emptyList());
+    }
 
     /**
      * What one session did with this exercise.
@@ -57,6 +64,9 @@ public record ExerciseProgress(String exerciseId, String name, List<Point> sessi
         sessions = sessions == null
                 ? Collections.emptyList()
                 : Collections.unmodifiableList(new ArrayList<>(sessions));
+        recordHistory = recordHistory == null
+                ? Collections.emptyList()
+                : Collections.unmodifiableList(new ArrayList<>(recordHistory));
     }
 
     public boolean isEmpty() {
@@ -74,6 +84,16 @@ public record ExerciseProgress(String exerciseId, String name, List<Point> sessi
      */
     public static ExerciseProgress of(String exerciseId, String name,
                                       List<ExerciseAppearance> appearances) {
+        List<PersonalRecordEntry> history = PersonalRecordHistory.of(appearances);
+        return of(exerciseId, name, appearances, history);
+    }
+
+    /**
+     * Builds the progress view combining computed session points with the stored record timeline.
+     */
+    public static ExerciseProgress of(String exerciseId, String name,
+                                      List<ExerciseAppearance> appearances,
+                                      List<PersonalRecordEntry> recordHistory) {
         List<Point> points = new ArrayList<>(appearances == null ? 0 : appearances.size());
         if (appearances != null) {
             for (ExerciseAppearance appearance : appearances) {
@@ -81,7 +101,7 @@ public record ExerciseProgress(String exerciseId, String name, List<Point> sessi
             }
         }
         return new ExerciseProgress(exerciseId, name, points,
-                ExercisePersonalRecords.of(appearances));
+                ExercisePersonalRecords.of(appearances), recordHistory);
     }
 
     private static Point pointOf(ExerciseAppearance appearance) {
@@ -90,18 +110,31 @@ public record ExerciseProgress(String exerciseId, String name, List<Point> sessi
         int performed = 0;
         long maxLoad = 0L;
         boolean anyLoad = false;
+        boolean usesWeight = exercise.trackingType().usesWeight();
         for (LoggedSet set : exercise.sets()) {
             if (!set.isCompleted() || set.isWarmUp()) {
                 continue;
             }
             performed++;
-            Weight typed = set.values().weight();
-            if (typed != null && exercise.trackingType().usesWeight()) {
-                // Assistance on a body-weight exercise is a negative load, so the first value
-                // seen has to win outright: starting the maximum at zero would report "0 kg" for
-                // someone still using the band.
-                maxLoad = anyLoad ? Math.max(maxLoad, typed.grams()) : typed.grams();
-                anyLoad = true;
+            if (usesWeight) {
+                Weight typed = set.values().weight();
+                if (typed != null) {
+                    // Assistance on a body-weight exercise is a negative load, so the first value
+                    // seen has to win outright: starting the maximum at zero would report "0 kg"
+                    // for someone still using the band.
+                    maxLoad = anyLoad ? Math.max(maxLoad, typed.grams()) : typed.grams();
+                    anyLoad = true;
+                }
+                for (LoggedSet segment : set.segments()) {
+                    if (!segment.isCompleted()) {
+                        continue;
+                    }
+                    Weight segWeight = segment.values().weight();
+                    if (segWeight != null) {
+                        maxLoad = anyLoad ? Math.max(maxLoad, segWeight.grams()) : segWeight.grams();
+                        anyLoad = true;
+                    }
+                }
             }
         }
         return new Point(appearance.sessionId(), appearance.localDate(), appearance.startedAt(),

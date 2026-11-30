@@ -16,4 +16,6 @@ public class ExerciseAppearanceRow {
     public String localDate = "";
 
     public long startedAt;
+
+    public long endedAt;
 }

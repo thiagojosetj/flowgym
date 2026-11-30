@@ -8,9 +8,7 @@ import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.function.Consumer;
 
 import io.github.thiagojosetj.gym.core.AppExecutors;
@@ -18,7 +16,6 @@ import io.github.thiagojosetj.gym.data.local.AppDatabase;
 import io.github.thiagojosetj.gym.data.local.dao.ExerciseDao;
 import io.github.thiagojosetj.gym.data.local.dao.SessionDao;
 import io.github.thiagojosetj.gym.data.local.entity.ExerciseEntity;
-import io.github.thiagojosetj.gym.data.local.row.ExerciseAppearanceRow;
 import io.github.thiagojosetj.gym.data.local.row.ExerciseMuscleGroupRow;
 import io.github.thiagojosetj.gym.data.local.row.SessionHeaderRow;
 import io.github.thiagojosetj.gym.data.local.row.TrainedDayBoundsRow;
@@ -27,10 +24,10 @@ import io.github.thiagojosetj.gym.domain.progress.ExerciseMuscleGroup;
 import io.github.thiagojosetj.gym.domain.progress.ExerciseProgress;
 import io.github.thiagojosetj.gym.domain.progress.PeriodSession;
 import io.github.thiagojosetj.gym.domain.progress.PeriodStatistics;
+import io.github.thiagojosetj.gym.domain.progress.PersonalRecordEntry;
 import io.github.thiagojosetj.gym.domain.progress.ProgressSnapshot;
 import io.github.thiagojosetj.gym.domain.progress.TrainingPeriod;
 import io.github.thiagojosetj.gym.domain.session.ActiveSession;
-import io.github.thiagojosetj.gym.domain.session.SessionExercise;
 
 /**
  * What a week or a month of training came to (PRODUCT_SPEC PRG-04).
@@ -53,11 +50,14 @@ public final class ProgressRepository {
 
     private final SessionDao dao;
     private final ExerciseDao exercises;
+    private final PersonalRecordRepository personalRecords;
     private final AppExecutors executors;
 
-    public ProgressRepository(AppDatabase database, AppExecutors executors) {
+    public ProgressRepository(AppDatabase database, PersonalRecordRepository personalRecords,
+                              AppExecutors executors) {
         this.dao = database.sessionDao();
         this.exercises = database.exerciseDao();
+        this.personalRecords = personalRecords;
         this.executors = executors;
     }
 
@@ -115,33 +115,20 @@ public final class ProgressRepository {
     }
 
     private ExerciseProgress progressOf(String exerciseId) {
-        List<ExerciseAppearanceRow> rows = dao.findAppearancesOfExercise(exerciseId);
+        List<ExerciseAppearance> appearances = PersonalRecordRepository.loadAppearances(
+                dao, exerciseId);
         // The library's name, not the newest snapshot's: the title names the exercise as it is
         // now, while every NUMBER below it still comes from the snapshot of its own session.
         ExerciseEntity entity = exercises.findVisibleById(exerciseId);
         String name = entity == null ? "" : entity.name;
-        if (rows.isEmpty()) {
-            return ExerciseProgress.of(exerciseId, name, Collections.emptyList());
+        if (appearances.isEmpty()) {
+            return ExerciseProgress.of(exerciseId, name, Collections.emptyList(),
+                    Collections.emptyList());
         }
-        Map<String, ExerciseAppearanceRow> bySessionExercise = new HashMap<>();
-        for (ExerciseAppearanceRow row : rows) {
-            bySessionExercise.put(row.sessionExerciseId, row);
-        }
-        List<ExerciseAppearance> appearances = new ArrayList<>(rows.size());
-        // Mapped by the same code the active screen uses, so a drop-set is nested into its set
-        // here exactly as it is there - and counted once, as ADR-0037 requires.
-        for (SessionExercise exercise : SessionMapper.toExercises(dao.findSetsOfExercise(exerciseId),
-                null)) {
-            ExerciseAppearanceRow row = bySessionExercise.get(exercise.id());
-            if (row == null) {
-                // Cannot happen: both queries filter the same sessions. Skipped rather than
-                // guessed at, because an appearance with no day cannot be placed on a chart.
-                continue;
-            }
-            appearances.add(new ExerciseAppearance(row.sessionId, row.localDate, row.startedAt,
-                    exercise));
-        }
-        return ExerciseProgress.of(exerciseId, nameOf(name, appearances), appearances);
+        List<PersonalRecordEntry> storedHistory =
+                personalRecords.findHistoryByExerciseSync(exerciseId);
+        return ExerciseProgress.of(exerciseId, nameOf(name, appearances), appearances,
+                storedHistory);
     }
 
     /**

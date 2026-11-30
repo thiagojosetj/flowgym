@@ -180,10 +180,15 @@ public class WeightUnitFlowTest {
                     hasDescendant(withId(R.id.comparison_volume))));
             onView(withId(R.id.comparison_volume))
                     .check(matches(withText(containsString("lb"))));
-            // Set row for dumbbell shows "lb/halter" (set 1 uses 35 lb/halter so it is unique on screen).
+            // PR highlight card in SessionDetailFragment displays the broken PR in lb/halter.
+            onView(allOf(withId(R.id.session_record_line),
+                    withText(containsString("35 lb/halter")))).check(matches(isDisplayed()));
+            // Set row for dumbbell shows "lb/halter" (scoped to R.id.performed so the PR card does not collide).
             onView(withId(R.id.list)).perform(RecyclerViewActions.scrollTo(
-                    hasDescendant(withText(containsString("35 lb/halter")))));
-            onView(withText(containsString("35 lb/halter"))).check(matches(isDisplayed()));
+                    hasDescendant(allOf(withId(R.id.performed),
+                            withText(containsString("35 lb/halter"))))));
+            onView(allOf(withId(R.id.performed),
+                    withText(containsString("35 lb/halter")))).check(matches(isDisplayed()));
 
             // 2. Period Progress (ProgressFragment): switch to Month (both Sept sessions) -> totals & chart in lb.
             pressBack();

@@ -1,18 +1,24 @@
 package io.github.thiagojosetj.gym.domain.session;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+import io.github.thiagojosetj.gym.domain.progress.PersonalRecordEntry;
+
 /**
- * What the user sees right after finishing (ACT-09). The full summary screen belongs to phase 4
- * (HIS-01); this is the honest subset that can be computed from the session alone.
+ * What the user sees right after finishing (ACT-09 / HIS-01).
  *
- * @param totalMs          end - start
- * @param effectiveMs      total minus the pauses
- * @param performedSets    sets confirmed as done
- * @param skippedSets      sets the user did not perform (kept in history as planned-but-not-done)
- * @param totalReps        repetitions of every performed set, both sides counted (section 9)
- * @param durationSeconds  time under tension of performed timed sets
- * @param volumeGrams      load volume, section 9 - body weight and timed sets are NOT in here
+ * @param totalMs           end - start
+ * @param effectiveMs       total minus the pauses
+ * @param performedSets     sets confirmed as done
+ * @param skippedSets       sets the user did not perform (kept in history as planned-but-not-done)
+ * @param totalReps         repetitions of every performed set, both sides counted (section 9)
+ * @param durationSeconds   time under tension of performed timed sets
+ * @param volumeGrams       load volume, section 9 - body weight and timed sets are NOT in here
  * @param setsOutsideVolume performed sets that legitimately have no load volume, so the screen can
  *                          say so instead of letting the total look complete
+ * @param achievedRecords   non-baseline personal records broken in this session (PRODUCT_SPEC §10)
  */
 public record SessionSummary(
         String sessionId,
@@ -25,7 +31,32 @@ public record SessionSummary(
         int totalReps,
         int durationSeconds,
         long volumeGrams,
-        int setsOutsideVolume) {
+        int setsOutsideVolume,
+        List<PersonalRecordEntry> achievedRecords) {
+
+    public SessionSummary {
+        achievedRecords = achievedRecords == null
+                ? Collections.emptyList()
+                : Collections.unmodifiableList(new ArrayList<>(achievedRecords));
+    }
+
+    /** Backwards-compatible constructor with no PR milestones attached. */
+    public SessionSummary(
+            String sessionId,
+            String name,
+            long totalMs,
+            long effectiveMs,
+            int exercises,
+            int performedSets,
+            int skippedSets,
+            int totalReps,
+            int durationSeconds,
+            long volumeGrams,
+            int setsOutsideVolume) {
+        this(sessionId, name, totalMs, effectiveMs, exercises, performedSets, skippedSets,
+                totalReps, durationSeconds, volumeGrams, setsOutsideVolume,
+                Collections.emptyList());
+    }
 
     public static SessionSummary of(ActiveSession session, long now) {
         SessionVolume.Totals totals = session.totals();
@@ -49,10 +80,20 @@ public record SessionSummary(
                 totals.totalReps(),
                 totals.durationSeconds(),
                 totals.loadGrams(),
-                totals.excludedSets());
+                totals.excludedSets(),
+                Collections.emptyList());
+    }
+
+    public SessionSummary withAchievedRecords(List<PersonalRecordEntry> records) {
+        return new SessionSummary(sessionId, name, totalMs, effectiveMs, exercises, performedSets,
+                skippedSets, totalReps, durationSeconds, volumeGrams, setsOutsideVolume, records);
     }
 
     public boolean hasVolume() {
         return volumeGrams > 0;
+    }
+
+    public boolean hasAchievedRecords() {
+        return !achievedRecords.isEmpty();
     }
 }

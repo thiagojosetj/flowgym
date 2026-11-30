@@ -13,6 +13,7 @@ import io.github.thiagojosetj.gym.data.repository.ActiveSessionRepository;
 import io.github.thiagojosetj.gym.data.repository.BodyMeasurementRepository;
 import io.github.thiagojosetj.gym.data.repository.ExerciseRepository;
 import io.github.thiagojosetj.gym.data.repository.HistoryRepository;
+import io.github.thiagojosetj.gym.data.repository.PersonalRecordRepository;
 import io.github.thiagojosetj.gym.data.repository.ProgressRepository;
 import io.github.thiagojosetj.gym.data.repository.SettingsRepository;
 import io.github.thiagojosetj.gym.data.repository.TechniqueRepository;
@@ -47,6 +48,7 @@ public final class AppContainer {
     public final ActiveSessionRepository activeSessions;
     public final HistoryRepository history;
     public final ProgressRepository progress;
+    public final PersonalRecordRepository personalRecords;
     public final BodyMeasurementRepository bodyMeasurements;
     private final CatalogSeeder catalogSeeder;
 
@@ -82,11 +84,12 @@ public final class AppContainer {
         this.templates = new TemplateRepository(database, users, executors, clock, ids);
         this.techniques = new TechniqueRepository(database.techniqueDao(), executors);
         this.settings = new SettingsRepository(database.userSettingDao(), users, executors, clock);
+        this.personalRecords = new PersonalRecordRepository(database, users, executors, ids);
         // The zone is resolved per session (see the repository): the process can outlive a change.
-        this.activeSessions = new ActiveSessionRepository(database, users, executors, clock,
-                () -> zone, ids);
-        this.history = new HistoryRepository(database, executors, clock);
-        this.progress = new ProgressRepository(database, executors);
+        this.activeSessions = new ActiveSessionRepository(database, users, personalRecords,
+                executors, clock, () -> zone, ids);
+        this.history = new HistoryRepository(database, personalRecords, executors, clock);
+        this.progress = new ProgressRepository(database, personalRecords, executors);
         this.bodyMeasurements = new BodyMeasurementRepository(database, users, executors, clock, ids);
         this.catalogSeeder = new CatalogSeeder(database, catalogSource, clock);
     }
@@ -99,6 +102,7 @@ public final class AppContainer {
         executors.diskIO().execute(() -> {
             users.ensureCurrentUser();
             bodyMeasurements.ensureDefinitions();
+            personalRecords.ensureBackfilled();
             try {
                 catalogSeeder.seedIfNeeded();
             } catch (Exception e) {

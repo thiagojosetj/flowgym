@@ -61,7 +61,8 @@ public class MigrationTest {
 
         database = Room.databaseBuilder(context, AppDatabase.class, DB_NAME)
                 .addMigrations(AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3,
-                        AppDatabase.MIGRATION_3_4, AppDatabase.MIGRATION_4_5)
+                        AppDatabase.MIGRATION_3_4, AppDatabase.MIGRATION_4_5,
+                        AppDatabase.MIGRATION_5_6)
                 .allowMainThreadQueries()
                 .build();
         // Opening runs every migration and validates the schema against the current version.
@@ -137,6 +138,37 @@ public class MigrationTest {
         assertTrue("unique index on (measurement_id, metric_id) must reject duplicates", duplicateRejected);
         db.execSQL("DELETE FROM body_measurement WHERE id = 'bm-1'");
         assertEquals(0, count("SELECT COUNT(*) FROM body_metric_value"));
+
+        // v6: personal_record preserves load_basis/is_baseline, sets set_log_id NULL when set is
+        // deleted, and cascades when workout_session is deleted.
+        db.execSQL("INSERT INTO workout_session (id, owner_user_id, template_id, name, status, started_at,"
+                + " time_zone, local_date, total_paused_ms, created_at, updated_at, sync_status)"
+                + " VALUES ('s-pr', 'user-1', '" + TEMPLATE_ID + "', 'Push A', 'COMPLETED', 20,"
+                + " 'America/Sao_Paulo', '2026-09-26', 0, 20, 20, 'PENDING')");
+        db.execSQL("INSERT INTO session_exercise (id, session_id, exercise_id, position, exercise_name,"
+                + " tracking_type, load_basis, implement_count, laterality, side_mode, rest_seconds)"
+                + " VALUES ('se-pr', 's-pr', 'ex-1', 0, 'Supino', 'WEIGHT_REPS', 'PER_IMPLEMENT',"
+                + " 2, 'BILATERAL', 'COMBINED', 90)");
+        db.execSQL("INSERT INTO set_log (id, session_exercise_id, position, planned_rest_seconds, status,"
+                + " weight_g, reps) VALUES ('sl-pr', 'se-pr', 0, 90, 'COMPLETED', 20000, 10)");
+        db.execSQL("INSERT INTO personal_record (id, owner_user_id, exercise_id, record_type, value,"
+                + " weight_g, reps, load_basis, session_id, set_log_id, achieved_at, is_baseline)"
+                + " VALUES ('pr-1', 'user-1', 'ex-1', 'MAX_WEIGHT', 20000, NULL, 10,"
+                + " 'PER_IMPLEMENT', 's-pr', 'sl-pr', 20, 1)");
+        try (Cursor pr = db.query("SELECT load_basis, is_baseline, set_log_id FROM personal_record"
+                + " WHERE id = 'pr-1'")) {
+            assertTrue(pr.moveToFirst());
+            assertEquals("PER_IMPLEMENT", pr.getString(0));
+            assertEquals(1, pr.getInt(1));
+            assertEquals("sl-pr", pr.getString(2));
+        }
+        db.execSQL("DELETE FROM set_log WHERE id = 'sl-pr'");
+        try (Cursor prAfterSetDelete = db.query("SELECT set_log_id FROM personal_record WHERE id = 'pr-1'")) {
+            assertTrue(prAfterSetDelete.moveToFirst());
+            assertTrue(prAfterSetDelete.isNull(0));
+        }
+        db.execSQL("DELETE FROM workout_session WHERE id = 's-pr'");
+        assertEquals(0, count("SELECT COUNT(*) FROM personal_record"));
     }
 
     /** Creates the v1 database exactly as Room would have left it (schema + identity hash). */

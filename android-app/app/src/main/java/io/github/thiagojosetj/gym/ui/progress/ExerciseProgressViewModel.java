@@ -44,7 +44,8 @@ public final class ExerciseProgressViewModel extends ViewModel {
      */
     public record State(boolean loading, @Nullable ExerciseProgress progress, boolean failed,
                         ProgressWindow window, ChartMeasure measure,
-                        List<ExerciseProgress.Point> shown, WeightUnit weightUnit) {
+                        List<ExerciseProgress.Point> shown, WeightUnit weightUnit,
+                        boolean prHistoryExpanded) {
         public State {
             weightUnit = weightUnit == null ? AppSettings.standard().weightUnit() : weightUnit;
         }
@@ -60,11 +61,12 @@ public final class ExerciseProgressViewModel extends ViewModel {
     private ChartMeasure measure = ChartMeasure.LOAD;
     @Nullable
     private WeightUnit currentUnit;
+    private boolean prHistoryExpanded;
 
     public ExerciseProgressViewModel(ProgressRepository progress, SettingsRepository settings,
                                      String exerciseId) {
         state.setValue(new State(true, null, false, ProgressWindow.ALL, ChartMeasure.LOAD,
-                Collections.emptyList(), AppSettings.standard().weightUnit()));
+                Collections.emptyList(), AppSettings.standard().weightUnit(), false));
         LiveData<WeightUnit> unitSource = Transformations.distinctUntilChanged(
                 Transformations.map(settings.observeSettings(), AppSettings::weightUnit));
         state.addSource(unitSource, unit -> {
@@ -112,6 +114,12 @@ public final class ExerciseProgressViewModel extends ViewModel {
         publish();
     }
 
+    /** Toggles between the top 10 and the full chronological PR milestone list. */
+    public void togglePrHistoryExpanded() {
+        prHistoryExpanded = !prHistoryExpanded;
+        publish();
+    }
+
     private void publish() {
         if (!loadedDone || currentUnit == null) {
             return;
@@ -119,6 +127,7 @@ public final class ExerciseProgressViewModel extends ViewModel {
         List<ExerciseProgress.Point> shown = loaded == null
                 ? Collections.emptyList()
                 : window.applyTo(loaded.sessions());
-        state.setValue(new State(false, loaded, loadFailed, window, measure, shown, currentUnit));
+        state.setValue(new State(false, loaded, loadFailed, window, measure, shown, currentUnit,
+                prHistoryExpanded));
     }
 }

@@ -22,16 +22,21 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
+import com.google.android.material.color.MaterialColors;
+
 import io.github.thiagojosetj.gym.AppContainer;
 import io.github.thiagojosetj.gym.R;
 import io.github.thiagojosetj.gym.databinding.FragmentExerciseProgressBinding;
 import io.github.thiagojosetj.gym.databinding.ItemExerciseProgressRecordBinding;
 import io.github.thiagojosetj.gym.databinding.ItemExerciseProgressSessionBinding;
+import io.github.thiagojosetj.gym.databinding.ItemPersonalRecordHistoryBinding;
 import io.github.thiagojosetj.gym.domain.model.WeightUnit;
 import io.github.thiagojosetj.gym.domain.progress.ExercisePersonalRecords;
 import io.github.thiagojosetj.gym.domain.progress.ExerciseProgress;
+import io.github.thiagojosetj.gym.domain.progress.PersonalRecordEntry;
 import io.github.thiagojosetj.gym.domain.progress.ProgressWindow;
 import io.github.thiagojosetj.gym.ui.common.NumberInput;
+import io.github.thiagojosetj.gym.ui.common.PersonalRecordFormatter;
 import io.github.thiagojosetj.gym.ui.common.ViewModelFactories;
 
 /**
@@ -53,6 +58,7 @@ public class ExerciseProgressFragment extends Fragment {
      * silence.
      */
     private static final int MAX_REPS_ROWS = 5;
+    private static final int MAX_PR_HISTORY_COLLAPSED = 10;
 
     /** Material's own disabled opacity, so a dimmed window button matches the rest of the app. */
     private static final float DISABLED_ALPHA = 0.38f;
@@ -98,6 +104,7 @@ public class ExerciseProgressFragment extends Fragment {
             viewModel.show(measureOf(checkedId));
         });
         binding.chart.setOnPointSelectedListener(this::readOut);
+        binding.prHistoryToggle.setOnClickListener(v -> viewModel.togglePrHistoryExpanded());
 
         viewModel.state().observe(getViewLifecycleOwner(), this::render);
     }
@@ -126,6 +133,7 @@ public class ExerciseProgressFragment extends Fragment {
         WeightUnit unit = state.weightUnit();
         binding.span.setText(spanOf(progress));
         renderRecords(progress.records(), unit);
+        renderRecordHistory(progress.recordHistory(), state.prHistoryExpanded(), unit);
         renderWindow(state.window(), progress.sessions().size(), state.shown().size());
         renderChart(state.measure(), state.shown(), progress.records(), unit);
         renderSessions(state.shown(), progress.records(), unit);
@@ -435,6 +443,59 @@ public class ExerciseProgressFragment extends Fragment {
             // Nothing is dropped in silence (PRODUCT_SPEC section 9's rule, applied to a list).
             binding.moreLoads.setText(getResources().getQuantityString(
                     R.plurals.exercise_progress_more_loads, hidden, hidden));
+        }
+    }
+
+    /**
+     * Chronological milestone history from {@code personal_record}, newest first, independent of
+     * the session window below.
+     */
+    private void renderRecordHistory(List<PersonalRecordEntry> history, boolean expanded,
+                                     WeightUnit unit) {
+        binding.prHistoryRows.removeAllViews();
+        boolean any = !history.isEmpty();
+        binding.prHistoryTitle.setVisibility(any ? View.VISIBLE : View.GONE);
+        binding.prHistorySubtitle.setVisibility(any ? View.VISIBLE : View.GONE);
+        binding.prHistoryRows.setVisibility(any ? View.VISIBLE : View.GONE);
+        if (!any) {
+            binding.prHistoryToggle.setVisibility(View.GONE);
+            return;
+        }
+        int total = history.size();
+        int shown = expanded ? total : Math.min(total, MAX_PR_HISTORY_COLLAPSED);
+        LayoutInflater inflater = LayoutInflater.from(requireContext());
+        Locale locale = locale();
+        for (int i = 0; i < shown; i++) {
+            PersonalRecordEntry entry = history.get(total - 1 - i);
+            ItemPersonalRecordHistoryBinding row = ItemPersonalRecordHistoryBinding.inflate(
+                    inflater, binding.prHistoryRows, false);
+            String typeLabel = PersonalRecordFormatter.typeLabel(
+                    getResources(), entry, unit, locale);
+            String valueText = PersonalRecordFormatter.valueText(
+                    getResources(), entry, unit, locale);
+            String detail = getString(R.string.exercise_progress_pr_history_detail,
+                    valueText, dayOf(entry.localDate()));
+            row.prHistoryType.setText(typeLabel);
+            row.prHistoryBadge.setText(entry.isBaseline()
+                    ? R.string.pr_baseline_badge : R.string.pr_badge);
+            row.prHistoryBadge.setTextColor(MaterialColors.getColor(row.prHistoryBadge,
+                    entry.isBaseline()
+                            ? com.google.android.material.R.attr.colorOnSurfaceVariant
+                            : com.google.android.material.R.attr.colorTertiary));
+            row.prHistoryDetail.setText(detail);
+            row.getRoot().setContentDescription(getString(entry.isBaseline()
+                            ? R.string.exercise_progress_pr_history_spoken_baseline
+                            : R.string.exercise_progress_pr_history_spoken_pr,
+                    typeLabel, detail));
+            binding.prHistoryRows.addView(row.getRoot());
+        }
+        boolean hasMore = total > MAX_PR_HISTORY_COLLAPSED;
+        binding.prHistoryToggle.setVisibility(hasMore ? View.VISIBLE : View.GONE);
+        if (hasMore) {
+            binding.prHistoryToggle.setText(expanded
+                    ? getString(R.string.exercise_progress_pr_history_show_less)
+                    : getResources().getQuantityString(
+                            R.plurals.exercise_progress_pr_history_show_all, total, total));
         }
     }
 

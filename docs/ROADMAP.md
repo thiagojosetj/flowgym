@@ -277,9 +277,10 @@ achados ao implementar: **salvar** um treino desagrupava tudo (o rascunho não c
   **descartadas** não entram: "terminou" não é "aconteceu".
 - ✅ Detalhe de uma sessão antiga montado **só dos snapshots** gravados por ela — editar ou renomear o
   treino depois não muda o que está lá.
-- ✅ Resumo (HIS-01, menos recordes e medalhas): duração total e efetiva, séries, repetições, volume e
-  a linha "N séries não incluídas no volume", calculados pelo mesmo `SessionVolume` que a tela de
-  finalização usa.
+- ✅ Resumo (HIS-01, incluindo destaque de recordes pessoais na finalização e cartão/selo `"PR"` no
+  detalhe desde a v6 em 30/11/2026; restam apenas medalhas da Fase 7): duração total e efetiva,
+  séries, repetições, volume e a linha "N séries não incluídas no volume", calculados pelo mesmo
+  `SessionVolume` que a tela de finalização usa.
 - ✅ Comparação com a **sessão anterior do mesmo treino** (§11): volume, séries, repetições e tempo
   efetivo, com ↑ ↓ = e percentual **só** quando o valor anterior é maior que zero — `percent()` lança
   exceção se ninguém checou `hasPercent()`, então esquecer quebra um teste, não a honestidade da tela.
@@ -476,9 +477,32 @@ achados ao implementar: **salvar** um treino desagrupava tudo (o rascunho não c
   `MigrationOnDeviceTest` atualizado, entrada `"Peso corporal"` na toolbar de Progresso e fluxo
   completo de `BodyWeightFragment` / `BodyWeightEntrySheet` com teclado real e fonte ampliada a
   360 dp.
-- ⬜ **Histórico de recordes** (§10: "cada novo PR é um novo registro") — `personal_record`,
-  próxima frente de esquema/persistência (os recordes de **hoje** já estão prontos e derivados; o
-  que falta é guardar cada PR já batido, que é a única pergunta que o cálculo não responde).
+- ✅ **Histórico de recordes (`personal_record`, §10)** (30/11/2026): banco na **versão 6**
+  (`personal_record` com FKs `exercise` `NO ACTION`, `workout_session` `CASCADE` e `set_log`
+  `SET NULL`, mais `load_basis` por marco e `MigrationTest` v1 → v6), cálculo único no `:domain`
+  (`PersonalRecordHistory`, compatível com API 28+, considerando etapas concluídas de drop-set em
+  `MAX_WEIGHT`, excluindo aquecimentos e empates, marcando a 1ª ocorrência como `is_baseline`, e
+  chaveando "mais reps com a carga X" por `(gramas, loadBasis)`), backfill único para sessões
+  pré-v6 (`app_metadata.pr_history_version`), gravação automática na finalização
+  (`ActiveSessionRepository.finish`), recálculo atômico na exclusão lógica de sessão
+  (`HistoryRepository.delete`), histórico cronológico em `ExerciseProgressFragment` (mais recentes
+  primeiro, limite inicial de 10 com expandir/recolher, fora da janela `ProgressWindow` e oculto
+  para peso corporal puro), e celebração apenas de superações reais no diálogo de finalização e no
+  detalhe da sessão (cartão de PRs + selo `"PR"` por exercício em `SessionDetailFragment`,
+  preservando `load_basis` `/halter` e `WeightUnit` `kg`/`lb`).
+  - **Pergunta aberta #1 mantida como especificada na §10:** comparação exata em gramas preservada
+    sem alteração silenciosa, com `load_basis` exibido no registro.
+  - Mutação (**15/15 mortas** via `mut.py`): empate (`>=`) em `MAX_WEIGHT`, `isBaseline = false` na
+    1ª ocorrência, ignorar `loadBasis` na chave de `MAX_REPS_AT_WEIGHT`, pular segmentos de drop-set
+    em `MAX_WEIGHT` e incluir aquecimento em `PersonalRecordHistory`; pular gravação na finalização e
+    vazar linha de base no resumo em `ActiveSessionRepository`; pular recálculo ao excluir sessão em
+    `HistoryRepository`; remover filtro `is_baseline = 0` e guarda `deleted_at IS NULL` em
+    `PersonalRecordDao`; omitir `index_personal_record_session_id` em `MIGRATION_5_6`; inverter
+    ordem do histórico em `ExerciseProgressFragment`; omitir selo `"PR"` em `SessionDetailFragment`;
+    e suprimir `/halter` ou fixar `KILOGRAM` em `PersonalRecordFormatter` — **todas matam** teste.
+- ⬜ **Validar no aparelho (Histórico de recordes / v6):** migração v5 → v6 no SQLite real via
+  `MigrationOnDeviceTest`, histórico de PRs em `ExerciseProgressFragment` e cartão/selo de PR em
+  `SessionDetailFragment` e no diálogo de finalização a 360 dp com fonte ampliada e TalkBack.
 - ⬜ **Validar no aparelho**: a lista de grupos musculares com fonte ampliada a 360 dp, e o
   desempenho de um mês com muitas sessões (uma consulta por sessão).
 
@@ -551,7 +575,10 @@ Métricas flexíveis sobre o modelo de medições da Fase 5.
   sobrevive a sair pelo botão início (o `onPause` grava, mas só um aparelho mostra o caminho
   inteiro com o teclado aberto).
 - **Progresso no aparelho:** a lista de grupos musculares com fonte ampliada a 360 dp, e quanto
-  demora um mês com muitas sessões (é uma consulta por sessão).
+  demora um mês com muitas sessões (é uma consulta por sessão); e, da v5/v6, peso corporal
+  (`BodyWeightFragment`/`BodyWeightEntrySheet`), histórico de PRs (`ExerciseProgressFragment`) e
+  cartão/selo `"PR"` (`SessionDetailFragment` e resumo ao finalizar) a 360 dp com fonte ampliada,
+  TalkBack e migração real até a v6 via `MigrationOnDeviceTest`.
 - **Exercícios personalizados (LIB-06) e catálogo v3 (81 exercícios) no aparelho:** formulário
   completo com teclado real (incluindo linhas múltiplas em "Como executar"), fonte ampliada a
   360 dp, diálogos de músculos/equipamentos com TalkBack, quebra do selo "Personalizado" na lista
@@ -608,21 +635,20 @@ Levantadas pela revisão de 22/09/2026 e **não corrigidas às cegas**, porque d
     perdendo o "de" — **todas matam** teste (`PortuguesePluralsTest`).
 
 ## Próxima etapa recomendada
-**PRG-05 e a migração v5 já estão entregues** (30/11/2026): as tabelas de medição corporal já estão
-na v5, com teste de migração v1 → v5 na JVM e 15/15 mutações mortas. A partir daqui seguem:
+**Fase 5 está 100% fechada no código/JVM (30/11/2026)** com `PRG-05` (peso corporal, v5) e o
+**histórico de recordes pessoais (`personal_record`, v6, PRODUCT_SPEC §10)** entregues e testados
+(15/15 mutações mortas em cada entrega). A partir daqui seguem:
 
-1. **Confirmar a v5 e o `DeviceSmokeTest` no aparelho** (`./gradlew :app:connectedDebugAndroidTest`
-   no Galaxy S24+): valida `MigrationOnDeviceTest` (agora indo até a **v5**, incluindo v4 → v5) e a
-   correção de espera de teclado do `DeviceSmokeTest`.
-2. **Próximas frentes de esquema e telas (sobre v5 / v6):**
-   - **Fase 6 (Rotinas e Metas):** tabelas `routine`, `routine_slot`, `routine_adjustment`, `goal`
-     e `workout_session.routine_id/.routine_date` + telas na Home e lembretes via WorkManager
-     sobre a engine já pronta em `domain.routine` (**ADR-0043**, 18/18 mutações mortas).
-   - **Histórico de recordes da §10 (`personal_record`)** — após decisão do dono sobre a pergunta
-     aberta de empate entre bases de carga (§10) — e **técnicas de escopo exercício** (`PIR`/`PIV`).
+1. **Fase 6 (Rotinas, Metas e Lembretes, `ROU-01`..`ROU-05`):** migração v7 (`routine`,
+   `routine_slot`, `routine_adjustment`, `goal` e `workout_session.routine_id/.routine_date`),
+   telas na Home e agendamento via WorkManager (**ADR-0044**) sobre a engine já pronta em
+   `domain.routine` (**ADR-0043**, 18/18 mutações mortas).
+2. **Confirmar v5/v6 e o `DeviceSmokeTest` no aparelho** (`./gradlew :app:connectedDebugAndroidTest`
+   no Galaxy S24+): valida `MigrationOnDeviceTest` (indo até a **v6**, incluindo v4 → v5 e v5 → v6)
+   e a correção de espera de teclado do `DeviceSmokeTest`.
 3. **Pendências manuais que só o aparelho prova:** alerta de descanso com a **tela apagada**,
    APK **release (R8)** aberto pela primeira vez, e conferência com **fonte ampliada e TalkBack**
-   (incluindo a nova tela `BodyWeightFragment` e a entrada `"Peso corporal"` na toolbar de Progresso).
+   (incluindo `BodyWeightFragment`, histórico de PRs em `ExerciseProgressFragment` e cartão/selo `"PR"`).
 
 Quem for continuar o projeto começa por [`HANDOVER.md`](HANDOVER.md), depois do
 [`AGENTS.md`](../AGENTS.md).

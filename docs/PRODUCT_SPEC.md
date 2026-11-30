@@ -191,9 +191,10 @@ tela apagada.
   - Exercício **sem carga** (peso corporal, por tempo) não mostra linha de volume: "= igual" ali
     leria como "a mesma quantidade de carga", quando carga não é o que se mediu.
 
-**Implementado (28/09/2026):** HIS-01 (menos recordes e medalhas, que dependem das Fases 5 e 7),
-HIS-03 e a comparação de sessão do HIS-04. **HIS-02 (calendário) foi feito em 05/10/2026, e a
-comparação por exercício do HIS-04 em 05/10/2026.**
+**Implementado (28/09/2026):** HIS-01 (com destaque de recordes pessoais no resumo, cartão e selo
+`"PR"` no detalhe entregues em 30/11/2026 na v6; restam apenas medalhas da Fase 7), HIS-03 e a
+comparação de sessão do HIS-04. **HIS-02 (calendário) foi feito em 05/10/2026, e a comparação por
+exercício do HIS-04 em 05/10/2026.**
 
 A comparação do resumo é com a **sessão anterior do mesmo template**; a comparação série a série
 continua sendo a do ponteiro congelado no início da sessão (a última sessão concluída que tem aquele
@@ -267,11 +268,18 @@ que param onde o treino para.
 **PRG-03 implementado (26/11/2026)**, alcançado pelo botão **"Ver meu progresso"** no detalhe do
 exercício. Um exercício por vez, do primeiro dia ao último.
 
-- **Recordes derivados, sem tabela.** §10 diz que um PR sempre pode ser recalculado do histórico, e
-  é o que acontece: não há `personal_record` e não há nada para manter em sincronia. O que uma
-  tabela acrescentaria é o **histórico de recordes** — cada PR já batido, guardado como linha — e
-  essa é a única pergunta que esta tela não responde. Ela responde quais são os recordes **hoje** e
-  em que dia cada um foi feito.
+- **Histórico de recordes persistido (`personal_record`, v6 em 30/11/2026):** em vez de apenas
+  mostrar os melhores atuais, o app agora grava e mantém na tabela `personal_record` cada linha de
+  base (`is_baseline = 1`) e cada novo recorde (`is_baseline = 0`) por sessão concluída. Os marcos
+  são calculados no `:domain` (`PersonalRecordHistory`), gravados atomicamente ao finalizar o
+  treino, reconstruídos automaticamente para sessões pré-v6 (via `app_metadata.pr_history_version`)
+  e recalculados por exercício quando uma sessão é excluída do histórico. Em `ExerciseProgressFragment`,
+  o histórico cronológico aparece dos marcos mais recentes aos mais antigos (limite inicial de 10
+  linhas com botão expandir/recolher, oculto em exercícios sem carga e independente do filtro de
+  janela `ProgressWindow`), preservando `load_basis` (`/halter`) e a unidade da conta (`kg`/`lb`).
+  No resumo da finalização e em `SessionDetailFragment`, apenas recordes superados (`is_baseline = 0`)
+  são celebrados (nunca linhas de base nem empates), acompanhados do selo `"PR"` nos exercícios que
+  bateram marco naquela sessão.
 - **A carga é dita na base em que foi registrada** (§6.4): "20 kg/halter" e "20 kg" são o mesmo
   número e trabalhos diferentes. Por isso a base viaja com o recorde e com cada sessão — ela é do
   snapshot daquela sessão, e o mesmo movimento pode ser halteres num mês e barra no outro. Os
@@ -585,7 +593,7 @@ números. Decisão:
 | **Séries** | **Uma.** O drop-set inteiro conta como **1 série** | Um drop-set é uma série levada além da falha em quedas, não três séries. Contar três infla "séries feitas" e estragaria as séries por grupo muscular por semana (Fase 5), que é métrica de treino de verdade. O banco já diz isso: `parent_set_id` faz do segmento um **filho** da série, não um irmão. |
 | **Repetições** | **Soma de todos os segmentos** (24) | Foram executadas. |
 | **"N séries não incluídas no volume"** | Conta **séries-pai**. Uma série só entra na linha quando o conjunto inteiro (pai + segmentos) deu volume zero | Senão um drop-set com um segmento sem carga apareceria **dentro e fora** do volume ao mesmo tempo. |
-| **Recordes (Fase 5)** | O segmento de **maior carga** é o que vale para "maior carga" | Anotado agora para o dia em que os PRs entrarem; não implementado aqui. |
+| **Recordes (Fase 5)** | O segmento de **maior carga** é o que vale para "maior carga" | Implementado na **v6** (30/11/2026): `PersonalRecordHistory` considera também os segmentos concluídos para `MAX_WEIGHT`, sem alterar a contagem única da série. |
 
 A primeira etapa **é** a própria série (a linha com `parent_set_id IS NULL`); as etapas seguintes são
 filhas dela. Por isso toda consulta que conta séries continua filtrando `parent_set_id IS NULL` e
@@ -625,6 +633,9 @@ repetições e carga adicional):
   celebração).
 - PRs são **derivados** do histórico e podem ser recalculados; o histórico de PRs é preservado
   (cada novo PR é um novo registro).
+- **Estado implementado (v6, 30/11/2026):** persistido em `personal_record` (com `load_basis` e
+  `is_baseline`) pela engine `PersonalRecordHistory`, preservando exatamente a comparação em gramas
+  acima e o recálculo automático na exclusão lógica de sessões.
 
 ## 11. Comparação com o anterior
 

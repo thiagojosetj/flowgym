@@ -1,5 +1,9 @@
 package io.github.thiagojosetj.gym.ui.history;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
 /** One line of the finished-session detail (PRODUCT_SPEC HIS-01, HIS-03, HIS-04). */
 public interface DetailRow {
 
@@ -56,16 +60,26 @@ public interface DetailRow {
             Line timeUnderTension,
             Integer rating,
             String notes,
+            String recordsTitle,
+            List<Line> records,
             Comparison comparison,
             String noComparison,
             String exercisesTitle) implements DetailRow {
+
+        public Summary {
+            records = records == null
+                    ? Collections.emptyList()
+                    : Collections.unmodifiableList(new ArrayList<>(records));
+        }
     }
 
     /**
-     * @param sets   performed out of the sets it had ("3 de 4 series"), so skipped ones show
-     * @param volume this exercise's load volume, or the reason there is none
+     * @param sets              performed out of the sets it had ("3 de 4 series"), so skipped ones show
+     * @param volume            this exercise's load volume, or the reason there is none
+     * @param hasPersonalRecord true when this exercise broke at least one non-baseline PR here
      */
-    record ExerciseHeader(String id, String name, String sets, String volume) implements DetailRow {
+    record ExerciseHeader(String id, String name, String sets, String volume,
+                          boolean hasPersonalRecord) implements DetailRow {
     }
 
     /** Title of a section, and nothing else. */

@@ -13,6 +13,7 @@ import io.github.thiagojosetj.gym.data.local.dao.BodyMeasurementDao;
 import io.github.thiagojosetj.gym.data.local.dao.CatalogDao;
 import io.github.thiagojosetj.gym.data.local.dao.ExerciseDao;
 import io.github.thiagojosetj.gym.data.local.dao.MetadataDao;
+import io.github.thiagojosetj.gym.data.local.dao.PersonalRecordDao;
 import io.github.thiagojosetj.gym.data.local.dao.SessionDao;
 import io.github.thiagojosetj.gym.data.local.dao.TechniqueDao;
 import io.github.thiagojosetj.gym.data.local.dao.TemplateDao;
@@ -27,6 +28,7 @@ import io.github.thiagojosetj.gym.data.local.entity.ExerciseEntity;
 import io.github.thiagojosetj.gym.data.local.entity.ExerciseEquipmentEntity;
 import io.github.thiagojosetj.gym.data.local.entity.ExerciseMuscleEntity;
 import io.github.thiagojosetj.gym.data.local.entity.MuscleEntity;
+import io.github.thiagojosetj.gym.data.local.entity.PersonalRecordEntity;
 import io.github.thiagojosetj.gym.data.local.entity.SessionExerciseEntity;
 import io.github.thiagojosetj.gym.data.local.entity.SessionExerciseGroupEntity;
 import io.github.thiagojosetj.gym.data.local.entity.SessionPauseEntity;
@@ -70,12 +72,13 @@ import io.github.thiagojosetj.gym.data.local.entity.WorkoutTemplateEntity;
                 SetLogEntity.class,
                 BodyMetricDefinitionEntity.class,
                 BodyMeasurementEntity.class,
-                BodyMetricValueEntity.class
+                BodyMetricValueEntity.class,
+                PersonalRecordEntity.class
         })
 public abstract class AppDatabase extends RoomDatabase {
 
     /** Current schema version. Bump together with a Migration and a migration test. */
-    public static final int VERSION = 5;
+    public static final int VERSION = 6;
 
     public static final String FILE_NAME = "gym.db";
 
@@ -96,6 +99,8 @@ public abstract class AppDatabase extends RoomDatabase {
     public abstract UserSettingDao userSettingDao();
 
     public abstract BodyMeasurementDao bodyMeasurementDao();
+
+    public abstract PersonalRecordDao personalRecordDao();
 
     /**
      * v1 → v2: training techniques (data-driven, PRODUCT_SPEC §6.2), account-level settings, and the
@@ -299,12 +304,49 @@ public abstract class AppDatabase extends RoomDatabase {
     };
 
     /**
+     * v5 -> v6: derived personal-record milestones (PRODUCT_SPEC §10).
+     *
+     * <p>Only adds {@code personal_record} and its indices; existing templates, sessions and body
+     * measurements are untouched and existing history is backfilled from completed sessions on
+     * start-up.
+     */
+    public static final Migration MIGRATION_5_6 = new Migration(5, 6) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase db) {
+            db.execSQL("CREATE TABLE IF NOT EXISTS `personal_record` (`id` TEXT NOT NULL,"
+                    + " `owner_user_id` TEXT NOT NULL, `exercise_id` TEXT NOT NULL,"
+                    + " `record_type` TEXT NOT NULL, `value` INTEGER NOT NULL, `weight_g` INTEGER,"
+                    + " `reps` INTEGER, `load_basis` TEXT NOT NULL, `session_id` TEXT NOT NULL,"
+                    + " `set_log_id` TEXT, `achieved_at` INTEGER NOT NULL,"
+                    + " `is_baseline` INTEGER NOT NULL, PRIMARY KEY(`id`),"
+                    + " FOREIGN KEY(`exercise_id`) REFERENCES `exercise`(`id`)"
+                    + " ON UPDATE NO ACTION ON DELETE NO ACTION ,"
+                    + " FOREIGN KEY(`session_id`) REFERENCES `workout_session`(`id`)"
+                    + " ON UPDATE NO ACTION ON DELETE CASCADE ,"
+                    + " FOREIGN KEY(`set_log_id`) REFERENCES `set_log`(`id`)"
+                    + " ON UPDATE NO ACTION ON DELETE SET NULL )");
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_personal_record_owner_user_id`"
+                    + " ON `personal_record` (`owner_user_id`)");
+            db.execSQL("CREATE INDEX IF NOT EXISTS"
+                    + " `index_personal_record_owner_user_id_exercise_id`"
+                    + " ON `personal_record` (`owner_user_id`, `exercise_id`)");
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_personal_record_exercise_id`"
+                    + " ON `personal_record` (`exercise_id`)");
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_personal_record_session_id`"
+                    + " ON `personal_record` (`session_id`)");
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_personal_record_set_log_id`"
+                    + " ON `personal_record` (`set_log_id`)");
+        }
+    };
+
+    /**
      * Opens the on-disk database. Called once by the AppContainer, which owns the only instance
      * (no static singleton here - ADR-0005).
      */
     public static AppDatabase open(Context context) {
         return Room.databaseBuilder(context.getApplicationContext(), AppDatabase.class, FILE_NAME)
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5,
+                        MIGRATION_5_6)
                 .build();
     }
 }

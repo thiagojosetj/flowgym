@@ -754,4 +754,39 @@
     <string name="body_weight_error_weight_invalid">Número inválido.</string>
     <string name="body_weight_error_weight_range">Informe um peso entre %1$s e %2$s.</string>
     <string name="body_weight_error_notes_long">Máximo de %d caracteres.</string>
+
+    <!-- Histórico de recordes pessoais (PRODUCT_SPEC §10 / HIS-01 / PRG-03) -->
+    <string name="pr_badge">PR</string>
+    <string name="pr_baseline_badge">Linha de base</string>
+    <string name="pr_type_max_reps_at_weight">Mais reps em %s</string>
+    <string name="pr_type_est_1rm">1RM estimado</string>
+    <string name="summary_record_line">• %1$s — %2$s: %3$s</string>
+    <plurals name="summary_records_achieved">
+        <item quantity="one">%d novo recorde pessoal (PR)</item>
+        <item quantity="many">%d de novos recordes pessoais (PR)</item>
+        <item quantity="other">%d novos recordes pessoais (PR)</item>
+    </plurals>
+    <plurals name="summary_records_more">
+        <item quantity="one">E mais %d recorde neste treino.</item>
+        <item quantity="many">E mais %d de recordes neste treino.</item>
+        <item quantity="other">E mais %d recordes neste treino.</item>
+    </plurals>
+    <plurals name="history_records_title">
+        <item quantity="one">%d novo recorde pessoal</item>
+        <item quantity="many">%d de novos recordes pessoais</item>
+        <item quantity="other">%d novos recordes pessoais</item>
+    </plurals>
+    <string name="history_record_line">%1$s — %2$s: %3$s</string>
+    <string name="history_exercise_pr_spoken">Novo recorde pessoal neste exercício</string>
+    <string name="exercise_progress_pr_history_title">Histórico de recordes</string>
+    <string name="exercise_progress_pr_history_subtitle">Cada novo recorde pessoal registrado ao longo do tempo, independente do filtro abaixo.</string>
+    <string name="exercise_progress_pr_history_detail">%1$s · %2$s</string>
+    <string name="exercise_progress_pr_history_spoken_pr">%1$s: %2$s. Recorde pessoal.</string>
+    <string name="exercise_progress_pr_history_spoken_baseline">%1$s: %2$s. Linha de base.</string>
+    <plurals name="exercise_progress_pr_history_show_all">
+        <item quantity="one">Ver %d registro</item>
+        <item quantity="many">Ver todos os %d de registros</item>
+        <item quantity="other">Ver todos os %d registros</item>
+    </plurals>
+    <string name="exercise_progress_pr_history_show_less">Mostrar menos</string>
 </resources>

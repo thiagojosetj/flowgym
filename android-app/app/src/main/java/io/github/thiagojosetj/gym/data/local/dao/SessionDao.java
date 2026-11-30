@@ -98,7 +98,7 @@ public interface SessionDao {
             + " JOIN workout_session s ON s.id = se.session_id"
             + " WHERE se.exercise_id = :exerciseId AND " + MINE_SQL
             + " AND s.status = 'COMPLETED'"
-            + " ORDER BY s.started_at, se.id, COALESCE(p.position, sl.position),"
+            + " ORDER BY s.started_at, s.id, se.id, COALESCE(p.position, sl.position),"
             + " (sl.parent_set_id IS NOT NULL), sl.position")
     List<ActiveSetRow> findSetsOfExercise(String exerciseId);
 
@@ -109,10 +109,11 @@ public interface SessionDao {
      * workout reads that row shape dozens of times a session and has no use for these columns.
      */
     @Query("SELECT se.id AS sessionExerciseId, s.id AS sessionId,"
-            + " s.local_date AS localDate, s.started_at AS startedAt"
+            + " s.local_date AS localDate, s.started_at AS startedAt,"
+            + " COALESCE(s.ended_at, s.started_at) AS endedAt"
             + " FROM session_exercise se JOIN workout_session s ON s.id = se.session_id"
             + " WHERE se.exercise_id = :exerciseId AND " + MINE_SQL
-            + " AND s.status = 'COMPLETED' ORDER BY s.started_at, se.id")
+            + " AND s.status = 'COMPLETED' ORDER BY s.started_at, s.id, se.id")
     List<ExerciseAppearanceRow> findAppearancesOfExercise(String exerciseId);
 
     // ------------------------------------------------------------------ reads
