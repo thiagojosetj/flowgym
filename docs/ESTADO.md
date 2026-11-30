@@ -12,16 +12,16 @@
 
 ## Atualizado em
 
-**29/11/2026** · por: Coordenador · **Fila de achados (F6, F5, F3, F4) encerrada** e decisões do dono registradas (`AGENTS.md` §10 autorizado)
+**29/11/2026** · por: Coordenador · correção dos 3 defeitos de teste instrumentado (**F8**, **F9**, **F10**) encontrados na 1ª execução no Galaxy S24+ (API 37)
 
 ## Onde estamos
 
 | | |
 |---|---|
-| **Branch** | `claude/determined-mccarthy-u3ttk4`, **reiniciada da `main`** depois do merge (`a40010f` / `d3f7c71`) |
+| **Branch** | `claude/determined-mccarthy-u3ttk4`, **reiniciada da `main`** depois do merge (`b636565`) |
 | **PR** | **nenhum aberto.** O [#1](https://github.com/thiagojosetj/flowgym/pull/1) foi mesclado em 29/11/2026 (`d50e3fd`, merge commit) |
 | **`main`** | carrega o projeto inteiro, inclusive `AGENTS.md` e os docs. Trabalhe na branch; **nunca empurre para a `main`** |
-| **Último portão rodado** | **635 testes** (378 app + 257 domain), **0 falhas**, **0 ignorados**, lint com **zero achados** no `lint-results-debug.xml` exceto `AndroidGradlePluginVersion` (a régua do `AGENTS.md` §3; "bloqueante" não é categoria deste portão), `assembleRelease` OK |
+| **Último portão rodado** | **635 testes** (378 app + 257 domain), **0 falhas**, **0 ignorados**, lint com **zero achados** no `lint-results-debug.xml` exceto `AndroidGradlePluginVersion` (a régua do `AGENTS.md` §3; "bloqueante" não é categoria deste portão), `assembleDebugAndroidTest` OK, `assembleRelease` OK |
 | **Banco** | versão **4** |
 | **Último ADR** | **ADR-0043** (engine pura da Fase 6 no `:domain` antes da migração v5) |
 | **Quem desenvolve** | o Coordenador e seu time (este arquivo). O **Claude** entrou como **revisor** (`CLAUDE.md`) |
@@ -72,21 +72,40 @@ em 29/11/2026:
     prova a disjunção entre músculos principais e secundários no construtor, matando a remoção de
     `subtract(...)`.
 
+- **Correções da 1ª execução em aparelho real (Galaxy S24+ / SM-S926B, API 37, 29/11/2026):**
+  Os 4 testes de `:app:connectedDebugAndroidTest` falharam na primeira rodada por 3 defeitos nos
+  próprios testes/classpath (invisíveis na JVM), nenhum no app:
+  - **F8 (`app/build.gradle.kts`):** `lifecycle-viewmodel-savedstate` puxava
+    `kotlinx-serialization-core:1.7.3` no runtime do app e a *consistent resolution* do AGP
+    rebaixava o runtime do `androidTest`, quebrando o `SchemaBundle` do `room-testing:2.8.5`
+    (`AbstractMethodError: GeneratedSerializer.typeParametersSerializers()`) antes de qualquer
+    migração rodar. Alinhado para `1.8.1` via `resolutionStrategy.eachDependency`.
+  - **F9 (`ActiveWorkoutDeviceTest`):** `await(withText(TEMPLATE))` após salvar casava com o
+    `name_input` ainda aberto no editor; corrigido para esperar vistas exclusivas da lista
+    (`fab_new` + `"1 exercício · 3 séries"`), além de desambiguar `sessionRow(1, ...)` na tela alta,
+    aguardar diálogos/popBackStack na limpeza e manter `hasOngoingNotification()`.
+  - **F10 (`DeviceSmokeTest`):** esperar `"Supino reto com barra"` na biblioteca sem filtro falhava
+    com o catálogo v3 (81 exercícios em ordem alfabética; `RecyclerView` só infla o topo visível).
+    Corrigido para verificar o seeding pelo `result_count` (`containsString("exercícios")`) e usar
+    a mesma espera pós-salvamento de F9.
+  - **Pendência mantida:** todos os 4 testes continuam **não validados no aparelho** até nova
+    execução de `:app:connectedDebugAndroidTest` no Galaxy S24+.
+
 O detalhe item por item, com todas as mutações e pendências de aparelho, está no
 [`ROADMAP.md`](ROADMAP.md). Não copie para cá: lá é a fonte.
 
 ## Em andamento agora
 
-Fila de achados (F6, F5, F3, F4) concluída e verificada na branch `claude/determined-mccarthy-u3ttk4`
-sem tocar no banco v4. Aguardando decisão do dono sobre o próximo passo (validação da migração
-v3 → v4 no aparelho ou próxima frente compatível com a v4).
+Correções de F8, F9 e F10 aplicadas e compilando em `:app:assembleDebugAndroidTest`; aguardando
+nova execução de `:app:connectedDebugAndroidTest` no Galaxy S24+ (API 37) para provar as
+migrações no SQLite real, o serviço `health` + notificação contínua e o smoke test.
 
 ## Próximo passo recomendado
 
-1. **No dono (desbloqueia o projeto):** validar a **migração v3 → v4 em aparelho real** seguindo
-   [`DEVICE_TESTING.md`](DEVICE_TESTING.md), abrir o APK release (R8) e configurar a keystore
-   ([`DEVICE_SETUP.md`](DEVICE_SETUP.md)), liberando assim a **migração v5** (PRG-05, histórico de
-   recordes, pirâmides em `template_exercise`, persistência/UI da Fase 6).
+1. **No dono (desbloqueia o projeto):** reexecutar `:app:connectedDebugAndroidTest` no Galaxy S24+
+   e seguir [`DEVICE_TESTING.md`](DEVICE_TESTING.md) — em especial a **migração v3 → v4 com dados
+   reais**, abrir o APK release (R8) e configurar a keystore ([`DEVICE_SETUP.md`](DEVICE_SETUP.md)),
+   liberando assim a **migração v5**.
 2. **Sem aparelho/v5 (se quiser priorizar antes disso):** estruturar `backend/` e `api/` (Fase 8,
    Spring Boot + OpenAPI) ou definir licença das imagens de `LIB-05` ([`EXERCISE_ART.md`](EXERCISE_ART.md)).
 

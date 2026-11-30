@@ -26,8 +26,12 @@ Legenda: ✅ concluído · 🟡 em andamento/parcial · ⬜ não iniciado.
   `:app:lintDebug` e `assembleRelease`, com cache do Gradle e a plataforma `android-37.0` instalada
   explicitamente. O job **reprova em qualquer achado de lint**, não só em erro (ADR-0035). Badge no
   README. Ainda não observado rodando no GitHub — ver pendências.
-- ✅ Testes instrumentados (`androidTest`): smoke test do fluxo principal e migration 1 → 2 com o
-  `MigrationTestHelper` — escritos, aguardando a primeira execução em aparelho.
+- 🟡 **Testes instrumentados (`androidTest`):** `MigrationOnDeviceTest` (1 → 4 e 2 → 4),
+  `ActiveWorkoutDeviceTest` (serviço `health` + notificação na API 34+) e `DeviceSmokeTest`. Na
+  1ª execução no Galaxy S24+ (API 37), os 4 falharam por defeitos nos próprios testes/classpath
+  (F8 `kotlinx-serialization` 1.7.3 vs 1.8.1 no `SchemaBundle`, F9 espera ainda dentro do editor em
+  `ActiveWorkoutDeviceTest` e F10 virtualização de `RecyclerView` com 81 exercícios em
+  `DeviceSmokeTest`); corrigidos em código (29/11/2026) e **aguardando nova execução em aparelho**.
 
 ### Fase 1 — Biblioteca 🟡
 - ✅ Grupos/subgrupos hierárquicos (13 grupos, 38 subgrupos), 14 equipamentos, **81 exercícios** (catálogo **v3**) com textos próprios em pt-BR (JSON com UUIDs fixos).

@@ -149,3 +149,17 @@ dependencies {
     androidTestImplementation(libs.androidx.test.espresso.core)
     androidTestImplementation(libs.androidx.room.testing)
 }
+
+// F8: lifecycle-viewmodel-savedstate pulls kotlinx-serialization-core 1.7.3 into app runtime,
+// so AGP consistent resolution pins 1.7.3 into androidTest and breaks room-testing 2.8.5's
+// 1.8.1 SchemaBundle serializer (AbstractMethodError: GeneratedSerializer.typeParametersSerializers).
+configurations.configureEach {
+    resolutionStrategy.eachDependency {
+        if (requested.group == "org.jetbrains.kotlinx"
+            && requested.name.startsWith("kotlinx-serialization")
+        ) {
+            useVersion("1.8.1")
+            because("Match the 1.8.1 serializer runtime required by room-testing 2.8.5")
+        }
+    }
+}
