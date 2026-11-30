@@ -148,12 +148,21 @@ exercícios.
 ```bash
 cd caminho/para/flowgym
 git fetch origin
-git checkout main
+git checkout claude/determined-mccarthy-u3ttk4   # ou main, se ela estiver na frente
 git pull --ff-only
 ```
 
-**✅ confira:** `git log --oneline -1` mostra `Merge pull request #1` (ou algo mais novo), e
-`docs/DEVICE_TESTING.md` existe.
+**Qual dos dois?** A `main` recebe o trabalho por merge, então ela às vezes fica **atrás** da branch.
+Use a que tiver o trabalho mais novo — e confira pelo `versionCode`, que é o número que o app mostra
+em Ajustes e o único jeito de saber qual build está no aparelho:
+
+```bash
+git rev-list --count main..claude/determined-mccarthy-u3ttk4   # 0 = main está em dia; >0 = use a branch
+grep -E "versionCode|versionName" android-app/app/build.gradle.kts
+```
+
+**✅ confira:** `docs/DEVICE_TESTING.md` existe e o `versionCode` que apareceu é **maior** que o que
+o app instalado mostra em Ajustes. Se for igual, você não vai conseguir confirmar a instalação.
 
 ---
 

@@ -96,11 +96,16 @@ instalá-la).
 Antes de começar, anote em qual API você está:
 
 ```bash
-adb shell getprop ro.build.version.sdk    # 34 (Android 14), 35 (15) ou 36 (16)
+adb shell getprop ro.build.version.sdk    # 34 (Android 14), 35 (15), 36 (16), 37...
 ```
 
 Esse número importa: as regras de tipo de foreground service que nunca rodaram aqui valem **da API
 34 em diante**. `minSdk` do projeto é 28 e `targetSdk` é 37.
+
+**Se o aparelho reportar 37**, é o caso mais severo possível e o melhor para achar defeito: com
+`targetSdk` igual à API do aparelho, o Android **não aplica nenhuma camada de compatibilidade** — o
+app recebe o comportamento novo inteiro, sem as concessões que um `targetSdk` menor ganharia. O que
+passar aí passa em qualquer coisa abaixo. (Medido em 29/11/2026 num S24+ reportando 37.)
 
 ---
 
