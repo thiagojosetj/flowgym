@@ -27,19 +27,31 @@ adb shell pm list packages | grep flowgym
 #   release → io.github.thiagojosetj.flowgym
 #   debug   → io.github.thiagojosetj.flowgym.debug   (instalam lado a lado)
 
-# 2. FECHE o app antes de copiar. Em WAL, as últimas gravações podem estar só no gym.db-wal,
-#    e um .db copiado com o app aberto é um retrato incompleto: restaurar depois perderia as
-#    sessões mais recentes. O force-stop faz o SQLite consolidar.
+# 2. Pare o app. ATENÇÃO: force-stop NÃO consolida o WAL - ele mata o processo, e o SQLite só
+#    faz checkpoint num fechamento limpo. Depois dele o gym.db-wal CONTINUA cheio. Serve só
+#    para o app não escrever durante a cópia.
 adb shell am force-stop io.github.thiagojosetj.flowgym.debug
 
-# 3. Cópia de segurança do banco, por baixo do app (precisa de run-as, não de root).
+# 3. Cópia de segurança do banco: os TRÊS arquivos, sempre. O Room usa WAL, então o gym.db
+#    sozinho é meio banco - tudo gravado desde o último checkpoint está no gym.db-wal, e
+#    restaurar só o .db perderia exatamente as sessões mais recentes.
 #    GUARDE OS ARQUIVOS FORA DA PASTA DO REPOSITÓRIO: eles contêm os seus treinos e o seu
 #    histórico, e o repositório é público. O .gitignore barra *.db como rede, não como permissão.
 adb exec-out run-as io.github.thiagojosetj.flowgym.debug \
   cat databases/gym.db > gym-v3-backup.db
 adb exec-out run-as io.github.thiagojosetj.flowgym.debug \
-  cat databases/gym.db-wal > gym-v3-backup.db-wal 2>/dev/null || true
+  cat databases/gym.db-wal > gym-v3-backup.db-wal
+adb exec-out run-as io.github.thiagojosetj.flowgym.debug \
+  cat databases/gym.db-shm > gym-v3-backup.db-shm
 ```
+
+> ⚠️ **Nunca tire conclusão lendo o `gym.db` sozinho** - nem procurando um nome, nem lendo a
+> versão do esquema no cabeçalho. Medido em 29/11/2026 num S24+: depois de criar um treino e dar
+> force-stop, o `gym.db` seguia com a data da semeadura e **sem** o treino, enquanto o
+> `gym.db-wal` crescia de 313 KB para 317 KB. A busca pelo nome dizia "não gravou" e o app
+> estava **certo** - o registro estava no WAL, que é parte do banco. Para inspecionar, copie os
+> três arquivos e abra com o `sqlite3`, que aplica o WAL; ou confie na própria tela do app, que
+> lê os dois.
 
 Guarde esses arquivos. Se a migration der errado, você consegue voltar ao estado anterior:
 
@@ -110,6 +122,16 @@ passar aí passa em qualquer coisa abaixo. (Medido em 29/11/2026 num S24+ report
 ---
 
 ## 2. Testes instrumentados (automáticos, no aparelho)
+
+> 🔴 **Isto DESINSTALA o app e apaga o banco.** O `connectedAndroidTest` do AGP instala o app e o
+> APK de teste, roda, e **remove os dois** no fim. Confirmado em 29/11/2026: depois da execução o
+> app não estava mais no aparelho e só voltou com `:app:installDebug`.
+>
+> **Portanto rode esta seção ANTES do passo 0**, nunca depois. Seguir o documento na ordem dos
+> números, com dados reais no aparelho, significa confirmar que a migração preservou o seu
+> histórico e **apagá-lo em seguida** — e nada no comando sugere isso, porque você está "rodando
+> testes", não desinstalando. Se já tem dados, faça o backup do passo 0 (os três arquivos) antes
+> de rodar o que está aqui.
 
 São 4, e cobrem o que o Robolectric não alcança:
 

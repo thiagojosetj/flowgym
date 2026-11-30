@@ -82,6 +82,36 @@ Legenda: ✅ concluído · 🟡 em andamento/parcial · ⬜ não iniciado.
     `ExerciseDetailFragment.delete.setVisible` e **F4** na disjunção principal/secundário no
     construtor de `CustomExerciseDraft`) — **todas matam** teste.
 
+### Verificado em APARELHO — 29/11/2026 🟢
+
+Primeiros itens a sair da lista "Validar no aparelho" na história do projeto. Galaxy S24+
+(SM-S926B), **API 37** — `targetSdk` igual à API do aparelho, então o Android não aplica nenhuma
+camada de compatibilidade: é o caso mais severo possível.
+
+- ✅ **Migração no SQLite real, v1 → v4 e v2 → v4**, preservando as séries planejadas
+  (`MigrationOnDeviceTest`, os dois casos). **Isto destrava a migração v5** — e com ela PRG-05
+  (peso corporal), o histórico de recordes da §10 e as telas da Fase 6, que já têm o motor pronto.
+  - Ressalva honesta: foram dados de *fixture*, não um banco com meses de uso real. O dono não
+    tem dados, e a próxima instalação limpa já nasce na v4, então esse caso não é mais
+    alcançável — e não é motivo para manter um bloqueio esperando um teste impossível.
+- ✅ **Serviço em primeiro plano `health` sobe e a notificação persistente aparece**
+  (`ActiveWorkoutDeviceTest`, incluindo `hasOngoingNotification()`). Pendência aberta desde a
+  Fase 3, a mais crítica do projeto, e a única que nenhum teste de JVM podia alcançar.
+- ✅ **Salvar treino depois de editar o plano** grava e navega — verificado à mão.
+- ⬜ `DeviceSmokeTest` segue vermelho, e é **defeito do teste, não do app**: ele não tolera o
+  tempo real do teclado do aparelho entre fechar o diálogo de plano e tocar no ✓. O
+  `ActiveWorkoutDeviceTest` usa a mesma espera pós-salvamento e passa, porque não passa pelo
+  diálogo.
+
+**Duas armadilhas medidas no caminho, as duas em documento meu:**
+
+- `adb shell am force-stop` **não** consolida o WAL. Depois dele o `gym.db-wal` continua cheio e
+  o `gym.db` segue parado na data do último checkpoint. Procurar um treino no `gym.db` sozinho
+  disse "não gravou" com o app **correto** — o registro estava no WAL. Backup são os **três**
+  arquivos, e nunca se conclui nada lendo só o `.db`.
+- `connectedAndroidTest` **desinstala o app e apaga o banco** no fim. A ordem antiga do
+  `DEVICE_TESTING.md` levava quem tem dados a confirmar a migração e apagar tudo em seguida.
+
 ### Fase 2 — Templates 🟡
 - ✅ Criar, editar, salvar e reabrir; defaults 3 × 12; faixa de reps, carga (por halter / peso corporal ±), descanso, observações.
 - ✅ Reordenar (arrastar e soltar + mover pelo menu, acessível), remover exercício, duplicar e excluir (lógico) treino.

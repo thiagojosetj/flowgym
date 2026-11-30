@@ -109,6 +109,23 @@ migrações no SQLite real, o serviço `health` + notificação contínua e o sm
 2. **Sem aparelho/v5 (se quiser priorizar antes disso):** estruturar `backend/` e `api/` (Fase 8,
    Spring Boot + OpenAPI) ou definir licença das imagens de `LIB-05` ([`EXERCISE_ART.md`](EXERCISE_ART.md)).
 
+## Verificado em aparelho — 29/11/2026 (o que mudou de verdade)
+
+Galaxy S24+ (SM-S926B), **API 37**. Detalhe item a item no `ROADMAP`, seção "Verificado em
+APARELHO". O essencial:
+
+- **A migração v5 está DESTRAVADA.** `MigrationOnDeviceTest` passou nos dois casos (v1→v4 e
+  v2→v4) no SQLite real do aparelho. Saem da fila: **PRG-05** (peso corporal), o **histórico de
+  recordes** da §10 e as **telas da Fase 6** — a engine do `domain.routine` já está pronta e
+  testada esperando as tabelas.
+- **O serviço `health` e a notificação persistente funcionam na API 37.** Pendência aberta desde
+  a Fase 3, a mais crítica do projeto, fechada.
+- `DeviceSmokeTest` continua vermelho por **timing do teclado real**, não por defeito do app.
+
+**Nunca leia o `gym.db` sozinho.** `force-stop` não consolida o WAL; backup e inspeção são os
+**três** arquivos. E `connectedAndroidTest` **desinstala o app e apaga o banco** — rode-o antes de
+qualquer teste com dados reais, nunca depois. As duas coisas estão no `DEVICE_TESTING.md`.
+
 ## Bloqueado, e em quem
 
 **No dono** (nenhum agente consegue; não marque como feito):
