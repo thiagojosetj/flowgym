@@ -12,15 +12,18 @@ import io.github.thiagojosetj.gym.data.prefs.UiPreferences;
 import io.github.thiagojosetj.gym.data.repository.ActiveSessionRepository;
 import io.github.thiagojosetj.gym.data.repository.BodyMeasurementRepository;
 import io.github.thiagojosetj.gym.data.repository.ExerciseRepository;
+import io.github.thiagojosetj.gym.data.repository.GoalRepository;
 import io.github.thiagojosetj.gym.data.repository.HistoryRepository;
 import io.github.thiagojosetj.gym.data.repository.PersonalRecordRepository;
 import io.github.thiagojosetj.gym.data.repository.ProgressRepository;
+import io.github.thiagojosetj.gym.data.repository.RoutineRepository;
 import io.github.thiagojosetj.gym.data.repository.SettingsRepository;
 import io.github.thiagojosetj.gym.data.repository.TechniqueRepository;
 import io.github.thiagojosetj.gym.data.repository.TemplateRepository;
 import io.github.thiagojosetj.gym.data.repository.UserRepository;
 import io.github.thiagojosetj.gym.data.seed.CatalogSeeder;
 import io.github.thiagojosetj.gym.domain.util.IdGenerator;
+import io.github.thiagojosetj.gym.service.RoutineReminderScheduler;
 
 /**
  * Composition root (manual dependency injection, ADR-0005).
@@ -50,6 +53,9 @@ public final class AppContainer {
     public final ProgressRepository progress;
     public final PersonalRecordRepository personalRecords;
     public final BodyMeasurementRepository bodyMeasurements;
+    public final RoutineReminderScheduler routineReminders;
+    public final RoutineRepository routines;
+    public final GoalRepository goals;
     private final CatalogSeeder catalogSeeder;
 
     /** Production wiring. */
@@ -67,12 +73,21 @@ public final class AppContainer {
                 ZoneId.systemDefault(),
                 IdGenerator.UUID_V7,
                 () -> app.getAssets().open(CatalogSeeder.ASSET_PATH),
-                new UiPreferences(app.getSharedPreferences(UiPreferences.FILE_NAME, Context.MODE_PRIVATE)));
+                new UiPreferences(app.getSharedPreferences(UiPreferences.FILE_NAME, Context.MODE_PRIVATE)),
+                RoutineReminderScheduler.workManagerGateway(app));
+    }
+
+    /** Convenience constructor for tests using a no-op reminder gateway. */
+    public AppContainer(AppDatabase database, AppExecutors executors, Clock clock, ZoneId zone,
+                        IdGenerator ids, CatalogSeeder.Source catalogSource, UiPreferences uiPreferences) {
+        this(database, executors, clock, zone, ids, catalogSource, uiPreferences,
+                RoutineReminderScheduler.noOpGateway());
     }
 
     /** Explicit wiring, also used by tests (in-memory database, direct executors, fixed clock). */
     public AppContainer(AppDatabase database, AppExecutors executors, Clock clock, ZoneId zone,
-                        IdGenerator ids, CatalogSeeder.Source catalogSource, UiPreferences uiPreferences) {
+                        IdGenerator ids, CatalogSeeder.Source catalogSource, UiPreferences uiPreferences,
+                        RoutineReminderScheduler.WorkGateway reminderGateway) {
         this.database = database;
         this.executors = executors;
         this.clock = clock;
@@ -85,12 +100,18 @@ public final class AppContainer {
         this.techniques = new TechniqueRepository(database.techniqueDao(), executors);
         this.settings = new SettingsRepository(database.userSettingDao(), users, executors, clock);
         this.personalRecords = new PersonalRecordRepository(database, users, executors, ids);
+        this.routineReminders = new RoutineReminderScheduler(
+                database, clock, () -> zone, executors, reminderGateway);
         // The zone is resolved per session (see the repository): the process can outlive a change.
         this.activeSessions = new ActiveSessionRepository(database, users, personalRecords,
-                executors, clock, () -> zone, ids);
-        this.history = new HistoryRepository(database, personalRecords, executors, clock);
+                routineReminders, executors, clock, () -> zone, ids);
+        this.history = new HistoryRepository(
+                database, personalRecords, routineReminders, executors, clock);
         this.progress = new ProgressRepository(database, personalRecords, executors);
         this.bodyMeasurements = new BodyMeasurementRepository(database, users, executors, clock, ids);
+        this.routines = new RoutineRepository(database, users, activeSessions, routineReminders,
+                executors, clock, () -> zone, ids);
+        this.goals = new GoalRepository(database, users, executors, clock, ids);
         this.catalogSeeder = new CatalogSeeder(database, catalogSource, clock);
     }
 
@@ -103,6 +124,7 @@ public final class AppContainer {
             users.ensureCurrentUser();
             bodyMeasurements.ensureDefinitions();
             personalRecords.ensureBackfilled();
+            routineReminders.refreshSync();
             try {
                 catalogSeeder.seedIfNeeded();
             } catch (Exception e) {

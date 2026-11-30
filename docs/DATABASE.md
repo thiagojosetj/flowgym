@@ -357,6 +357,56 @@ afetados dentro da transação de exclusão lógica de sessão (`HistoryReposito
 mesma engine pura `PersonalRecordHistory` no `:domain`. Leitura em `PersonalRecordDao` também
 exige `s.owner_user_id = current_user_id`, `s.deleted_at IS NULL` e `s.status = 'COMPLETED'`.
 
+## 2e. Esquema — versão 7 (rotinas, ajustes, metas e vínculo de sessão)
+
+Versão 7 adiciona as quatro tabelas da Fase 6 (`routine`, `routine_slot`, `routine_adjustment`,
+`goal`) e duas colunas anuláveis em `workout_session` (`routine_id`, `routine_date`) com índice em
+`routine_id`. **Não há FK em `workout_session.routine_id`:** excluir uma rotina nunca apaga nem
+altera o histórico imutável de sessões.
+
+### `routine` (raiz de agregado, v7)
+| Coluna | Tipo | Notas |
+|---|---|---|
+| `id` | TEXT PK | UUID v7 gerado no cliente |
+| `owner_user_id` | TEXT NOT NULL | |
+| `name` | TEXT NOT NULL | |
+| `kind` | TEXT NOT NULL | `WEEKLY` (fixa) ou `CYCLE` (N dias a partir da âncora) |
+| `anchor_date` | TEXT NOT NULL | ISO `YYYY-MM-DD` da data âncora |
+| `is_active` | INTEGER NOT NULL | Exclusividade por usuário garantida em transação ao ativar |
+| `reminder_enabled` | INTEGER NOT NULL | `1` ligado, `0` desligado |
+| `reminder_time` | TEXT NOT NULL | Horário local ISO `HH:mm` (ex.: `07:00`) |
+| `reminder_lead_minutes` | INTEGER NOT NULL | Antecedência em minutos (`0..720`) |
+| `created_at`, `updated_at`, `deleted_at` | INTEGER | Exclusão lógica (`deleted_at`) |
+| `sync_status`, `server_version` | TEXT, INTEGER NULL | |
+
+Índices: `owner_user_id`, (`owner_user_id`, `is_active`).
+
+### `routine_slot` (filho, v7)
+`id` TEXT PK · `routine_id` TEXT NOT NULL FK → `routine.id` (`ON DELETE CASCADE`) · `day_index`
+INTEGER NOT NULL (`0..6` semanal; `0..N-1` ciclo) · `template_id` TEXT NULL (sem FK; `NULL` =
+descanso planejado) · `label` TEXT NULL.
+Índices: `routine_id` e índice **único** em (`routine_id`, `day_index`).
+
+### `routine_adjustment` (eventos *append-only*, v7)
+`id` TEXT PK · `routine_id` TEXT NOT NULL FK → `routine.id` (`ON DELETE CASCADE`) · `kind` TEXT NOT
+NULL (`SHIFT`, `SKIP`, `SUBSTITUTE`) · `effective_date` TEXT NOT NULL (ISO `YYYY-MM-DD`) · `days`
+INTEGER NOT NULL (`+k` adia, `-k` adianta, `0` nos demais) · `template_id` TEXT NULL (usado em
+`SUBSTITUTE`) · `session_id` TEXT NULL FK → `workout_session.id` (`ON DELETE SET NULL`) ·
+`created_at` INTEGER NOT NULL.
+Índices: `routine_id`, (`routine_id`, `effective_date`), `session_id`. A posição no ciclo nunca é
+armazenada como contador mutável — é derivada pela engine pura (`RoutineEngine`, ADR-0043).
+
+### `goal` (raiz de agregado, v7)
+`id` TEXT PK · `owner_user_id` TEXT NOT NULL · `kind` TEXT NOT NULL (`SESSIONS_PER_WEEK`) ·
+`target` INTEGER NOT NULL (`1..14`) · `starts_on` TEXT NOT NULL (ISO `YYYY-MM-DD`) · `ends_on` TEXT
+NULL · `is_active` INTEGER NOT NULL · `created_at`, `updated_at`, `deleted_at` · `sync_status`,
+`server_version`.
+Índices: `owner_user_id`, (`owner_user_id`, `is_active`).
+
+### Colunas novas em `workout_session` (v7)
+`routine_id` TEXT NULL (sem FK, com índice `index_workout_session_routine_id`) e `routine_date`
+TEXT NULL (ISO `YYYY-MM-DD` do slot planejado que originou a sessão).
+
 ## 3. Tabelas planejadas (próximas migrations)
 
 ### Fase 1 — mídia
@@ -373,7 +423,7 @@ exige `s.owner_user_id = current_user_id`, `s.deleted_at IS NULL` e `s.status = 
 As sessões **já existem** (ver §2). Continuam planejados, e **não foram criados** na v3:
 - `session_exercise_group` e `session_exercise.group_id` — entram com os grupos (supersérie), junto
   com `template_exercise_group`.
-- `workout_session.routine_id` e `.routine_date` — entram com as rotinas (Fase 6).
+- ✅ `workout_session.routine_id` e `.routine_date` entraram na **v7** (ver §2e).
 - Segmentos de drop-set/rest-pause: a coluna `set_log.parent_set_id` **existe**, e todas as consultas
   filtram `parent_set_id IS NULL`; falta a interface para registrar as etapas.
 
@@ -382,15 +432,8 @@ As sessões **já existem** (ver §2). Continuam planejados, e **não foram cria
 - ✅ `body_metric_definition`, `body_measurement` e `body_metric_value` entraram na **v5** (ver §2c).
 
 ### Fase 6 — rotinas e metas
-- `routine` (raiz): `id`, `owner_user_id`, `name`, `kind` (`WEEKLY`/`CYCLE`), `anchor_date`,
-  `is_active`, `reminder_enabled`, `reminder_time`, `reminder_lead_minutes`, sync.
-- `routine_slot`: `id`, `routine_id`, `day_index` (0–6 semanal; 0–N−1 ciclo), `template_id` NULL
-  (NULL = descanso), `label`.
-- `routine_adjustment` (append-only): `id`, `routine_id`, `kind` (`SHIFT`, `SKIP`, `SUBSTITUTE`),
-  `effective_date`, `days`, `template_id`, `session_id`, `created_at`. A posição no ciclo é
-  **calculada** a partir de âncora + ajustes + sessões, nunca armazenada como contador mutável.
-- `goal` (raiz): `id`, `owner_user_id`, `kind` (`SESSIONS_PER_WEEK`…), `target`, `starts_on`,
-  `ends_on`, `is_active`, sync.
+- ✅ `routine`, `routine_slot`, `routine_adjustment`, `goal` e `workout_session.routine_id/.routine_date`
+  entraram na **v7** (ver §2e).
 
 ### Fase 7 — conquistas
 - `achievement_definition`: `id`, `owner_user_id` NULL, `code`, `category`, `name`, `description`,
@@ -443,6 +486,11 @@ revogação), `change_log` (sequência monotônica por usuário para o pull).
   `workout_session` `CASCADE` e `set_log` `SET NULL`, incluindo `load_basis`) e seus 5 índices. O
   `MigrationTest` vai de v1 a v6 e prova a preservação de `load_basis`/`is_baseline`, `SET NULL` ao
   excluir `set_log` e `CASCADE` ao remover `workout_session`.
+- **v6 → v7** (`AppDatabase.MIGRATION_6_7`): cria `routine`, `routine_slot` (com índice único
+  `(routine_id, day_index)` e `CASCADE`), `routine_adjustment` (`CASCADE` em `routine`, `SET NULL`
+  em `workout_session`) e `goal`, e adiciona `workout_session.routine_id` (indexado, sem FK) e
+  `workout_session.routine_date`. O `MigrationTest` vai de v1 a v7 e prova unicidade de slot,
+  cascatas, `SET NULL` e vínculo na sessão.
 - **Nunca** `fallbackToDestructiveMigration` em builds de release: o usuário usa o app de verdade.
 
 ## 6. Correspondência com PostgreSQL (Fase 8)

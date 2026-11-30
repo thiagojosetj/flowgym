@@ -29,6 +29,7 @@ import io.github.thiagojosetj.gym.domain.session.SessionExercise;
 import io.github.thiagojosetj.gym.domain.session.SessionHistoryEntry;
 import io.github.thiagojosetj.gym.domain.session.SessionStatus;
 import io.github.thiagojosetj.gym.domain.session.SessionSummary;
+import io.github.thiagojosetj.gym.service.RoutineReminderScheduler;
 
 /**
  * Reads finished sessions (PRODUCT_SPEC HIS-01, HIS-03 and HIS-04).
@@ -59,6 +60,7 @@ public final class HistoryRepository {
     private final SessionDao dao;
     private final PersonalRecordDao personalRecordDao;
     private final PersonalRecordRepository personalRecords;
+    private final RoutineReminderScheduler routineReminders;
     private final AppExecutors executors;
     /** Injected rather than System.currentTimeMillis, so a test can say when a removal happened. */
     private final Clock clock;
@@ -70,11 +72,13 @@ public final class HistoryRepository {
     private final LiveData<Set<LocalDate>> trainedDates;
 
     public HistoryRepository(AppDatabase database, PersonalRecordRepository personalRecords,
+                             RoutineReminderScheduler routineReminders,
                              AppExecutors executors, Clock clock) {
         this.database = database;
         this.dao = database.sessionDao();
         this.personalRecordDao = database.personalRecordDao();
         this.personalRecords = personalRecords;
+        this.routineReminders = routineReminders;
         this.executors = executors;
         this.clock = clock;
         // Nothing touches the database here: a Room LiveData runs its query the first time it is
@@ -116,6 +120,9 @@ public final class HistoryRepository {
             boolean removed = dao.softDeleteSession(sessionId, clock.millis()) > 0;
             if (removed && !exerciseIds.isEmpty()) {
                 personalRecords.recalculateForCurrentUserExercisesSync(exerciseIds);
+            }
+            if (removed) {
+                routineReminders.refreshSync();
             }
             return removed;
         }), onDone, onError);

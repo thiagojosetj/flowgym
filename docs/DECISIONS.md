@@ -578,3 +578,49 @@ ciclo (`cycleIndex`), mantendo rotinas semanais fixas imutáveis a `SHIFT`.
   puras de negócio que não precisam de Android nem de SQLite.
 - **Retornar `0%` ou `100%` quando não há dias decididos:** rejeitada por violar a regra de
   honestidade de dados (`AGENTS.md` §6).
+
+---
+
+### ADR-0044 — Agendamento de lembretes de rotina via WorkManager (`androidx.work:work-runtime`)
+**Contexto:** a ROU-04 (`PRODUCT_SPEC` §4.6) exige notificação configurável ("Treino de hoje: Pull"
+com liga/desliga, horário e antecedência em minutos) respeitando o cronograma já ajustado por
+`SHIFT`/`SKIP`/`SUBSTITUTE` e sem acordar o usuário em dias de descanso ou quando a sessão planejada
+do dia já foi concluída. A política pura já existe em `domain.routine.RoutineReminderPolicy`
+(**ADR-0043**). Falta escolher o mecanismo de agendamento em segundo plano.
+**Decisão:** adicionar `androidx.work:work-runtime:2.12.0` (`androidx.work:work-testing` apenas em
+`testImplementation`, zero bytes no APK) e encadear um único `OneTimeWorkRequest` com
+`ExistingWorkPolicy.REPLACE` calculado por `RoutineReminderPolicy.nextReminder(...)`, executado pelo
+`RoutineReminderWorker`, que revalida no SQLite se o dia segue pendente antes de notificar e já
+enfileira o lembrete do próximo dia de treino.
+**Por quê:**
+- **Sobrevive a reinício do processo e reboot do aparelho** via `JobScheduler` gerenciado pelo
+  WorkManager sem exigir receptor `BOOT_COMPLETED` manual nem tabela extra de estado de alarme.
+- **Dispensa permissão restrita `SCHEDULE_EXACT_ALARM` / `USE_EXACT_ALARM`:** o Google Play e a API
+  34+ restringem alarmes exatos a despertadores e calendários; para um lembrete de treino diário com
+  antecedência configurável, um trabalho adiado gerenciado pelo sistema é a API sancionada.
+- **Um evento por vez, sem acordar em descanso:** ao contrário de `PeriodicWorkRequest`, que
+  dispararia todo dia inclusive em descansos ou após pular o treino, um único `OneTimeWorkRequest`
+  encadeado aponta exatamente para a próxima data elegível (`PENDING`/`UPCOMING`) e é recalculado ou
+  cancelado em tempo real sempre que a rotina muda, ocorre um ajuste, ou uma sessão termina ou é
+  excluída do histórico.
+- **Revalidação na execução + respeito à permissão:** antes de emitir a notificação em
+  `RoutineReminderNotifications`, o worker consulta o estado real no Room e exige `POST_NOTIFICATIONS`
+  na API 33+, falhando silenciosamente sem derrubar o app se negada.
+**Custo medido no APK release (R8):** `3.894.089` bytes (v6) → `4.134.856` bytes (v7 + WorkManager),
+acréscimo real de **+240.767 bytes (~+235 KB)**. (`work-testing` fica fora do release.)
+**Consequências:**
+- Entra a primeira biblioteca nova desde a base inicial, exigindo manutenção contínua da versão em
+  `gradle/libs.versions.toml` para manter zero achados de `GradleDependency`/`NewerVersionAvailable`.
+- Testes em JVM com `WorkManagerTestInitHelper` e `TestWorkerBuilder` provam enfileiramento,
+  cancelamento e filtragem de condição no `Worker`; **não** provam entrega real sob Doze Mode,
+  restrições de bateria de fabricante ou reboot físico — pendência registrada em `docs/ROADMAP.md`.
+**Alternativas descartadas:**
+- **`AlarmManager` exato (`setExactAndAllowWhileIdle`):** bloqueado pela política de
+  `SCHEDULE_EXACT_ALARM` para apps fora de alarme/calendário na API 34+ e já rejeitado em
+  `AndroidManifest.xml`.
+- **`AlarmManager` inexato + `BroadcastReceiver` de `BOOT_COMPLETED`:** obrigaria manter lógica
+  própria de reagendamento pós-boot, tratamento de fusos e filas que o WorkManager já entrega testado.
+- **`JobScheduler` direto:** perde compatibilidade uniforme e reexecução encadeada sem ganhar nada em
+  tamanho que compense manter código de agendamento de plataforma à mão.
+- **`PeriodicWorkRequest` diário:** acordaria o app em dias de descanso e após treinos já feitos ou
+  pulados, além de ignorar antecedência variável sem nova camada de filtro.

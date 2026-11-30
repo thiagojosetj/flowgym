@@ -14,6 +14,7 @@ lifecycle = "2.11.1"
 navigation = "2.10.2"
 recyclerview = "1.4.0"
 room = "2.8.5"
+work = "2.12.0"
 
 # Material Components for Android (Material 3 theming for Views)
 material = "1.14.0"
@@ -42,6 +43,8 @@ androidx-recyclerview = { module = "androidx.recyclerview:recyclerview", version
 androidx-room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
 androidx-room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
 androidx-room-testing = { module = "androidx.room:room-testing", version.ref = "room" }
+androidx-work-runtime = { module = "androidx.work:work-runtime", version.ref = "work" }
+androidx-work-testing = { module = "androidx.work:work-testing", version.ref = "work" }
 google-material = { module = "com.google.android.material:material", version.ref = "material" }
 
 junit = { module = "junit:junit", version.ref = "junit" }

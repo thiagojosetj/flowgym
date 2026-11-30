@@ -62,7 +62,7 @@ public class MigrationTest {
         database = Room.databaseBuilder(context, AppDatabase.class, DB_NAME)
                 .addMigrations(AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3,
                         AppDatabase.MIGRATION_3_4, AppDatabase.MIGRATION_4_5,
-                        AppDatabase.MIGRATION_5_6)
+                        AppDatabase.MIGRATION_5_6, AppDatabase.MIGRATION_6_7)
                 .allowMainThreadQueries()
                 .build();
         // Opening runs every migration and validates the schema against the current version.
@@ -169,6 +169,46 @@ public class MigrationTest {
         }
         db.execSQL("DELETE FROM workout_session WHERE id = 's-pr'");
         assertEquals(0, count("SELECT COUNT(*) FROM personal_record"));
+
+        // v7: routine, unique slot index + CASCADE, adjustment ON DELETE SET NULL on session,
+        // goal table, and nullable workout_session.routine_id / routine_date columns.
+        db.execSQL("INSERT INTO routine (id, owner_user_id, name, kind, anchor_date, is_active,"
+                + " reminder_enabled, reminder_time, reminder_lead_minutes, created_at, updated_at, sync_status)"
+                + " VALUES ('r-1', 'user-1', 'Push/Pull', 'CYCLE', '2026-09-21', 1, 1, '07:30', 15, 30, 30, 'PENDING')");
+        db.execSQL("INSERT INTO routine_slot (id, routine_id, day_index, template_id, label)"
+                + " VALUES ('rs-1', 'r-1', 0, '" + TEMPLATE_ID + "', 'Push')");
+        boolean duplicateDayRejected = false;
+        try {
+            db.execSQL("INSERT INTO routine_slot (id, routine_id, day_index, template_id, label)"
+                    + " VALUES ('rs-dup', 'r-1', 0, NULL, 'Descanso')");
+        } catch (SQLiteConstraintException expected) {
+            duplicateDayRejected = true;
+        }
+        assertTrue("unique index on (routine_id, day_index) must reject duplicates",
+                duplicateDayRejected);
+
+        db.execSQL("INSERT INTO workout_session (id, owner_user_id, template_id, routine_id, routine_date,"
+                + " name, status, started_at, time_zone, local_date, total_paused_ms, created_at, updated_at, sync_status)"
+                + " VALUES ('s-r1', 'user-1', '" + TEMPLATE_ID + "', 'r-1', '2026-09-21',"
+                + " 'Push A', 'COMPLETED', 30, 'America/Sao_Paulo', '2026-09-21', 0, 30, 30, 'PENDING')");
+        db.execSQL("INSERT INTO routine_adjustment (id, routine_id, kind, effective_date, days,"
+                + " template_id, session_id, created_at)"
+                + " VALUES ('ra-1', 'r-1', 'SUBSTITUTE', '2026-09-21', 0, '" + TEMPLATE_ID + "', 's-r1', 35)");
+
+        db.execSQL("DELETE FROM workout_session WHERE id = 's-r1'");
+        try (Cursor adj = db.query("SELECT session_id FROM routine_adjustment WHERE id = 'ra-1'")) {
+            assertTrue(adj.moveToFirst());
+            assertTrue("ON DELETE SET NULL on routine_adjustment.session_id", adj.isNull(0));
+        }
+
+        db.execSQL("DELETE FROM routine WHERE id = 'r-1'");
+        assertEquals(0, count("SELECT COUNT(*) FROM routine_slot"));
+        assertEquals(0, count("SELECT COUNT(*) FROM routine_adjustment"));
+
+        db.execSQL("INSERT INTO goal (id, owner_user_id, kind, target, starts_on, ends_on,"
+                + " is_active, created_at, updated_at, sync_status)"
+                + " VALUES ('g-1', 'user-1', 'SESSIONS_PER_WEEK', 4, '2026-09-21', NULL, 1, 30, 30, 'PENDING')");
+        assertEquals(1, count("SELECT COUNT(*) FROM goal WHERE id = 'g-1'"));
     }
 
     /** Creates the v1 database exactly as Room would have left it (schema + identity hash). */

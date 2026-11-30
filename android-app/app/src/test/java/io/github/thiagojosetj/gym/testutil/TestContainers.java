@@ -15,6 +15,7 @@ import io.github.thiagojosetj.gym.data.local.AppDatabase;
 import io.github.thiagojosetj.gym.data.prefs.UiPreferences;
 import io.github.thiagojosetj.gym.data.seed.CatalogSeeder;
 import io.github.thiagojosetj.gym.domain.util.IdGenerator;
+import io.github.thiagojosetj.gym.service.RoutineReminderScheduler;
 
 /** Builds an {@link AppContainer} over an in-memory database with synchronous executors. */
 public final class TestContainers {
@@ -52,8 +53,14 @@ public final class TestContainers {
 
     /** Same, with a clock the test can move forward (sessions, pauses, rest). */
     public static AppContainer create(Context context, AppDatabase database, Clock clock) {
+        return create(context, database, clock, RoutineReminderScheduler.noOpGateway());
+    }
+
+    public static AppContainer create(Context context, AppDatabase database, Clock clock,
+                                      RoutineReminderScheduler.WorkGateway reminderGateway) {
         return new AppContainer(database, directExecutors(), clock, ZoneOffset.UTC, IdGenerator.UUID_V7,
                 () -> context.getAssets().open(CatalogSeeder.ASSET_PATH),
-                new UiPreferences(context.getSharedPreferences("test_ui_prefs", Context.MODE_PRIVATE)));
+                new UiPreferences(context.getSharedPreferences("test_ui_prefs", Context.MODE_PRIVATE)),
+                reminderGateway);
     }
 }

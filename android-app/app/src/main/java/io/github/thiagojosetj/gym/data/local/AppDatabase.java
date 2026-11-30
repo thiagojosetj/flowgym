@@ -12,8 +12,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase;
 import io.github.thiagojosetj.gym.data.local.dao.BodyMeasurementDao;
 import io.github.thiagojosetj.gym.data.local.dao.CatalogDao;
 import io.github.thiagojosetj.gym.data.local.dao.ExerciseDao;
+import io.github.thiagojosetj.gym.data.local.dao.GoalDao;
 import io.github.thiagojosetj.gym.data.local.dao.MetadataDao;
 import io.github.thiagojosetj.gym.data.local.dao.PersonalRecordDao;
+import io.github.thiagojosetj.gym.data.local.dao.RoutineDao;
 import io.github.thiagojosetj.gym.data.local.dao.SessionDao;
 import io.github.thiagojosetj.gym.data.local.dao.TechniqueDao;
 import io.github.thiagojosetj.gym.data.local.dao.TemplateDao;
@@ -27,8 +29,12 @@ import io.github.thiagojosetj.gym.data.local.entity.EquipmentEntity;
 import io.github.thiagojosetj.gym.data.local.entity.ExerciseEntity;
 import io.github.thiagojosetj.gym.data.local.entity.ExerciseEquipmentEntity;
 import io.github.thiagojosetj.gym.data.local.entity.ExerciseMuscleEntity;
+import io.github.thiagojosetj.gym.data.local.entity.GoalEntity;
 import io.github.thiagojosetj.gym.data.local.entity.MuscleEntity;
 import io.github.thiagojosetj.gym.data.local.entity.PersonalRecordEntity;
+import io.github.thiagojosetj.gym.data.local.entity.RoutineAdjustmentEntity;
+import io.github.thiagojosetj.gym.data.local.entity.RoutineEntity;
+import io.github.thiagojosetj.gym.data.local.entity.RoutineSlotEntity;
 import io.github.thiagojosetj.gym.data.local.entity.SessionExerciseEntity;
 import io.github.thiagojosetj.gym.data.local.entity.SessionExerciseGroupEntity;
 import io.github.thiagojosetj.gym.data.local.entity.SessionPauseEntity;
@@ -73,12 +79,16 @@ import io.github.thiagojosetj.gym.data.local.entity.WorkoutTemplateEntity;
                 BodyMetricDefinitionEntity.class,
                 BodyMeasurementEntity.class,
                 BodyMetricValueEntity.class,
-                PersonalRecordEntity.class
+                PersonalRecordEntity.class,
+                RoutineEntity.class,
+                RoutineSlotEntity.class,
+                RoutineAdjustmentEntity.class,
+                GoalEntity.class
         })
 public abstract class AppDatabase extends RoomDatabase {
 
     /** Current schema version. Bump together with a Migration and a migration test. */
-    public static final int VERSION = 6;
+    public static final int VERSION = 7;
 
     public static final String FILE_NAME = "gym.db";
 
@@ -101,6 +111,10 @@ public abstract class AppDatabase extends RoomDatabase {
     public abstract BodyMeasurementDao bodyMeasurementDao();
 
     public abstract PersonalRecordDao personalRecordDao();
+
+    public abstract RoutineDao routineDao();
+
+    public abstract GoalDao goalDao();
 
     /**
      * v1 → v2: training techniques (data-driven, PRODUCT_SPEC §6.2), account-level settings, and the
@@ -340,13 +354,79 @@ public abstract class AppDatabase extends RoomDatabase {
     };
 
     /**
+     * v6 -> v7: training routines, daily slots, append-only schedule adjustments, weekly goals, and
+     * nullable routine linkage on sessions (Phase 6, PRODUCT_SPEC §12).
+     */
+    public static final Migration MIGRATION_6_7 = new Migration(6, 7) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase db) {
+            db.execSQL("CREATE TABLE IF NOT EXISTS `routine` (`id` TEXT NOT NULL,"
+                    + " `owner_user_id` TEXT NOT NULL, `name` TEXT NOT NULL, `kind` TEXT NOT NULL,"
+                    + " `anchor_date` TEXT NOT NULL, `is_active` INTEGER NOT NULL,"
+                    + " `reminder_enabled` INTEGER NOT NULL, `reminder_time` TEXT NOT NULL,"
+                    + " `reminder_lead_minutes` INTEGER NOT NULL, `created_at` INTEGER NOT NULL,"
+                    + " `updated_at` INTEGER NOT NULL, `deleted_at` INTEGER,"
+                    + " `sync_status` TEXT NOT NULL, `server_version` INTEGER, PRIMARY KEY(`id`))");
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_routine_owner_user_id`"
+                    + " ON `routine` (`owner_user_id`)");
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_routine_owner_user_id_is_active`"
+                    + " ON `routine` (`owner_user_id`, `is_active`)");
+
+            db.execSQL("CREATE TABLE IF NOT EXISTS `routine_slot` (`id` TEXT NOT NULL,"
+                    + " `routine_id` TEXT NOT NULL, `day_index` INTEGER NOT NULL,"
+                    + " `template_id` TEXT, `label` TEXT, PRIMARY KEY(`id`),"
+                    + " FOREIGN KEY(`routine_id`) REFERENCES `routine`(`id`)"
+                    + " ON UPDATE NO ACTION ON DELETE CASCADE )");
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_routine_slot_routine_id`"
+                    + " ON `routine_slot` (`routine_id`)");
+            db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS"
+                    + " `index_routine_slot_routine_id_day_index`"
+                    + " ON `routine_slot` (`routine_id`, `day_index`)");
+
+            db.execSQL("CREATE TABLE IF NOT EXISTS `routine_adjustment` (`id` TEXT NOT NULL,"
+                    + " `routine_id` TEXT NOT NULL, `kind` TEXT NOT NULL,"
+                    + " `effective_date` TEXT NOT NULL, `days` INTEGER NOT NULL,"
+                    + " `template_id` TEXT, `session_id` TEXT, `created_at` INTEGER NOT NULL,"
+                    + " PRIMARY KEY(`id`),"
+                    + " FOREIGN KEY(`routine_id`) REFERENCES `routine`(`id`)"
+                    + " ON UPDATE NO ACTION ON DELETE CASCADE ,"
+                    + " FOREIGN KEY(`session_id`) REFERENCES `workout_session`(`id`)"
+                    + " ON UPDATE NO ACTION ON DELETE SET NULL )");
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_routine_adjustment_routine_id`"
+                    + " ON `routine_adjustment` (`routine_id`)");
+            db.execSQL("CREATE INDEX IF NOT EXISTS"
+                    + " `index_routine_adjustment_routine_id_effective_date`"
+                    + " ON `routine_adjustment` (`routine_id`, `effective_date`)");
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_routine_adjustment_session_id`"
+                    + " ON `routine_adjustment` (`session_id`)");
+
+            db.execSQL("CREATE TABLE IF NOT EXISTS `goal` (`id` TEXT NOT NULL,"
+                    + " `owner_user_id` TEXT NOT NULL, `kind` TEXT NOT NULL,"
+                    + " `target` INTEGER NOT NULL, `starts_on` TEXT NOT NULL,"
+                    + " `ends_on` TEXT, `is_active` INTEGER NOT NULL,"
+                    + " `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL,"
+                    + " `deleted_at` INTEGER, `sync_status` TEXT NOT NULL,"
+                    + " `server_version` INTEGER, PRIMARY KEY(`id`))");
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_goal_owner_user_id`"
+                    + " ON `goal` (`owner_user_id`)");
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_goal_owner_user_id_is_active`"
+                    + " ON `goal` (`owner_user_id`, `is_active`)");
+
+            db.execSQL("ALTER TABLE `workout_session` ADD COLUMN `routine_id` TEXT");
+            db.execSQL("ALTER TABLE `workout_session` ADD COLUMN `routine_date` TEXT");
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_workout_session_routine_id`"
+                    + " ON `workout_session` (`routine_id`)");
+        }
+    };
+
+    /**
      * Opens the on-disk database. Called once by the AppContainer, which owns the only instance
      * (no static singleton here - ADR-0005).
      */
     public static AppDatabase open(Context context) {
         return Room.databaseBuilder(context.getApplicationContext(), AppDatabase.class, FILE_NAME)
                 .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5,
-                        MIGRATION_5_6)
+                        MIGRATION_5_6, MIGRATION_6_7)
                 .build();
     }
 }

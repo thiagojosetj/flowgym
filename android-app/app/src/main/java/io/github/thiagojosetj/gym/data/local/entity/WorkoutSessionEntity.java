@@ -21,7 +21,11 @@ import io.github.thiagojosetj.gym.domain.session.SessionStatus;
  */
 @Entity(
         tableName = "workout_session",
-        indices = {@Index("owner_user_id"), @Index({"owner_user_id", "local_date"})})
+        indices = {
+                @Index("owner_user_id"),
+                @Index({"owner_user_id", "local_date"}),
+                @Index("routine_id")
+        })
 public class WorkoutSessionEntity {
 
     @PrimaryKey
@@ -36,6 +40,16 @@ public class WorkoutSessionEntity {
     @Nullable
     @ColumnInfo(name = "template_id")
     public String templateId;
+
+    /** Routine slot fulfilled by this session, if started from a routine (ROU-03). No FK: deleting a routine keeps history untouched. */
+    @Nullable
+    @ColumnInfo(name = "routine_id")
+    public String routineId;
+
+    /** ISO planned day ("YYYY-MM-DD") of the routine slot this session fulfills, if any. */
+    @Nullable
+    @ColumnInfo(name = "routine_date")
+    public String routineDate;
 
     /** Snapshot of the template name at the start of the session. */
     @NonNull

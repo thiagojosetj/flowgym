@@ -7,6 +7,7 @@ import androidx.lifecycle.Transformations;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.function.Supplier;
 import java.util.ArrayList;
@@ -45,6 +46,7 @@ import io.github.thiagojosetj.gym.domain.session.SessionStatus;
 import io.github.thiagojosetj.gym.domain.session.SessionSummary;
 import io.github.thiagojosetj.gym.domain.session.SetValues;
 import io.github.thiagojosetj.gym.domain.util.IdGenerator;
+import io.github.thiagojosetj.gym.service.RoutineReminderScheduler;
 
 /**
  * The workout in progress. Every user action is written immediately, in one transaction, on the
@@ -81,6 +83,7 @@ public final class ActiveSessionRepository {
     private final TemplateDao templates;
     private final UserRepository users;
     private final PersonalRecordRepository personalRecords;
+    private final RoutineReminderScheduler routineReminders;
     private final AppExecutors executors;
     private final Clock clock;
     private final Supplier<ZoneId> zone;
@@ -93,6 +96,7 @@ public final class ActiveSessionRepository {
      */
     public ActiveSessionRepository(AppDatabase database, UserRepository users,
                                    PersonalRecordRepository personalRecords,
+                                   RoutineReminderScheduler routineReminders,
                                    AppExecutors executors, Clock clock, Supplier<ZoneId> zone,
                                    IdGenerator ids) {
         this.database = database;
@@ -100,6 +104,7 @@ public final class ActiveSessionRepository {
         this.templates = database.templateDao();
         this.users = users;
         this.personalRecords = personalRecords;
+        this.routineReminders = routineReminders;
         this.executors = executors;
         this.clock = clock;
         this.zone = zone;
@@ -174,58 +179,78 @@ public final class ActiveSessionRepository {
      * Starts a session from a template, copying everything the history will need (docs/DATABASE.md
      * section 4). One transaction: a session that exists is always complete, never half-snapshotted.
      */
-    public void startFromTemplate(String templateId, Consumer<String> onStarted, Consumer<Throwable> onError) {
-        executors.runOnDisk(() -> {
-            long now = clock.millis();
-            WorkoutTemplateEntity template = templates.findById(templateId);
-            if (template == null) {
-                throw new TemplateRepository.TemplateNotFoundException(templateId);
+    public void startFromTemplate(String templateId, Consumer<String> onStarted,
+                                  Consumer<Throwable> onError) {
+        startFromTemplate(templateId, null, null, onStarted, onError);
+    }
+
+    /**
+     * Starts a session from a template optionally linked to a routine slot ({@code routineId},
+     * {@code routineDate}) so finishing this workout fulfills that planned day (ROU-03).
+     */
+    public void startFromTemplate(String templateId, @Nullable String routineId,
+                                  @Nullable LocalDate routineDate,
+                                  Consumer<String> onStarted, Consumer<Throwable> onError) {
+        executors.runOnDisk(() -> startFromTemplateSync(templateId, routineId, routineDate),
+                onStarted, error -> onError.accept(unwrap(error)));
+    }
+
+    String startFromTemplateSync(String templateId, @Nullable String routineId,
+                                 @Nullable LocalDate routineDate)
+            throws TemplateRepository.TemplateNotFoundException {
+        if (routineDate != null && (routineId == null || routineId.trim().isEmpty())) {
+            throw new IllegalArgumentException("routineId is required when routineDate is set");
+        }
+        long now = clock.millis();
+        WorkoutTemplateEntity template = templates.findById(templateId);
+        if (template == null) {
+            throw new TemplateRepository.TemplateNotFoundException(templateId);
+        }
+        List<TemplateExerciseRow> exercises = templates.findExercises(templateId);
+        List<TemplateSetEntity> plannedSets = templates.findSets(templateId);
+        List<TemplateGroupRow> plannedGroups = templates.findGroups(templateId);
+        String ownerId = users.requireCurrentUserId();
+        String[] created = new String[1];
+        database.runInTransaction(() -> {
+            // Check and insert inside the transaction, on the single disk thread: that is what
+            // makes "only one active session" true without a database constraint (ADR-0032).
+            WorkoutSessionEntity active = dao.findActive();
+            if (active != null) {
+                throw new IllegalStateException(new ActiveSessionExistsException(active.id));
             }
-            List<TemplateExerciseRow> exercises = templates.findExercises(templateId);
-            List<TemplateSetEntity> plannedSets = templates.findSets(templateId);
-            List<TemplateGroupRow> plannedGroups = templates.findGroups(templateId);
-            String ownerId = users.requireCurrentUserId();
-            String[] created = new String[1];
-            database.runInTransaction(() -> {
-                // Check and insert inside the transaction, on the single disk thread: that is what
-                // makes "only one active session" true without a database constraint (ADR-0032).
-                WorkoutSessionEntity active = dao.findActive();
-                if (active != null) {
-                    throw new IllegalStateException(new ActiveSessionExistsException(active.id));
-                }
-                WorkoutSessionEntity session = newSession(template, ownerId, now);
-                dao.insertSession(session);
+            WorkoutSessionEntity session = newSession(
+                    template, ownerId, routineId, routineDate, now);
+            dao.insertSession(session);
 
-                // The groups are copied, not referenced: from here on the session owns its group
-                // (label, badge and rest), so editing or deleting the template's afterwards cannot
-                // change what this session says happened.
-                Map<String, SessionExerciseGroupEntity> groupCopies = new LinkedHashMap<>();
-                for (TemplateGroupRow planned : plannedGroups) {
-                    groupCopies.put(planned.id, newSessionGroup(session.id, planned));
-                }
-                // Before the exercises: each one points at its group, and the key is enforced.
-                dao.insertExerciseGroups(new ArrayList<>(groupCopies.values()));
+            // The groups are copied, not referenced: from here on the session owns its group
+            // (label, badge and rest), so editing or deleting the template's afterwards cannot
+            // change what this session says happened.
+            Map<String, SessionExerciseGroupEntity> groupCopies = new LinkedHashMap<>();
+            for (TemplateGroupRow planned : plannedGroups) {
+                groupCopies.put(planned.id, newSessionGroup(session.id, planned));
+            }
+            // Before the exercises: each one points at its group, and the key is enforced.
+            dao.insertExerciseGroups(new ArrayList<>(groupCopies.values()));
 
-                List<SessionExerciseEntity> sessionExercises = new ArrayList<>(exercises.size());
-                List<SetLogEntity> sets = new ArrayList<>(plannedSets.size());
-                for (TemplateExerciseRow exercise : exercises) {
-                    SessionExerciseEntity entity = newSessionExercise(session.id, exercise,
-                            exercise.groupId == null ? null : groupCopies.get(exercise.groupId));
-                    sessionExercises.add(entity);
-                    int position = 0;
-                    for (TemplateSetEntity planned : plannedSets) {
-                        if (!planned.templateExerciseId.equals(exercise.id)) {
-                            continue;
-                        }
-                        sets.add(newSetLog(entity, planned, position++));
+            List<SessionExerciseEntity> sessionExercises = new ArrayList<>(exercises.size());
+            List<SetLogEntity> sets = new ArrayList<>(plannedSets.size());
+            for (TemplateExerciseRow exercise : exercises) {
+                SessionExerciseEntity entity = newSessionExercise(session.id, exercise,
+                        exercise.groupId == null ? null : groupCopies.get(exercise.groupId));
+                sessionExercises.add(entity);
+                int position = 0;
+                for (TemplateSetEntity planned : plannedSets) {
+                    if (!planned.templateExerciseId.equals(exercise.id)) {
+                        continue;
                     }
+                    sets.add(newSetLog(entity, planned, position++));
                 }
-                dao.insertExercises(sessionExercises);
-                dao.insertSets(sets);
-                created[0] = session.id;
-            });
-            return created[0];
-        }, onStarted, error -> onError.accept(unwrap(error)));
+            }
+            dao.insertExercises(sessionExercises);
+            dao.insertSets(sets);
+            created[0] = session.id;
+        });
+        return created[0];
     }
 
     /** Pauses the session: the general timer and the rest both stop (PRODUCT_SPEC section 7). */
@@ -319,6 +344,7 @@ public final class ActiveSessionRepository {
                 summary[0] = SessionSummary.of(SessionMapper.toSession(requireHeader(sessionId),
                         dao.findRows(sessionId), dao.findPreviousSets(sessionId)), now)
                         .withAchievedRecords(achieved);
+                routineReminders.refreshSync();
             });
             return summary[0];
         }, onFinished, error -> onError.accept(unwrap(error)));
@@ -675,11 +701,16 @@ public final class ActiveSessionRepository {
         session.syncStatus = SyncStatus.PENDING;
     }
 
-    private WorkoutSessionEntity newSession(WorkoutTemplateEntity template, String ownerId, long now) {
+    private WorkoutSessionEntity newSession(WorkoutTemplateEntity template, String ownerId,
+                                            @Nullable String routineId,
+                                            @Nullable LocalDate routineDate, long now) {
         WorkoutSessionEntity session = new WorkoutSessionEntity();
         session.id = ids.newId();
         session.ownerUserId = ownerId;
         session.templateId = template.id;
+        session.routineId = routineId == null || routineId.trim().isEmpty()
+                ? null : routineId.trim();
+        session.routineDate = routineDate == null ? null : routineDate.toString();
         session.name = template.name;
         session.status = SessionStatus.ACTIVE;
         session.startedAt = now;

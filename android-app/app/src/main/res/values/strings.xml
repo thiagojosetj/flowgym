@@ -789,4 +789,12 @@
         <item quantity="other">Ver todos os %d registros</item>
     </plurals>
     <string name="exercise_progress_pr_history_show_less">Mostrar menos</string>
+
+    <!-- Lembretes de rotina (ROU-04) -->
+    <string name="routine_reminder_channel">Lembretes de treino</string>
+    <string name="routine_reminder_channel_description">Avisos de treino planejado pela sua rotina</string>
+    <string name="routine_reminder_title">Treino de hoje: %1$s</string>
+    <string name="routine_reminder_body_scheduled">Planejado para %1$s. Toque para abrir o FlowGym.</string>
+    <string name="routine_reminder_body_default">Toque para abrir o FlowGym e iniciar o treino planejado.</string>
+    <string name="routine_workout_fallback">Treino</string>
 </resources>

@@ -12,18 +12,18 @@
 
 ## Atualizado em
 
-**30/11/2026** · por: Coordenador · **Migração v6 e Histórico de Recordes (`personal_record`, `PRODUCT_SPEC` §10) entregues**: banco na versão **6** (`personal_record`), Fase 5 **100% fechada no código/JVM**, cálculo puro no `:domain` (`PersonalRecordHistory`, API 28+), backfill único, gravação na finalização, recálculo ao excluir sessão, histórico cronológico em `ExerciseProgressFragment`, celebração no resumo e cartão/selo `"PR"` em `SessionDetailFragment`, **15/15 mutações mortas**
+**30/11/2026** · por: Coordenador · **Etapa 2a da Fase 6 entregue (migração v7, repositórios e lembretes via WorkManager, `ADR-0044`)**: banco na versão **7** (`routine`, `routine_slot`, `routine_adjustment`, `goal`, `workout_session.routine_id/.routine_date`), `RoutineRepository`, `GoalRepository`, `RoutineReminderScheduler` + `RoutineReminderWorker` (`androidx.work:work-runtime:2.12.0`, +240.767 bytes no APK release), **14/14 mutações mortas**
 
 ## Onde estamos
 
 | | |
 |---|---|
-| **Branch** | `claude/determined-mccarthy-u3ttk4`, **à frente de `main` (`575d9d3`)** com as entregas de **migração v5 + `PRG-05`** e **migração v6 + histórico de recordes (`personal_record`)** |
+| **Branch** | `claude/determined-mccarthy-u3ttk4`, **à frente de `main` (`575d9d3`)** com **v5 + PRG-05**, **v6 + Histórico de PRs** e **Etapa 2a da Fase 6 (v7 + repositórios + WorkManager)** |
 | **PR** | **nenhum aberto.** O [#1](https://github.com/thiagojosetj/flowgym/pull/1) foi mesclado em 29/11/2026 (`d50e3fd`) e o [#2](https://github.com/thiagojosetj/flowgym/pull/2) em 30/11/2026 (`575d9d3`) — ambos **merge commit**, para preservar os corpos dos commits |
 | **`main`** | carrega o projeto inteiro, inclusive `AGENTS.md` e os docs. Trabalhe na branch; **nunca empurre para a `main`** |
-| **Último portão rodado** | **676 testes** (402 app + 274 domain), **0 falhas**, **0 ignorados**, lint com **zero achados** no `lint-results-debug.xml` e `lint-results-debug.sarif` exceto `AndroidGradlePluginVersion` (a régua do `AGENTS.md` §3), `assembleDebugAndroidTest` OK, `assembleRelease` OK (APK release sem assinatura: 3.894.089 bytes) |
-| **Banco** | versão **6** |
-| **Último ADR** | **ADR-0043** (engine pura da Fase 6 no `:domain` antes da migração v5) |
+| **Último portão rodado** | **686 testes** (412 app + 274 domain), **0 falhas**, **0 ignorados**, lint com **zero achados** no `lint-results-debug.xml` e `lint-results-debug.sarif` exceto `AndroidGradlePluginVersion` (a régua do `AGENTS.md` §3), `assembleDebugAndroidTest` OK, `assembleRelease` OK (APK release sem assinatura: 4.134.856 bytes) |
+| **Banco** | versão **7** |
+| **Último ADR** | **ADR-0044** (agendamento de lembretes de rotina via `androidx.work:work-runtime`) |
 | **Quem desenvolve** | o Coordenador e seu time (este arquivo). O **Claude** entrou como **revisor** (`CLAUDE.md`) |
 
 ## O que está pronto e provado
@@ -78,6 +78,15 @@ em 29/11/2026:
   em `ExerciseProgressFragment` (mais recentes primeiro, limite 10 com expandir/recolher, fora da
   janela `ProgressWindow`), celebração apenas de superações reais no resumo ao finalizar e cartão +
   selo `"PR"` em `SessionDetailFragment` preservando `/halter` e `kg`/`lb`. **15/15 mutações mortas.**
+- **Etapa 2a da Fase 6 — Persistência v7, Repositórios e WorkManager (`ADR-0044`, 30/11/2026):**
+  banco na versão **7** (`routine`, `routine_slot` com índice único e cascade, `routine_adjustment`
+  *append-only* com `SET NULL` em sessão, `goal` e colunas `workout_session.routine_id/.routine_date`;
+  `MigrationTest` v1→v7, `SchemaTest`, `SessionRecoveryTest` e `MigrationOnDeviceTest` atualizado até
+  v7), `GoalKind` no `:domain`, repositórios concretos (`RoutineRepository` com leitura atômica única
+  de `HomeDashboard` e transações `advanceAndStart`/`substituteAndStart`, e `GoalRepository`), e
+  agendamento via `androidx.work:work-runtime:2.12.0` (`RoutineReminderScheduler` +
+  `RoutineReminderWorker`, testado com `WorkManagerTestInitHelper` e `TestWorkerBuilder`). Custo
+  medido no APK release: `+240.767 bytes` (~`+235 KB`). **14/14 mutações mortas.**
 
 - **Fila de achados da revisão encerrada (29/11/2026):**
   - **F6 (`ActiveSessionViewModel`):** `WeightUnitFlowTest.switchingUnitWithUnconfirmedWeightDraftPreservesTypedGrams`
@@ -127,26 +136,24 @@ O detalhe item por item, com todas as mutações e pendências de aparelho, est�
 
 ## Em andamento agora
 
-**Fase 5 está 100% fechada no código/JVM** (`PRG-05` na v5 e **Histórico de Recordes** `personal_record`
-na v6, com 15/15 mutações mortas em cada entrega e portão completo verde). Próxima etapa imediata:
-**Etapa 2 — Fase 6 (Rotinas, Metas e Lembretes, `ROU-01`..`ROU-05`)** com migração v7, telas em
-Java/Views/Material 3 sobre `domain.routine` (ADR-0043) e agendamento de lembretes via WorkManager
-(**ADR-0044**).
+**Etapa 2a da Fase 6 concluída no código/JVM** (migração v7, repositórios `RoutineRepository` /
+`GoalRepository`, vínculo de sessões e lembretes via WorkManager com **ADR-0044** e 14/14 mutações
+mortas). Próxima etapa imediata: **Etapa 2b — Telas da Fase 6 (`ROU-01`..`ROU-05` em Java +
+Views/XML + Material 3)**.
 
 ## Próximo passo recomendado
 
-1. **Etapa 2 — Fase 6 (Rotinas, Metas e Lembretes, `ROU-01`..`ROU-05`):**
-   - Migração v7 (`routine`, `routine_slot`, `routine_adjustment`, `goal`,
-     `workout_session.routine_id/.routine_date`), repositórios concretos, integração de finalização e
-     cartão **"Próximo treino"** em `HomeFragment` com prévia antes/depois, **Consistência ×
-     Aderência** (§12.3) e **Metas semanais** (`ROU-05`), além de lembretes com
-     `androidx.work:work-runtime` + `RoutineReminderPolicy` e novo **ADR-0044**.
+1. **Etapa 2b — Telas da Fase 6 (`ROU-01`..`ROU-05` UI):**
+   - Criar/editar/ativar rotina semanal (`ROU-01`) e cíclica de N dias (`ROU-02`) com configuração
+     de lembrete (`ROU-04`), cartão **"Próximo treino"** na `HomeFragment` (`ROU-03`) com as 5 ações
+     e prévia antes/depois, e cards de **Consistência × Aderência** (§12.3) + **Metas semanais**
+     (`ROU-05`), tudo usando `SafeNavigation`, Views/XML e Material 3.
 2. **No dono (aparelho):** reexecutar `:app:connectedDebugAndroidTest` no Galaxy S24+ para confirmar
-   **4/4** verdes (agora validando v4→v5, **v5→v6** e `DeviceSmokeTest`), criar a keystore de release
-   e os 4 secrets ([`DEVICE_SETUP.md`](DEVICE_SETUP.md)), abrir o APK release (R8) pela primeira vez,
-   e conferir com fonte ampliada e TalkBack (`BodyWeightFragment`, histórico de PRs em
-   `ExerciseProgressFragment` e cartão/selo `"PR"` em `SessionDetailFragment`/resumo), além de som e
-   vibração com a tela apagada.
+   **4/4** verdes (agora validando v4→v5, v5→v6, **v6→v7** e `DeviceSmokeTest`), criar a keystore de
+   release e os 4 secrets ([`DEVICE_SETUP.md`](DEVICE_SETUP.md)), abrir o APK release (R8) pela
+   primeira vez, validar disparo real de lembretes do WorkManager em segundo plano / Doze / reboot, e
+   conferir com fonte ampliada e TalkBack (`BodyWeightFragment`, histórico de PRs, cartão/selo `"PR"` e
+   as telas da Fase 6 após a Etapa 2b).
 
 ## Verificado em aparelho — 29/11/2026 (o que mudou de verdade)
 
@@ -178,15 +185,13 @@ qualquer teste com dados reais, nunca depois. As duas coisas estão no `DEVICE_T
    v3 → v4 com dados reais.~~ **Feito em 29/11/2026**, com backup de 397 KB antes.
 6. ~~Revisar e mesclar o PR #2.~~ **Feito em 30/11/2026** (`575d9d3`).
 
-**Na fila das próximas evoluções de esquema (v7+):**
+**Na fila das próximas evoluções de esquema (v8+):**
 
-- **Fase 6 (Rotinas e Metas):** persistência (`routine`, `routine_slot`, `routine_adjustment`,
-  `goal`, `workout_session.routine_id/.routine_date`), UI na Home e lembretes via WorkManager.
 - **Técnicas de escopo exercício** (pirâmides, `PIR`/`PIV`): `template_exercise` ainda não tem
   coluna de técnica.
 
-*(**PRG-05 peso corporal** entrou na **v5** em 30/11/2026; **histórico de recordes `personal_record`**
-entrou na **v6** em 30/11/2026.)*
+*(**PRG-05 peso corporal** entrou na **v5**, **histórico de recordes `personal_record`** entrou na
+**v6**, e **rotinas, metas e vínculo de sessão** entraram na **v7**, todos em 30/11/2026.)*
 
 ## Decisões deste chat que ainda não estão em ADR
 

@@ -523,9 +523,32 @@ achados ao implementar: **salvar** um treino desagrupava tudo (o rascunho não c
     `SKIPPED` deixando de quebrar aderência, percentuais inventando `0%` com 0 dias decididos,
     meta quebrando na semana atual em aberto, meta contando antes de `startsOn` e lembrete
     disparando no limite exato `now == triggerAt` — todas matam `:domain:test`.
-- ⬜ **Persistência, UI e lembretes:** tabelas `routine`, `routine_slot`, `routine_adjustment` e
-  `goal` + colunas `workout_session.routine_id/.routine_date` (**migração v5 destravada**),
-  telas de criação/prévia na Home e agendamento via WorkManager (**a validar em aparelho** após UI/v5).
+- ✅ **Persistência v7, repositórios concretos e lembretes via WorkManager (`ADR-0044`)**
+  (30/11/2026): banco na **versão 7** (`routine`, `routine_slot` com índice único
+  `(routine_id, day_index)` e `CASCADE`, `routine_adjustment` *append-only* com `SET NULL` em
+  `workout_session`, `goal`, e colunas anuláveis `workout_session.routine_id/.routine_date`;
+  `MigrationTest` v1 → v7 e `SessionRecoveryTest` verdes; `MigrationOnDeviceTest` atualizado para
+  v7), `GoalKind` no `:domain`, repositórios concretos (`RoutineRepository` com leitura atômica única
+  de painel `HomeDashboard` e transações `advanceAndStart`/`substituteAndStart`, e `GoalRepository`
+  com exclusividade por `kind` e isolamento por usuário), atualização automática de lembretes ao
+  salvar/ajustar rotina, concluir ou excluir sessão, e agendamento via `androidx.work:work-runtime`
+  (`2.12.0`, `RoutineReminderScheduler` + `RoutineReminderWorker` com revalidação de dia `PENDING` e
+  cheque seguro de `POST_NOTIFICATIONS` na API 33+, testado com `WorkManagerTestInitHelper` e
+  `TestWorkerBuilder`). Custo medido no APK release (R8): +240.767 bytes (~+235 KB).
+  - Mutação (**14/14 mortas** via `mut.py`): omitir índice único `index_routine_slot_routine_id_day_index`
+    e `index_workout_session_routine_id` em `MIGRATION_6_7`; remover `deleted_at IS NULL` e guarda
+    `owner_user_id` em `RoutineDao`; remover `owner_user_id` em `GoalDao`; omitir `deactivateAll`,
+    marcar `SyncStatus.SYNCED`, pular `RoutineEngine.previewAdjustment`, quebrar atomicidade em
+    `advanceAndStart` e omitir `sessionId` em `substituteAndStart` (`RoutineRepository`); omitir
+    `routine_date` e pular `routineReminders.refreshSync()` (`ActiveSessionRepository`); pular
+    `gateway.cancel()` (`RoutineReminderScheduler`); e remover guarda `DayStatus.PENDING`
+    (`RoutineReminderWorker`) — **todas matam** teste.
+- ⬜ **Telas da Fase 6 (`ROU-01`..`ROU-05` UI):** criação/edição/ativação de rotina semanal e cíclica,
+  cartão "Próximo treino" na `HomeFragment` com prévia antes/depois, exibição separada de
+  Consistência × Aderência e metas semanais (`Etapa 2b`).
+- ⬜ **Validar no aparelho (Fase 6 / v7 / WorkManager):** migração v6 → v7 no SQLite real via
+  `MigrationOnDeviceTest`, disparo real do `RoutineReminderWorker` em segundo plano / Doze / após
+  reboot e comportamento com `POST_NOTIFICATIONS` negado.
 
 ### Fase 7 — Conquistas ⬜
 Definições como dados, níveis, progresso, modal de desbloqueio.
@@ -639,16 +662,17 @@ Levantadas pela revisão de 22/09/2026 e **não corrigidas às cegas**, porque d
 **histórico de recordes pessoais (`personal_record`, v6, PRODUCT_SPEC §10)** entregues e testados
 (15/15 mutações mortas em cada entrega). A partir daqui seguem:
 
-1. **Fase 6 (Rotinas, Metas e Lembretes, `ROU-01`..`ROU-05`):** migração v7 (`routine`,
-   `routine_slot`, `routine_adjustment`, `goal` e `workout_session.routine_id/.routine_date`),
-   telas na Home e agendamento via WorkManager (**ADR-0044**) sobre a engine já pronta em
-   `domain.routine` (**ADR-0043**, 18/18 mutações mortas).
-2. **Confirmar v5/v6 e o `DeviceSmokeTest` no aparelho** (`./gradlew :app:connectedDebugAndroidTest`
-   no Galaxy S24+): valida `MigrationOnDeviceTest` (indo até a **v6**, incluindo v4 → v5 e v5 → v6)
-   e a correção de espera de teclado do `DeviceSmokeTest`.
+1. **Etapa 2b — Telas da Fase 6 (`ROU-01`..`ROU-05` UI):** sobre a fundação v7/WorkManager já
+   entregue e testada (**ADR-0044**), construir as telas em Java + Views/Material 3 de rotina semanal
+   e cíclica, cartão "Próximo treino" com prévia antes/depois na `HomeFragment`, Consistência ×
+   Aderência e metas semanais.
+2. **Confirmar v5/v6/v7 e o `DeviceSmokeTest` no aparelho** (`./gradlew :app:connectedDebugAndroidTest`
+   no Galaxy S24+): valida `MigrationOnDeviceTest` (agora indo até a **v7**, incluindo v4→v5, v5→v6
+   e v6→v7) e a correção de espera de teclado do `DeviceSmokeTest`.
 3. **Pendências manuais que só o aparelho prova:** alerta de descanso com a **tela apagada**,
-   APK **release (R8)** aberto pela primeira vez, e conferência com **fonte ampliada e TalkBack**
-   (incluindo `BodyWeightFragment`, histórico de PRs em `ExerciseProgressFragment` e cartão/selo `"PR"`).
+   lembretes da rotina via `WorkManager` em segundo plano/Doze/após reboot, APK **release (R8)**
+   aberto pela primeira vez, e conferência com **fonte ampliada e TalkBack** (`BodyWeightFragment`,
+   histórico de PRs em `ExerciseProgressFragment` e cartão/selo `"PR"`).
 
 Quem for continuar o projeto começa por [`HANDOVER.md`](HANDOVER.md), depois do
 [`AGENTS.md`](../AGENTS.md).
