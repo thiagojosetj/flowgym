@@ -1025,4 +1025,50 @@
     <string name="settings_post_set_advance_helper">Move a rolagem para a próxima série pendente ao confirmar.</string>
     <string name="settings_routine_reminders_enabled">Notificações de lembrete de rotina</string>
     <string name="settings_routine_reminders_helper">Controla os avisos agendados para dias de treino da rotina ativa.</string>
+
+    <!-- Conta e sincronização (Fase 9) -->
+    <string name="settings_account_section">Conta e sincronização</string>
+    <string name="settings_account_offline">Modo offline (dados salvos apenas neste aparelho)</string>
+    <string name="settings_account_signed_in">Conectado: %1$s</string>
+    <string name="settings_account_last_sync">Última sincronização: %1$s</string>
+    <string name="settings_account_never_synced">Ainda não sincronizado</string>
+    <string name="settings_account_sync_line">%1$s · %2$s</string>
+    <plurals name="settings_account_pending">
+        <item quantity="one">%d alteração pendente</item>
+        <item quantity="many">%d de alterações pendentes</item>
+        <item quantity="other">%d alterações pendentes</item>
+    </plurals>
+    <plurals name="settings_account_conflicts">
+        <item quantity="one">Ver %d conflito de sincronização</item>
+        <item quantity="many">Ver %d de conflitos de sincronização</item>
+        <item quantity="other">Ver %d conflitos de sincronização</item>
+    </plurals>
+    <string name="settings_account_register">Criar conta</string>
+    <string name="settings_account_login">Entrar</string>
+    <string name="settings_account_google">Entrar com Google</string>
+    <string name="settings_account_sync_now">Sincronizar agora</string>
+    <string name="settings_account_syncing">Sincronizando…</string>
+    <string name="settings_account_logout">Sair da conta</string>
+    <string name="account_dialog_server">Servidor (HTTPS)</string>
+    <string name="account_dialog_email">E-mail</string>
+    <string name="account_dialog_password">Senha (mín. 8 caracteres)</string>
+    <string name="account_dialog_display_name">Nome (opcional)</string>
+    <string name="account_dialog_google_token">Token ID do Google</string>
+    <string name="account_dialog_merge_title">Você já tem dados neste aparelho</string>
+    <string name="account_dialog_merge_message">Deseja mesclar os treinos e registros locais na conta ou mantê-los em um perfil local separado?</string>
+    <string name="account_dialog_merge_confirm">Mesclar dados locais</string>
+    <string name="account_dialog_merge_separate">Manter perfil separado</string>
+    <string name="account_dialog_logout_title">Sair da conta</string>
+    <string name="account_dialog_logout_message">Os dados já sincronizados continuam no servidor. O que fazer com os dados deste aparelho?</string>
+    <string name="account_dialog_logout_wipe">Apagar deste aparelho</string>
+    <string name="account_dialog_logout_keep">Manter cópia local</string>
+    <string name="account_dialog_conflicts_title">Conflitos de sincronização</string>
+    <string name="account_dialog_conflicts_empty">Nenhum conflito pendente.</string>
+    <string name="account_dialog_conflict_resolve">Marcar como resolvido</string>
+    <string name="account_feedback_registered">Conta criada e sincronizada.</string>
+    <string name="account_feedback_signed_in">Sessão iniciada e sincronizada.</string>
+    <string name="account_feedback_synced">Sincronização concluída.</string>
+    <string name="account_feedback_logged_out">Você saiu da conta.</string>
+    <string name="account_feedback_auth_expired">Sessão expirada. Entre novamente para sincronizar.</string>
+    <string name="account_feedback_required_fields">Preencha os campos obrigatórios.</string>
 </resources>

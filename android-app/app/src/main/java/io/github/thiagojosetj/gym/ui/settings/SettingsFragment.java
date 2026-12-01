@@ -10,16 +10,30 @@ import android.view.ViewGroup;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.LiveData;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.google.android.material.chip.Chip;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.snackbar.Snackbar;
+
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
+import java.util.Locale;
 
 import io.github.thiagojosetj.gym.AppContainer;
 import io.github.thiagojosetj.gym.BuildConfig;
 import io.github.thiagojosetj.gym.R;
+import io.github.thiagojosetj.gym.data.local.entity.SyncConflictEntity;
 import io.github.thiagojosetj.gym.data.prefs.UiPreferences;
 import io.github.thiagojosetj.gym.data.prefs.UiPreferences.ThemeMode;
 import io.github.thiagojosetj.gym.data.prefs.UiPreferences.UiScale;
+import io.github.thiagojosetj.gym.data.remote.FlowGymApiClient;
+import io.github.thiagojosetj.gym.data.repository.AccountRepository.AccountUiState;
+import io.github.thiagojosetj.gym.data.repository.AccountRepository.MergeChoice;
+import io.github.thiagojosetj.gym.databinding.DialogAccountAuthBinding;
 import io.github.thiagojosetj.gym.databinding.FragmentSettingsBinding;
 import io.github.thiagojosetj.gym.domain.model.WeightUnit;
 import io.github.thiagojosetj.gym.domain.settings.AppSettings;
@@ -51,18 +65,29 @@ public class SettingsFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         AppContainer app = ViewModelFactories.container(this);
         viewModel = new ViewModelProvider(this, ViewModelFactories.of(SettingsViewModel.class,
-                () -> new SettingsViewModel(app.settings, app.routineReminders)))
+                () -> new SettingsViewModel(app.settings, app.routineReminders, app.account)))
                 .get(SettingsViewModel.class);
 
         setUpTheme(app.uiPreferences);
         setUpUiScale(app.uiPreferences);
         setUpWorkoutSettings();
+        setUpAccountSection();
         // The code as well as the name. Side-loading the same name twice is normal during
         // development, and the code is the only part the phone itself compares when installing.
         binding.version.setText(getString(R.string.settings_version, BuildConfig.VERSION_NAME,
                 BuildConfig.VERSION_CODE));
 
         viewModel.settings().observe(getViewLifecycleOwner(), this::render);
+        LiveData<AccountUiState> accountLive = viewModel.accountState();
+        if (accountLive != null) {
+            accountLive.observe(getViewLifecycleOwner(), this::renderAccount);
+        }
+        viewModel.feedback().observe(getViewLifecycleOwner(), event -> {
+            String message = event == null ? null : event.consume();
+            if (message != null && binding != null) {
+                Snackbar.make(binding.getRoot(), message, Snackbar.LENGTH_LONG).show();
+            }
+        });
     }
 
     private void setUpTheme(UiPreferences preferences) {
@@ -185,6 +210,210 @@ public class SettingsFragment extends Fragment {
             binding.unitGroup.check(unitButton);
         }
         updatingViews = false;
+    }
+
+    private void setUpAccountSection() {
+        binding.btnAccountRegister.setOnClickListener(v -> showRegisterDialog());
+        binding.btnAccountLogin.setOnClickListener(v -> showLoginDialog());
+        binding.btnAccountGoogle.setOnClickListener(v -> showGoogleLoginDialog());
+        binding.btnAccountSyncNow.setOnClickListener(v ->
+                viewModel.syncNow(
+                        getString(R.string.account_feedback_synced),
+                        getString(R.string.account_feedback_auth_expired)));
+        binding.btnAccountConflicts.setOnClickListener(v -> showConflictsDialog());
+        binding.btnAccountLogout.setOnClickListener(v -> showLogoutDialog());
+    }
+
+    private void renderAccount(AccountUiState state) {
+        if (binding == null) {
+            return;
+        }
+        binding.accountStatus.setText(state.signedIn
+                ? getString(R.string.settings_account_signed_in, state.email)
+                : getString(R.string.settings_account_offline));
+
+        String pendingText = getResources().getQuantityString(
+                R.plurals.settings_account_pending, state.pendingCount, state.pendingCount);
+        if (state.signedIn) {
+            String lastSyncText = state.lastSyncAtMs == null
+                    ? getString(R.string.settings_account_never_synced)
+                    : getString(R.string.settings_account_last_sync, formatTimestamp(state.lastSyncAtMs));
+            binding.accountSyncSummary.setText(getString(
+                    R.string.settings_account_sync_line, pendingText, lastSyncText));
+        } else {
+            binding.accountSyncSummary.setText(pendingText);
+        }
+
+        int signedOutVis = state.signedIn ? View.GONE : View.VISIBLE;
+        int signedInVis = state.signedIn ? View.VISIBLE : View.GONE;
+        binding.btnAccountRegister.setVisibility(signedOutVis);
+        binding.btnAccountLogin.setVisibility(signedOutVis);
+        binding.btnAccountGoogle.setVisibility(signedOutVis);
+        binding.btnAccountSyncNow.setVisibility(signedInVis);
+        binding.btnAccountLogout.setVisibility(signedInVis);
+
+        binding.btnAccountSyncNow.setEnabled(!state.syncing);
+        binding.btnAccountSyncNow.setText(state.syncing
+                ? R.string.settings_account_syncing
+                : R.string.settings_account_sync_now);
+
+        if (state.signedIn && state.unresolvedConflictsCount > 0) {
+            binding.btnAccountConflicts.setVisibility(View.VISIBLE);
+            binding.btnAccountConflicts.setText(getResources().getQuantityString(
+                    R.plurals.settings_account_conflicts,
+                    state.unresolvedConflictsCount,
+                    state.unresolvedConflictsCount));
+        } else {
+            binding.btnAccountConflicts.setVisibility(View.GONE);
+        }
+    }
+
+    private void showRegisterDialog() {
+        DialogAccountAuthBinding dialogBinding = DialogAccountAuthBinding.inflate(getLayoutInflater());
+        dialogBinding.authServerInput.setText(FlowGymApiClient.DEFAULT_BASE_URL);
+        dialogBinding.authDisplayNameLayout.setVisibility(View.VISIBLE);
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.settings_account_register)
+                .setView(dialogBinding.getRoot())
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.settings_account_register, (d, which) -> {
+                    String server = text(dialogBinding.authServerInput.getText()).trim();
+                    String displayName = text(dialogBinding.authDisplayNameInput.getText()).trim();
+                    String email = text(dialogBinding.authEmailInput.getText()).trim();
+                    String password = text(dialogBinding.authPasswordInput.getText());
+                    if (email.isEmpty() || password.isEmpty()) {
+                        showSnackbar(getString(R.string.account_feedback_required_fields));
+                        return;
+                    }
+                    viewModel.register(server, email, password, displayName,
+                            getString(R.string.account_feedback_registered));
+                })
+                .show();
+    }
+
+    private void showLoginDialog() {
+        DialogAccountAuthBinding dialogBinding = DialogAccountAuthBinding.inflate(getLayoutInflater());
+        dialogBinding.authServerInput.setText(FlowGymApiClient.DEFAULT_BASE_URL);
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.settings_account_login)
+                .setView(dialogBinding.getRoot())
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.settings_account_login, (d, which) -> {
+                    String server = text(dialogBinding.authServerInput.getText()).trim();
+                    String email = text(dialogBinding.authEmailInput.getText()).trim();
+                    String password = text(dialogBinding.authPasswordInput.getText());
+                    if (email.isEmpty() || password.isEmpty()) {
+                        showSnackbar(getString(R.string.account_feedback_required_fields));
+                        return;
+                    }
+                    promptMergeIfNeeded(choice -> viewModel.login(
+                            server, email, password, choice,
+                            getString(R.string.account_feedback_signed_in)));
+                })
+                .show();
+    }
+
+    private void showGoogleLoginDialog() {
+        DialogAccountAuthBinding dialogBinding = DialogAccountAuthBinding.inflate(getLayoutInflater());
+        dialogBinding.authServerInput.setText(FlowGymApiClient.DEFAULT_BASE_URL);
+        dialogBinding.authEmailLayout.setVisibility(View.GONE);
+        dialogBinding.authPasswordLayout.setVisibility(View.GONE);
+        dialogBinding.authGoogleTokenLayout.setVisibility(View.VISIBLE);
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.settings_account_google)
+                .setView(dialogBinding.getRoot())
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.settings_account_google, (d, which) -> {
+                    String server = text(dialogBinding.authServerInput.getText()).trim();
+                    String idToken = text(dialogBinding.authGoogleTokenInput.getText()).trim();
+                    if (idToken.isEmpty()) {
+                        showSnackbar(getString(R.string.account_feedback_required_fields));
+                        return;
+                    }
+                    promptMergeIfNeeded(choice -> viewModel.loginWithGoogle(
+                            server, idToken, choice,
+                            getString(R.string.account_feedback_signed_in)));
+                })
+                .show();
+    }
+
+    private void promptMergeIfNeeded(java.util.function.Consumer<MergeChoice> onChoice) {
+        viewModel.hasLocalData(hasData -> {
+            if (!isAdded()) {
+                return;
+            }
+            if (!hasData) {
+                onChoice.accept(MergeChoice.KEEP_SEPARATE_PROFILE);
+                return;
+            }
+            new MaterialAlertDialogBuilder(requireContext())
+                    .setTitle(R.string.account_dialog_merge_title)
+                    .setMessage(R.string.account_dialog_merge_message)
+                    .setPositiveButton(R.string.account_dialog_merge_confirm,
+                            (d, w) -> onChoice.accept(MergeChoice.MERGE_LOCAL_DATA))
+                    .setNegativeButton(R.string.account_dialog_merge_separate,
+                            (d, w) -> onChoice.accept(MergeChoice.KEEP_SEPARATE_PROFILE))
+                    .show();
+        });
+    }
+
+    private void showLogoutDialog() {
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.account_dialog_logout_title)
+                .setMessage(R.string.account_dialog_logout_message)
+                .setPositiveButton(R.string.account_dialog_logout_wipe, (d, w) ->
+                        viewModel.logout(false, getString(R.string.account_feedback_logged_out)))
+                .setNeutralButton(R.string.account_dialog_logout_keep, (d, w) ->
+                        viewModel.logout(true, getString(R.string.account_feedback_logged_out)))
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private void showConflictsDialog() {
+        viewModel.loadUnresolvedConflicts(conflicts -> {
+            if (!isAdded()) {
+                return;
+            }
+            if (conflicts.isEmpty()) {
+                new MaterialAlertDialogBuilder(requireContext())
+                        .setTitle(R.string.account_dialog_conflicts_title)
+                        .setMessage(R.string.account_dialog_conflicts_empty)
+                        .setPositiveButton(android.R.string.ok, null)
+                        .show();
+                return;
+            }
+            showConflictItemDialog(conflicts, 0);
+        });
+    }
+
+    private void showConflictItemDialog(List<SyncConflictEntity> conflicts, int index) {
+        if (!isAdded() || index >= conflicts.size()) {
+            return;
+        }
+        SyncConflictEntity item = conflicts.get(index);
+        String body = item.summary + "\n\n" + item.entityType + " · " + formatTimestamp(item.createdAt);
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.account_dialog_conflicts_title)
+                .setMessage(body)
+                .setNegativeButton(android.R.string.ok, null)
+                .setPositiveButton(R.string.account_dialog_conflict_resolve, (d, w) ->
+                        viewModel.resolveConflict(item.id, () -> {
+                            if (index + 1 < conflicts.size()) {
+                                showConflictItemDialog(conflicts, index + 1);
+                            }
+                        }))
+                .show();
+    }
+
+    private void showSnackbar(String message) {
+        if (binding != null) {
+            Snackbar.make(binding.getRoot(), message, Snackbar.LENGTH_LONG).show();
+        }
+    }
+
+    private static String formatTimestamp(long epochMs) {
+        DateTimeFormatter fmt = DateTimeFormatter.ofPattern("dd/MM HH:mm", Locale.getDefault());
+        return Instant.ofEpochMilli(epochMs).atZone(ZoneId.systemDefault()).toLocalDateTime().format(fmt);
     }
 
     private static String text(@Nullable CharSequence value) {

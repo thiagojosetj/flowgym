@@ -86,6 +86,30 @@ public final class CatalogSeeder {
         return true;
     }
 
+    /**
+     * Applies a newer authoritative catalog downloaded from {@code GET /api/v1/catalog}
+     * (docs/SYNC.md §8), preserving user-created custom exercises and techniques.
+     *
+     * @return true when the local system catalog was updated to a newer version
+     */
+    @WorkerThread
+    public boolean applyRemoteCatalog(String json) throws JSONException {
+        Parsed catalog = parse(json, clock.millis());
+        String stored = database.metadataDao().get(AppMetadataEntity.KEY_CATALOG_VERSION);
+        int storedVersion = stored == null ? 0 : Integer.parseInt(stored);
+        if (catalog.version <= storedVersion) {
+            return false;
+        }
+        database.runInTransaction(() -> {
+            database.catalogDao().replaceSystemCatalog(catalog.muscles, catalog.equipment,
+                    catalog.techniques, catalog.exercises, catalog.exerciseMuscles,
+                    catalog.exerciseEquipment, catalog.now);
+            database.metadataDao().put(new AppMetadataEntity(
+                    AppMetadataEntity.KEY_CATALOG_VERSION, Integer.toString(catalog.version)));
+        });
+        return true;
+    }
+
     /** Parsed catalog, ready to insert. Muscles are ordered parents-first. */
     @VisibleForTesting
     static final class Parsed {

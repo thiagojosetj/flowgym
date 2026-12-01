@@ -48,6 +48,7 @@ import io.github.thiagojosetj.gym.domain.session.SessionSummary;
 import io.github.thiagojosetj.gym.domain.session.SetValues;
 import io.github.thiagojosetj.gym.domain.util.IdGenerator;
 import io.github.thiagojosetj.gym.service.RoutineReminderScheduler;
+import io.github.thiagojosetj.gym.service.SyncScheduler;
 
 /**
  * The workout in progress. Every user action is written immediately, in one transaction, on the
@@ -86,6 +87,8 @@ public final class ActiveSessionRepository {
     private final PersonalRecordRepository personalRecords;
     private final AchievementRepository achievements;
     private final RoutineReminderScheduler routineReminders;
+    @Nullable
+    private final SyncScheduler syncScheduler;
     private final AppExecutors executors;
     private final Clock clock;
     private final Supplier<ZoneId> zone;
@@ -102,6 +105,17 @@ public final class ActiveSessionRepository {
                                    RoutineReminderScheduler routineReminders,
                                    AppExecutors executors, Clock clock, Supplier<ZoneId> zone,
                                    IdGenerator ids) {
+        this(database, users, personalRecords, achievements, routineReminders, null,
+                executors, clock, zone, ids);
+    }
+
+    public ActiveSessionRepository(AppDatabase database, UserRepository users,
+                                   PersonalRecordRepository personalRecords,
+                                   AchievementRepository achievements,
+                                   RoutineReminderScheduler routineReminders,
+                                   @Nullable SyncScheduler syncScheduler,
+                                   AppExecutors executors, Clock clock, Supplier<ZoneId> zone,
+                                   IdGenerator ids) {
         this.database = database;
         this.dao = database.sessionDao();
         this.templates = database.templateDao();
@@ -109,6 +123,7 @@ public final class ActiveSessionRepository {
         this.personalRecords = personalRecords;
         this.achievements = achievements;
         this.routineReminders = routineReminders;
+        this.syncScheduler = syncScheduler;
         this.executors = executors;
         this.clock = clock;
         this.zone = zone;
@@ -355,6 +370,9 @@ public final class ActiveSessionRepository {
                         .withUnlockedAchievements(unlocked);
                 routineReminders.refreshSync();
             });
+            if (syncScheduler != null) {
+                syncScheduler.enqueueIfSignedIn();
+            }
             return summary[0];
         }, onFinished, error -> onError.accept(unwrap(error)));
     }

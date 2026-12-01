@@ -728,7 +728,8 @@ PostgreSQL versionado pelo Flyway (**V2**).
 - Em dispositivo físico, a migração `v8 → v9` (e o disparo de `AndroidKeyStore` + `WorkManager` com
   `NetworkType.CONNECTED`) segue pendente de validação via `MigrationOnDeviceTest` atualizado e roteiro
   em `docs/DEVICE_TESTING.md`.
-- O custo medido no tamanho do APK release (R8) será registrado aqui ao fechar a Fase 9.
+- **Custo medido no APK release (R8) ao fechar a Fase 9:** `app-release-unsigned.apk` com **4.469.029 bytes** (~4,26 MiB), mantendo `io.github.thiagojosetj.gym.service.SyncWorker` sem ofuscação em `app/build/outputs/mapping/release/mapping.txt`.
+- *Detalhe de serialização interna no `SecureTokenStore`:* o envelope AES-256-GCM serializa os 8 campos da `AuthSession` em formato binário `DataOutputStream`/`DataInputStream` (UTF-8) para que testes JVM puros (`SecureTokenStoreTest`) exercitem a criptografia AES-256-GCM real sem stubs do `org.json` do `android.jar`, enquanto `FlowGymApiClient` e `SyncAggregateCodec` usam `org.json`.
 **Alternativas descartadas:**
 - **Retrofit + OkHttp + Moshi/Gson:** aumentaria o APK release, adicionaria geração/reflexão para R8
   manter e traria dependências transitivas frequentes no lint para um contrato REST enxuto.

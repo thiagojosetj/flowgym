@@ -16,6 +16,7 @@ public class AppMetadataEntity {
 
     public static final String KEY_CATALOG_VERSION = "catalog_version";
     public static final String KEY_CURRENT_USER_ID = "current_user_id";
+    public static final String KEY_LOCAL_USER_ID = "local_user_id";
 
     /**
      * SQL expression for the current user's id. DAOs embed it in their queries so that observed

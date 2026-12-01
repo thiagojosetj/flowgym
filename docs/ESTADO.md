@@ -12,19 +12,19 @@
 
 ## Atualizado em
 
-**01/12/2026** · por: Coordenador · **Fase 8 — Backend concluída (ADR-0045 + 11/11 mutações + revisão adversarial ADR-0028):** módulo `/backend` em Spring Boot 4.1.3 + Java 21 + Maven Wrapper + Flyway `V1` (`app_user`, `user_credential`, `refresh_token`, `email_verification_token`, `password_reset_token`) sobre PostgreSQL 17 real (Testcontainers), autenticação por e-mail/senha + Google OIDC JWKS, JWT HS256 + refresh tokens opacos rotativos com revogação de família em `Propagation.REQUIRES_NEW`, contrato `/api/openapi.yaml` verificado por `OpenApiContractTest` e job `backend` adicionado em `.github/workflows/ci.yml`. App Android segue 100% offline-first (banco **v8**, sem rede).
+**01/12/2026** · por: Coordenador · **Fase 9 — Sync concluída (ADR-0046 + 21/21 mutações + revisão adversarial ADR-0028):** cliente HTTPS nativo (`HttpURLConnection` + `org.json`, cleartext proibido em release), armazenamento seguro de tokens com AES-256-GCM via `AndroidKeyStore` em `noBackupFilesDir`, banco Android **v9** (`sync_state`, `sync_conflict`, `sync_status` em eventos *append-only*, `9.json`), backend Flyway **V2** (`catalog_release`, `sync_aggregate`, `sync_event`, `change_log`, `sync_user_retention`) + `/api/v1/catalog` + `/api/v1/sync/push` e `/api/v1/sync/pull` validados em `api/openapi.yaml` e PostgreSQL 17 real (Testcontainers), `SyncEngine` + `WorkManager` (`NetworkType.CONNECTED`, backoff exponencial, push antes de pull, guarda de `updated_at`) e fluxos de conta em Configurações mantendo 100% do uso e registro de séries offline-first.
 
 ## Onde estamos
 
 | | |
 |---|---|
-| **Branch** | `claude/determined-mccarthy-u3ttk4`, **à frente de `main` (`575d9d3`)** com **v5 + PRG-05** (`1a18aa4`), **v6 + PRs** (`7dac70f`), **v7 + WorkManager** (`6e26cbf`), **Fase 6 UI** (`71d9b9d`), **redesign do mapa muscular** (`53d4dc3`), **Entrega 2 (`v8` + Conquistas + `PIR`/`PIV`)** (`216e793`), **Entrega 3 (1RM estimado + Bioimpedância + §16 offline)** (`a07de33`), **Revisão adversarial + roteiro S24+ v8** (`48cb470`) e **Fase 8 — Backend** |
+| **Branch** | `claude/determined-mccarthy-u3ttk4`, **à frente de `main` (`575d9d3`)** com v5..v8, Redesign muscular, Conquistas, Bioimpedância, Fase 8 (`backend/` V1) e **Fase 9 — Sync** (Entregas 1 `e3a335a`, Entrega 2 `c64e000` e Entrega 3) |
 | **PR** | **nenhum aberto.** O [#1](https://github.com/thiagojosetj/flowgym/pull/1) foi mesclado em 29/11/2026 (`d50e3fd`) e o [#2](https://github.com/thiagojosetj/flowgym/pull/2) em 30/11/2026 (`575d9d3`) — ambos **merge commit**, para preservar os corpos dos commits |
 | **`main`** | carrega o projeto inteiro até a v4, inclusive `AGENTS.md` e os docs. Trabalhe na branch; **nunca empurre para a `main`** |
-| **Portão Android** | **716 testes** (433 app + 283 domain), **0 falhas**, **0 ignorados**, lint com **zero achados** no `lint-results-debug.xml` e `lint-results-debug.sarif` exceto `AndroidGradlePluginVersion` (a régua do `AGENTS.md` §3), `assembleDebugAndroidTest` OK, `assembleRelease` OK |
-| **Portão Backend** | `cd backend && ./mvnw verify`: **26 testes** (unitários + PostgreSQL 17 via Testcontainers + `OpenApiContractTest`), **0 falhas**, **0 erros**, **0 ignorados**, jar Spring Boot empacotado, **11/11 mutações mortas** |
-| **Banco Android / Backend** | Android versão **8** · Backend PostgreSQL Flyway **V1** |
-| **Último ADR** | **ADR-0045** (Base do backend Fase 8: Spring Boot 4.1, PostgreSQL/Flyway, JWT/Nimbus e contrato OpenAPI) |
+| **Portão Android** | **740 testes** (452 app + 288 domain), **0 falhas**, **0 ignorados**, lint com **zero achados** no `lint-results-debug.xml` e `lint-results-debug.sarif` exceto `AndroidGradlePluginVersion` (a régua do `AGENTS.md` §3), `assembleDebugAndroidTest` OK, `assembleRelease` OK (`4.469.029 bytes`, `SyncWorker` retido em `mapping.txt`) |
+| **Portão Backend** | `cd backend && ./mvnw verify`: **35 testes** (unitários + PostgreSQL 17 via Testcontainers + `OpenApiContractTest`), **0 falhas**, **0 erros**, **0 ignorados**, jar Spring Boot empacotado |
+| **Banco Android / Backend** | Android versão **9** (`9.json`) · Backend PostgreSQL Flyway **V2** |
+| **Último ADR** | **ADR-0046** (Camada HTTP Android, `AndroidKeyStore`, Room v9 e PostgreSQL V2 — Fase 9) |
 | **Quem desenvolve** | o Coordenador e seu time (este arquivo). O **Claude** entrou como **revisor** (`CLAUDE.md`) |
 
 ## O que está pronto e provado
@@ -150,19 +150,16 @@ O detalhe item por item, com todas as mutações e pendências de aparelho, est�
 
 ## Em andamento agora
 
-**Fases 0–7 + 11 (Android offline até v8) e Fase 8 (Backend base + `identity` + OpenAPI) concluídas em código/JVM/Testcontainers (01/12/2026):**
-- **Entrega 1 (`53d4dc3`):** redesign anatômico do mapa muscular e `MuscleArtRenderTest` (`@GraphicsMode(NATIVE)`, 3/3 mutações mortas).
-- **Entrega 2 (`216e793`):** migração **v8**, **Fase 7 — Conquistas** (motor puro Q5, 36 medalhas, desbloqueio na finalização, `HIS-01` e `AchievementsFragment`) e técnicas de escopo exercício (`PIR`/`PIV`). 10/10 mutações mortas.
-- **Entrega 3 (`a07de33`):** sem migração (**v8**); **1RM estimado** (§10/Q6 Epley `1 ≤ reps ≤ 10`, sempre `"estimado"`, nota explícita > 10 reps), **Fase 11 — Bioimpedância** (6 métricas opcionais sobre `body_metric_*` com seção retrátil e conversão `kg ↔ lb`) e **configurações offline §16 restantes** (`UiPreferences.UiScale` via `MainActivity.attachBaseContext`, avanço de foco pós-série em `ActiveSessionFragment` e interruptor global `routine_reminders_enabled` em `RoutineReminderScheduler`). 10/10 mutações mortas.
-- **Revisão adversarial pós-Entrega 3 (`48cb470`, ADR-0028):** corrigidos 4 achados, refutadas 3 hipóteses, **6/6** mutações mortas e roteiro [`DEVICE_TESTING.md`](DEVICE_TESTING.md) atualizado até **v8**.
-- **Fase 8 — Backend (01/12/2026, ADR-0045):** projeto Maven em `backend/` (Spring Boot 4.1.3, Java 21, Flyway `V1` em PostgreSQL 17, `shared` + `identity`, JWT HS256 + refresh opaco rotativo com `REQUIRES_NEW` na revogação de família, Google OIDC JWKS via Nimbus, anti-enumeração, `api/openapi.yaml` validado por `OpenApiContractTest` e job `backend` em `.github/workflows/ci.yml`), com **4 achados corrigidos na revisão adversarial** e **11/11 mutações mortas**.
+**Fase 9 — Sync concluída em código / JVM + PostgreSQL via Testcontainers (01/12/2026, ADR-0046):**
+- **Entrega 1 (`e3a335a`):** regras puras API 28+ no `:domain.sync` (`SyncEntityType`, `ConflictStrategy`, `SyncConflictRules`) + migração Room **v8 → v9** (`sync_state`, `sync_conflict`, `sync_status` em `routine_adjustment`, `personal_record` e `user_achievement`), `9.json` exportado, `MigrationTest` (`v1→v9`), `SessionRecoveryTest` e `MigrationOnDeviceTest` (**v9**). **4/4 mutações mortas.**
+- **Entrega 2 (`c64e000`):** módulo `/backend` com Flyway **V2** (`catalog_release` com v3 idempotente, `sync_aggregate`, `sync_event`, `change_log`, `sync_user_retention`), endpoints `/api/v1/catalog`, `/api/v1/sync/push` e `/api/v1/sync/pull` (otimismo `baseVersion`, idempotência UUID, recusa de sessão `ACTIVE`, retenção/expurgo 90d e ressincronização por cursor expirado), contrato [`api/openapi.yaml`](../api/openapi.yaml) e `SyncIntegrationTest` / `CatalogIntegrationTest` em PostgreSQL 17 real (Testcontainers). **6/6 mutações mortas.**
+- **Entrega 3 (Android HTTPS, Keystore, `SyncEngine` e UI de Conta):** `UrlConnectionHttpTransport` + `FlowGymApiClient` + `network_security_config.xml` (release proíbe cleartext), `SecureTokenStore` (AES-256-GCM via `AndroidKeyStore` em `noBackupFilesDir`), `SyncEngine` (refresh 401, push antes de pull excluindo `ACTIVE`, guarda `updated_at`, conflitos e catálogo read-only), `SyncScheduler` / `SyncWorker` (`WorkManager` `CONNECTED` + backoff), `AccountRepository` e `SettingsFragment` (cadastro, login e-mail/senha e Google, escolha explícita de mesclar vs. perfil separado, logout seguro e resolução de conflitos). **11/11 mutações mortas** (total na Fase 9: **21/21**). Revisão adversarial ADR-0028: 0 achados de APIs proibidas 28+, 0 logs com tokens/PII e 0 `INSERT OR REPLACE` com cascata no `SyncAggregateCodec`.
 
 ## Próximo passo recomendado
 
-1. **Próxima fase de código — Fase 9 (Sync, conforme [`SYNC.md`](SYNC.md)):**
-   - Escrever **ADR-0046** definindo o stack de rede do `:app` Android (`Retrofit` + `OkHttp` + JSON ou equivalente, além de armazenamento seguro de tokens via `EncryptedSharedPreferences` / Keystore — `AGENTS.md` §2 e §12) e a migração Android **v8 → v9** (`sync_state`, `sync_conflict` conforme `SYNC.md` §4 e §6) + Flyway **V2** no backend (`catalog` autoritativo, `change_log`, tabelas sincronizadas de treino/sessão/PR/rotina/meta/conquista/corpo/preferências e endpoints `/api/v1/sync/push` e `/api/v1/sync/pull`), atualizando `api/openapi.yaml`.
-   - Implementar fluxos de conta no Android (criar conta / entrar / mesclar perfil local / logout) e `SyncEngine` via `WorkManager` sem nunca bloquear o registro offline de séries.
-2. **Em paralelo, no dono (aparelho — Galaxy S24+ / SM-S926B, sem bloquear a Fase 9 quando solicitado):** seguir [`DEVICE_TESTING.md`](DEVICE_TESTING.md) — `./gradlew :app:connectedDebugAndroidTest` (**8 testes** até **v8**), backup WAL de 3 arquivos antes de atualizar dados reais, primeiro boot do APK **release (R8)** e roteiro manual.
+1. **Próxima fase de código — Fase 10 (Compartilhamento):**
+   - Implementar geração e resolução de links/códigos compartilháveis (deep link e QR Code) de treinos e rotinas no backend (Flyway V3+ + contrato em `api/openapi.yaml`) e importação não destrutiva como cópia no Android, com revogação pelo autor.
+2. **Em paralelo, no dono (aparelho — Galaxy S24+ / SM-S926B, pendente de execução física):** seguir [`DEVICE_TESTING.md`](DEVICE_TESTING.md) — `./gradlew :app:connectedDebugAndroidTest` (**9 testes** até **v9**), backup WAL de 3 arquivos antes de atualizar dados reais, primeiro boot do APK **release (R8)** e roteiro manual (incluindo §4.8 Conta/Sync, `AndroidKeyStore` e `WorkManager`).
 
 ## Verificado em aparelho — 29/11/2026 (o que mudou de verdade)
 
@@ -194,19 +191,20 @@ qualquer teste com dados reais, nunca depois. As duas coisas estão no `DEVICE_T
    v3 → v4 com dados reais.~~ **Feito em 29/11/2026**, com backup de 397 KB antes.
 6. ~~Revisar e mesclar o PR #2.~~ **Feito em 30/11/2026** (`575d9d3`).
 
-**Na fila das próximas evoluções de esquema (v9+):**
+**Na fila das próximas evoluções de esquema (v10+ / Flyway V3+):**
 
-- `sync_state` e `sync_conflict` na **v9** para a **Fase 9 — Sync** (`SYNC.md` §4 e §6), além de
-  parâmetros opcionais por técnica (`technique_params`) e mídia de exercício (`exercise_media`), quando
-  necessário.
+- Tabelas/endpoints de **compartilhamento** (Fase 10 — link/código/QR, snapshot imutável e revogação)
+  no backend (Flyway V3+) e, quando necessário no Android, parâmetros opcionais por técnica
+  (`technique_params`) e mídia de exercício (`exercise_media`).
 
 *(**PRG-05 peso corporal** entrou na **v5**, **histórico de recordes `personal_record`** entrou na
-**v6**, **rotinas, metas e vínculo de sessão** entraram na **v7** e **técnicas de exercício
-`PIR`/`PIV` + tabelas da Fase 7** entraram na **v8**, todos em 30/11/2026.)*
+**v6**, **rotinas, metas e vínculo de sessão** entraram na **v7**, **técnicas de exercício
+`PIR`/`PIV` + tabelas da Fase 7** entraram na **v8** em 30/11/2026, e **`sync_state`, `sync_conflict`
+e `sync_status` em eventos append-only** entraram na **v9** em 01/12/2026.)*
 
 ## Decisões deste chat que ainda não estão em ADR
 
-Nenhuma. As decisões estruturais da Fase 8 foram registradas na **ADR-0045** (`docs/DECISIONS.md`).
+Nenhuma. As decisões estruturais da Fase 9 foram registradas na **ADR-0046** (`docs/DECISIONS.md`).
 
 ## Decidido pelo dono em 29/11/2026 e 01/12/2026
 

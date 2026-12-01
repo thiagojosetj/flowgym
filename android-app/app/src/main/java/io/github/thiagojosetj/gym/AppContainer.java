@@ -8,7 +8,12 @@ import java.time.ZoneId;
 
 import io.github.thiagojosetj.gym.core.AppExecutors;
 import io.github.thiagojosetj.gym.data.local.AppDatabase;
+import io.github.thiagojosetj.gym.data.prefs.SecureTokenStore;
 import io.github.thiagojosetj.gym.data.prefs.UiPreferences;
+import io.github.thiagojosetj.gym.data.remote.FlowGymApiClient;
+import io.github.thiagojosetj.gym.data.remote.HttpTransport;
+import io.github.thiagojosetj.gym.data.remote.UrlConnectionHttpTransport;
+import io.github.thiagojosetj.gym.data.repository.AccountRepository;
 import io.github.thiagojosetj.gym.data.repository.AchievementRepository;
 import io.github.thiagojosetj.gym.data.repository.ActiveSessionRepository;
 import io.github.thiagojosetj.gym.data.repository.BodyMeasurementRepository;
@@ -23,8 +28,10 @@ import io.github.thiagojosetj.gym.data.repository.TechniqueRepository;
 import io.github.thiagojosetj.gym.data.repository.TemplateRepository;
 import io.github.thiagojosetj.gym.data.repository.UserRepository;
 import io.github.thiagojosetj.gym.data.seed.CatalogSeeder;
+import io.github.thiagojosetj.gym.data.sync.SyncEngine;
 import io.github.thiagojosetj.gym.domain.util.IdGenerator;
 import io.github.thiagojosetj.gym.service.RoutineReminderScheduler;
+import io.github.thiagojosetj.gym.service.SyncScheduler;
 
 /**
  * Composition root (manual dependency injection, ADR-0005).
@@ -44,6 +51,11 @@ public final class AppContainer {
     public final AppDatabase database;
     public final IdGenerator ids;
     public final UiPreferences uiPreferences;
+    public final SecureTokenStore tokenStore;
+    public final FlowGymApiClient apiClient;
+    public final SyncEngine syncEngine;
+    public final SyncScheduler syncScheduler;
+    public final AccountRepository account;
     public final UserRepository users;
     public final ExerciseRepository exercises;
     public final TemplateRepository templates;
@@ -76,7 +88,10 @@ public final class AppContainer {
                 IdGenerator.UUID_V7,
                 () -> app.getAssets().open(CatalogSeeder.ASSET_PATH),
                 new UiPreferences(app.getSharedPreferences(UiPreferences.FILE_NAME, Context.MODE_PRIVATE)),
-                RoutineReminderScheduler.workManagerGateway(app));
+                RoutineReminderScheduler.workManagerGateway(app),
+                SecureTokenStore.forProduction(app),
+                new UrlConnectionHttpTransport(),
+                SyncScheduler.workManagerGateway(app));
     }
 
     /** Convenience constructor for tests using a no-op reminder gateway. */
@@ -86,16 +101,41 @@ public final class AppContainer {
                 RoutineReminderScheduler.noOpGateway());
     }
 
-    /** Explicit wiring, also used by tests (in-memory database, direct executors, fixed clock). */
+    /** Convenience constructor for tests specifying only the reminder gateway. */
     public AppContainer(AppDatabase database, AppExecutors executors, Clock clock, ZoneId zone,
                         IdGenerator ids, CatalogSeeder.Source catalogSource, UiPreferences uiPreferences,
                         RoutineReminderScheduler.WorkGateway reminderGateway) {
+        this(database, executors, clock, zone, ids, catalogSource, uiPreferences,
+                reminderGateway,
+                new SecureTokenStore(
+                        new java.io.File(System.getProperty("java.io.tmpdir"),
+                                "flowgym-test-tokens-" + System.nanoTime() + ".enc"),
+                        new SecureTokenStore.SoftwareAesGcmCipherBox(new byte[32])),
+                request -> {
+                    throw new java.io.IOException("Offline in unit test");
+                },
+                SyncScheduler.noOpGateway());
+    }
+
+    /** Explicit wiring, also used by tests (in-memory database, direct executors, fixed clock). */
+    public AppContainer(AppDatabase database, AppExecutors executors, Clock clock, ZoneId zone,
+                        IdGenerator ids, CatalogSeeder.Source catalogSource, UiPreferences uiPreferences,
+                        RoutineReminderScheduler.WorkGateway reminderGateway,
+                        SecureTokenStore tokenStore, HttpTransport httpTransport,
+                        SyncScheduler.WorkGateway syncWorkGateway) {
         this.database = database;
         this.executors = executors;
         this.clock = clock;
         this.zone = zone;
         this.ids = ids;
         this.uiPreferences = uiPreferences;
+        this.tokenStore = tokenStore;
+        this.apiClient = new FlowGymApiClient(httpTransport);
+        this.catalogSeeder = new CatalogSeeder(database, catalogSource, clock);
+        this.syncEngine = new SyncEngine(database, tokenStore, apiClient, catalogSeeder, clock, ids);
+        this.syncScheduler = new SyncScheduler(tokenStore, syncWorkGateway);
+        this.account = new AccountRepository(
+                database, tokenStore, apiClient, syncEngine, syncScheduler, executors, clock, ids);
         this.users = new UserRepository(database, clock, ids);
         this.exercises = new ExerciseRepository(database, users, executors, clock);
         this.templates = new TemplateRepository(database, users, executors, clock, ids);
@@ -108,7 +148,7 @@ public final class AppContainer {
                 database, clock, () -> zone, executors, reminderGateway);
         // The zone is resolved per session (see the repository): the process can outlive a change.
         this.activeSessions = new ActiveSessionRepository(database, users, personalRecords,
-                achievements, routineReminders, executors, clock, () -> zone, ids);
+                achievements, routineReminders, syncScheduler, executors, clock, () -> zone, ids);
         this.history = new HistoryRepository(
                 database, personalRecords, achievements, routineReminders, executors, clock);
         this.progress = new ProgressRepository(database, personalRecords, executors);
@@ -116,7 +156,6 @@ public final class AppContainer {
         this.routines = new RoutineRepository(database, users, activeSessions, routineReminders,
                 executors, clock, () -> zone, ids);
         this.goals = new GoalRepository(database, users, executors, clock, ids);
-        this.catalogSeeder = new CatalogSeeder(database, catalogSource, clock);
     }
 
     /**
@@ -136,6 +175,7 @@ public final class AppContainer {
                 // Never log catalog or user content; the exception is enough to diagnose.
                 Log.e(TAG, "Catalog seeding failed", e);
             }
+            syncScheduler.enqueueIfSignedIn();
         });
     }
 }

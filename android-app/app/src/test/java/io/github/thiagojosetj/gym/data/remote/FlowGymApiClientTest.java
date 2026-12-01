@@ -1,0 +1,206 @@
+package io.github.thiagojosetj.gym.data.remote;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
+
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.net.InetAddress;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicReference;
+
+import io.github.thiagojosetj.gym.testutil.TestGymApplication;
+
+@RunWith(RobolectricTestRunner.class)
+@Config(application = TestGymApplication.class, qualifiers = "pt-rBR-w411dp-h891dp")
+public class FlowGymApiClientTest {
+
+    @FunctionalInterface
+    private interface RouteHandler {
+        HttpTransport.HttpResponse handle(String authHeader, String body);
+    }
+
+    private ServerSocket serverSocket;
+    private ExecutorService executor;
+    private String baseUrl;
+    private final Map<String, RouteHandler> routes = new ConcurrentHashMap<>();
+
+    @Before
+    public void setUp() throws Exception {
+        serverSocket = new ServerSocket(0, 16, InetAddress.getByName("127.0.0.1"));
+        baseUrl = "http://127.0.0.1:" + serverSocket.getLocalPort();
+        executor = Executors.newCachedThreadPool();
+        executor.submit(() -> {
+            while (!serverSocket.isClosed()) {
+                try {
+                    Socket socket = serverSocket.accept();
+                    executor.submit(() -> handleConnection(socket));
+                } catch (IOException ignored) {
+                    break;
+                }
+            }
+        });
+    }
+
+    @After
+    public void tearDown() throws Exception {
+        serverSocket.close();
+        executor.shutdownNow();
+    }
+
+    @Test
+    public void releaseTransportRejectsCleartextHttpUrls() {
+        UrlConnectionHttpTransport releaseTransport = new UrlConnectionHttpTransport(false);
+        try {
+            releaseTransport.execute(new HttpTransport.HttpRequest(
+                    "GET", baseUrl + "/api/v1/catalog", null, null));
+            fail("Expected IOException when cleartext HTTP is refused in release");
+        } catch (IOException expected) {
+            assertTrue(expected.getMessage().contains("Refusing insecure URL scheme"));
+        }
+    }
+
+    @Test
+    public void executesAuthPushPullAndCatalogOverLoopbackTcpSocket() throws Exception {
+        AtomicReference<String> lastAuthHeader = new AtomicReference<>();
+        routes.put("/api/v1/auth/login", (auth, body) -> new HttpTransport.HttpResponse(
+                200,
+                "{\"tokenType\":\"Bearer\",\"accessToken\":\"acc-1\","
+                        + "\"refreshToken\":\"ref-1\",\"expiresInSeconds\":900,"
+                        + "\"user\":{\"id\":\"u-1\",\"email\":\"a@b.c\",\"displayName\":\"Thiago\"}}"));
+        routes.put("/api/v1/sync/push", (auth, body) -> {
+            lastAuthHeader.set(auth);
+            return new HttpTransport.HttpResponse(
+                    200,
+                    "{\"results\":[{\"type\":\"workout_template\",\"id\":\"t-1\","
+                            + "\"status\":\"ACCEPTED\",\"serverVersion\":1,"
+                            + "\"serverUpdatedAt\":\"2026-12-01T15:00:00Z\"}]}");
+        });
+        routes.put("/api/v1/sync/pull", (auth, body) -> new HttpTransport.HttpResponse(
+                200,
+                "{\"changes\":[],\"nextCursor\":7,\"hasMore\":false,"
+                        + "\"resyncRequired\":false,\"fullSnapshot\":false}"));
+        routes.put("/api/v1/catalog", (auth, body) -> new HttpTransport.HttpResponse(
+                200,
+                "{\"version\":3,\"upToDate\":true,\"checksum\":\"abc\",\"catalog\":null}"));
+
+        FlowGymApiClient client = new FlowGymApiClient(new UrlConnectionHttpTransport(true));
+        FlowGymApiClient.AuthPayload auth = client.login(baseUrl, "a@b.c", "StrongPass123", "Pixel");
+        assertEquals("u-1", auth.userId);
+        assertEquals("acc-1", auth.accessToken);
+        assertEquals("ref-1", auth.refreshToken);
+
+        JSONArray changes = new JSONArray().put(new JSONObject().put("id", "t-1"));
+        List<FlowGymApiClient.PushResultItem> pushResults = client.push(baseUrl, auth.accessToken, changes);
+        assertEquals("Bearer acc-1", lastAuthHeader.get());
+        assertEquals(1, pushResults.size());
+        assertEquals("ACCEPTED", pushResults.get(0).status);
+
+        FlowGymApiClient.PullResponse pull = client.pull(baseUrl, auth.accessToken, 0L, 500);
+        assertEquals(7L, pull.nextCursor);
+        assertFalse(pull.resyncRequired);
+
+        FlowGymApiClient.CatalogResponse catalog = client.fetchCatalog(baseUrl, 3);
+        assertTrue(catalog.upToDate);
+        assertNotNull(catalog.checksum);
+    }
+
+    @Test
+    public void parsesProblemDetailErrorsIntoApiException() {
+        routes.put("/api/v1/sync/pull", (auth, body) -> new HttpTransport.HttpResponse(
+                401, "{\"status\":401,\"code\":\"UNAUTHORIZED\",\"detail\":\"Token expired\"}"));
+
+        FlowGymApiClient client = new FlowGymApiClient(new UrlConnectionHttpTransport(true));
+        try {
+            client.pull(baseUrl, "expired-jwt", 0L, 500);
+            fail("Expected ApiException");
+        } catch (ApiException e) {
+            assertTrue(e.isUnauthorized());
+            assertFalse(e.isTransient());
+            assertEquals("UNAUTHORIZED", e.errorCode);
+            assertEquals("Token expired", e.getMessage());
+        } catch (IOException e) {
+            fail("Expected ApiException, got IOException: " + e.getMessage());
+        }
+    }
+
+    private void handleConnection(Socket socket) {
+        try (Socket s = socket;
+             BufferedReader reader = new BufferedReader(
+                     new InputStreamReader(s.getInputStream(), StandardCharsets.UTF_8));
+             OutputStream out = s.getOutputStream()) {
+            String requestLine = reader.readLine();
+            if (requestLine == null) {
+                return;
+            }
+            String[] parts = requestLine.split(" ");
+            String pathWithQuery = parts.length > 1 ? parts[1] : "/";
+            int qIdx = pathWithQuery.indexOf('?');
+            String path = qIdx >= 0 ? pathWithQuery.substring(0, qIdx) : pathWithQuery;
+
+            int contentLength = 0;
+            String authHeader = null;
+            String line;
+            while ((line = reader.readLine()) != null && !line.isEmpty()) {
+                int colon = line.indexOf(':');
+                if (colon > 0) {
+                    String name = line.substring(0, colon).trim();
+                    String val = line.substring(colon + 1).trim();
+                    if ("Content-Length".equalsIgnoreCase(name)) {
+                        contentLength = Integer.parseInt(val);
+                    } else if ("Authorization".equalsIgnoreCase(name)) {
+                        authHeader = val;
+                    }
+                }
+            }
+            String body = "";
+            if (contentLength > 0) {
+                char[] buf = new char[contentLength];
+                int read = 0;
+                while (read < contentLength) {
+                    int n = reader.read(buf, read, contentLength - read);
+                    if (n < 0) {
+                        break;
+                    }
+                    read += n;
+                }
+                body = new String(buf, 0, read);
+            }
+
+            RouteHandler handler = routes.get(path);
+            HttpTransport.HttpResponse resp = handler == null
+                    ? new HttpTransport.HttpResponse(404, "{}")
+                    : handler.handle(authHeader, body);
+            byte[] payload = resp.body.getBytes(StandardCharsets.UTF_8);
+            String header = "HTTP/1.1 " + resp.statusCode + " OK\r\n"
+                    + "Content-Type: application/json\r\n"
+                    + "Content-Length: " + payload.length + "\r\n"
+                    + "Connection: close\r\n\r\n";
+            out.write(header.getBytes(StandardCharsets.UTF_8));
+            out.write(payload);
+            out.flush();
+        } catch (IOException ignored) {
+        }
+    }
+}

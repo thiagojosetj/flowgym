@@ -2,8 +2,13 @@ package io.github.thiagojosetj.gym.testutil;
 
 import androidx.annotation.NonNull;
 
+import java.io.IOException;
+
 import io.github.thiagojosetj.gym.AppContainer;
 import io.github.thiagojosetj.gym.GymApplication;
+import io.github.thiagojosetj.gym.data.remote.HttpTransport;
+import io.github.thiagojosetj.gym.service.RoutineReminderScheduler;
+import io.github.thiagojosetj.gym.service.SyncScheduler;
 
 /**
  * Application for UI tests (use with {@code @Config(application = TestGymApplication.class)}):
@@ -21,11 +26,25 @@ import io.github.thiagojosetj.gym.GymApplication;
 public class TestGymApplication extends GymApplication {
 
     private final MutableClock clock = new MutableClock(TestContainers.FIXED_CLOCK.instant());
+    private volatile HttpTransport delegateTransport = request -> {
+        throw new IOException("Offline in unit test");
+    };
 
     @NonNull
     @Override
     protected AppContainer createContainer() {
-        return TestContainers.create(this, TestContainers.inMemoryDatabase(this), clock);
+        return TestContainers.create(
+                this,
+                TestContainers.inMemoryDatabase(this),
+                clock,
+                RoutineReminderScheduler.noOpGateway(),
+                request -> delegateTransport.execute(request),
+                SyncScheduler.noOpGateway());
+    }
+
+    /** Replaces the HTTP transport used by {@link io.github.thiagojosetj.gym.data.remote.FlowGymApiClient} in UI tests. */
+    public void setHttpTransport(HttpTransport transport) {
+        this.delegateTransport = transport;
     }
 
     /** The clock the whole app runs on in this test. */

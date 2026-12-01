@@ -5,6 +5,7 @@ import android.content.Context;
 import androidx.room.Room;
 import androidx.test.core.app.ApplicationProvider;
 
+import java.io.File;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -12,10 +13,13 @@ import java.time.ZoneOffset;
 import io.github.thiagojosetj.gym.AppContainer;
 import io.github.thiagojosetj.gym.core.AppExecutors;
 import io.github.thiagojosetj.gym.data.local.AppDatabase;
+import io.github.thiagojosetj.gym.data.prefs.SecureTokenStore;
 import io.github.thiagojosetj.gym.data.prefs.UiPreferences;
+import io.github.thiagojosetj.gym.data.remote.HttpTransport;
 import io.github.thiagojosetj.gym.data.seed.CatalogSeeder;
 import io.github.thiagojosetj.gym.domain.util.IdGenerator;
 import io.github.thiagojosetj.gym.service.RoutineReminderScheduler;
+import io.github.thiagojosetj.gym.service.SyncScheduler;
 
 /** Builds an {@link AppContainer} over an in-memory database with synchronous executors. */
 public final class TestContainers {
@@ -58,9 +62,49 @@ public final class TestContainers {
 
     public static AppContainer create(Context context, AppDatabase database, Clock clock,
                                       RoutineReminderScheduler.WorkGateway reminderGateway) {
+        return create(context, database, clock, reminderGateway,
+                request -> {
+                    throw new java.io.IOException("Offline in unit test");
+                },
+                SyncScheduler.noOpGateway());
+    }
+
+    public static AppContainer create(Context context, AppDatabase database, Clock clock,
+                                      RoutineReminderScheduler.WorkGateway reminderGateway,
+                                      HttpTransport httpTransport,
+                                      SyncScheduler.WorkGateway syncWorkGateway) {
+        File tokenFile = new File(context.getNoBackupFilesDir(), SecureTokenStore.FILE_NAME);
+        if (tokenFile.exists()) {
+            //noinspection ResultOfMethodCallIgnored
+            tokenFile.delete();
+        }
+        SecureTokenStore tokenStore = new SecureTokenStore(
+                tokenFile, robolectricTestCipherBox());
         return new AppContainer(database, directExecutors(), clock, ZoneOffset.UTC, IdGenerator.UUID_V7,
                 () -> context.getAssets().open(CatalogSeeder.ASSET_PATH),
                 new UiPreferences(context.getSharedPreferences(UiPreferences.FILE_NAME, Context.MODE_PRIVATE)),
-                reminderGateway);
+                reminderGateway, tokenStore, httpTransport, syncWorkGateway);
+    }
+
+    /**
+     * Lightweight symmetric cipher for Robolectric tests (avoids {@code javax.crypto.JarVerifier}
+     * crash under Robolectric + Conscrypt; real AES-256-GCM is tested in {@code SecureTokenStoreTest}).
+     */
+    public static SecureTokenStore.CipherBox robolectricTestCipherBox() {
+        return new SecureTokenStore.CipherBox() {
+            @Override
+            public byte[] encrypt(byte[] plaintext) {
+                byte[] out = new byte[plaintext.length];
+                for (int i = 0; i < plaintext.length; i++) {
+                    out[i] = (byte) (plaintext[i] ^ 0x5A);
+                }
+                return out;
+            }
+
+            @Override
+            public byte[] decrypt(byte[] ciphertext) {
+                return encrypt(ciphertext);
+            }
+        };
     }
 }

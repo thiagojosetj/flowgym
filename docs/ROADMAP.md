@@ -673,8 +673,56 @@ achados ao implementar: **salvar** um treino desagrupava tudo (o rascunho não c
   publicar o servidor em nuvem (`EmailDispatcher` usa `LoggingEmailDispatcher` sem vazar PII hoje),
   e integrar o app Android com a API (Fase 9).
 
-### Fase 9 — Sync ⬜
-Conforme [SYNC.md](SYNC.md).
+### Fase 9 — Sync ✅ (código / JVM + PostgreSQL via Testcontainers)
+Conforme [`SYNC.md`](SYNC.md) e **ADR-0046**:
+- ✅ **Domínio puro e banco local Room v8 → v9:**
+  - Pacote `io.github.thiagojosetj.gym.domain.sync` compatível com API 28+ (`SyncEntityType`,
+    `ConflictStrategy`, `SyncConflictRules`: estratégias distintas por tipo — cópia não destrutiva em
+    template/exercício personalizado/rotina, arquivamento local em sessão, aviso em medição corporal,
+    LWW em metas/configurações e união por UUID em eventos *append-only*).
+  - Migração `MIGRATION_8_9` criando `sync_state` (`scope`, `cursor`, `last_success_at`,
+    `updated_at`) e `sync_conflict`, além da coluna `sync_status TEXT NOT NULL DEFAULT 'PENDING'` em
+    `routine_adjustment`, `personal_record` e `user_achievement`, com `9.json` exportado, `MigrationTest`
+    (`v1→v9`) e `SessionRecoveryTest` verdes, e `MigrationOnDeviceTest` atualizado para **v9**.
+- ✅ **Backend Flyway V2 + Sync & Catálogo (`backend/`):**
+  - `V2__create_sync_and_catalog_tables.sql` (`catalog_release` com semente idempotente v3,
+    `sync_aggregate` JSONB com `server_version BIGINT` e `deleted_at` para tombstones por 90 dias,
+    `sync_event` *append-only*, `change_log` por usuário e `sync_user_retention` com `min_valid_cursor`).
+  - Endpoints `/api/v1/catalog`, `/api/v1/sync/push` e `/api/v1/sync/pull` (push antes de pull,
+    otimismo por `baseVersion`, idempotência por UUID, recusa explícita de sessão `ACTIVE`, ressincronização
+    quando o cursor expira e job de expurgo de tombstones via `TombstonePurgeService`).
+  - Contrato atualizado em [`api/openapi.yaml`](../api/openapi.yaml) e validado por `OpenApiContractTest`
+    e `SyncIntegrationTest` / `CatalogIntegrationTest` contra PostgreSQL 17 real (Testcontainers).
+- ✅ **Cliente HTTPS Android, Keystore, `SyncEngine` e UI de Conta (`android-app/`):**
+  - `UrlConnectionHttpTransport` + `FlowGymApiClient` + `network_security_config.xml` (release exige
+    HTTPS estrito e bloqueia cleartext; debug permite apenas loopback `10.0.2.2`/`127.0.0.1`/`localhost`).
+  - `SecureTokenStore` cifrando sessão com AES-256-GCM (`AndroidKeyStore` em `noBackupFilesDir`,
+    exclusão de backup/transferência e recuperação segura limpando arquivo corrompido).
+  - `SyncEngine` (refresh automático em 401, push antes de pull excluindo sessões `ACTIVE`, guarda
+    atômica `updated_at == pushedUpdatedAtMs` antes de marcar `SYNCED`, ressincronização completa e
+    expurgo local de tombstones ausentes no snapshot, atualização read-only de catálogo), `SyncScheduler` /
+    `SyncWorker` (`WorkManager` com `NetworkType.CONNECTED` e backoff exponencial, acionado ao finalizar
+    treino e em conta autenticada) e `AccountRepository` + UI em `SettingsFragment` (cadastro, login
+    e-mail/senha e Google, escolha explícita entre mesclar dados locais ou manter perfil separado, logout
+    com opção de manter cópia local ou limpar conta autenticada restaurando o perfil local, e caixa de
+    resolução de conflitos).
+- **Mutação (21/21 mortas — 4 `:domain`/migração + 6 backend + 11 Android sync/HTTP/WorkManager/conta):**
+  `SyncConflictRules` (estratégias e guarda de timestamp), `MIGRATION_8_9` (índice), `SyncService`
+  (rejeitar `ACTIVE`, `baseVersion`, deduplicação de eventos, aviso de conflito em medição, `minValidCursor`,
+  catálogo `upToDate`), `SyncDao` (guarda `updated_at` e filtro `!= 'ACTIVE'`), `SyncEngine` (push before pull,
+  `CONFLICT_COPY`, `SERVER_WINS_ARCHIVE_LOCAL`, reconciliação de snapshot, refresh em 401), `SyncScheduler`
+  (`NetworkType.CONNECTED`), `UrlConnectionHttpTransport` (bloqueio de `http://` em release) e
+  `AccountRepository` (`KEEP_SEPARATE_PROFILE` e `wipeUserData` no logout).
+- **Revisão adversarial (ADR-0028):** auditoria em `:domain` e `:app` confirmou 0 ocorrências de APIs
+  proibidas na API 28+ (`List.of`, `Map.of`, `Set.of`, `isBlank`, `strip`, `LocalDate.ofInstant`),
+  0 logs com tokens/PII e ausência de `INSERT OR REPLACE` com cascata no `SyncAggregateCodec`.
+- ⬜ **Validar no aparelho (Fase 9 / v9 / Sync):**
+  - Migração real `v8 → v9` via `MigrationOnDeviceTest` (`v1→v9 .. v8→v9`) e backup WAL antes de atualizar.
+  - Geração/rotação real da chave AES-256-GCM no `AndroidKeyStore` (e limpeza em caso de chave invalidada).
+  - Disparo real do `SyncWorker` (`WorkManager` com `NetworkType.CONNECTED` e backoff exponencial em Doze)
+    e sincronização HTTPS ponta a ponta entre dois aparelhos reais com o backend rodando.
+  - Fluxos de conta (cadastro, login/Google, diálogo de mesclagem, logout mantendo/limpando dados e lista
+    de conflitos) a 360 dp com fonte ampliada e TalkBack, além do APK release (R8) em execução real.
 
 ### Fase 10 — Compartilhamento ⬜
 Link, código, deep link e QR; importação como cópia; revogação.
@@ -811,24 +859,24 @@ Levantadas pela revisão de 22/09/2026 e **não corrigidas às cegas**, porque d
     perdendo o "de" — **todas matam** teste (`PortuguesePluralsTest`).
 
 ## Próxima etapa recomendada
-**Todas as fases offline do Android (Fases 0–7 + 11) e a Fase 8 (Backend base + `identity` + OpenAPI)
-estão concluídas no código/JVM/Testcontainers (01/12/2026).** Os próximos caminhos seguem sem depender
-de aparelho físico (embora a validação no Galaxy S24+ continue listada abaixo sem ser marcada ✅):
+**Todas as fases offline do Android (Fases 0–7 + 11), a Fase 8 (Backend base + `identity` + OpenAPI) e a
+Fase 9 (Sync completo — Room v9, Flyway V2, Keystore/HTTPS, WorkManager e UI de conta) estão concluídas
+no código/JVM/Testcontainers (01/12/2026).** Os próximos caminhos seguem sem depender de aparelho físico
+(embora a validação no Galaxy S24+ continue listada abaixo sem ser marcada ✅):
 
-1. **Fase 9 — Sync (próxima fase de código):**
-   - Criar ADR de rede para a primeira comunicação HTTP do app Android (`AGENTS.md` §12, Retrofit/OkHttp
-     ou `HttpURLConnection`, Keystore/EncryptedStorage para tokens).
-   - Implementar no backend os módulos de domínio sincronizados + `change_log` + `/api/v1/sync/push` e
-     `/api/v1/sync/pull` (Flyway V2+), e no Android `sync_state`, `SyncEngine` via `WorkManager` e
-     telas de conta/login conforme [`SYNC.md`](SYNC.md).
+1. **Fase 10 — Compartilhamento (próxima fase de código):**
+   - Implementar geração e resolução de links/códigos compartilháveis (deep link e QR Code) de treinos/rotinas
+     no backend (Flyway V3+ + contrato em `api/openapi.yaml`) e importação não destrutiva como cópia no
+     Android, além de revogação do compartilhamento pelo autor.
 2. **Validar no Galaxy S24+ conforme [`DEVICE_TESTING.md`](DEVICE_TESTING.md) (pendente de aparelho):**
-   - Executar `./gradlew :app:connectedDebugAndroidTest` (**8 testes**: 6 em `MigrationOnDeviceTest`
-     indo até a **v8**, `ActiveWorkoutDeviceTest` e `DeviceSmokeTest`).
+   - Executar `./gradlew :app:connectedDebugAndroidTest` (**9 testes**: 7 em `MigrationOnDeviceTest`
+     indo até a **v9**, `ActiveWorkoutDeviceTest` e `DeviceSmokeTest`).
    - Fazer backup WAL (3 arquivos) antes de migrar dados reais e testar também o primeiro boot do
      **APK release (R8)**.
    - Percorrer o roteiro manual (5 abas com barra visível na Progresso, `UiScale`, mapas anatômicos
      claro/escuro, `PIR`/`PIV`, foco pós-série com teclado real, `1RM estimado`, bioimpedância com
-     TalkBack `"Recolhido"`/`"Expandido"`, rotinas/WorkManager com chave geral e Conquistas).
+     TalkBack `"Recolhido"`/`"Expandido"`, rotinas/WorkManager com chave geral, Conquistas e fluxos de
+     conta/sync da Fase 9).
 3. **Arte opcional dos 81 exercícios:** prompts prontos em [`EXERCISE_ART.md`](EXERCISE_ART.md).
 
 Quem for continuar o projeto começa por [`HANDOVER.md`](HANDOVER.md), depois do

@@ -1,19 +1,20 @@
-# Teste em aparelho — Galaxy S24+ (até a v8)
+# Teste em aparelho — Galaxy S24+ (até a v9)
 
 Tudo neste repositório foi provado em JVM (JUnit + Robolectric + `@GraphicsMode(NATIVE)` para os
-gráficos e mapas anatômicos). **Isso não prova nada de aparelho real**: os testes usam executores
-sincronizados, então nenhuma consulta chega "depois", o Robolectric mede texto a 1 px por caractere
-e nada do foreground service, notificações em segundo plano/Doze, WorkManager após reboot, teclado
-real, TalkBack ou APK encolhido pelo R8 roda ali.
+gráficos e mapas anatômicos; no backend com PostgreSQL 17 real via Testcontainers). **Isso não prova
+nada de aparelho real**: os testes Android usam executores sincronizados, então nenhuma consulta
+chega "depois", o Robolectric mede texto a 1 px por caractere e nada do foreground service,
+notificações em segundo plano/Doze, `WorkManager` com rede `CONNECTED` e backoff após reboot,
+`AndroidKeyStore`, teclado real, TalkBack ou APK encolhido pelo R8 roda ali.
 
-Este roteiro cobre **todas as entregas offline até o banco v8** (Fases 0 a 7 + Bioimpedância +
-redesign anatômico + configurações §16).
+Este roteiro cobre **todas as entregas até o banco v9** (Fases 0 a 7 + Bioimpedância + redesign
+anatômico + configurações §16 + **Fase 9 — Conta e Sync**).
 
 > **Primeira vez configurando ADB/Android Studio?** Siga antes [`DEVICE_SETUP.md`](DEVICE_SETUP.md).
 
 ---
 
-## 0. ANTES DE INSTALAR — backup e migração com dados reais (v4 → v8)
+## 0. ANTES DE INSTALAR — backup e migração com dados reais (v4 → v9)
 
 Se você já tem o FlowGym instalado no aparelho com treinos e sessões reais, faça o backup dos **três
 arquivos** antes de instalar por cima — o SQLite roda em modo WAL e ler/copiar só o `gym.db` perde
@@ -43,7 +44,7 @@ cd android-app
 ```
 
 Ao abrir o app:
-- ✅ Não crasha (`Migration v4 → v5 → v6 → v7 → v8` conclui sem `IllegalStateException`).
+- ✅ Não crasha (`Migration v4 → v5 → v6 → v7 → v8 → v9` conclui sem `IllegalStateException`).
 - ✅ Treinos, exercícios personalizados, grupos A1/A2 e sessões antigas permanecem idênticos.
 - ✅ Ao abrir Progresso de um exercício antigo pela primeira vez após v6, o backfill preenche o
   histórico de recordes sem travar.
@@ -64,7 +65,7 @@ adb shell getprop ro.build.version.sdk    # 34+, idealmente 37 (S24+)
 
 ---
 
-## 2. Testes instrumentados (`connectedDebugAndroidTest`) — 8 testes
+## 2. Testes instrumentados (`connectedDebugAndroidTest`) — 9 testes
 
 > 🔴 **ATENÇÃO — isto DESINSTALA o app de debug e APAGA o banco do aparelho!** Se tiver dados
 > reais no `.debug`, faça o backup da Seção 0 **antes** de rodar este comando e restaure/reinstale
@@ -77,7 +78,7 @@ cd android-app
 
 | Classe / Teste | O que prova no aparelho real |
 |---|---|
-| `MigrationOnDeviceTest` (6 testes: v1→v8, v2→v8, v4→v8, v5→v8, v6→v8, v7→v8) | Todas as migrações do SQLite real até a **v8** batendo exatamente com os JSONs exportados em `schemas/` |
+| `MigrationOnDeviceTest` (7 testes: v1→v9, v2→v9, v4→v9, v5→v9, v6→v9, v7→v9, v8→v9) | Todas as migrações do SQLite real até a **v9** batendo exatamente com os JSONs exportados em `schemas/` |
 | `ActiveWorkoutDeviceTest` | Foreground service `health` + notificação persistente na API 34+/37 sobrevivendo sair do app |
 | `DeviceSmokeTest` | Catálogo v3 (81 exercícios), teclado real, `ExercisePlanSheet`, criação e exclusão de treino |
 
@@ -170,16 +171,29 @@ adb logcat | grep -iE "flowgym|ActiveWorkoutService|ForegroundService|WorkManage
 
 ### 4.7 TalkBack geral
 - Percorra **Histórico** (duração por extenso), **Treino ativo** (`Grupo A, exercício 1`, lados
-  esquerdo/direito), **Progresso**, **Bioimpedância** (`Recolhido`/`Expandido`), **Rotinas** e
-  **Conquistas**.
+  esquerdo/direito), **Progresso**, **Bioimpedância** (`Recolhido`/`Expandido`), **Rotinas**,
+  **Conquistas** e a seção **Conta e sincronização** em **Configurações**.
+
+### 4.8 Conta e Sincronização (Fase 9 — v9)
+1. Com **dados locais já criados** offline, abra **Configurações → Conta**:
+   - ✅ Crie conta (`Cadastrar`), ou entre (`Entrar` / `Google`), confirmando o diálogo explícito
+     de **Mesclar dados locais** vs. **Manter perfil separado**.
+   - ✅ Verifique o envio automático dos treinos/sessões encerradas e a atualização da contagem de
+     pendências e `Última sincronização`.
+2. Teste **Sair da conta (Logout)** nas duas modalidades: mantendo cópia local e limpando dados da conta
+   (restaurando o perfil local separado quando existente).
+3. Teste a persistência do token no `AndroidKeyStore` (fechar e reabrir o app mantém sessão ativa; sem
+   rede, registrar séries e criar treinos segue 100% funcional), além de **conflito de edição
+   concorrente** exibindo o diálogo de conflitos e disparo real do `SyncWorker` (`NetworkType.CONNECTED`
+   e backoff exponencial após perda/retorno de conectividade) em HTTPS contra o servidor.
 
 ---
 
 ## 5. Checklist de fechamento em aparelho
 
-- [ ] 0. Backup WAL (3 arquivos) + migração real até **v8** sem perda de dados
-- [ ] 2. `./gradlew :app:connectedDebugAndroidTest` — **8/8 verdes**
-- [ ] 3. APK **release (R8)** instalado e exercitado de ponta a ponta
+- [ ] 0. Backup WAL (3 arquivos) + migração real até **v9** sem perda de dados
+- [ ] 2. `./gradlew :app:connectedDebugAndroidTest` — **9/9 verdes**
+- [ ] 3. APK **release (R8)** instalado e exercitado de ponta a ponta (incluindo `SyncWorker` e `SecureTokenStore`)
 - [ ] 4.1 5 abas com barra visível (inclusive Progresso) + `UiScale` + fonte máxima a 360 dp
 - [ ] 4.2 Catálogo v3, mapas anatômicos claro/escuro e exercícios personalizados (`LIB-06`)
 - [ ] 4.3 `PIR`/`PIV`, foco pós-série com teclado real, drop-set, supersérie, alerta tela apagada, `force-stop` e reboot
@@ -187,3 +201,4 @@ adb logcat | grep -iE "flowgym|ActiveWorkoutService|ForegroundService|WorkManage
 - [ ] 4.5 Peso corporal + Bioimpedância (`Recolhido`/`Expandido`, `kg ↔ lb`, edição/limpeza)
 - [ ] 4.6 Rotinas + prévia antes/depois + WorkManager real (chave por rotina e chave geral §16) + Conquistas (36 medalhas, Q5)
 - [ ] 4.7 TalkBack nas telas principais
+- [ ] 4.8 Conta, mesclagem vs. perfil separado, logout seguro, `AndroidKeyStore`, `SyncWorker` (`NetworkType.CONNECTED`) e sync HTTPS entre dois aparelhos

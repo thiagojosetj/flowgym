@@ -87,13 +87,13 @@ io.github.thiagojosetj.gym
 ├── data/
 │   ├── local/                 Room: AppDatabase, dao/, entity/, row/ (projeções de consultas), SqlLike
 │   │                          (enums gravados pelo nome via conversor embutido do Room; sem Converters próprios)
-│   ├── seed/                  Carga do catálogo inicial (JSON em assets)
-│   ├── prefs/                 Preferências só do aparelho (UiPreferences → SharedPreferences)
-│   ├── repository/            Repositórios: API para os ViewModels, mapeiam entity ⇄ domain
-│   └── remote/                (Fase 8+, ainda não existe) Retrofit/OkHttp
+│   ├── seed/                  Carga do catálogo inicial e atualização read-only via servidor (`CatalogSeeder`)
+│   ├── prefs/                 `UiPreferences` (SharedPreferences) e `SecureTokenStore` (AES-256-GCM / AndroidKeyStore em `noBackupFilesDir`)
+│   ├── remote/                Cliente HTTPS nativo (`HttpTransport`, `UrlConnectionHttpTransport`, `ApiException`, `FlowGymApiClient`)
+│   ├── sync/                  Engine offline-first (`SyncEngine`, `SyncAggregateCodec`, regras puras em `:domain.sync`)
+│   └── repository/            Repositórios concretos para os ViewModels (incluindo `AccountRepository`)
 ├── ui/                        Uma pasta por funcionalidade: home/, library/, templates/ (+ editor/), session/, settings/, common/
-├── service/                   Foreground service `health` do treino ativo + notificação e alerta de descanso
-└── worker/                    (Fase 6/9, ainda não existe) WorkManager: lembretes de rotina, sync
+└── service/                   `ActiveWorkoutService` (`health`), `RoutineReminderScheduler`/`Worker` e `SyncScheduler`/`SyncWorker` (`WorkManager`)
 ```
 
 Organização **por funcionalidade dentro da UI** (tudo de "biblioteca" junto) e **por camada nos
