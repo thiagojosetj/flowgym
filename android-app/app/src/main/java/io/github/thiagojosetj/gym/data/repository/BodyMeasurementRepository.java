@@ -2,12 +2,17 @@ package io.github.thiagojosetj.gym.data.repository;
 
 import androidx.annotation.Nullable;
 import androidx.lifecycle.LiveData;
+import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.Transformations;
 
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 
 import io.github.thiagojosetj.gym.core.AppExecutors;
@@ -17,7 +22,10 @@ import io.github.thiagojosetj.gym.data.local.entity.BodyMeasurementEntity;
 import io.github.thiagojosetj.gym.data.local.entity.BodyMetricDefinitionEntity;
 import io.github.thiagojosetj.gym.data.local.entity.BodyMetricValueEntity;
 import io.github.thiagojosetj.gym.data.local.entity.SyncStatus;
+import io.github.thiagojosetj.gym.data.local.row.BodyMetricValueRow;
 import io.github.thiagojosetj.gym.data.local.row.BodyWeightRow;
+import io.github.thiagojosetj.gym.domain.body.BioimpedanceMetric;
+import io.github.thiagojosetj.gym.domain.body.BioimpedanceRules;
 import io.github.thiagojosetj.gym.domain.body.BodyWeightEntry;
 import io.github.thiagojosetj.gym.domain.body.BodyWeightHistory;
 import io.github.thiagojosetj.gym.domain.body.BodyWeightRules;
@@ -56,23 +64,40 @@ public final class BodyMeasurementRepository {
 
     /** Seeds built-in body metric definitions on a fresh database (runs on diskIO at startup). */
     public void ensureDefinitions() {
-        dao.insertDefinitionIfAbsent(BodyMetricDefinitionEntity.bodyWeight());
+        for (BodyMetricDefinitionEntity definition : BodyMetricDefinitionEntity.allBundled()) {
+            dao.insertDefinitionIfAbsent(definition);
+        }
     }
 
     public LiveData<BodyWeightHistory> observeBodyWeightHistory() {
-        return Transformations.map(dao.observeBodyWeights(), BodyMeasurementRepository::toHistory);
+        return Transformations.switchMap(dao.observeBodyWeights(), rows -> {
+            MutableLiveData<BodyWeightHistory> result = new MutableLiveData<>();
+            executors.runOnDisk(
+                    () -> toHistory(rows, dao.findExtraMetricValuesForCurrentUser()),
+                    result::setValue,
+                    error -> result.setValue(BodyWeightHistory.empty()));
+            return result;
+        });
     }
 
     public void recordBodyWeight(long weightGrams, LocalDate localDate, @Nullable String notes,
                                  Consumer<String> onSuccess, Consumer<Throwable> onError) {
+        recordBodyWeight(weightGrams, localDate, notes, null, onSuccess, onError);
+    }
+
+    public void recordBodyWeight(long weightGrams, LocalDate localDate, @Nullable String notes,
+                                 @Nullable Map<BioimpedanceMetric, Double> bioimpedance,
+                                 Consumer<String> onSuccess, Consumer<Throwable> onError) {
         List<BodyWeightRules.Error> errors = BodyWeightRules.validate(weightGrams, localDate, notes);
-        if (!errors.isEmpty()) {
+        Map<BioimpedanceMetric, Boolean> bioErrors = BioimpedanceRules.validateInvalid(bioimpedance);
+        if (!errors.isEmpty() || !bioErrors.isEmpty()) {
             executors.mainThread().execute(() -> onError.accept(
-                    new IllegalArgumentException("Invalid body weight entry: " + errors)));
+                    new IllegalArgumentException("Invalid body measurement entry")));
             return;
         }
         String normalizedNotes = BodyWeightRules.normalizeNotes(notes);
         String isoDate = localDate.toString();
+        Map<BioimpedanceMetric, Double> cleanBio = copyValidBio(bioimpedance);
         executors.runOnDisk(() -> {
             String ownerId = users.requireCurrentUserId();
             long now = clock.millis();
@@ -90,16 +115,21 @@ public final class BodyMeasurementRepository {
             measurement.updatedAt = now;
             measurement.syncStatus = SyncStatus.PENDING;
 
-            BodyMetricValueEntity value = new BodyMetricValueEntity();
-            value.id = valueId;
-            value.measurementId = measurementId;
-            value.metricId = BodyMetricDefinitionEntity.BODY_WEIGHT_ID;
-            value.value = (double) weightGrams;
+            BodyMetricValueEntity weightValue = new BodyMetricValueEntity();
+            weightValue.id = valueId;
+            weightValue.measurementId = measurementId;
+            weightValue.metricId = BodyMetricDefinitionEntity.BODY_WEIGHT_ID;
+            weightValue.value = (double) weightGrams;
+
+            List<BodyMetricValueEntity> extraValues = toBioValueEntities(measurementId, cleanBio);
 
             database.runInTransaction(() -> {
-                dao.insertDefinitionIfAbsent(BodyMetricDefinitionEntity.bodyWeight());
+                ensureDefinitions();
                 dao.insertMeasurement(measurement);
-                dao.insertMetricValue(value);
+                dao.insertMetricValue(weightValue);
+                for (BodyMetricValueEntity extra : extraValues) {
+                    dao.insertMetricValue(extra);
+                }
             });
             return measurementId;
         }, onSuccess, onError);
@@ -108,22 +138,33 @@ public final class BodyMeasurementRepository {
     public void updateBodyWeight(String measurementId, long weightGrams, LocalDate localDate,
                                  @Nullable String notes, Runnable onSuccess,
                                  Consumer<Throwable> onError) {
+        updateBodyWeight(measurementId, weightGrams, localDate, notes, null, onSuccess, onError);
+    }
+
+    public void updateBodyWeight(String measurementId, long weightGrams, LocalDate localDate,
+                                 @Nullable String notes,
+                                 @Nullable Map<BioimpedanceMetric, Double> bioimpedance,
+                                 Runnable onSuccess, Consumer<Throwable> onError) {
         if (measurementId == null || measurementId.trim().isEmpty()) {
             executors.mainThread().execute(() -> onError.accept(
                     new IllegalArgumentException("measurementId is required")));
             return;
         }
         List<BodyWeightRules.Error> errors = BodyWeightRules.validate(weightGrams, localDate, notes);
-        if (!errors.isEmpty()) {
+        Map<BioimpedanceMetric, Boolean> bioErrors = BioimpedanceRules.validateInvalid(bioimpedance);
+        if (!errors.isEmpty() || !bioErrors.isEmpty()) {
             executors.mainThread().execute(() -> onError.accept(
-                    new IllegalArgumentException("Invalid body weight update: " + errors)));
+                    new IllegalArgumentException("Invalid body measurement update")));
             return;
         }
         String normalizedNotes = BodyWeightRules.normalizeNotes(notes);
         String isoDate = localDate.toString();
+        Map<BioimpedanceMetric, Double> cleanBio = copyValidBio(bioimpedance);
         executors.runOnDisk(() -> {
             long now = clock.millis();
+            List<BodyMetricValueEntity> extraValues = toBioValueEntities(measurementId, cleanBio);
             database.runInTransaction(() -> {
+                ensureDefinitions();
                 int updatedHeader = dao.updateMeasurement(
                         measurementId, isoDate, normalizedNotes, now, SyncStatus.PENDING);
                 int updatedValue = dao.updateMetricValue(
@@ -131,6 +172,10 @@ public final class BodyMeasurementRepository {
                 if (updatedHeader == 0 || updatedValue == 0) {
                     throw new IllegalStateException(
                             new MeasurementNotFoundException(measurementId));
+                }
+                dao.deleteExtraMetricValues(measurementId, BodyMetricDefinitionEntity.BODY_WEIGHT_ID);
+                for (BodyMetricValueEntity extra : extraValues) {
+                    dao.insertMetricValue(extra);
                 }
             });
             return null;
@@ -162,15 +207,64 @@ public final class BodyMeasurementRepository {
         return error;
     }
 
-    private static BodyWeightHistory toHistory(List<BodyWeightRow> rows) {
+    private static Map<BioimpedanceMetric, Double> copyValidBio(
+            @Nullable Map<BioimpedanceMetric, Double> source) {
+        if (source == null || source.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        EnumMap<BioimpedanceMetric, Double> copy = new EnumMap<>(BioimpedanceMetric.class);
+        for (Map.Entry<BioimpedanceMetric, Double> entry : source.entrySet()) {
+            if (entry.getKey() != null && entry.getValue() != null) {
+                copy.put(entry.getKey(), entry.getValue());
+            }
+        }
+        return copy;
+    }
+
+    private List<BodyMetricValueEntity> toBioValueEntities(
+            String measurementId, Map<BioimpedanceMetric, Double> values) {
+        if (values.isEmpty()) {
+            return Collections.emptyList();
+        }
+        List<BodyMetricValueEntity> list = new ArrayList<>(values.size());
+        for (Map.Entry<BioimpedanceMetric, Double> entry : values.entrySet()) {
+            BodyMetricValueEntity entity = new BodyMetricValueEntity();
+            entity.id = ids.newId();
+            entity.measurementId = measurementId;
+            entity.metricId = BodyMetricDefinitionEntity.idFor(entry.getKey());
+            entity.value = entry.getValue();
+            list.add(entity);
+        }
+        return list;
+    }
+
+    private static BodyWeightHistory toHistory(List<BodyWeightRow> rows,
+                                               @Nullable List<BodyMetricValueRow> extraRows) {
         if (rows == null || rows.isEmpty()) {
             return BodyWeightHistory.empty();
+        }
+        Map<String, EnumMap<BioimpedanceMetric, Double>> bioByMeasurement = new HashMap<>();
+        if (extraRows != null) {
+            for (BodyMetricValueRow extra : extraRows) {
+                BioimpedanceMetric metric = BioimpedanceMetric.fromCode(extra.metricCode);
+                if (metric == null || !BioimpedanceRules.isValid(metric, extra.value)) {
+                    continue;
+                }
+                bioByMeasurement
+                        .computeIfAbsent(extra.measurementId, k -> new EnumMap<>(BioimpedanceMetric.class))
+                        .put(metric, extra.value);
+            }
         }
         List<BodyWeightEntry> entries = new ArrayList<>(rows.size());
         for (BodyWeightRow row : rows) {
             long grams = Math.round(row.value);
             entries.add(new BodyWeightEntry(
-                    row.id, grams, LocalDate.parse(row.localDate), row.measuredAt, row.notes));
+                    row.id,
+                    grams,
+                    LocalDate.parse(row.localDate),
+                    row.measuredAt,
+                    row.notes,
+                    bioByMeasurement.get(row.id)));
         }
         return new BodyWeightHistory(entries);
     }

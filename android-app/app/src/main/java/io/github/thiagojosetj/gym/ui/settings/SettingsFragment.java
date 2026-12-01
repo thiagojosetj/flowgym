@@ -19,6 +19,7 @@ import io.github.thiagojosetj.gym.BuildConfig;
 import io.github.thiagojosetj.gym.R;
 import io.github.thiagojosetj.gym.data.prefs.UiPreferences;
 import io.github.thiagojosetj.gym.data.prefs.UiPreferences.ThemeMode;
+import io.github.thiagojosetj.gym.data.prefs.UiPreferences.UiScale;
 import io.github.thiagojosetj.gym.databinding.FragmentSettingsBinding;
 import io.github.thiagojosetj.gym.domain.model.WeightUnit;
 import io.github.thiagojosetj.gym.domain.settings.AppSettings;
@@ -50,9 +51,11 @@ public class SettingsFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         AppContainer app = ViewModelFactories.container(this);
         viewModel = new ViewModelProvider(this, ViewModelFactories.of(SettingsViewModel.class,
-                () -> new SettingsViewModel(app.settings))).get(SettingsViewModel.class);
+                () -> new SettingsViewModel(app.settings, app.routineReminders)))
+                .get(SettingsViewModel.class);
 
         setUpTheme(app.uiPreferences);
+        setUpUiScale(app.uiPreferences);
         setUpWorkoutSettings();
         // The code as well as the name. Side-loading the same name twice is normal during
         // development, and the code is the only part the phone itself compares when installing.
@@ -70,6 +73,21 @@ public class SettingsFragment extends Fragment {
                     : ThemeMode.SYSTEM;
             if (mode != preferences.themeMode()) {
                 preferences.setThemeMode(mode); // recreates the activity with the new theme
+            }
+        });
+    }
+
+    private void setUpUiScale(UiPreferences preferences) {
+        binding.uiScaleGroup.check(buttonForScale(preferences.uiScale()));
+        binding.uiScaleGroup.setOnCheckedChangeListener((group, checkedId) -> {
+            UiScale scale = checkedId == R.id.ui_scale_compact ? UiScale.COMPACT
+                    : checkedId == R.id.ui_scale_expanded ? UiScale.EXPANDED
+                    : UiScale.DEFAULT;
+            if (scale != preferences.uiScale()) {
+                preferences.setUiScale(scale);
+                if (isAdded()) {
+                    requireActivity().recreate();
+                }
             }
         });
     }
@@ -113,6 +131,16 @@ public class SettingsFragment extends Fragment {
                 viewModel.setPrefillFromPrevious(checked);
             }
         });
+        binding.switchPostSetAdvance.setOnCheckedChangeListener((button, checked) -> {
+            if (!updatingViews) {
+                viewModel.setPostSetAdvanceFocus(checked);
+            }
+        });
+        binding.switchRoutineReminders.setOnCheckedChangeListener((button, checked) -> {
+            if (!updatingViews) {
+                viewModel.setRoutineRemindersEnabled(checked);
+            }
+        });
         binding.unitGroup.setOnCheckedChangeListener((group, checkedId) -> {
             if (updatingViews) {
                 return;
@@ -150,6 +178,8 @@ public class SettingsFragment extends Fragment {
         binding.switchSound.setChecked(settings.restSoundEnabled());
         binding.switchVibration.setChecked(settings.restVibrationEnabled());
         binding.switchPrefillPrevious.setChecked(settings.prefillFromPrevious());
+        binding.switchPostSetAdvance.setChecked(settings.postSetAdvanceFocus());
+        binding.switchRoutineReminders.setChecked(settings.routineRemindersEnabled());
         int unitButton = settings.weightUnit() == WeightUnit.POUND ? R.id.unit_lb : R.id.unit_kg;
         if (binding.unitGroup.getCheckedRadioButtonId() != unitButton) {
             binding.unitGroup.check(unitButton);
@@ -166,6 +196,14 @@ public class SettingsFragment extends Fragment {
             case LIGHT -> R.id.theme_light;
             case DARK -> R.id.theme_dark;
             case SYSTEM -> R.id.theme_system;
+        };
+    }
+
+    private static int buttonForScale(UiScale scale) {
+        return switch (scale) {
+            case COMPACT -> R.id.ui_scale_compact;
+            case EXPANDED -> R.id.ui_scale_expanded;
+            case DEFAULT -> R.id.ui_scale_default;
         };
     }
 

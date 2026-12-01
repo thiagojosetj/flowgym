@@ -10,10 +10,12 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Map;
 
 import io.github.thiagojosetj.gym.core.Event;
 import io.github.thiagojosetj.gym.data.repository.BodyMeasurementRepository;
 import io.github.thiagojosetj.gym.data.repository.SettingsRepository;
+import io.github.thiagojosetj.gym.domain.body.BioimpedanceMetric;
 import io.github.thiagojosetj.gym.domain.body.BodyWeightEntry;
 import io.github.thiagojosetj.gym.domain.body.BodyWeightHistory;
 import io.github.thiagojosetj.gym.domain.model.WeightUnit;
@@ -73,13 +75,23 @@ public final class BodyWeightViewModel extends ViewModel {
     }
 
     public void record(long weightGrams, LocalDate date, @Nullable String notes) {
-        repository.recordBodyWeight(weightGrams, date, notes,
+        record(weightGrams, date, notes, null);
+    }
+
+    public void record(long weightGrams, LocalDate date, @Nullable String notes,
+                       @Nullable Map<BioimpedanceMetric, Double> bioimpedance) {
+        repository.recordBodyWeight(weightGrams, date, notes, bioimpedance,
                 id -> messages.setValue(new Event<>(Message.SAVED)),
                 error -> messages.setValue(new Event<>(Message.FAILED)));
     }
 
     public void update(String id, long weightGrams, LocalDate date, @Nullable String notes) {
-        repository.updateBodyWeight(id, weightGrams, date, notes,
+        update(id, weightGrams, date, notes, null);
+    }
+
+    public void update(String id, long weightGrams, LocalDate date, @Nullable String notes,
+                       @Nullable Map<BioimpedanceMetric, Double> bioimpedance) {
+        repository.updateBodyWeight(id, weightGrams, date, notes, bioimpedance,
                 () -> messages.setValue(new Event<>(Message.UPDATED)),
                 error -> messages.setValue(new Event<>(Message.FAILED)));
     }

@@ -15,16 +15,22 @@ import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 import com.google.android.material.datepicker.MaterialDatePicker;
+import com.google.android.material.textfield.TextInputEditText;
+import com.google.android.material.textfield.TextInputLayout;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.FormatStyle;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 import io.github.thiagojosetj.gym.AppContainer;
 import io.github.thiagojosetj.gym.R;
 import io.github.thiagojosetj.gym.databinding.SheetBodyWeightEntryBinding;
+import io.github.thiagojosetj.gym.domain.body.BioimpedanceMetric;
+import io.github.thiagojosetj.gym.domain.body.BioimpedanceRules;
 import io.github.thiagojosetj.gym.domain.body.BodyWeightEntry;
 import io.github.thiagojosetj.gym.domain.body.BodyWeightRules;
 import io.github.thiagojosetj.gym.domain.model.WeightUnit;
@@ -39,6 +45,7 @@ public class BodyWeightEntrySheet extends BottomSheetDialogFragment {
 
     private static final String ARG_ENTRY_ID = "entryId";
     private static final String STATE_DATE = "selectedDate";
+    private static final String STATE_BIO_OPEN = "bioExpanded";
     private static final String DATE_PICKER_TAG = "body_weight_date_picker";
 
     private SheetBodyWeightEntryBinding binding;
@@ -87,7 +94,11 @@ public class BodyWeightEntrySheet extends BottomSheetDialogFragment {
         WeightUnit unit = viewModel.currentWeightUnit();
         binding.sheetTitle.setText(editingId == null ? R.string.body_weight_add : R.string.body_weight_edit);
         binding.weightLayout.setSuffixText(unit.symbol());
+        binding.muscleMassLayout.setSuffixText(unit.symbol());
+        binding.leanMassLayout.setSuffixText(unit.symbol());
+        binding.fatMassLayout.setSuffixText(unit.symbol());
 
+        boolean expandBio = false;
         if (savedInstanceState == null) {
             if (editingId != null) {
                 BodyWeightEntry existing = viewModel.findEntry(editingId);
@@ -99,13 +110,17 @@ public class BodyWeightEntrySheet extends BottomSheetDialogFragment {
                         unit.fromGrams(existing.weightGrams()), locale()));
                 binding.notesInput.setText(existing.notes());
                 selectedDate = existing.localDate();
+                prefillBio(existing.bioimpedance(), unit);
+                expandBio = existing.hasBioimpedance();
             } else {
                 selectedDate = viewModel.today();
             }
         } else {
             String rawDate = savedInstanceState.getString(STATE_DATE);
             selectedDate = rawDate == null ? viewModel.today() : LocalDate.parse(rawDate);
+            expandBio = savedInstanceState.getBoolean(STATE_BIO_OPEN, false);
         }
+        binding.bioimpedanceSection.setVisibility(expandBio ? View.VISIBLE : View.GONE);
         updateDateLabel();
 
         Fragment openPicker = getChildFragmentManager().findFragmentByTag(DATE_PICKER_TAG);
@@ -113,6 +128,10 @@ public class BodyWeightEntrySheet extends BottomSheetDialogFragment {
             listenTo(asDatePicker(openPicker));
         }
 
+        binding.buttonToggleBioimpedance.setOnClickListener(v -> {
+            boolean showing = binding.bioimpedanceSection.getVisibility() == View.VISIBLE;
+            binding.bioimpedanceSection.setVisibility(showing ? View.GONE : View.VISIBLE);
+        });
         binding.buttonDate.setOnClickListener(v -> openDatePicker());
         binding.buttonCancel.setOnClickListener(v -> dismiss());
         binding.buttonSave.setOnClickListener(v -> save(unit));
@@ -123,6 +142,10 @@ public class BodyWeightEntrySheet extends BottomSheetDialogFragment {
         super.onSaveInstanceState(outState);
         if (selectedDate != null) {
             outState.putString(STATE_DATE, selectedDate.toString());
+        }
+        if (binding != null) {
+            outState.putBoolean(STATE_BIO_OPEN,
+                    binding.bioimpedanceSection.getVisibility() == View.VISIBLE);
         }
     }
 
@@ -162,6 +185,7 @@ public class BodyWeightEntrySheet extends BottomSheetDialogFragment {
     private void save(WeightUnit unit) {
         binding.weightLayout.setError(null);
         binding.notesLayout.setError(null);
+        clearBioErrors();
 
         String rawWeight = text(binding.weightInput.getText());
         Double parsed;
@@ -174,18 +198,101 @@ public class BodyWeightEntrySheet extends BottomSheetDialogFragment {
         Long weightGrams = parsed == null ? null : unit.toGrams(parsed);
         String notes = text(binding.notesInput.getText());
 
+        Map<BioimpedanceMetric, Double> bioValues = new EnumMap<>(BioimpedanceMetric.class);
+        boolean bioValid = readBioMetric(BioimpedanceMetric.BODY_FAT_PERCENT,
+                binding.bodyFatLayout, binding.bodyFatInput, unit, bioValues);
+        bioValid &= readBioMetric(BioimpedanceMetric.MUSCLE_MASS_GRAMS,
+                binding.muscleMassLayout, binding.muscleMassInput, unit, bioValues);
+        bioValid &= readBioMetric(BioimpedanceMetric.LEAN_MASS_GRAMS,
+                binding.leanMassLayout, binding.leanMassInput, unit, bioValues);
+        bioValid &= readBioMetric(BioimpedanceMetric.FAT_MASS_GRAMS,
+                binding.fatMassLayout, binding.fatMassInput, unit, bioValues);
+        bioValid &= readBioMetric(BioimpedanceMetric.WATER_PERCENT,
+                binding.waterLayout, binding.waterInput, unit, bioValues);
+        bioValid &= readBioMetric(BioimpedanceMetric.VISCERAL_FAT,
+                binding.visceralFatLayout, binding.visceralFatInput, unit, bioValues);
+
         List<BodyWeightRules.Error> errors =
                 BodyWeightRules.validate(weightGrams, selectedDate, notes);
-        if (!errors.isEmpty()) {
-            showErrors(errors, unit);
+        if (!errors.isEmpty() || !bioValid) {
+            if (!errors.isEmpty()) {
+                showErrors(errors, unit);
+            }
+            if (!bioValid) {
+                binding.bioimpedanceSection.setVisibility(View.VISIBLE);
+            }
             return;
         }
         if (editingId == null) {
-            viewModel.record(weightGrams, selectedDate, notes);
+            viewModel.record(weightGrams, selectedDate, notes, bioValues);
         } else {
-            viewModel.update(editingId, weightGrams, selectedDate, notes);
+            viewModel.update(editingId, weightGrams, selectedDate, notes, bioValues);
         }
         dismiss();
+    }
+
+    private boolean readBioMetric(BioimpedanceMetric metric, TextInputLayout layout,
+                                  TextInputEditText input, WeightUnit unit,
+                                  Map<BioimpedanceMetric, Double> out) {
+        String raw = text(input.getText()).trim();
+        if (raw.isEmpty()) {
+            return true;
+        }
+        Double parsed;
+        try {
+            parsed = NumberInput.parseDecimal(raw);
+        } catch (NumberFormatException e) {
+            layout.setError(getString(R.string.body_bio_invalid_number));
+            return false;
+        }
+        if (parsed == null) {
+            return true;
+        }
+        double stored = metric.isMassInGrams() ? (double) unit.toGrams(parsed) : parsed;
+        if (!BioimpedanceRules.isValid(metric, stored)) {
+            layout.setError(getString(R.string.body_bio_out_of_range,
+                    formatBioBound(metric, metric.minValue(), unit),
+                    formatBioBound(metric, metric.maxValue(), unit)));
+            return false;
+        }
+        out.put(metric, stored);
+        return true;
+    }
+
+    private String formatBioBound(BioimpedanceMetric metric, double value, WeightUnit unit) {
+        if (metric.isMassInGrams()) {
+            return loadText(Math.round(value), unit);
+        }
+        String formatted = NumberInput.formatDecimal(value, locale());
+        return "%".equals(metric.storageUnit()) ? formatted + "%" : formatted;
+    }
+
+    private void prefillBio(Map<BioimpedanceMetric, Double> bio, WeightUnit unit) {
+        prefillField(bio.get(BioimpedanceMetric.BODY_FAT_PERCENT), binding.bodyFatInput, false, unit);
+        prefillField(bio.get(BioimpedanceMetric.MUSCLE_MASS_GRAMS), binding.muscleMassInput, true, unit);
+        prefillField(bio.get(BioimpedanceMetric.LEAN_MASS_GRAMS), binding.leanMassInput, true, unit);
+        prefillField(bio.get(BioimpedanceMetric.FAT_MASS_GRAMS), binding.fatMassInput, true, unit);
+        prefillField(bio.get(BioimpedanceMetric.WATER_PERCENT), binding.waterInput, false, unit);
+        prefillField(bio.get(BioimpedanceMetric.VISCERAL_FAT), binding.visceralFatInput, false, unit);
+    }
+
+    private void prefillField(@Nullable Double value, TextInputEditText input,
+                              boolean isMass, WeightUnit unit) {
+        if (value == null) {
+            input.setText("");
+            return;
+        }
+        double display = isMass ? unit.fromGrams(Math.round(value)) : value;
+        input.setText(NumberInput.formatDecimal(display, locale()));
+    }
+
+    private void clearBioErrors() {
+        binding.bodyFatLayout.setError(null);
+        binding.muscleMassLayout.setError(null);
+        binding.leanMassLayout.setError(null);
+        binding.fatMassLayout.setError(null);
+        binding.waterLayout.setError(null);
+        binding.visceralFatLayout.setError(null);
     }
 
     private void showErrors(List<BodyWeightRules.Error> errors, WeightUnit unit) {

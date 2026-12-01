@@ -147,6 +147,11 @@ public final class ActiveSessionViewModel extends ViewModel {
         return clock.millis();
     }
 
+    public boolean postSetAdvanceFocus() {
+        AppSettings current = settings.getValue();
+        return current == null || current.postSetAdvanceFocus();
+    }
+
     // ------------------------------------------------------------------ list state
 
     public void toggleCollapsed(String sessionExerciseId) {

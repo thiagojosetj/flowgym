@@ -1,7 +1,9 @@
 package io.github.thiagojosetj.gym.ui;
 
 import android.Manifest;
+import android.content.Context;
 import android.content.pm.PackageManager;
+import android.content.res.Configuration;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
@@ -28,6 +30,7 @@ import java.util.Set;
 
 import io.github.thiagojosetj.gym.GymApplication;
 import io.github.thiagojosetj.gym.R;
+import io.github.thiagojosetj.gym.data.prefs.UiPreferences;
 import io.github.thiagojosetj.gym.databinding.ActivityMainBinding;
 import io.github.thiagojosetj.gym.service.ActiveWorkoutService;
 
@@ -49,6 +52,20 @@ public class MainActivity extends AppCompatActivity implements TabNavigator {
     private boolean notificationPermissionAsked;
     /** Whether the current screen is a bottom-navigation tab (read by the insets listener). */
     private boolean topLevelDestination = true;
+
+    @Override
+    protected void attachBaseContext(Context newBase) {
+        UiPreferences.UiScale scale = new UiPreferences(
+                newBase.getSharedPreferences(UiPreferences.FILE_NAME, MODE_PRIVATE)).uiScale();
+        if (scale == UiPreferences.UiScale.DEFAULT) {
+            super.attachBaseContext(newBase);
+            return;
+        }
+        Configuration config = new Configuration(newBase.getResources().getConfiguration());
+        float baseScale = config.fontScale > 0f ? config.fontScale : 1.0f;
+        config.fontScale = baseScale * scale.factor();
+        super.attachBaseContext(newBase.createConfigurationContext(config));
+    }
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {

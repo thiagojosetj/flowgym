@@ -66,6 +66,17 @@
                         tools:text="↓ −0,5 kg desde 19 de set. de 2026" />
 
                     <TextView
+                        android:id="@+id/latest_bioimpedance"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_xs"
+                        android:textAppearance="?attr/textAppearanceBodySmall"
+                        android:textColor="?attr/colorOnSurfaceVariant"
+                        android:visibility="gone"
+                        tools:text="Gordura (%): 16,5% · Massa muscular: 38,2 kg"
+                        tools:visibility="visible" />
+
+                    <TextView
                         android:id="@+id/summary_scope_note"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"

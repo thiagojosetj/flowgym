@@ -265,7 +265,47 @@ public class ActiveSessionFragment extends Fragment implements SessionRowAdapter
 
     @Override
     public void onConfirm(String setId) {
+        String exerciseIdOfSet = exerciseIdOf(setId);
         viewModel.confirmSet(setId);
+        if (viewModel.postSetAdvanceFocus() && binding != null && exerciseIdOfSet != null) {
+            int nextIndex = findNextPendingSetPosition(setId, exerciseIdOfSet);
+            if (nextIndex >= 0) {
+                binding.list.smoothScrollToPosition(nextIndex);
+            }
+        }
+    }
+
+    @Nullable
+    private String exerciseIdOf(String setId) {
+        ActiveSession session = viewModel.session().getValue();
+        if (session == null) {
+            return null;
+        }
+        for (io.github.thiagojosetj.gym.domain.session.SessionExercise ex : session.exercises()) {
+            for (io.github.thiagojosetj.gym.domain.session.LoggedSet set : ex.sets()) {
+                if (set.id().equals(setId)) {
+                    return ex.id();
+                }
+            }
+        }
+        return null;
+    }
+
+    private int findNextPendingSetPosition(String currentSetId, String sessionExerciseId) {
+        List<SessionRow> current = adapter.getCurrentList();
+        boolean pastCurrent = false;
+        for (int i = 0; i < current.size(); i++) {
+            SessionRow row = current.get(i);
+            if (row instanceof SessionRow.SetRow set) {
+                if (set.id().equals(currentSetId)) {
+                    pastCurrent = true;
+                } else if (pastCurrent && set.sessionExerciseId().equals(sessionExerciseId)
+                        && !set.done()) {
+                    return i;
+                }
+            }
+        }
+        return -1;
     }
 
     @Override

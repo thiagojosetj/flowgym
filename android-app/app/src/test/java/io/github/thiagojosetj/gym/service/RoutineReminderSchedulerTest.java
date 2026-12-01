@@ -223,6 +223,30 @@ public class RoutineReminderSchedulerTest {
                 Shadows.shadowOf(nm).getAllNotifications().isEmpty());
     }
 
+    @Test
+    public void disablingRoutineRemindersCancelsWorkAndReenablingReschedules() {
+        String pushId;
+        try {
+            pushId = createTemplate(app, "Push");
+        } catch (Exception e) {
+            throw new AssertionError(e);
+        }
+        saveCycleRoutine(app, pushId, pushId, monday,
+                new RoutineReminderConfig(true, LocalTime.of(8, 0), 15));
+        int schedulesBeforeDisable = gateway.scheduleCount;
+
+        app.settings.setRoutineRemindersEnabled(false);
+        app.routineReminders.refreshSync();
+
+        assertEquals(schedulesBeforeDisable, gateway.scheduleCount);
+        assertTrue("disabling reminders must cancel scheduled work", gateway.cancelCount > 0);
+
+        app.settings.setRoutineRemindersEnabled(true);
+        app.routineReminders.refreshSync();
+
+        assertEquals(schedulesBeforeDisable + 1, gateway.scheduleCount);
+    }
+
     // ------------------------------------------------------------------ helpers
 
     private String saveCycleRoutine(AppContainer target, String pushId, String pullId,

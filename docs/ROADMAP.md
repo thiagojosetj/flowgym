@@ -240,6 +240,19 @@ camada de compatibilidade: é o caso mais severo possível.
     de faixa em `LoggedSet`, leitura/gravação e parsing estrito de booleano em `SettingsRepository`,
     switch em `SettingsFragment`, sugestões em `SessionRowBuilder` e adoção em
     `ActiveSessionViewModel.confirmSet` — **todas matam** teste.
+- ✅ **Configurações offline restantes (§16)** (30/11/2026): sem migração (v8).
+  - **Tamanho da interface (`UiPreferences.UiScale`):** `COMPACT` (`0,92×`), `DEFAULT` (`1,00×`) e
+    `EXPANDED` (`1,12×`), persistido só no aparelho via `UiPreferences` e aplicado via
+    `MainActivity.attachBaseContext`.
+  - **Avanço automático de foco após concluir série (`post_set_advance_focus`):** ligado de
+    fábrica em `user_setting`; rola suavemente para a próxima série pendente em
+    `ActiveSessionFragment`.
+  - **Chave geral de notificações/lembretes de rotina (`routine_reminders_enabled`):** ligado de
+    fábrica em `user_setting`; quando desligado, `RoutineReminderScheduler.refreshSync` cancela
+    o agendamento único no `WorkManager`.
+  - ⬜ **Validar no aparelho (§16 restantes)**: tamanho da interface compacto e ampliado em telas reais
+    a 360 dp, rolagem automática pós-série com teclado real aberto e cancelamento/reagendamento no
+    `WorkManager` real pela chave geral.
 - ⬜ **Validar no aparelho**: som e vibração com a tela apagada, `POST_NOTIFICATIONS` negado,
   force stop e reboot, teclado real, e o switch de pré-preenchimento em Configurações com fonte
   ampliada. (Promoção do serviço com tipo `health` e notificação persistente na API 37 já
@@ -516,6 +529,18 @@ achados ao implementar: **salvar** um treino desagrupava tudo (o rascunho não c
 - ⬜ **Validar no aparelho (Histórico de recordes / v6):** migração v5 → v6 no SQLite real via
   `MigrationOnDeviceTest`, histórico de PRs em `ExerciseProgressFragment` e cartão/selo de PR em
   `SessionDetailFragment` e no diálogo de finalização a 360 dp com fonte ampliada e TalkBack.
+- ✅ **1RM estimado (Epley, ≤ 10 reps, §10 / Q6)** (30/11/2026): sem migração (derivado puro no
+  `:domain` em `EstimatedOneRm`, compatível com API 28+).
+  - Fórmula de Epley (`carga × (1 + reps / 30)`) apenas para `1 ≤ reps ≤ 10` (valor exato em 1
+    rep), ignorando aquecimento, exercícios por peso corporal e tempo, e usando
+    `min(repsLeft, repsRight)` em séries unilaterais por lado (`PER_SIDE`).
+  - Exibido em `ExerciseProgressFragment` sempre rotulado `"estimado"` (`1RM estimado · Epley`)
+    com a série de origem (`carga × reps · data`), ou com nota explícita de indisponibilidade quando
+    só existem séries acima de 10 reps.
+  - Mutação (**4/4 mortas** via `mut.py`): guarda `reps > MAX_REPS` (`> 10`), divisor `30.0d → 20.0d`
+    e retorno exato em `1` rep em `EstimatedOneRm`; omissão da linha em `ExerciseProgressFragment`.
+- ⬜ **Validar no aparelho (1RM estimado):** linha de `1RM estimado` e nota de indisponibilidade (> 10
+  reps) em `ExerciseProgressFragment` com fonte ampliada a 360 dp.
 - ⬜ **Validar no aparelho**: a lista de grupos musculares com fonte ampliada a 360 dp, e o
   desempenho de um mês com muitas sessões (uma consulta por sessão).
 
@@ -617,8 +642,24 @@ Conforme [SYNC.md](SYNC.md).
 ### Fase 10 — Compartilhamento ⬜
 Link, código, deep link e QR; importação como cópia; revogação.
 
-### Fase 11 — Bioimpedância ⬜
-Métricas flexíveis sobre o modelo de medições da Fase 5.
+### Fase 11 — Bioimpedância ✅ (código/JVM)
+- ✅ **Métricas opcionais de bioimpedância sobre o modelo v5** (30/11/2026): sem nova migração
+  (banco permanece na **v8**; reutiliza `body_metric_definition` + `body_measurement` +
+  `body_metric_value` semeando todas as definições via `BodyMetricDefinitionEntity.allBundled()`).
+  - 6 métricas no `:domain` (`BioimpedanceMetric` + `BioimpedanceRules`): `% gordura`,
+    `massa muscular`, `massa magra`, `massa gorda`, `% água` e `gordura visceral`, com intervalos
+    biológicos plausíveis e aceitação livre de campos vazios.
+  - Seção retrátil `"Bioimpedância (opcional)"` em `BodyWeightEntrySheet` (abre fechada em novo
+    registro e expande automaticamente ao editar medições com bioimpedância), conversão `kg ↔ lb`
+    nas métricas de massa (`WeightUnit`), persistência/limpeza atômica em
+    `BodyMeasurementRepository` e resumo no cartão principal e nas linhas de `BodyWeightFragment`.
+  - Mutação (**4/4 mortas** via `mut.py`): teto `maxValue` em `BioimpedanceRules`, inserção de
+    `extraValues` e limpeza de valores antigos ao editar em `BodyMeasurementRepository`, e exibição
+    de `latestBioimpedance` em `BodyWeightFragment` (além da chave geral/parsing das configurações
+    §16 em `RoutineReminderScheduler` e `SettingsRepository`, completando **10/10** na Entrega 3).
+- ⬜ **Validar no aparelho (Bioimpedância):** formulário retrátil em `BodyWeightEntrySheet` com
+  teclado real, rolagem até os últimos campos e resumo em `BodyWeightFragment` a 360 dp com fonte
+  ampliada e TalkBack.
 
 ## Pendências conhecidas (precisam de aparelho/emulador para validar)
 

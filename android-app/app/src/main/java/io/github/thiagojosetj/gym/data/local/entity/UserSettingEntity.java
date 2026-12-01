@@ -21,6 +21,8 @@ public class UserSettingEntity {
     public static final String KEY_REST_VIBRATION = "rest_vibration_enabled";
     public static final String KEY_WEIGHT_UNIT = "weight_unit";
     public static final String KEY_PREFILL_FROM_PREVIOUS = "prefill_from_previous";
+    public static final String KEY_POST_SET_ADVANCE_FOCUS = "post_set_advance_focus";
+    public static final String KEY_ROUTINE_REMINDERS_ENABLED = "routine_reminders_enabled";
 
     @NonNull
     @ColumnInfo(name = "owner_user_id")

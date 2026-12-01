@@ -997,4 +997,30 @@
     <string name="achievements_completed">Platina concluída</string>
     <string name="achievements_next_goal">Próximo (%1$s): %2$s / %3$s</string>
     <string name="achievements_empty">Nenhuma conquista encontrada nesta categoria.</string>
+
+    <!-- 1RM estimado, Bioimpedância (Fase 11) e Configurações §16 -->
+    <string name="exercise_progress_est_1rm_value">%1$s (estimado · Epley, %2$s × %3$d) · %4$s</string>
+    <string name="exercise_progress_est_1rm_unavailable">Indisponível (apenas séries acima de 10 repetições)</string>
+
+    <string name="body_bio_toggle">Bioimpedância (opcional)</string>
+    <string name="body_bio_fat_pct">Gordura (%)</string>
+    <string name="body_bio_muscle_mass">Massa muscular</string>
+    <string name="body_bio_lean_mass">Massa magra</string>
+    <string name="body_bio_fat_mass">Massa gorda</string>
+    <string name="body_bio_water_pct">Água (%)</string>
+    <string name="body_bio_visceral_fat">Gordura visceral (nível)</string>
+    <string name="body_bio_invalid_number">Valor numérico inválido.</string>
+    <string name="body_bio_out_of_range">Informe um valor entre %1$s e %2$s.</string>
+    <string name="body_bio_item_pct">%1$s: %2$s%%</string>
+    <string name="body_bio_item_level">%1$s: %2$s</string>
+    <string name="body_bio_item_mass">%1$s: %2$s</string>
+
+    <string name="settings_ui_scale">Tamanho da interface</string>
+    <string name="settings_ui_scale_compact">Compacto</string>
+    <string name="settings_ui_scale_default">Padrão</string>
+    <string name="settings_ui_scale_expanded">Ampliado</string>
+    <string name="settings_post_set_advance">Avançar para a próxima série ao concluir</string>
+    <string name="settings_post_set_advance_helper">Move a rolagem para a próxima série pendente ao confirmar.</string>
+    <string name="settings_routine_reminders_enabled">Notificações de lembrete de rotina</string>
+    <string name="settings_routine_reminders_helper">Controla os avisos agendados para dias de treino da rotina ativa.</string>
 </resources>

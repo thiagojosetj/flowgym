@@ -15,6 +15,7 @@ import io.github.thiagojosetj.gym.data.local.entity.BodyMeasurementEntity;
 import io.github.thiagojosetj.gym.data.local.entity.BodyMetricDefinitionEntity;
 import io.github.thiagojosetj.gym.data.local.entity.BodyMetricValueEntity;
 import io.github.thiagojosetj.gym.data.local.entity.SyncStatus;
+import io.github.thiagojosetj.gym.data.local.row.BodyMetricValueRow;
 import io.github.thiagojosetj.gym.data.local.row.BodyWeightRow;
 
 @Dao
@@ -31,8 +32,21 @@ public abstract class BodyMeasurementDao {
             + " ORDER BY m.local_date ASC, m.measured_at ASC, m.id ASC")
     public abstract LiveData<List<BodyWeightRow>> observeBodyWeights();
 
+    @Query("SELECT m.id AS measurementId, d.code AS metricCode, v.value AS value"
+            + " FROM body_metric_value v"
+            + " JOIN body_measurement m ON m.id = v.measurement_id"
+            + " JOIN body_metric_definition d ON d.id = v.metric_id"
+            + " WHERE d.code != '" + BodyMetricDefinitionEntity.CODE_BODY_WEIGHT + "'"
+            + " AND m.owner_user_id = " + CURRENT_USER_ID_SQL
+            + " AND m.deleted_at IS NULL"
+            + " ORDER BY m.local_date ASC, m.measured_at ASC, d.sort_order ASC")
+    public abstract List<BodyMetricValueRow> findExtraMetricValuesForCurrentUser();
+
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     public abstract void insertDefinitionIfAbsent(BodyMetricDefinitionEntity definition);
+
+    @Query("DELETE FROM body_metric_value WHERE measurement_id = :measurementId AND metric_id != :bodyWeightMetricId")
+    public abstract void deleteExtraMetricValues(String measurementId, String bodyWeightMetricId);
 
     @Insert(onConflict = OnConflictStrategy.ABORT)
     public abstract void insertMeasurement(BodyMeasurementEntity measurement);

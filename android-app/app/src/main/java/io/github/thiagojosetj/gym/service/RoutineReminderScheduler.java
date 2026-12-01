@@ -21,8 +21,10 @@ import java.util.function.Supplier;
 import io.github.thiagojosetj.gym.core.AppExecutors;
 import io.github.thiagojosetj.gym.data.local.AppDatabase;
 import io.github.thiagojosetj.gym.data.local.dao.RoutineDao;
+import io.github.thiagojosetj.gym.data.local.dao.UserSettingDao;
 import io.github.thiagojosetj.gym.data.local.entity.RoutineEntity;
 import io.github.thiagojosetj.gym.data.repository.RoutineMapper;
+import io.github.thiagojosetj.gym.data.repository.SettingsRepository;
 import io.github.thiagojosetj.gym.domain.routine.Routine;
 import io.github.thiagojosetj.gym.domain.routine.RoutineAdjustment;
 import io.github.thiagojosetj.gym.domain.routine.RoutineReminderConfig;
@@ -50,6 +52,7 @@ public final class RoutineReminderScheduler {
     }
 
     private final RoutineDao routineDao;
+    private final UserSettingDao settingDao;
     private final Clock clock;
     private final Supplier<ZoneId> zone;
     private final AppExecutors executors;
@@ -58,6 +61,7 @@ public final class RoutineReminderScheduler {
     public RoutineReminderScheduler(AppDatabase database, Clock clock, Supplier<ZoneId> zone,
                                     AppExecutors executors, WorkGateway gateway) {
         this.routineDao = database.routineDao();
+        this.settingDao = database.userSettingDao();
         this.clock = clock;
         this.zone = zone;
         this.executors = executors;
@@ -122,6 +126,10 @@ public final class RoutineReminderScheduler {
 
     @WorkerThread
     public void refreshSync() {
+        if (!SettingsRepository.toSettings(settingDao.findCurrentUser()).routineRemindersEnabled()) {
+            gateway.cancel();
+            return;
+        }
         RoutineEntity active = routineDao.findActive();
         if (active == null || !active.reminderEnabled) {
             gateway.cancel();

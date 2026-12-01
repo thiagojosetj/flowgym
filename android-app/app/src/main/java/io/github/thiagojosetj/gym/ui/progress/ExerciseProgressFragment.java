@@ -31,6 +31,7 @@ import io.github.thiagojosetj.gym.databinding.ItemExerciseProgressRecordBinding;
 import io.github.thiagojosetj.gym.databinding.ItemExerciseProgressSessionBinding;
 import io.github.thiagojosetj.gym.databinding.ItemPersonalRecordHistoryBinding;
 import io.github.thiagojosetj.gym.domain.model.WeightUnit;
+import io.github.thiagojosetj.gym.domain.progress.EstimatedOneRm;
 import io.github.thiagojosetj.gym.domain.progress.ExercisePersonalRecords;
 import io.github.thiagojosetj.gym.domain.progress.ExerciseProgress;
 import io.github.thiagojosetj.gym.domain.progress.PersonalRecordEntry;
@@ -132,7 +133,7 @@ public class ExerciseProgressFragment extends Fragment {
         }
         WeightUnit unit = state.weightUnit();
         binding.span.setText(spanOf(progress));
-        renderRecords(progress.records(), unit);
+        renderRecords(progress.records(), progress.estimatedOneRm(), unit);
         renderRecordHistory(progress.recordHistory(), state.prHistoryExpanded(), unit);
         renderWindow(state.window(), progress.sessions().size(), state.shown().size());
         renderChart(state.measure(), state.shown(), progress.records(), unit);
@@ -394,17 +395,35 @@ public class ExerciseProgressFragment extends Fragment {
                 dayOf(points.get(points.size() - 1).localDate()));
     }
 
-    private void renderRecords(ExercisePersonalRecords records, WeightUnit unit) {
+    private void renderRecords(ExercisePersonalRecords records,
+                               @Nullable EstimatedOneRm.Best estimatedOneRm,
+                               WeightUnit unit) {
         binding.recordRows.removeAllViews();
         boolean anyLoadRecord = records.maxLoad() != null || records.maxSetVolume() != null
                 || records.maxSessionVolume() != null;
-        binding.recordsCard.setVisibility(anyLoadRecord ? View.VISIBLE : View.GONE);
-        binding.noRecords.setVisibility(anyLoadRecord ? View.GONE : View.VISIBLE);
+        boolean showCard = anyLoadRecord || estimatedOneRm != null;
+        binding.recordsCard.setVisibility(showCard ? View.VISIBLE : View.GONE);
+        binding.noRecords.setVisibility(showCard ? View.GONE : View.VISIBLE);
         if (anyLoadRecord) {
             addRecord(R.string.exercise_progress_record_max_load, records.maxLoad(), unit);
             addRecord(R.string.exercise_progress_record_set_volume, records.maxSetVolume(), unit);
             addRecord(R.string.exercise_progress_record_session_volume,
                     records.maxSessionVolume(), unit);
+        }
+        if (estimatedOneRm != null) {
+            addLabelled(binding.recordRows,
+                    getString(R.string.pr_type_est_1rm),
+                    getString(R.string.exercise_progress_est_1rm_value,
+                            loadText(estimatedOneRm.estimatedGrams(),
+                                    estimatedOneRm.loadPerImplement(), unit),
+                            loadText(estimatedOneRm.sourceWeightGrams(),
+                                    estimatedOneRm.loadPerImplement(), unit),
+                            estimatedOneRm.sourceReps(),
+                            dayOf(estimatedOneRm.localDate())));
+        } else if (anyLoadRecord) {
+            addLabelled(binding.recordRows,
+                    getString(R.string.pr_type_est_1rm),
+                    getString(R.string.exercise_progress_est_1rm_unavailable));
         }
         renderRepsAtLoad(records.repsAtLoad(), unit);
     }

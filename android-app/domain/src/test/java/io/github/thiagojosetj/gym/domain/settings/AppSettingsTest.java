@@ -19,6 +19,8 @@ public class AppSettingsTest {
         assertTrue(settings.restVibrationEnabled());
         assertEquals(WeightUnit.KILOGRAM, settings.weightUnit());
         assertTrue(settings.prefillFromPrevious());
+        assertTrue(settings.postSetAdvanceFocus());
+        assertTrue(settings.routineRemindersEnabled());
     }
 
     @Test
@@ -27,13 +29,17 @@ public class AppSettingsTest {
                 .withDefaultRestSeconds(120)
                 .withRestSoundEnabled(false)
                 .withWeightUnit(WeightUnit.POUND)
-                .withPrefillFromPrevious(false);
+                .withPrefillFromPrevious(false)
+                .withPostSetAdvanceFocus(false)
+                .withRoutineRemindersEnabled(false);
 
         assertEquals(120, updated.defaultRestSeconds());
         assertEquals(false, updated.restSoundEnabled());
         assertTrue(updated.restVibrationEnabled());
         assertEquals(WeightUnit.POUND, updated.weightUnit());
         assertEquals(false, updated.prefillFromPrevious());
+        assertEquals(false, updated.postSetAdvanceFocus());
+        assertEquals(false, updated.routineRemindersEnabled());
     }
 
     @Test

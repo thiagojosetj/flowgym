@@ -631,7 +631,7 @@ repetições e carga adicional):
 | Mais reps com a carga X | Maior nº de reps para a mesma carga exata (comparada em gramas). |
 | Maior volume de série | Maior carga efetiva × reps em uma série. |
 | Maior volume de sessão | Maior soma do exercício em uma sessão. |
-| 1RM estimado (futuro) | Fórmula documentada (ex.: Epley), só para ≤ 10 reps, sempre rotulada "estimado". |
+| 1RM estimado | Fórmula de Epley (`carga × (1 + reps / 30)`), apenas para `1 ≤ reps ≤ 10` e com carga externa (unilateral `PER_SIDE` usa `min(repsLeft, repsRight)`), sempre rotulado "estimado"; exibe nota explícita de indisponibilidade quando só existem séries acima de 10 reps. |
 
 - **Empate não é PR.** A primeira ocorrência de um exercício cria uma **linha de base** (sem
   celebração).
@@ -703,9 +703,11 @@ Medição com data/hora e métricas opcionais (peso, % gordura, massa gorda, mas
 magra, água, gordura visceral e outras). Valores ausentes são aceitos. Métricas são definidas como
 dados, pois cada equipamento de bioimpedância fornece um conjunto diferente.
 
-**Implementado (Fase 5, 30/11/2026):** modelo `body_metric_definition` + `body_measurement` +
-`body_metric_value` na versão 5 do banco, com entrada, edição, exclusão lógica e gráfico de **peso
-corporal** (`PRG-05`). Métricas de bioimpedância ficam para a Fase 11 sobre o mesmo modelo.
+**Implementado (v5 + Fase 11, 30/11/2026):** modelo `body_metric_definition` + `body_measurement` +
+`body_metric_value` na versão 5 do banco (sem exigir nova migração), com entrada, edição, exclusão
+lógica e gráfico de **peso corporal** (`PRG-05`), além da seção retrátil opcional de
+**bioimpedância** (`% gordura`, `massa muscular`, `massa magra`, `massa gorda`, `% água` e
+`gordura visceral`) validada por `BioimpedanceRules` e com conversão `kg ↔ lb` nas métricas de massa.
 
 ## 16. Configurações
 
@@ -713,14 +715,19 @@ Tema (claro/escuro/sistema), unidade (kg padrão; lb suportado), som, vibração
 tamanho da interface (compacto/padrão/ampliado), notificações, pré-preenchimento pela sessão
 anterior, comportamento ao concluir série, conta (futuro).
 
-**Implementado:** tema (aparelho) e, na conta, **descanso padrão (90 s de fábrica, editável)**,
-**som** e **vibração** do fim do descanso (ligados de fábrica, conforme decidido em 23/09/2026),
-**unidade de carga (`kg` padrão / `lb`, 29/11/2026)** e **pré-preenchimento pela sessão anterior
-(ligado de fábrica, editável, 29/11/2026)**. Todas as cargas continuam armazenadas e comparadas em
-gramas (ADR-0008); a conversão `kg ↔ lb` acontece apenas na borda de entrada e exibição em todo o
-app (editor de treino, folha de séries, treino em andamento, resumo, detalhe da sessão, progresso
-por exercício e aba Progresso). As preferências da conta ficam em `user_setting` e vão sincronizar;
-o tema fica só no aparelho.
+**Implementado (30/11/2026):** no aparelho, **tema** e **tamanho da interface** (`UiScale`:
+compacto `0,92×`, padrão `1,00×` de fábrica, ampliado `1,12×`, aplicado em
+`MainActivity.attachBaseContext`); e, na conta (`user_setting`), **descanso padrão (90 s de fábrica,
+editável)**, **som** e **vibração** do fim do descanso (ligados de fábrica, conforme decidido em
+23/09/2026), **unidade de carga (`kg` padrão / `lb`)**, **pré-preenchimento pela sessão anterior**
+(ligado de fábrica), **avanço de foco após concluir série** (`post_set_advance_focus`, ligado de
+fábrica) e **chave geral de notificações/lembretes de rotina** (`routine_reminders_enabled`, ligada de
+fábrica — quando desligada, `RoutineReminderScheduler` cancela lembretes pendentes). Todas as cargas
+continuam armazenadas e comparadas em gramas (ADR-0008); a conversão `kg ↔ lb` acontece apenas na
+borda de entrada e exibição em todo o app (editor de treino, folha de séries, treino em andamento,
+resumo, detalhe da sessão, progresso por exercício, medições corporais e aba Progresso). As
+preferências da conta ficam em `user_setting` e vão sincronizar; tema e tamanho da interface ficam só
+no aparelho.
 
 ## 17. Acessibilidade (desde o início)
 
@@ -736,5 +743,5 @@ navegação por teclado/TalkBack, e estados nunca indicados apenas por cor (ex.:
 | Q2 | Pular um slot deve quebrar a sequência de aderência? | **DECIDIDO 29/11/2026: sim.** Remarcar (`SHIFT`) não quebra. Se pular não quebrasse, a aderência deixaria de medir aderência — e remarcar já é a saída honesta para quem precisa mudar o dia. |
 | Q3 | Treinar num dia de descanso planejado afeta a aderência? | **DECIDIDO 29/11/2026: não afeta.** Entra em `extraSessions`. Treinar além do planejado é esforço a mais, não falha de aderência; penalizar isso seria desonesto com o usuário. |
 | Q4 | Cargas planejadas no compartilhamento por padrão? | Não incluídas por padrão. |
-| Q5 | Conquistas desbloqueadas são revogadas se o usuário apagar sessões? | Não são revogadas. |
-| Q6 | Fórmula do 1RM estimado. | Epley, reps ≤ 10, rotulada "estimado". |
+| Q5 | Conquistas desbloqueadas são revogadas se o usuário apagar sessões? | **DECIDIDO 30/11/2026: não são revogadas** (monotonicidade garantida em `AchievementEvaluator` / Q5). |
+| Q6 | Fórmula do 1RM estimado. | **IMPLEMENTADO 30/11/2026:** Epley, `1 ≤ reps ≤ 10`, sempre rotulada "estimado". |

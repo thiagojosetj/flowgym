@@ -7,6 +7,13 @@ import androidx.room.Ignore;
 import androidx.room.Index;
 import androidx.room.PrimaryKey;
 
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.UUID;
+
+import io.github.thiagojosetj.gym.domain.body.BioimpedanceMetric;
 import io.github.thiagojosetj.gym.domain.body.BodyWeightRules;
 
 /**
@@ -57,5 +64,53 @@ public class BodyMetricDefinitionEntity {
     public static BodyMetricDefinitionEntity bodyWeight() {
         return new BodyMetricDefinitionEntity(
                 BODY_WEIGHT_ID, CODE_BODY_WEIGHT, NAME_BODY_WEIGHT, UNIT_GRAMS, 0);
+    }
+
+    public static String idFor(BioimpedanceMetric metric) {
+        return UUID.nameUUIDFromBytes(
+                ("flowgym:body_metric:" + metric.code()).getBytes(StandardCharsets.UTF_8))
+                .toString();
+    }
+
+    public static List<BodyMetricDefinitionEntity> allBundled() {
+        List<BodyMetricDefinitionEntity> defs = new ArrayList<>(7);
+        defs.add(bodyWeight());
+        defs.add(new BodyMetricDefinitionEntity(
+                idFor(BioimpedanceMetric.BODY_FAT_PERCENT),
+                BioimpedanceMetric.BODY_FAT_PERCENT.code(),
+                "Gordura corporal",
+                BioimpedanceMetric.BODY_FAT_PERCENT.storageUnit(),
+                1));
+        defs.add(new BodyMetricDefinitionEntity(
+                idFor(BioimpedanceMetric.MUSCLE_MASS_GRAMS),
+                BioimpedanceMetric.MUSCLE_MASS_GRAMS.code(),
+                "Massa muscular",
+                BioimpedanceMetric.MUSCLE_MASS_GRAMS.storageUnit(),
+                2));
+        defs.add(new BodyMetricDefinitionEntity(
+                idFor(BioimpedanceMetric.LEAN_MASS_GRAMS),
+                BioimpedanceMetric.LEAN_MASS_GRAMS.code(),
+                "Massa magra",
+                BioimpedanceMetric.LEAN_MASS_GRAMS.storageUnit(),
+                3));
+        defs.add(new BodyMetricDefinitionEntity(
+                idFor(BioimpedanceMetric.FAT_MASS_GRAMS),
+                BioimpedanceMetric.FAT_MASS_GRAMS.code(),
+                "Massa gorda",
+                BioimpedanceMetric.FAT_MASS_GRAMS.storageUnit(),
+                4));
+        defs.add(new BodyMetricDefinitionEntity(
+                idFor(BioimpedanceMetric.WATER_PERCENT),
+                BioimpedanceMetric.WATER_PERCENT.code(),
+                "Água corporal",
+                BioimpedanceMetric.WATER_PERCENT.storageUnit(),
+                5));
+        defs.add(new BodyMetricDefinitionEntity(
+                idFor(BioimpedanceMetric.VISCERAL_FAT),
+                BioimpedanceMetric.VISCERAL_FAT.code(),
+                "Gordura visceral",
+                BioimpedanceMetric.VISCERAL_FAT.storageUnit(),
+                6));
+        return Collections.unmodifiableList(defs);
     }
 }

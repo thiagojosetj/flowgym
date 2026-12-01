@@ -22,11 +22,13 @@ import java.time.format.FormatStyle;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 import io.github.thiagojosetj.gym.AppContainer;
 import io.github.thiagojosetj.gym.R;
 import io.github.thiagojosetj.gym.databinding.FragmentBodyWeightBinding;
 import io.github.thiagojosetj.gym.databinding.ItemBodyWeightEntryBinding;
+import io.github.thiagojosetj.gym.domain.body.BioimpedanceMetric;
 import io.github.thiagojosetj.gym.domain.body.BodyWeightDelta;
 import io.github.thiagojosetj.gym.domain.body.BodyWeightEntry;
 import io.github.thiagojosetj.gym.domain.body.BodyWeightHistory;
@@ -133,6 +135,9 @@ public class BodyWeightFragment extends Fragment {
                         getString(R.string.body_weight_delta_same, previousDate));
             }
         }
+        String latestBio = formatBioimpedanceSummary(latest, unit);
+        binding.latestBioimpedance.setVisibility(latestBio == null ? View.GONE : View.VISIBLE);
+        binding.latestBioimpedance.setText(latestBio);
         binding.summaryScopeNote.setVisibility(
                 shownCount < history.size() ? View.VISIBLE : View.GONE);
     }
@@ -203,6 +208,9 @@ public class BodyWeightFragment extends Fragment {
             String dateText = spokenDayOf(entry.localDate());
             row.entryWeight.setText(weightText);
             row.entryDate.setText(dateText);
+            String bioText = formatBioimpedanceSummary(entry, unit);
+            row.entryBioimpedance.setVisibility(bioText == null ? View.GONE : View.VISIBLE);
+            row.entryBioimpedance.setText(bioText);
             boolean hasNotes = entry.notes() != null;
             row.entryNotes.setVisibility(hasNotes ? View.VISIBLE : View.GONE);
             row.entryNotes.setText(entry.notes());
@@ -211,6 +219,45 @@ public class BodyWeightFragment extends Fragment {
             row.buttonMore.setOnClickListener(v -> showEntryMenu(entry, weightText, dateText, v));
             binding.entriesList.addView(row.getRoot());
         }
+    }
+
+    @Nullable
+    private String formatBioimpedanceSummary(BodyWeightEntry entry, WeightUnit unit) {
+        if (!entry.hasBioimpedance()) {
+            return null;
+        }
+        Map<BioimpedanceMetric, Double> bio = entry.bioimpedance();
+        Locale locale = locale();
+        List<String> parts = new ArrayList<>(bio.size());
+        for (BioimpedanceMetric metric : BioimpedanceMetric.values()) {
+            Double value = bio.get(metric);
+            if (value == null) {
+                continue;
+            }
+            String label = getString(bioLabelRes(metric));
+            if (metric.isMassInGrams()) {
+                parts.add(getString(R.string.body_bio_item_mass,
+                        label, loadText(Math.round(value), unit)));
+            } else if ("%".equals(metric.storageUnit())) {
+                parts.add(getString(R.string.body_bio_item_pct,
+                        label, NumberInput.formatDecimal(value, locale)));
+            } else {
+                parts.add(getString(R.string.body_bio_item_level,
+                        label, NumberInput.formatDecimal(value, locale)));
+            }
+        }
+        return parts.isEmpty() ? null : String.join(getString(R.string.separator_dot), parts);
+    }
+
+    private static int bioLabelRes(BioimpedanceMetric metric) {
+        return switch (metric) {
+            case BODY_FAT_PERCENT -> R.string.body_bio_fat_pct;
+            case MUSCLE_MASS_GRAMS -> R.string.body_bio_muscle_mass;
+            case LEAN_MASS_GRAMS -> R.string.body_bio_lean_mass;
+            case FAT_MASS_GRAMS -> R.string.body_bio_fat_mass;
+            case WATER_PERCENT -> R.string.body_bio_water_pct;
+            case VISCERAL_FAT -> R.string.body_bio_visceral_fat;
+        };
     }
 
     private void showEntryMenu(BodyWeightEntry entry, String weightText, String dateText, View anchor) {

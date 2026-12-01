@@ -19,6 +19,8 @@ import org.junit.runner.RunWith;
 
 import java.time.Duration;
 import java.time.LocalDate;
+import java.util.EnumMap;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -29,6 +31,7 @@ import io.github.thiagojosetj.gym.data.local.entity.BodyMeasurementEntity;
 import io.github.thiagojosetj.gym.data.local.entity.BodyMetricDefinitionEntity;
 import io.github.thiagojosetj.gym.data.local.entity.BodyMetricValueEntity;
 import io.github.thiagojosetj.gym.data.local.entity.SyncStatus;
+import io.github.thiagojosetj.gym.domain.body.BioimpedanceMetric;
 import io.github.thiagojosetj.gym.domain.body.BodyWeightHistory;
 import io.github.thiagojosetj.gym.testutil.LiveDataTestUtil;
 import io.github.thiagojosetj.gym.testutil.MutableClock;
@@ -171,6 +174,69 @@ public class BodyMeasurementRepositoryTest {
                 app.bodyMeasurements.observeBodyWeightHistory());
         assertEquals(1, otherHistory.size());
         assertEquals("other-bm", otherHistory.latest().id());
+    }
+
+    @Test
+    public void recordBodyWeightWithBioimpedancePersistsAndRestoresAllMetrics() throws Exception {
+        LocalDate date = LocalDate.of(2026, 9, 21);
+        Map<BioimpedanceMetric, Double> bio = new EnumMap<>(BioimpedanceMetric.class);
+        bio.put(BioimpedanceMetric.BODY_FAT_PERCENT, 17.2);
+        bio.put(BioimpedanceMetric.MUSCLE_MASS_GRAMS, 36_500.0);
+        bio.put(BioimpedanceMetric.WATER_PERCENT, 59.0);
+        bio.put(BioimpedanceMetric.VISCERAL_FAT, 6.0);
+
+        AtomicReference<String> id = new AtomicReference<>();
+        app.bodyMeasurements.recordBodyWeight(80_000L, date, "com bio", bio,
+                id::set, BodyMeasurementRepositoryTest::rethrow);
+        assertNotNull(id.get());
+
+        BodyWeightHistory history = LiveDataTestUtil.getOrAwaitValue(
+                app.bodyMeasurements.observeBodyWeightHistory());
+        assertEquals(1, history.size());
+        assertTrue(history.latest().hasBioimpedance());
+        assertEquals(17.2, history.latest().bioimpedance().get(BioimpedanceMetric.BODY_FAT_PERCENT), 0.001);
+        assertEquals(36_500.0, history.latest().bioimpedance().get(BioimpedanceMetric.MUSCLE_MASS_GRAMS), 0.1);
+        assertEquals(59.0, history.latest().bioimpedance().get(BioimpedanceMetric.WATER_PERCENT), 0.001);
+        assertEquals(6.0, history.latest().bioimpedance().get(BioimpedanceMetric.VISCERAL_FAT), 0.001);
+    }
+
+    @Test
+    public void updateBodyWeightCanReplaceAndClearBioimpedanceMetrics() throws Exception {
+        LocalDate date = LocalDate.of(2026, 9, 21);
+        Map<BioimpedanceMetric, Double> initial = new EnumMap<>(BioimpedanceMetric.class);
+        initial.put(BioimpedanceMetric.BODY_FAT_PERCENT, 20.0);
+        initial.put(BioimpedanceMetric.FAT_MASS_GRAMS, 16_000.0);
+
+        AtomicReference<String> id = new AtomicReference<>();
+        app.bodyMeasurements.recordBodyWeight(80_000L, date, null, initial,
+                id::set, BodyMeasurementRepositoryTest::rethrow);
+        assertNotNull(id.get());
+
+        Map<BioimpedanceMetric, Double> updated = new EnumMap<>(BioimpedanceMetric.class);
+        updated.put(BioimpedanceMetric.LEAN_MASS_GRAMS, 64_500.0);
+        AtomicBoolean done = new AtomicBoolean();
+        app.bodyMeasurements.updateBodyWeight(id.get(), 80_200L, date, null, updated,
+                () -> done.set(true), BodyMeasurementRepositoryTest::rethrow);
+        assertTrue(done.get());
+
+        BodyWeightHistory afterReplace = LiveDataTestUtil.getOrAwaitValue(
+                app.bodyMeasurements.observeBodyWeightHistory());
+        assertEquals(1, afterReplace.latest().bioimpedance().size());
+        assertNull(afterReplace.latest().bioimpedance().get(BioimpedanceMetric.BODY_FAT_PERCENT));
+        assertEquals(64_500.0,
+                afterReplace.latest().bioimpedance().get(BioimpedanceMetric.LEAN_MASS_GRAMS), 0.1);
+
+        // Passing empty map clears extra bioimpedance rows while retaining body weight.
+        done.set(false);
+        app.bodyMeasurements.updateBodyWeight(id.get(), 80_200L, date, null,
+                new EnumMap<>(BioimpedanceMetric.class), () -> done.set(true),
+                BodyMeasurementRepositoryTest::rethrow);
+        assertTrue(done.get());
+
+        BodyWeightHistory afterClear = LiveDataTestUtil.getOrAwaitValue(
+                app.bodyMeasurements.observeBodyWeightHistory());
+        assertTrue(afterClear.latest().bioimpedance().isEmpty());
+        assertEquals(80_200L, afterClear.latest().weightGrams());
     }
 
     private String record(long grams, LocalDate date, String notes) {

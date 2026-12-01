@@ -67,6 +67,14 @@ public final class SettingsRepository {
         put(UserSettingEntity.KEY_PREFILL_FROM_PREVIOUS, Boolean.toString(enabled));
     }
 
+    public void setPostSetAdvanceFocus(boolean enabled) {
+        put(UserSettingEntity.KEY_POST_SET_ADVANCE_FOCUS, Boolean.toString(enabled));
+    }
+
+    public void setRoutineRemindersEnabled(boolean enabled) {
+        put(UserSettingEntity.KEY_ROUTINE_REMINDERS_ENABLED, Boolean.toString(enabled));
+    }
+
     private void put(String key, String value) {
         executors.diskIO().execute(() -> {
             try {
@@ -79,7 +87,7 @@ public final class SettingsRepository {
     }
 
     /** Pure mapping; runs on the disk executor (loadSettings) and on the main thread (observeSettings). */
-    static AppSettings toSettings(List<UserSettingEntity> rows) {
+    public static AppSettings toSettings(List<UserSettingEntity> rows) {
         AppSettings settings = AppSettings.standard();
         for (UserSettingEntity row : rows) {
             try {
@@ -94,6 +102,10 @@ public final class SettingsRepository {
                             settings = settings.withWeightUnit(parseWeightUnit(row.value));
                     case UserSettingEntity.KEY_PREFILL_FROM_PREVIOUS ->
                             settings = settings.withPrefillFromPrevious(parseStrictBoolean(row.value));
+                    case UserSettingEntity.KEY_POST_SET_ADVANCE_FOCUS ->
+                            settings = settings.withPostSetAdvanceFocus(parseStrictBoolean(row.value));
+                    case UserSettingEntity.KEY_ROUTINE_REMINDERS_ENABLED ->
+                            settings = settings.withRoutineRemindersEnabled(parseStrictBoolean(row.value));
                     default -> {
                         // A key written by a newer version: ignore it, do not lose it.
                     }

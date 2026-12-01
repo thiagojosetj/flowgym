@@ -37,6 +37,20 @@
             tools:text="21 de set. de 2026" />
 
         <TextView
+            android:id="@+id/entry_bioimpedance"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_xs"
+            android:textAppearance="?attr/textAppearanceBodySmall"
+            android:textColor="?attr/colorOnSurfaceVariant"
+            android:visibility="gone"
+            app:layout_constraintEnd_toStartOf="@id/button_more"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/entry_date"
+            tools:text="Gordura (%): 16,5% · Água (%): 61%"
+            tools:visibility="visible" />
+
+        <TextView
             android:id="@+id/entry_notes"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
@@ -46,7 +60,7 @@
             android:visibility="gone"
             app:layout_constraintEnd_toStartOf="@id/button_more"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/entry_date"
+            app:layout_constraintTop_toBottomOf="@id/entry_bioimpedance"
             tools:text="Em jejum"
             tools:visibility="visible" />
 

@@ -23,12 +23,20 @@ import io.github.thiagojosetj.gym.domain.session.SessionVolume;
  */
 public record ExerciseProgress(String exerciseId, String name, List<Point> sessions,
                                ExercisePersonalRecords records,
-                               List<PersonalRecordEntry> recordHistory) {
+                               List<PersonalRecordEntry> recordHistory,
+                               EstimatedOneRm.Best estimatedOneRm) {
 
-    /** Backwards-compatible constructor without persisted PR timeline. */
+    /** Backwards-compatible constructor without estimated 1RM. */
+    public ExerciseProgress(String exerciseId, String name, List<Point> sessions,
+                            ExercisePersonalRecords records,
+                            List<PersonalRecordEntry> recordHistory) {
+        this(exerciseId, name, sessions, records, recordHistory, null);
+    }
+
+    /** Backwards-compatible constructor without persisted PR timeline or estimated 1RM. */
     public ExerciseProgress(String exerciseId, String name, List<Point> sessions,
                             ExercisePersonalRecords records) {
-        this(exerciseId, name, sessions, records, Collections.emptyList());
+        this(exerciseId, name, sessions, records, Collections.emptyList(), null);
     }
 
     /**
@@ -101,7 +109,8 @@ public record ExerciseProgress(String exerciseId, String name, List<Point> sessi
             }
         }
         return new ExerciseProgress(exerciseId, name, points,
-                ExercisePersonalRecords.of(appearances), recordHistory);
+                ExercisePersonalRecords.of(appearances), recordHistory,
+                EstimatedOneRm.bestOf(appearances));
     }
 
     private static Point pointOf(ExerciseAppearance appearance) {
