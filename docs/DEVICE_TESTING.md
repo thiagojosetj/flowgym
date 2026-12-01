@@ -1,321 +1,189 @@
-# Teste em aparelho — Galaxy S24+
+# Teste em aparelho — Galaxy S24+ (até a v8)
 
-Tudo neste repositório foi provado em JVM (JUnit + Robolectric). **Isso não prova nada de aparelho**:
-os testes usam executores sincronizados, então nenhuma consulta chega "depois", e nada do foreground
-service, da notificação, do som com a tela apagada ou do teclado real roda ali. Três bugs sérios da
-Fase 3 passaram exatamente por esse buraco.
+Tudo neste repositório foi provado em JVM (JUnit + Robolectric + `@GraphicsMode(NATIVE)` para os
+gráficos e mapas anatômicos). **Isso não prova nada de aparelho real**: os testes usam executores
+sincronizados, então nenhuma consulta chega "depois", o Robolectric mede texto a 1 px por caractere
+e nada do foreground service, notificações em segundo plano/Doze, WorkManager após reboot, teclado
+real, TalkBack ou APK encolhido pelo R8 roda ali.
 
-Este documento é o roteiro para fechar essas pendências. A ordem importa: o **passo 0** só dá para
-fazer **uma vez**, antes de instalar a versão nova.
+Este roteiro cobre **todas as entregas offline até o banco v8** (Fases 0 a 7 + Bioimpedância +
+redesign anatômico + configurações §16).
 
-> **Primeira vez?** Faça antes o [`DEVICE_SETUP.md`](DEVICE_SETUP.md): ele instala o Android Studio
-> e o SDK, libera a depuração no aparelho e deixa o `adb` respondendo. O passo 0 logo abaixo já usa
-> `adb`, então sem aquilo pronto ele não roda.
+> **Primeira vez configurando ADB/Android Studio?** Siga antes [`DEVICE_SETUP.md`](DEVICE_SETUP.md).
 
 ---
 
-## 0. ANTES DE INSTALAR — a migration v3 → v4 com dados reais
+## 0. ANTES DE INSTALAR — backup e migração com dados reais (v4 → v8)
 
-Este PR sobe o banco da **versão 3 para a 4**. O teste automatizado (`MigrationOnDeviceTest`) prova
-que a migration roda e que o Room valida o resultado, mas não prova nada sobre **os seus dados**.
-
-Se você já tem o FlowGym instalado com treinos e sessões reais, faça isto primeiro:
+Se você já tem o FlowGym instalado no aparelho com treinos e sessões reais, faça o backup dos **três
+arquivos** antes de instalar por cima — o SQLite roda em modo WAL e ler/copiar só o `gym.db` perde
+dados recentes ainda no `gym.db-wal`.
 
 ```bash
-# 1. Confirme que o app atual está instalado e qual é o applicationId
+# 1. Confirme qual é o pacote instalado
 adb shell pm list packages | grep flowgym
 #   release → io.github.thiagojosetj.flowgym
 #   debug   → io.github.thiagojosetj.flowgym.debug   (instalam lado a lado)
 
-# 2. Pare o app. ATENÇÃO: force-stop NÃO consolida o WAL - ele mata o processo, e o SQLite só
-#    faz checkpoint num fechamento limpo. Depois dele o gym.db-wal CONTINUA cheio. Serve só
-#    para o app não escrever durante a cópia.
+# 2. Pare o processo só para evitar escrita concorrente durante a cópia
 adb shell am force-stop io.github.thiagojosetj.flowgym.debug
 
-# 3. Cópia de segurança do banco: os TRÊS arquivos, sempre. O Room usa WAL, então o gym.db
-#    sozinho é meio banco - tudo gravado desde o último checkpoint está no gym.db-wal, e
-#    restaurar só o .db perderia exatamente as sessões mais recentes.
-#    GUARDE OS ARQUIVOS FORA DA PASTA DO REPOSITÓRIO: eles contêm os seus treinos e o seu
-#    histórico, e o repositório é público. O .gitignore barra *.db como rede, não como permissão.
-adb exec-out run-as io.github.thiagojosetj.flowgym.debug \
-  cat databases/gym.db > gym-v3-backup.db
-adb exec-out run-as io.github.thiagojosetj.flowgym.debug \
-  cat databases/gym.db-wal > gym-v3-backup.db-wal
-adb exec-out run-as io.github.thiagojosetj.flowgym.debug \
-  cat databases/gym.db-shm > gym-v3-backup.db-shm
+# 3. Cópia de segurança FORA da pasta do repositório (o repositório é público!)
+adb exec-out run-as io.github.thiagojosetj.flowgym.debug cat databases/gym.db > gym-backup.db
+adb exec-out run-as io.github.thiagojosetj.flowgym.debug cat databases/gym.db-wal > gym-backup.db-wal
+adb exec-out run-as io.github.thiagojosetj.flowgym.debug cat databases/gym.db-shm > gym-backup.db-shm
 ```
 
-> ⚠️ **Nunca tire conclusão lendo o `gym.db` sozinho** - nem procurando um nome, nem lendo a
-> versão do esquema no cabeçalho. Medido em 29/11/2026 num S24+: depois de criar um treino e dar
-> force-stop, o `gym.db` seguia com a data da semeadura e **sem** o treino, enquanto o
-> `gym.db-wal` crescia de 313 KB para 317 KB. A busca pelo nome dizia "não gravou" e o app
-> estava **certo** - o registro estava no WAL, que é parte do banco. Para inspecionar, copie os
-> três arquivos e abra com o `sqlite3`, que aplica o WAL; ou confie na própria tela do app, que
-> lê os dois.
-
-Guarde esses arquivos. Se a migration der errado, você consegue voltar ao estado anterior:
-
-```bash
-adb shell am force-stop io.github.thiagojosetj.flowgym.debug
-cat gym-v3-backup.db | adb shell run-as io.github.thiagojosetj.flowgym.debug \
-  sh -c 'cat > databases/gym.db'
-```
-
-**Antes de atualizar, anote** (ou tire print): quantos treinos você tem, quantas sessões no
-histórico, e o nome + o volume de uma sessão específica. É com isso que você compara depois.
-
-### O teste em si
-
-Instale a versão nova **por cima**, sem desinstalar (desinstalar apaga o banco e o teste perde o
-sentido):
+Antes de atualizar, anote quantos treinos, exercícios personalizados e sessões você tem no histórico.
+Em seguida, instale o build novo **por cima** (sem desinstalar):
 
 ```bash
 cd android-app
 ./gradlew :app:installDebug
 ```
 
-Abra o app. **O que tem de acontecer:**
+Ao abrir o app:
+- ✅ Não crasha (`Migration v4 → v5 → v6 → v7 → v8` conclui sem `IllegalStateException`).
+- ✅ Treinos, exercícios personalizados, grupos A1/A2 e sessões antigas permanecem idênticos.
+- ✅ Ao abrir Progresso de um exercício antigo pela primeira vez após v6, o backfill preenche o
+  histórico de recordes sem travar.
 
-- O app abre. Não crasha.
-- Todos os treinos continuam lá, com os mesmos exercícios e as mesmas séries planejadas.
-- O histórico mostra as mesmas sessões, com a mesma duração e o mesmo volume que você anotou.
-- Nenhum exercício aparece com rótulo de grupo (A1/A2), porque nenhum grupo existia na v3.
-
-**Como falha:** `IllegalStateException: Migration didn't properly handle...` ou
-`Room cannot verify the data integrity`, com crash ao abrir. Pegue o log:
-
+Se falhar, colete o log imediatamente:
 ```bash
-adb logcat -d | grep -iE "room|migration|sqlite|flowgym" | tail -40
+adb logcat -d | grep -iE "room|migration|sqlite|flowgym" | tail -50
 ```
-
-Se isso acontecer, **pare** e me mande esse trecho — é defeito da migration, e os seus dados ainda
-estão no backup.
 
 ---
 
-## 1. Preparar o aparelho
-
-Depurador ligado, cabo conectado e app instalado: tudo isso está no
-[`DEVICE_SETUP.md`](DEVICE_SETUP.md), passo a passo. Daqui em diante este roteiro assume que
+## 1. Preparar e conferir a API do aparelho
 
 ```bash
-adb devices          # lista o aparelho como "device", não "unauthorized"
+adb devices
+adb shell getprop ro.build.version.sdk    # 34+, idealmente 37 (S24+)
 ```
-
-já funciona, e que a versão `debug` está instalada (a `release` não é assinada e o Android recusa
-instalá-la).
-
-Antes de começar, anote em qual API você está:
-
-```bash
-adb shell getprop ro.build.version.sdk    # 34 (Android 14), 35 (15), 36 (16), 37...
-```
-
-Esse número importa: as regras de tipo de foreground service que nunca rodaram aqui valem **da API
-34 em diante**. `minSdk` do projeto é 28 e `targetSdk` é 37.
-
-**Se o aparelho reportar 37**, é o caso mais severo possível e o melhor para achar defeito: com
-`targetSdk` igual à API do aparelho, o Android **não aplica nenhuma camada de compatibilidade** — o
-app recebe o comportamento novo inteiro, sem as concessões que um `targetSdk` menor ganharia. O que
-passar aí passa em qualquer coisa abaixo. (Medido em 29/11/2026 num S24+ reportando 37.)
 
 ---
 
-## 2. Testes instrumentados (automáticos, no aparelho)
+## 2. Testes instrumentados (`connectedDebugAndroidTest`) — 8 testes
 
-> 🔴 **Isto DESINSTALA o app e apaga o banco.** O `connectedAndroidTest` do AGP instala o app e o
-> APK de teste, roda, e **remove os dois** no fim. Confirmado em 29/11/2026: depois da execução o
-> app não estava mais no aparelho e só voltou com `:app:installDebug`.
->
-> **Portanto rode esta seção ANTES do passo 0**, nunca depois. Seguir o documento na ordem dos
-> números, com dados reais no aparelho, significa confirmar que a migração preservou o seu
-> histórico e **apagá-lo em seguida** — e nada no comando sugere isso, porque você está "rodando
-> testes", não desinstalando. Se já tem dados, faça o backup do passo 0 (os três arquivos) antes
-> de rodar o que está aqui.
-
-São 4, e cobrem o que o Robolectric não alcança:
+> 🔴 **ATENÇÃO — isto DESINSTALA o app de debug e APAGA o banco do aparelho!** Se tiver dados
+> reais no `.debug`, faça o backup da Seção 0 **antes** de rodar este comando e restaure/reinstale
+> depois.
 
 ```bash
 cd android-app
 ./gradlew :app:connectedDebugAndroidTest
 ```
 
-| Teste | O que prova |
+| Classe / Teste | O que prova no aparelho real |
 |---|---|
-| `MigrationOnDeviceTest.migratesFromVersion1KeepingThePlannedSets` | v1 → v4 no SQLite de verdade, preservando as séries |
-| `MigrationOnDeviceTest.migratesFromVersion2CreatingTheSessionTables` | v2 → v4 |
-| `DeviceSmokeTest.createsATemplateWithOneExerciseAndRemovesIt` | o fluxo básico na UI real |
-| `ActiveWorkoutDeviceTest.startingAWorkoutPostsTheOngoingNotificationAndSurvivesLeavingTheApp` | **o foreground service `health` sobe e a notificação aparece** |
+| `MigrationOnDeviceTest` (6 testes: v1→v8, v2→v8, v4→v8, v5→v8, v6→v8, v7→v8) | Todas as migrações do SQLite real até a **v8** batendo exatamente com os JSONs exportados em `schemas/` |
+| `ActiveWorkoutDeviceTest` | Foreground service `health` + notificação persistente na API 34+/37 sobrevivendo sair do app |
+| `DeviceSmokeTest` | Catálogo v3 (81 exercícios), teclado real, `ExercisePlanSheet`, criação e exclusão de treino |
 
-O relatório sai em `android-app/app/build/reports/androidTests/connected/`.
-
-O quarto é o mais importante: é o único teste automatizado que exercita
-`startForeground(..., FOREGROUND_SERVICE_TYPE_HEALTH)` numa API 34+. Se ele falhar com
-`MissingForegroundServiceTypeException` ou `ForegroundServiceStartNotAllowedException`, o problema é
-de manifest/permissão e eu preciso ver o stack trace.
+Relatório em `android-app/app/build/reports/androidTests/connected/`.
 
 ---
 
-## 3. Roteiro manual
+## 3. APK Release com R8 (regra `keep` em execução real)
 
-Faça com `adb logcat` rodando numa janela:
+> O portão na JVM prova que `assembleRelease` **compila** com R8, nunca que o APK abre sem
+> `ClassNotFoundException` / `MissingMethod` por reflexão do Room ou do WorkManager.
 
-```bash
-adb logcat | grep -iE "flowgym|ActiveWorkoutService|ForegroundService|NotificationManager|Room"
-```
-
-### 3.1 Notificação e foreground service (API 34+) — pendência antiga, a mais crítica
-
-1. Primeira vez que você iniciar um treino, o app pede **notificações**. **Permita.**
-2. Inicie um treino. Puxe a barra de status.
-   - ✅ Notificação persistente com o **nome do treino** e um **cronômetro que anda**.
-   - ✅ Ações **Pausar** e **Abrir**.
-   - ✅ Não dá para dispensar arrastando (é ongoing).
-3. Confirme que o serviço está realmente em primeiro plano:
-   ```bash
-   adb shell dumpsys activity services io.github.thiagojosetj.flowgym.debug | grep -iE "isForeground|foregroundServiceType|ActiveWorkoutService"
-   ```
-   - ✅ `isForeground=true` e o tipo `health`.
-4. Toque **Pausar** na notificação → o cronômetro congela, e na tela o estado é "pausado".
-5. Toque **Abrir** → volta para o treino em andamento, não para a Início.
-6. Saia do app pelo gesto de voltar e espere ~2 min com a tela apagada.
-   - ✅ A notificação continua lá e o cronômetro continua certo (ele é calculado de timestamps, não
-     incrementado — se ficar parado ou pular, é bug).
-
-**Como falha:** o serviço morre logo após iniciar (já aconteceu neste projeto), ou
-`ForegroundServiceStartNotAllowedException` no logcat.
-
-### 3.2 Notificação NEGADA — o caminho que não pode perder dado
-
-1. **Ajustes → Apps → FlowGym (debug) → Notificações → desligar.**
-2. Inicie um treino e registre 2 séries.
-3. Feche o app (gesto de voltar) e reabra.
-   - ✅ A Início mostra "você tem um treino em andamento", e as 2 séries estão lá.
-   - ✅ **O pior caso é treinar sem notificação. Perder uma série é bug.** (ADR-0034)
-
-### 3.3 Alerta de descanso com a tela apagada
-
-1. **Ajustes do app → descanso padrão → 15 s**, som e vibração ligados.
-2. Inicie um treino, confirme uma série, **apague a tela imediatamente**.
-3. Espere 15 s sem tocar em nada.
-   - ✅ Toca o som **e** vibra, com a tela apagada.
-   - ✅ Ao acender, o descanso já terminou e **saiu da tela** (um descanso terminado que continuava
-     aparecendo foi bug corrigido na Fase 3 — vale reconferir).
-4. Repita no modo **Não perturbe** e anote o que acontece. Não sei dizer sem aparelho.
-
-### 3.4 Force stop e reboot no meio do treino
-
-1. Inicie um treino, registre 2 séries, deixe uma com valor digitado **sem confirmar**.
-2. **Ajustes → Apps → FlowGym (debug) → Forçar parada.**
-3. Reabra.
-   - ✅ Faixa "treino em andamento" na Início; as 2 séries confirmadas estão lá.
-   - ✅ O valor digitado e não confirmado também sobreviveu (ele é gravado ao sair do campo —
-     ADR-0031).
-4. Agora **reinicie o aparelho** com um treino em andamento e reabra.
-   - ✅ Mesma coisa. A notificação **não** volta sozinha (não há BOOT_COMPLETED) — isso é esperado;
-     ela volta quando você abre o treino.
-
-### 3.5 Teclado real — inclui o que é novo neste PR
-
-Numa sessão com muitos exercícios (monte um treino de ~8 exercícios × 5 séries):
-
-1. Toque no campo de **carga** da primeira série.
-   - ✅ Teclado numérico com **vírgula** (pt-BR). Digitar `42,5` funciona.
-   - ✅ A linha que você está editando **não fica atrás do teclado**.
-2. **Novo — registro por lado:** no editor, abra um exercício **unilateral** (ex.: rosca unilateral),
-   marque **"por lado"**, salve, inicie o treino.
-   - ✅ No lugar do campo único de reps aparecem **dois**, "E" e "D".
-   - ✅ O botão **Próximo** do teclado salta de E para D; **Concluído** fecha.
-   - ✅ Preencher só um lado e tocar ✓ → **recusa** com "Preencha os dois lados para concluir a
-     série". Preencher os dois → conclui.
-   - ✅ E 10 / D 9 e finalizar → o resumo diz **19 repetições**. Não 10, não 20.
-3. **Novo — etapas de drop-set:** na linha de uma série, toque o botão **+** no cabeçalho da linha.
-   - ✅ Aparece uma linha recuada "Etapa 1" com seus próprios campos.
-   - ✅ Registre 40×10 na série e 30×8 / 20×6 em duas etapas, finalize.
-   - ✅ O resumo diz **volume 760 kg** e **1 série feita** (não 3). É a decisão do §9.1/ADR-0037.
-
-### 3.6 Barra de 4 abas e fonte ampliada — regressão que este PR corrige
-
-A quarta aba (Histórico) fazia o Material esconder o rótulo das outras três. Foi corrigido com
-`labelVisibilityMode="labeled"`, mas quem confirma é o aparelho.
-
-1. Abra o app.
-   - ✅ **Todas as quatro** abas mostram ícone **e** texto: Início, Treinos, Exercícios, Histórico.
-2. **Ajustes → Tela → Tamanho e estilo da fonte → o maior.** Volte ao app.
-   - ⚠️ A 360 dp com fonte máxima, "Exercícios" pode truncar. Não é regressão nova (o rótulo
-     selecionado já truncava), mas me diga o que você vê.
-3. Confira também, com fonte máxima: o resumo da sessão no histórico, a linha de série com os
-   quatro botões no cabeçalho, e a folha de agrupar.
-
-### 3.7 Novo — histórico
-
-1. Finalize 3 sessões do mesmo treino, com cargas diferentes.
-2. Aba **Histórico**:
-   - ✅ Mais recentes primeiro; "Hoje"/"Ontem" nas recentes, data nas antigas.
-   - ✅ Uma sessão **descartada** não aparece.
-3. Abra a mais recente:
-   - ✅ Duração total e efetiva, séries, repetições, volume.
-   - ✅ Se alguma série ficou fora do volume (peso corporal, tempo, sem carga): a linha
-     "N séries não incluídas no volume" **tem de estar lá**.
-   - ✅ Comparação com a anterior: ↑ ↓ = e **percentual só quando o anterior era > 0**.
-4. Teste a imutabilidade: **edite o treino** (renomeie, troque cargas, remova um exercício), volte ao
-   histórico e abra a sessão antiga.
-   - ✅ **Nada mudou.** Nome, exercícios e planejado continuam como eram no dia.
-5. Vire o aparelho na tela de detalhe.
-   - ✅ Redesenha igual, sem piscar e sem reconsultar (é carregado uma vez — ADR-0036).
-
-### 3.8 Novo — supersérie
-
-1. No editor de um treino com 2+ exercícios, menu ⋮ de um exercício → **"Agrupar com…"**.
-   - ✅ Folha com os outros exercícios e um campo de descanso da rodada.
-   - ✅ Marcar só um (ou nenhum) → recusa, nada é gravado.
-2. Agrupe dois.
-   - ✅ Os cards passam a ler **A1** e **A2**.
-   - ✅ O descanso mostrado é o **da rodada**, não o do exercício.
-3. **Salve o treino, reabra.** ✅ O grupo continua lá. (Era bug: salvar desagrupava tudo.)
-4. **Duplique o treino.** ✅ A cópia também tem a supersérie. (Mesmo bug.)
-5. Inicie o treino:
-   - ✅ A tela mostra A1 e A2.
-   - ✅ Confirme a série 1 de A1 → **não inicia descanso**.
-   - ✅ Confirme a série 1 de A2 → **inicia** o descanso da rodada.
-   - ✅ Faça fora de ordem (A2 antes de A1): o descanso começa quando o **segundo** terminar,
-     qualquer que seja. É a regra do §6.3 como foi implementada.
-6. **"Desagrupar"** → os rótulos saem e **os dois exercícios continuam no treino**.
-
-### 3.9 TalkBack (acessibilidade)
-
-**Ajustes → Acessibilidade → TalkBack → ligar.** Depois desligue, é cansativo.
-
-- ✅ Na lista do histórico, a linha é anunciada com nome, data, **duração em palavras** ("58 minutos
-  e 12 segundos", não "58 dois pontos 12"), exercícios e séries.
-- ✅ Um exercício agrupado é anunciado "Grupo A, exercício 1: Supino", não "A1".
-- ✅ Os campos por lado são anunciados "Repetições do lado esquerdo/direito", não "E"/"D".
-- ✅ Na comparação, a direção é falada ("aumentou"/"diminuiu"), não só a flecha.
+Se você já configurou a keystore de assinatura ([`DEVICE_SETUP.md`](DEVICE_SETUP.md) §8):
+1. Instale o APK release assinado (`app-release.apk`).
+2. Abra, crie um treino, adicione `PIR` ou `PIV`, registre uma série, finalize a sessão, abra Peso
+   corporal (com bioimpedância), Rotinas e Conquistas.
 
 ---
 
-## 4. O que me mandar
+## 4. Roteiro manual completo no aparelho
 
-Para qualquer coisa que falhar:
-
+Rode junto num terminal:
 ```bash
-adb logcat -d > logcat.txt          # logo depois do problema, antes de reabrir o app
-adb bugreport flowgym-bug.zip       # se foi crash ou ANR
+adb logcat | grep -iE "flowgym|ActiveWorkoutService|ForegroundService|WorkManager|Room"
 ```
 
-E diga: qual passo, o que esperava, o que viu, e `adb shell getprop ro.build.version.release` (a
-versão do Android).
+### 4.1 Navegação, 5 abas e fonte ampliada / `UiScale` (§16)
+1. Navegue pelas **5 abas**: **Início**, **Treinos**, **Exercícios**, **Histórico**, **Progresso**.
+   - ✅ A barra inferior permanece visível e sem seta "Voltar" nas 5 abas (inclusive **Progresso**).
+2. Abra **Configurações** (engrenagem na Início) e alterne **Tamanho da interface**: **Compacto**,
+   **Padrão** e **Ampliado**.
+   - ✅ Cada troca recria a tela com densidade de fonte proporcional, sem cortar botões ou cartões.
+3. Em **Ajustes do Android → Tela → Tamanho da fonte**, suba ao máximo e passe pelas telas em ~360 dp
+   de largura útil (especialmente `ExerciseProgressFragment`, `SessionDetailFragment`,
+   `BodyWeightFragment`, `AchievementsFragment`, `HomeFragment` e listas com `"Personalizado"`).
 
-## 5. Checklist
+### 4.2 Biblioteca v3, mapas anatômicos e exercícios personalizados (`LIB-03`, `LIB-06`)
+1. Busque e combine filtros (grupo + subgrupo + equipamento + papel) com os 81 exercícios do catálogo v3.
+2. Confira as **figuras anatômicas frente/costas** em tema **claro** e **escuro**:
+   - ✅ Peitoral e dorsais/quadríceps/glúteos aparecem simétricos e legíveis; subgrupos pequenos
+     (manguito rotador, transverso, glúteo mínimo) se distinguem no carrossel de 40 dp.
+3. Crie, edite e exclua um **exercício personalizado**:
+   - ✅ Teclado real em campos multilinha ("Como executar"), troca `TOTAL` vs. `PER_IMPLEMENT`,
+     diálogos de músculo/equipamento com TalkBack e templates/sessões passadas intactos após excluir.
 
-- [ ] 0. Migration v3 → v4 com dados reais, sem perder nada
-- [ ] 2. `connectedDebugAndroidTest` — 4/4 verdes
-- [ ] 3.1 Notificação + serviço `health` em primeiro plano
-- [ ] 3.2 Notificação negada não perde série
-- [ ] 3.3 Som e vibração com a tela apagada
-- [ ] 3.4 Force stop e reboot
-- [ ] 3.5 Teclado real, por lado, etapas de drop-set
-- [ ] 3.6 Quatro abas com rótulo; fonte ampliada
-- [ ] 3.7 Histórico, imutabilidade, rotação
-- [ ] 3.8 Supersérie: rótulos, descanso da rodada, salvar e duplicar
-- [ ] 3.9 TalkBack
+### 4.3 Treino em andamento, `PIR`/`PIV`, foco pós-série e serviço `health` (`ACT-01..09`)
+1. No editor de treino, abra um exercício → **Técnica do exercício** → selecione **Pirâmide crescente
+   (`PIR`)** ou **Pirâmide invertida (`PIV`)**, salve, duplique e inicie o treino.
+   - ✅ O selo `PIR`/`PIV` aparece no cabeçalho do exercício durante o treino e no resumo/detalhe.
+2. Inicie um treino longo (8+ exercícios ou 10+ séries):
+   - ✅ Permita `POST_NOTIFICATIONS` e confira notificação persistente (`isForeground=true`, `type=health`),
+     Pausar/Abrir, cronômetro após ~2 min com tela apagada, alerta de som/vibração após descanso,
+     `force-stop` e reboot mantendo rascunhos e séries confirmadas.
+   - ✅ **Pré-preenchimento (§16 / ACT-03)** desligado: "Anterior:" segue visível sem preencher campos
+     nem inventar faixa (ex.: `8–10`).
+   - ✅ **Avançar para a próxima série ao concluir (§16)** ligado vs. desligado: com teclado real
+     aberto, confirmar série ou etapa de drop-set rola suavemente para a próxima pendente quando
+     ligado (e não rola quando validação unilateral por lado falha ou quando a opção está desligada).
+3. Teste também com **Notificações negadas**: séries confirmadas continuam persistidas sem perda.
+
+### 4.4 Histórico, Recordes (`personal_record`) e `1RM estimado` (§10, §4.4, §4.5)
+1. Faça uma sessão nova com **≤ 10 repetições** e carga maior que a anterior (incluindo drop-set e
+   unilateral `PER_SIDE`):
+   - ✅ Resumo de finalização e `SessionDetailFragment` celebram a superação com selo **`"PR"`**;
+     1ª ocorrência aparece como `"Linha de base"` (sem celebração); empate não gera novo PR.
+   - ✅ `ExerciseProgressFragment` mostra **`1RM estimado`** rotulado `"estimado · Epley"`, histórico
+     cronológico de PRs com `load_basis` (`kg`/`lb` e `/halter`) e, em exercícios só com > 10 reps,
+     mostra a nota explícita de indisponibilidade.
+2. Teste avaliação 1–5 e observação em texto na sessão (inclusive sair pelo botão Início com teclado aberto),
+   exclusão lógica de sessão recalculando PRs daquele exercício e calendário + comparação série a série.
+
+### 4.5 Peso corporal + Bioimpedância (Fase 11)
+1. Em **Progresso → Peso corporal**, toque `+` / `Registrar peso` e alterne **Bioimpedância (opcional)**.
+2. Com **TalkBack** ligado, confirme que o botão anuncia estado `"Recolhido"` / `"Expandido"`.
+3. Digite peso + gordura corporal fora da faixa (`95%`) e salve → erro visível no campo; corrija,
+   preencha parte das 6 métricas, salve, edite e limpe métricas opcionais; troque `kg ↔ lb` nas
+   Configurações e confirme a conversão das massas musculares/magra/gorda.
+
+### 4.6 Rotinas, Metas, Lembretes (`WorkManager`) e Conquistas (Fases 6 e 7)
+1. Crie uma rotina **semanal** (`ROU-01`) e um **ciclo de N dias** (`ROU-02`) com lembrete daqui a
+   alguns minutos.
+2. Na **Início (`ROU-03`)**, teste **Adiantar**, **Remarcar**, **Pular** e **Treino diferente**
+   (Substituir vs. Extra) verificando a prévia antes/depois, Consistência vs. Aderência separadas e
+   meta semanal (`ROU-05`).
+3. Valide o disparo real da notificação do **WorkManager** em segundo plano/Doze e depois desligue
+   a chave geral **Notificações de lembrete de rotina** em Configurações → confirme que nenhum
+   lembrete dispara (inclusive se o Worker acordar atrasado para trabalho já enfileirado).
+4. Em **Progresso → Conquistas**, confira as 36 medalhas nas 6 categorias, filtros por chip e que
+   excluir uma sessão do histórico **não** revoga medalhas já desbloqueadas (Q5).
+
+### 4.7 TalkBack geral
+- Percorra **Histórico** (duração por extenso), **Treino ativo** (`Grupo A, exercício 1`, lados
+  esquerdo/direito), **Progresso**, **Bioimpedância** (`Recolhido`/`Expandido`), **Rotinas** e
+  **Conquistas**.
+
+---
+
+## 5. Checklist de fechamento em aparelho
+
+- [ ] 0. Backup WAL (3 arquivos) + migração real até **v8** sem perda de dados
+- [ ] 2. `./gradlew :app:connectedDebugAndroidTest` — **8/8 verdes**
+- [ ] 3. APK **release (R8)** instalado e exercitado de ponta a ponta
+- [ ] 4.1 5 abas com barra visível (inclusive Progresso) + `UiScale` + fonte máxima a 360 dp
+- [ ] 4.2 Catálogo v3, mapas anatômicos claro/escuro e exercícios personalizados (`LIB-06`)
+- [ ] 4.3 `PIR`/`PIV`, foco pós-série com teclado real, drop-set, supersérie, alerta tela apagada, `force-stop` e reboot
+- [ ] 4.4 Recordes (`PR` vs. `Linha de base`), `1RM estimado` (≤ 10 e > 10 reps) e recálculo na exclusão
+- [ ] 4.5 Peso corporal + Bioimpedância (`Recolhido`/`Expandido`, `kg ↔ lb`, edição/limpeza)
+- [ ] 4.6 Rotinas + prévia antes/depois + WorkManager real (chave por rotina e chave geral §16) + Conquistas (36 medalhas, Q5)
+- [ ] 4.7 TalkBack nas telas principais

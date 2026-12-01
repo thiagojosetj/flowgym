@@ -60,7 +60,7 @@ public final class TestContainers {
                                       RoutineReminderScheduler.WorkGateway reminderGateway) {
         return new AppContainer(database, directExecutors(), clock, ZoneOffset.UTC, IdGenerator.UUID_V7,
                 () -> context.getAssets().open(CatalogSeeder.ASSET_PATH),
-                new UiPreferences(context.getSharedPreferences("test_ui_prefs", Context.MODE_PRIVATE)),
+                new UiPreferences(context.getSharedPreferences(UiPreferences.FILE_NAME, Context.MODE_PRIVATE)),
                 reminderGateway);
     }
 }

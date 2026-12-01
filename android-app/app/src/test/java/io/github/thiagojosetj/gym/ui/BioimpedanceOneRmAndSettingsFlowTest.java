@@ -24,6 +24,7 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 import androidx.annotation.Nullable;
+import androidx.core.view.ViewCompat;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.espresso.contrib.RecyclerViewActions;
@@ -118,12 +119,20 @@ public class BioimpedanceOneRmAndSettingsFlowTest {
             onView(withId(R.id.button_record_first)).perform(click());
             onView(withId(R.id.bioimpedance_section)).inRoot(isDialog())
                     .check(matches(withEffectiveVisibility(Visibility.GONE)));
+            onView(withId(R.id.button_toggle_bioimpedance)).inRoot(isDialog())
+                    .check((view, e) -> assertEquals(
+                            view.getContext().getString(R.string.body_bio_state_collapsed),
+                            String.valueOf(ViewCompat.getStateDescription(view))));
 
             // Expand bioimpedance and check out-of-range error before saving.
             onView(withId(R.id.button_toggle_bioimpedance)).inRoot(isDialog())
                     .perform(scrollTo(), click());
             onView(withId(R.id.bioimpedance_section)).inRoot(isDialog())
                     .check(matches(withEffectiveVisibility(Visibility.VISIBLE)));
+            onView(withId(R.id.button_toggle_bioimpedance)).inRoot(isDialog())
+                    .check((view, e) -> assertEquals(
+                            view.getContext().getString(R.string.body_bio_state_expanded),
+                            String.valueOf(ViewCompat.getStateDescription(view))));
             onView(withId(R.id.weight_input)).inRoot(isDialog())
                     .perform(scrollTo(), replaceText("82.0"));
             onView(withId(R.id.body_fat_input)).inRoot(isDialog())
@@ -206,9 +215,24 @@ public class BioimpedanceOneRmAndSettingsFlowTest {
 
             scenario.recreate();
 
+            scenario.onActivity(activity -> assertEquals(
+                    UiPreferences.UiScale.EXPANDED.factor(),
+                    activity.getResources().getConfiguration().fontScale,
+                    0.01f));
             onView(withId(R.id.ui_scale_expanded)).perform(scrollTo()).check(matches(isChecked()));
             onView(withId(R.id.switch_post_set_advance)).perform(scrollTo()).check(matches(isNotChecked()));
             onView(withId(R.id.switch_routine_reminders)).perform(scrollTo()).check(matches(isNotChecked()));
+        }
+    }
+
+    @Test
+    public void progressTabKeepsBottomNavigationVisibleForDirectTabSwitching() {
+        try (ActivityScenario<MainActivity> ignored = ActivityScenario.launch(MainActivity.class)) {
+            onView(withId(R.id.progressFragment)).perform(click());
+
+            onView(withId(R.id.bottom_nav)).check(matches(isDisplayed()));
+            onView(withId(R.id.homeFragment)).perform(click());
+            onView(withId(R.id.button_manage_routines)).check(matches(isDisplayed()));
         }
     }
 

@@ -1003,6 +1003,8 @@
     <string name="exercise_progress_est_1rm_unavailable">Indisponível (apenas séries acima de 10 repetições)</string>
 
     <string name="body_bio_toggle">Bioimpedância (opcional)</string>
+    <string name="body_bio_state_expanded">Expandido</string>
+    <string name="body_bio_state_collapsed">Recolhido</string>
     <string name="body_bio_fat_pct">Gordura (%)</string>
     <string name="body_bio_muscle_mass">Massa muscular</string>
     <string name="body_bio_lean_mass">Massa magra</string>

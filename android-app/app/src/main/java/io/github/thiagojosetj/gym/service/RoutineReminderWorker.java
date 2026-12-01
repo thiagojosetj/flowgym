@@ -18,6 +18,7 @@ import io.github.thiagojosetj.gym.data.local.dao.RoutineDao;
 import io.github.thiagojosetj.gym.data.local.entity.RoutineEntity;
 import io.github.thiagojosetj.gym.data.local.entity.WorkoutTemplateEntity;
 import io.github.thiagojosetj.gym.data.repository.RoutineMapper;
+import io.github.thiagojosetj.gym.data.repository.SettingsRepository;
 import io.github.thiagojosetj.gym.domain.routine.PlannedDay;
 import io.github.thiagojosetj.gym.domain.routine.Routine;
 import io.github.thiagojosetj.gym.domain.routine.RoutineAdjustment;
@@ -46,7 +47,10 @@ public final class RoutineReminderWorker extends Worker {
 
         RoutineDao routineDao = container.database.routineDao();
         RoutineEntity active = routineDao.findActive();
-        if (active != null && active.reminderEnabled
+        boolean remindersEnabled = SettingsRepository
+                .toSettings(container.database.userSettingDao().findCurrentUser())
+                .routineRemindersEnabled();
+        if (remindersEnabled && active != null && active.reminderEnabled
                 && routineId != null && routineId.equals(active.id)
                 && targetDate != null) {
             LocalDate today = Today.of(container.clock, container.zone);

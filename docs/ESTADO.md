@@ -12,16 +12,16 @@
 
 ## Atualizado em
 
-**30/11/2026** · por: Coordenador · **Entrega 3 concluída (1RM estimado, Fase 11 Bioimpedância e configurações offline §16, 10/10 mutações):** zero migração de banco (continua **v8**); `EstimatedOneRm` (Epley ≤ 10 reps, rotulado `"estimado"`) em `ExerciseProgressFragment`; seção opcional de bioimpedância sobre `body_metric_*` (`BioimpedanceMetric`/`BioimpedanceRules` + UI + conversão `kg ↔ lb`); e escala de interface (`UiScale`), avanço pós-série e chave geral de lembretes (`§16`). Todas as fases offline (0–7 + 11) estão fechadas na JVM; restam apenas Fases 8–10 (backend/sync/share) e validação em aparelho físico.
+**01/12/2026** · por: Coordenador · **Revisão adversarial pós-Entrega 3 (ADR-0028, 6/6 mutações):** 4 achados corrigidos (`progressFragment` em `MainActivity.TOP_LEVEL`, guarda global `routine_reminders_enabled` no `RoutineReminderWorker`, foco pós-série somente após confirmação persistida incluindo drop-sets, `stateDescription` na bioimpedância + alinhamento de `TestContainers` para `UiPreferences.FILE_NAME` provando `fontScale` ampliado em `attachBaseContext`), 3 suspeitas refutadas (R8 `mapping.txt`, `JOIN` de `body_metric_value`, `routine.updated_at` em `AchievementDao.observeTrigger`) e roteiro [`DEVICE_TESTING.md`](DEVICE_TESTING.md) atualizado até **v8**. Todas as fases offline (0–7 + 11) concluídas na JVM.
 
 ## Onde estamos
 
 | | |
 |---|---|
-| **Branch** | `claude/determined-mccarthy-u3ttk4`, **à frente de `main` (`575d9d3`)** com **v5 + PRG-05** (`1a18aa4`), **v6 + PRs** (`7dac70f`), **v7 + WorkManager** (`6e26cbf`), **Fase 6 UI** (`71d9b9d`), **redesign do mapa muscular** (`53d4dc3`), **Entrega 2 (`v8` + Conquistas + `PIR`/`PIV`)** (`216e793`) e **Entrega 3 (1RM estimado + Bioimpedância + §16 offline)** |
+| **Branch** | `claude/determined-mccarthy-u3ttk4`, **à frente de `main` (`575d9d3`)** com **v5 + PRG-05** (`1a18aa4`), **v6 + PRs** (`7dac70f`), **v7 + WorkManager** (`6e26cbf`), **Fase 6 UI** (`71d9b9d`), **redesign do mapa muscular** (`53d4dc3`), **Entrega 2 (`v8` + Conquistas + `PIR`/`PIV`)** (`216e793`), **Entrega 3 (1RM estimado + Bioimpedância + §16 offline)** (`a07de33`) e **Revisão adversarial + roteiro S24+ v8** |
 | **PR** | **nenhum aberto.** O [#1](https://github.com/thiagojosetj/flowgym/pull/1) foi mesclado em 29/11/2026 (`d50e3fd`) e o [#2](https://github.com/thiagojosetj/flowgym/pull/2) em 30/11/2026 (`575d9d3`) — ambos **merge commit**, para preservar os corpos dos commits |
 | **`main`** | carrega o projeto inteiro, inclusive `AGENTS.md` e os docs. Trabalhe na branch; **nunca empurre para a `main`** |
-| **Último portão rodado** | **712 testes** (429 app + 283 domain), **0 falhas**, **0 ignorados**, lint com **zero achados** no `lint-results-debug.xml` e `lint-results-debug.sarif` exceto `AndroidGradlePluginVersion` (a régua do `AGENTS.md` §3), `assembleDebugAndroidTest` OK, `assembleRelease` OK (APK release sem assinatura: 4.324.537 bytes) |
+| **Último portão rodado** | **716 testes** (433 app + 283 domain), **0 falhas**, **0 ignorados**, lint com **zero achados** no `lint-results-debug.xml` e `lint-results-debug.sarif` exceto `AndroidGradlePluginVersion` (a régua do `AGENTS.md` §3), `assembleDebugAndroidTest` OK, `assembleRelease` OK (APK release sem assinatura: 4.325.721 bytes) |
 | **Banco** | versão **8** |
 | **Último ADR** | **ADR-0044** (agendamento de lembretes de rotina via `androidx.work:work-runtime`) |
 | **Quem desenvolve** | o Coordenador e seu time (este arquivo). O **Claude** entrou como **revisor** (`CLAUDE.md`) |
@@ -149,19 +149,21 @@ O detalhe item por item, com todas as mutações e pendências de aparelho, est�
 
 ## Em andamento agora
 
-**Todas as fases offline (0–7 + 11) concluídas na JVM (30/11/2026):**
+**Todas as fases offline (0–7 + 11) concluídas na JVM (01/12/2026):**
 - **Entrega 1 (`53d4dc3`):** redesign anatômico do mapa muscular e `MuscleArtRenderTest` (`@GraphicsMode(NATIVE)`, 3/3 mutações mortas).
 - **Entrega 2 (`216e793`):** migração **v8**, **Fase 7 — Conquistas** (motor puro Q5, 36 medalhas, desbloqueio na finalização, `HIS-01` e `AchievementsFragment`) e técnicas de escopo exercício (`PIR`/`PIV`). 10/10 mutações mortas.
-- **Entrega 3:** sem migração (**v8**); **1RM estimado** (§10/Q6 Epley `1 ≤ reps ≤ 10`, sempre `"estimado"`, nota explícita > 10 reps), **Fase 11 — Bioimpedância** (6 métricas opcionais sobre `body_metric_*` com seção retrátil e conversão `kg ↔ lb`) e **configurações offline §16 restantes** (`UiPreferences.UiScale` via `MainActivity.attachBaseContext`, avanço de foco pós-série em `ActiveSessionFragment` e interruptor global `routine_reminders_enabled` em `RoutineReminderScheduler`). 10/10 mutações mortas (`EstimatedOneRmTest`, `BioimpedanceRulesTest`, `BodyMeasurementRepositoryTest`, `RoutineReminderSchedulerTest`, `BioimpedanceOneRmAndSettingsFlowTest`).
+- **Entrega 3 (`a07de33`):** sem migração (**v8**); **1RM estimado** (§10/Q6 Epley `1 ≤ reps ≤ 10`, sempre `"estimado"`, nota explícita > 10 reps), **Fase 11 — Bioimpedância** (6 métricas opcionais sobre `body_metric_*` com seção retrátil e conversão `kg ↔ lb`) e **configurações offline §16 restantes** (`UiPreferences.UiScale` via `MainActivity.attachBaseContext`, avanço de foco pós-série em `ActiveSessionFragment` e interruptor global `routine_reminders_enabled` em `RoutineReminderScheduler`). 10/10 mutações mortas.
+- **Revisão adversarial pós-Entrega 3 (01/12/2026, ADR-0028):** corrigidos 4 achados (`MainActivity.TOP_LEVEL` + `progressFragment`, guarda global no `RoutineReminderWorker`, foco pós-série via evento `confirmedSet` e drop-sets, `stateDescription` na bioimpedância + alinhamento de `TestContainers` para `UiPreferences.FILE_NAME`), refutadas 3 hipóteses (`R8` `mapping.txt`, `JOIN body_metric_value`, `routine.updated_at` em `AchievementDao.observeTrigger`), **6/6** mutações mortas e roteiro [`DEVICE_TESTING.md`](DEVICE_TESTING.md) atualizado até **v8**.
 
 ## Próximo passo recomendado
 
-1. **No dono (aparelho — Galaxy S24+ / SM-S926B):** executar `:app:connectedDebugAndroidTest`
-   para validar as migrações reais até **v8** e `DeviceSmokeTest`, criar a keystore de release e os
-   4 secrets ([`DEVICE_SETUP.md`](DEVICE_SETUP.md)), abrir o APK release (R8) pela primeira vez,
-   validar disparo real de lembretes do WorkManager (`ROU-04` + chave geral §16), `UiScale`, rolagem
-   pós-série com teclado real, bioimpedância, 1RM estimado, conquistas e telas a 360 dp com fonte
-   ampliada e TalkBack.
+1. **No dono (aparelho — Galaxy S24+ / SM-S926B):** seguir [`DEVICE_TESTING.md`](DEVICE_TESTING.md)
+   — rodar `./gradlew :app:connectedDebugAndroidTest` (**8 testes**, cobrindo migrações até **v8**,
+   serviço `health` e `DeviceSmokeTest`), fazer backup WAL de 3 arquivos antes de atualizar dados
+   reais, testar o primeiro boot do APK **release (R8)** e concluir a conferência manual (5 abas
+   com barra visível, `UiScale`, mapas anatômicos, `PIR`/`PIV`, foco pós-série com teclado real,
+   `1RM estimado`, bioimpedância com TalkBack `"Recolhido"`/`"Expandido"`, rotinas/WorkManager com
+   chave geral e Conquistas).
 2. **Fases 8–10 (Backend, Sync e Compartilhamento):** bloqueadas até decisão de servidor externo e
    ADR de rede (`AGENTS.md` §12). Arte opcional dos 81 exercícios tem prompts prontos em
    [`EXERCISE_ART.md`](EXERCISE_ART.md).

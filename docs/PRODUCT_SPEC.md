@@ -192,7 +192,7 @@ tela apagada.
     leria como "a mesma quantidade de carga", quando carga não é o que se mediu.
 
 **Implementado (28/09/2026):** HIS-01 (com destaque de recordes pessoais no resumo, cartão e selo
-`"PR"` no detalhe entregues em 30/11/2026 na v6; restam apenas medalhas da Fase 7), HIS-03 e a
+`"PR"` no detalhe em 30/11/2026 na v6, e cartão de medalhas da Fase 7 em 30/11/2026 na v8), HIS-03 e a
 comparação de sessão do HIS-04. **HIS-02 (calendário) foi feito em 05/10/2026, e a comparação por
 exercício do HIS-04 em 05/10/2026.**
 

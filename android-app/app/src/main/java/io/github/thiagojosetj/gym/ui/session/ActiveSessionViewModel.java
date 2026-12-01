@@ -59,6 +59,7 @@ public final class ActiveSessionViewModel extends ViewModel {
     private final LiveData<AppSettings> settings;
     private final TickerLiveData ticker;
     private final MutableLiveData<Event<SessionEvent>> events = new MutableLiveData<>();
+    private final MutableLiveData<Event<String>> confirmedSet = new MutableLiveData<>();
     private final MediatorLiveData<List<SessionRow>> rows = new MediatorLiveData<>();
     private final MutableLiveData<Integer> localChanges = new MutableLiveData<>(0);
     /** Loaded once; null while loading and again if the read failed, so the UI can say so. */
@@ -127,6 +128,10 @@ public final class ActiveSessionViewModel extends ViewModel {
 
     public LiveData<Event<SessionEvent>> events() {
         return events;
+    }
+
+    public LiveData<Event<String>> confirmedSet() {
+        return confirmedSet;
     }
 
     @Nullable
@@ -259,7 +264,9 @@ public final class ActiveSessionViewModel extends ViewModel {
         }
         SetValues values = withSuggestion(typed, set.suggestion(prefillFromPrevious()), exercise);
         drafts.remove(setId);
-        sessions.confirmSet(sessionId, setId, values, this::noop, this::onActionFailed);
+        sessions.confirmSet(sessionId, setId, values,
+                () -> confirmedSet.setValue(new Event<>(setId)),
+                this::onActionFailed);
     }
 
     public void undoSet(String setId) {

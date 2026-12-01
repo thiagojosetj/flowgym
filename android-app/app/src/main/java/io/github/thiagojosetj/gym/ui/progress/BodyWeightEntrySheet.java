@@ -8,6 +8,7 @@ import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.view.ViewCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 
@@ -120,7 +121,7 @@ public class BodyWeightEntrySheet extends BottomSheetDialogFragment {
             selectedDate = rawDate == null ? viewModel.today() : LocalDate.parse(rawDate);
             expandBio = savedInstanceState.getBoolean(STATE_BIO_OPEN, false);
         }
-        binding.bioimpedanceSection.setVisibility(expandBio ? View.VISIBLE : View.GONE);
+        setBioExpanded(expandBio);
         updateDateLabel();
 
         Fragment openPicker = getChildFragmentManager().findFragmentByTag(DATE_PICKER_TAG);
@@ -130,7 +131,7 @@ public class BodyWeightEntrySheet extends BottomSheetDialogFragment {
 
         binding.buttonToggleBioimpedance.setOnClickListener(v -> {
             boolean showing = binding.bioimpedanceSection.getVisibility() == View.VISIBLE;
-            binding.bioimpedanceSection.setVisibility(showing ? View.GONE : View.VISIBLE);
+            setBioExpanded(!showing);
         });
         binding.buttonDate.setOnClickListener(v -> openDatePicker());
         binding.buttonCancel.setOnClickListener(v -> dismiss());
@@ -219,7 +220,7 @@ public class BodyWeightEntrySheet extends BottomSheetDialogFragment {
                 showErrors(errors, unit);
             }
             if (!bioValid) {
-                binding.bioimpedanceSection.setVisibility(View.VISIBLE);
+                setBioExpanded(true);
             }
             return;
         }
@@ -229,6 +230,13 @@ public class BodyWeightEntrySheet extends BottomSheetDialogFragment {
             viewModel.update(editingId, weightGrams, selectedDate, notes, bioValues);
         }
         dismiss();
+    }
+
+    private void setBioExpanded(boolean expanded) {
+        binding.bioimpedanceSection.setVisibility(expanded ? View.VISIBLE : View.GONE);
+        ViewCompat.setStateDescription(binding.buttonToggleBioimpedance, getString(expanded
+                ? R.string.body_bio_state_expanded
+                : R.string.body_bio_state_collapsed));
     }
 
     private boolean readBioMetric(BioimpedanceMetric metric, TextInputLayout layout,

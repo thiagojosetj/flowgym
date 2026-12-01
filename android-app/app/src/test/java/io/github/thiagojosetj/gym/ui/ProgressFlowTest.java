@@ -111,9 +111,10 @@ public class ProgressFlowTest {
             // The bench press also uses shoulders and triceps, and only as assisting muscles.
             // Reported, in their own words: there is no honest weight that would let them be
             // added into the chest's number, and leaving them out would hide real work.
-            onView(withText("Ombros")).check(matches(isDisplayed()));
-            onView(withText("Tríceps")).check(matches(isDisplayed()));
+            onView(withText("Ombros")).perform(scrollTo()).check(matches(isDisplayed()));
+            onView(withText("Tríceps")).perform(scrollTo()).check(matches(isDisplayed()));
             onView(allOf(withId(R.id.muscle_counts), hasSibling(withText("Tríceps"))))
+                    .perform(scrollTo())
                     .check(matches(withText("3 séries como auxiliar")));
         }
     }

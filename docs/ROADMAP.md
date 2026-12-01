@@ -245,11 +245,14 @@ camada de compatibilidade: é o caso mais severo possível.
     `EXPANDED` (`1,12×`), persistido só no aparelho via `UiPreferences` e aplicado via
     `MainActivity.attachBaseContext`.
   - **Avanço automático de foco após concluir série (`post_set_advance_focus`):** ligado de
-    fábrica em `user_setting`; rola suavemente para a próxima série pendente em
-    `ActiveSessionFragment`.
+    fábrica em `user_setting`; `ActiveSessionViewModel` emite `confirmedSet` somente quando a
+    confirmação persiste com sucesso (nunca na rejeição `PER_SIDE_INCOMPLETE`), e
+    `ActiveSessionFragment` rola suavemente para a próxima série pendente (incluindo avanço após
+    etapas de drop-set).
   - **Chave geral de notificações/lembretes de rotina (`routine_reminders_enabled`):** ligado de
     fábrica em `user_setting`; quando desligado, `RoutineReminderScheduler.refreshSync` cancela
-    o agendamento único no `WorkManager`.
+    o agendamento único no `WorkManager` e `RoutineReminderWorker.doWork` também suprime avisos em
+    corridas já enfileiradas.
   - ⬜ **Validar no aparelho (§16 restantes)**: tamanho da interface compacto e ampliado em telas reais
     a 360 dp, rolagem automática pós-série com teclado real aberto e cancelamento/reagendamento no
     `WorkManager` real pela chave geral.
@@ -657,6 +660,27 @@ Link, código, deep link e QR; importação como cópia; revogação.
     `extraValues` e limpeza de valores antigos ao editar em `BodyMeasurementRepository`, e exibição
     de `latestBioimpedance` em `BodyWeightFragment` (além da chave geral/parsing das configurações
     §16 em `RoutineReminderScheduler` e `SettingsRepository`, completando **10/10** na Entrega 3).
+  - Acessibilidade: `BodyWeightEntrySheet` atualiza `ViewCompat.setStateDescription`
+    (`"Recolhido"` / `"Expandido"`) no botão `"Bioimpedância (opcional)"`.
+- **Revisão adversarial pós-Entrega 3 (01/12/2026, ADR-0028):**
+  - **4 achados corrigidos:** (`F-REV-1`) `R.id.progressFragment` adicionado a `MainActivity.TOP_LEVEL`
+    mantendo a barra inferior visível e a troca direta entre as 5 abas; (`F-REV-2`)
+    `RoutineReminderWorker.doWork` checa a chave global `routine_reminders_enabled`; (`F-REV-3`)
+    foco pós-série dispara apenas via evento `confirmedSet` após gravação e suporta etapas de
+    drop-set; (`F-REV-4`) `stateDescription` em `"Bioimpedância (opcional)"` e alinhamento de
+    `TestContainers` para `UiPreferences.FILE_NAME` provando `fontScale` ampliado em
+    `MainActivity.attachBaseContext`.
+  - **3 suspeitas refutadas (registradas sem código extra):** retenção pelo R8 de
+    `RoutineReminderWorker` e dos `*Row` verificada em `mapping.txt` via regras dos consumidores;
+    invalidação do `LiveData` de `BodyMeasurementDao.observeBodyWeights()` ao alterar
+    `body_metric_value` garantida pelo `JOIN body_metric_value`; e disparo do `AchievementDao.observeTrigger()`
+    ao registrar ajuste de rotina garantido porque `RoutineRepository.insertAdjustmentAndTouch`
+    atualiza `routine.updated_at`.
+  - **Mutação (**6/6 mortas** via `mut.py`):** remoção de `progressFragment` de `TOP_LEVEL`,
+    anulação do multiplicador `scale.factor()` em `MainActivity.attachBaseContext`, remoção de
+    `remindersEnabled` em `RoutineReminderWorker`, omissão de `confirmedSet` em
+    `ActiveSessionViewModel`, remoção da guarda `postSetAdvanceFocus()` em `ActiveSessionFragment`,
+    e omissão de `ViewCompat.setStateDescription` em `BodyWeightEntrySheet`.
 - ⬜ **Validar no aparelho (Bioimpedância):** formulário retrátil em `BodyWeightEntrySheet` com
   teclado real, rolagem até os últimos campos e resumo em `BodyWeightFragment` a 360 dp com fonte
   ampliada e TalkBack.
@@ -753,21 +777,22 @@ Levantadas pela revisão de 22/09/2026 e **não corrigidas às cegas**, porque d
     perdendo o "de" — **todas matam** teste (`PortuguesePluralsTest`).
 
 ## Próxima etapa recomendada
-**Fase 5 está 100% fechada no código/JVM (30/11/2026)** com `PRG-05` (peso corporal, v5) e o
-**histórico de recordes pessoais (`personal_record`, v6, PRODUCT_SPEC §10)** entregues e testados
-(15/15 mutações mortas em cada entrega). A partir daqui seguem:
+**Todas as fases offline (Fases 0 a 7 + Fase 11 + redesign anatômico + configurações §16) estão
+concluídas no código/JVM (01/12/2026).** A partir daqui seguem apenas itens que dependem do aparelho
+físico ou de servidor/arte externos:
 
-1. **Etapa 2b — Telas da Fase 6 (`ROU-01`..`ROU-05` UI):** sobre a fundação v7/WorkManager já
-   entregue e testada (**ADR-0044**), construir as telas em Java + Views/Material 3 de rotina semanal
-   e cíclica, cartão "Próximo treino" com prévia antes/depois na `HomeFragment`, Consistência ×
-   Aderência e metas semanais.
-2. **Confirmar v5/v6/v7 e o `DeviceSmokeTest` no aparelho** (`./gradlew :app:connectedDebugAndroidTest`
-   no Galaxy S24+): valida `MigrationOnDeviceTest` (agora indo até a **v7**, incluindo v4→v5, v5→v6
-   e v6→v7) e a correção de espera de teclado do `DeviceSmokeTest`.
-3. **Pendências manuais que só o aparelho prova:** alerta de descanso com a **tela apagada**,
-   lembretes da rotina via `WorkManager` em segundo plano/Doze/após reboot, APK **release (R8)**
-   aberto pela primeira vez, e conferência com **fonte ampliada e TalkBack** (`BodyWeightFragment`,
-   histórico de PRs em `ExerciseProgressFragment` e cartão/selo `"PR"`).
+1. **Validar no Galaxy S24+ conforme [`DEVICE_TESTING.md`](DEVICE_TESTING.md):**
+   - Executar `./gradlew :app:connectedDebugAndroidTest` (**8 testes**: 6 em `MigrationOnDeviceTest`
+     indo até a **v8**, `ActiveWorkoutDeviceTest` e `DeviceSmokeTest`).
+   - Fazer backup WAL (3 arquivos) antes de migrar dados reais e testar também o primeiro boot do
+     **APK release (R8)**.
+   - Percorrer o roteiro manual (5 abas com barra visível na Progresso, `UiScale`, mapas anatômicos
+     claro/escuro, `PIR`/`PIV`, foco pós-série com teclado real, `1RM estimado`, bioimpedância com
+     TalkBack `"Recolhido"`/`"Expandido"`, rotinas/WorkManager com chave geral e Conquistas).
+2. **Fases 8–10 (Backend, Sync e Compartilhamento):** aguardam servidor externo e ADR de rede
+   (`AGENTS.md` §12). As 81 ilustrações opcionais de exercícios têm prompts prontos em
+   [`EXERCISE_ART.md`](EXERCISE_ART.md) (dependem de geração e revisão de licença antes de entrar
+   num repositório público).
 
 Quem for continuar o projeto começa por [`HANDOVER.md`](HANDOVER.md), depois do
 [`AGENTS.md`](../AGENTS.md).

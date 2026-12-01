@@ -247,6 +247,38 @@ public class RoutineReminderSchedulerTest {
         assertEquals(schedulesBeforeDisable + 1, gateway.scheduleCount);
     }
 
+    @Test
+    public void workerSuppressesNotificationWhenGlobalRemindersSwitchIsOff() throws Exception {
+        TestGymApplication testApp = ApplicationProvider.getApplicationContext();
+        Shadows.shadowOf(testApp).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS);
+        WorkManagerTestInitHelper.initializeTestWorkManager(testApp);
+        AppContainer liveApp = testApp.container();
+
+        String pushId = createTemplate(liveApp, "Push Quinta");
+        LocalDate appToday = LocalDate.of(2026, 9, 21);
+        String routineId = saveCycleRoutineWithLabels(liveApp, pushId, pushId, appToday,
+                "Push Quinta", new RoutineReminderConfig(true, LocalTime.of(19, 0), 30));
+        // Race case: global switch turned off after work was already enqueued.
+        liveApp.settings.setRoutineRemindersEnabled(false);
+
+        Data input = new Data.Builder()
+                .putString(RoutineReminderScheduler.KEY_ROUTINE_ID, routineId)
+                .putString(RoutineReminderScheduler.KEY_WORKOUT_DATE, appToday.toString())
+                .putString(RoutineReminderScheduler.KEY_TEMPLATE_ID, pushId)
+                .build();
+        RoutineReminderWorker worker = TestWorkerBuilder.from(
+                testApp, RoutineReminderWorker.class, Executors.newSingleThreadExecutor())
+                .setInputData(input)
+                .build();
+        assertEquals(ListenableWorker.Result.success(), worker.doWork());
+
+        NotificationManager nm = ContextCompat.getSystemService(
+                testApp, NotificationManager.class);
+        assertNotNull(nm);
+        assertTrue("worker must suppress notification when global reminders switch is OFF",
+                Shadows.shadowOf(nm).getAllNotifications().isEmpty());
+    }
+
     // ------------------------------------------------------------------ helpers
 
     private String saveCycleRoutine(AppContainer target, String pushId, String pullId,

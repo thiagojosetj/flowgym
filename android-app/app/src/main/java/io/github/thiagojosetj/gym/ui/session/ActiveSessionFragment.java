@@ -111,6 +111,12 @@ public class ActiveSessionFragment extends Fragment implements SessionRowAdapter
                 onEvent(value);
             }
         });
+        viewModel.confirmedSet().observe(getViewLifecycleOwner(), event -> {
+            String confirmedId = event.consume();
+            if (confirmedId != null) {
+                advanceAfterConfirmedSet(confirmedId);
+            }
+        });
 
     }
 
@@ -265,43 +271,59 @@ public class ActiveSessionFragment extends Fragment implements SessionRowAdapter
 
     @Override
     public void onConfirm(String setId) {
-        String exerciseIdOfSet = exerciseIdOf(setId);
         viewModel.confirmSet(setId);
-        if (viewModel.postSetAdvanceFocus() && binding != null && exerciseIdOfSet != null) {
-            int nextIndex = findNextPendingSetPosition(setId, exerciseIdOfSet);
-            if (nextIndex >= 0) {
-                binding.list.smoothScrollToPosition(nextIndex);
-            }
+    }
+
+    private void advanceAfterConfirmedSet(String setId) {
+        if (!viewModel.postSetAdvanceFocus() || binding == null || adapter == null) {
+            return;
+        }
+        String exerciseIdOfSet = exerciseIdOf(setId);
+        if (exerciseIdOfSet == null) {
+            return;
+        }
+        int nextIndex = findNextPendingSetPosition(setId, exerciseIdOfSet);
+        if (nextIndex >= 0) {
+            binding.list.smoothScrollToPosition(nextIndex);
         }
     }
 
     @Nullable
-    private String exerciseIdOf(String setId) {
+    private String exerciseIdOf(String setOrSegmentId) {
         ActiveSession session = viewModel.session().getValue();
         if (session == null) {
             return null;
         }
         for (io.github.thiagojosetj.gym.domain.session.SessionExercise ex : session.exercises()) {
             for (io.github.thiagojosetj.gym.domain.session.LoggedSet set : ex.sets()) {
-                if (set.id().equals(setId)) {
+                if (set.id().equals(setOrSegmentId)) {
                     return ex.id();
+                }
+                for (io.github.thiagojosetj.gym.domain.session.LoggedSet segment : set.segments()) {
+                    if (segment.id().equals(setOrSegmentId)) {
+                        return ex.id();
+                    }
                 }
             }
         }
         return null;
     }
 
-    private int findNextPendingSetPosition(String currentSetId, String sessionExerciseId) {
+    private int findNextPendingSetPosition(String currentSetOrSegmentId, String sessionExerciseId) {
         List<SessionRow> current = adapter.getCurrentList();
         boolean pastCurrent = false;
         for (int i = 0; i < current.size(); i++) {
             SessionRow row = current.get(i);
             if (row instanceof SessionRow.SetRow set) {
-                if (set.id().equals(currentSetId)) {
+                if (set.id().equals(currentSetOrSegmentId)) {
                     pastCurrent = true;
                 } else if (pastCurrent && set.sessionExerciseId().equals(sessionExerciseId)
                         && !set.done()) {
                     return i;
+                }
+            } else if (row instanceof SessionRow.Segment segment) {
+                if (segment.id().equals(currentSetOrSegmentId)) {
+                    pastCurrent = true;
                 }
             }
         }
