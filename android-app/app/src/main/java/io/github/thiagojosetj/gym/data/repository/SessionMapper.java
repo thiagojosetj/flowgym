@@ -183,7 +183,8 @@ final class SessionMapper {
         return new SessionExercise(first.sessionExerciseId, first.exerciseId, first.exercisePosition,
                 first.exerciseName, first.trackingType, first.loadBasis, first.implementCount,
                 first.laterality, first.sideMode, first.exerciseRestSeconds, first.permanentNotes,
-                first.exerciseNotes, first.primaryEquipmentCode, sets);
+                first.exerciseNotes, first.primaryEquipmentCode, sets, first.exerciseTechniqueId,
+                first.exerciseTechniqueCode);
     }
 
     private static Map<String, List<PreviousSetRow>> groupPrevious(List<PreviousSetRow> rows) {

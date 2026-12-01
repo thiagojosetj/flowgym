@@ -9,6 +9,7 @@ import androidx.room.RoomDatabase;
 import androidx.room.migration.Migration;
 import androidx.sqlite.db.SupportSQLiteDatabase;
 
+import io.github.thiagojosetj.gym.data.local.dao.AchievementDao;
 import io.github.thiagojosetj.gym.data.local.dao.BodyMeasurementDao;
 import io.github.thiagojosetj.gym.data.local.dao.CatalogDao;
 import io.github.thiagojosetj.gym.data.local.dao.ExerciseDao;
@@ -21,6 +22,8 @@ import io.github.thiagojosetj.gym.data.local.dao.TechniqueDao;
 import io.github.thiagojosetj.gym.data.local.dao.TemplateDao;
 import io.github.thiagojosetj.gym.data.local.dao.UserSettingDao;
 import io.github.thiagojosetj.gym.data.local.dao.UserProfileDao;
+import io.github.thiagojosetj.gym.data.local.entity.AchievementDefinitionEntity;
+import io.github.thiagojosetj.gym.data.local.entity.AchievementTierEntity;
 import io.github.thiagojosetj.gym.data.local.entity.AppMetadataEntity;
 import io.github.thiagojosetj.gym.data.local.entity.BodyMeasurementEntity;
 import io.github.thiagojosetj.gym.data.local.entity.BodyMetricDefinitionEntity;
@@ -43,6 +46,7 @@ import io.github.thiagojosetj.gym.data.local.entity.TemplateExerciseEntity;
 import io.github.thiagojosetj.gym.data.local.entity.TemplateExerciseGroupEntity;
 import io.github.thiagojosetj.gym.data.local.entity.TemplateSetEntity;
 import io.github.thiagojosetj.gym.data.local.entity.TrainingTechniqueEntity;
+import io.github.thiagojosetj.gym.data.local.entity.UserAchievementEntity;
 import io.github.thiagojosetj.gym.data.local.entity.UserProfileEntity;
 import io.github.thiagojosetj.gym.data.local.entity.UserSettingEntity;
 import io.github.thiagojosetj.gym.data.local.entity.WorkoutSessionEntity;
@@ -83,12 +87,15 @@ import io.github.thiagojosetj.gym.data.local.entity.WorkoutTemplateEntity;
                 RoutineEntity.class,
                 RoutineSlotEntity.class,
                 RoutineAdjustmentEntity.class,
-                GoalEntity.class
+                GoalEntity.class,
+                AchievementDefinitionEntity.class,
+                AchievementTierEntity.class,
+                UserAchievementEntity.class
         })
 public abstract class AppDatabase extends RoomDatabase {
 
     /** Current schema version. Bump together with a Migration and a migration test. */
-    public static final int VERSION = 7;
+    public static final int VERSION = 8;
 
     public static final String FILE_NAME = "gym.db";
 
@@ -115,6 +122,8 @@ public abstract class AppDatabase extends RoomDatabase {
     public abstract RoutineDao routineDao();
 
     public abstract GoalDao goalDao();
+
+    public abstract AchievementDao achievementDao();
 
     /**
      * v1 → v2: training techniques (data-driven, PRODUCT_SPEC §6.2), account-level settings, and the
@@ -420,13 +429,74 @@ public abstract class AppDatabase extends RoomDatabase {
     };
 
     /**
+     * v7 -> v8: exercise-scope techniques on templates/sessions ({@code PIR}/{@code PIV}, Phase 2)
+     * and progressive achievements ({@code achievement_definition}, {@code achievement_tier},
+     * {@code user_achievement}, Phase 7, PRODUCT_SPEC §13).
+     */
+    public static final Migration MIGRATION_7_8 = new Migration(7, 8) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase db) {
+            db.execSQL("ALTER TABLE `template_exercise` ADD COLUMN `technique_id` TEXT"
+                    + " REFERENCES `training_technique`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL");
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_template_exercise_technique_id`"
+                    + " ON `template_exercise` (`technique_id`)");
+
+            db.execSQL("ALTER TABLE `session_exercise` ADD COLUMN `technique_id` TEXT");
+
+            db.execSQL("CREATE TABLE IF NOT EXISTS `achievement_definition` (`id` TEXT NOT NULL,"
+                    + " `owner_user_id` TEXT, `code` TEXT NOT NULL, `category` TEXT NOT NULL,"
+                    + " `name` TEXT NOT NULL, `description` TEXT NOT NULL, `icon_key` TEXT NOT NULL,"
+                    + " `rule_type` TEXT NOT NULL, `exercise_id` TEXT, `sort_order` INTEGER NOT NULL,"
+                    + " `is_active` INTEGER NOT NULL, PRIMARY KEY(`id`))");
+            db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_achievement_definition_code`"
+                    + " ON `achievement_definition` (`code`)");
+            db.execSQL("CREATE INDEX IF NOT EXISTS"
+                    + " `index_achievement_definition_owner_user_id`"
+                    + " ON `achievement_definition` (`owner_user_id`)");
+
+            db.execSQL("CREATE TABLE IF NOT EXISTS `achievement_tier` (`id` TEXT NOT NULL,"
+                    + " `definition_id` TEXT NOT NULL, `level` INTEGER NOT NULL,"
+                    + " `name` TEXT NOT NULL, `threshold` INTEGER NOT NULL, PRIMARY KEY(`id`),"
+                    + " FOREIGN KEY(`definition_id`) REFERENCES `achievement_definition`(`id`)"
+                    + " ON UPDATE NO ACTION ON DELETE CASCADE )");
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_achievement_tier_definition_id`"
+                    + " ON `achievement_tier` (`definition_id`)");
+            db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS"
+                    + " `index_achievement_tier_definition_id_level`"
+                    + " ON `achievement_tier` (`definition_id`, `level`)");
+
+            db.execSQL("CREATE TABLE IF NOT EXISTS `user_achievement` (`id` TEXT NOT NULL,"
+                    + " `owner_user_id` TEXT NOT NULL, `definition_id` TEXT NOT NULL,"
+                    + " `tier_id` TEXT NOT NULL, `unlocked_at` INTEGER NOT NULL,"
+                    + " `session_id` TEXT, PRIMARY KEY(`id`),"
+                    + " FOREIGN KEY(`definition_id`) REFERENCES `achievement_definition`(`id`)"
+                    + " ON UPDATE NO ACTION ON DELETE CASCADE ,"
+                    + " FOREIGN KEY(`tier_id`) REFERENCES `achievement_tier`(`id`)"
+                    + " ON UPDATE NO ACTION ON DELETE CASCADE ,"
+                    + " FOREIGN KEY(`session_id`) REFERENCES `workout_session`(`id`)"
+                    + " ON UPDATE NO ACTION ON DELETE SET NULL )");
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_user_achievement_owner_user_id`"
+                    + " ON `user_achievement` (`owner_user_id`)");
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_user_achievement_definition_id`"
+                    + " ON `user_achievement` (`definition_id`)");
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_user_achievement_tier_id`"
+                    + " ON `user_achievement` (`tier_id`)");
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_user_achievement_session_id`"
+                    + " ON `user_achievement` (`session_id`)");
+            db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS"
+                    + " `index_user_achievement_owner_user_id_tier_id`"
+                    + " ON `user_achievement` (`owner_user_id`, `tier_id`)");
+        }
+    };
+
+    /**
      * Opens the on-disk database. Called once by the AppContainer, which owns the only instance
      * (no static singleton here - ADR-0005).
      */
     public static AppDatabase open(Context context) {
         return Room.databaseBuilder(context.getApplicationContext(), AppDatabase.class, FILE_NAME)
                 .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5,
-                        MIGRATION_5_6, MIGRATION_6_7)
+                        MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
                 .build();
     }
 }

@@ -12,17 +12,17 @@
 
 ## Atualizado em
 
-**30/11/2026** · por: Coordenador · **Redesign do mapa muscular entregue (`tools/musclemap.py`, 53 drawables, 3/3 mutações)**: silhueta unificada com contorno, pistas frente/costas legíveis em claro/escuro (`MuscleMapView`), peitoral bilateral e 38 subgrupos redesenhados; portão com **692 testes** verdes e **0 achados bloqueantes de lint**
+**30/11/2026** · por: Coordenador · **Entrega 2 concluída (`v8`, Fase 7 Conquistas + `PIR`/`PIV`, 10/10 mutações):** Room **v8** (`MIGRATION_7_8`, `SchemaTest` + `MigrationTest` v1→v8), técnicas de escopo exercício (`PIR`/`PIV`) na `ExercisePlanSheet`/snapshot/UI, engine pura `domain.achievement` com retenção monotônica Q5, 36 medalhas em 6 categorias, selos no resumo/HIS-01 e `AchievementsFragment` com filtros
 
 ## Onde estamos
 
 | | |
 |---|---|
-| **Branch** | `claude/determined-mccarthy-u3ttk4`, **à frente de `main` (`575d9d3`)** com **v5 + PRG-05** (`1a18aa4`), **v6 + PRs** (`7dac70f`), **v7 + WorkManager** (`6e26cbf`), **Fase 6 UI** (`71d9b9d`) e **redesign do mapa muscular** |
+| **Branch** | `claude/determined-mccarthy-u3ttk4`, **à frente de `main` (`575d9d3`)** com **v5 + PRG-05** (`1a18aa4`), **v6 + PRs** (`7dac70f`), **v7 + WorkManager** (`6e26cbf`), **Fase 6 UI** (`71d9b9d`), **redesign do mapa muscular** (`53d4dc3`) e **Entrega 2 (v8 + Conquistas + PIR/PIV)** |
 | **PR** | **nenhum aberto.** O [#1](https://github.com/thiagojosetj/flowgym/pull/1) foi mesclado em 29/11/2026 (`d50e3fd`) e o [#2](https://github.com/thiagojosetj/flowgym/pull/2) em 30/11/2026 (`575d9d3`) — ambos **merge commit**, para preservar os corpos dos commits |
 | **`main`** | carrega o projeto inteiro, inclusive `AGENTS.md` e os docs. Trabalhe na branch; **nunca empurre para a `main`** |
-| **Último portão rodado** | **692 testes** (418 app + 274 domain), **0 falhas**, **0 ignorados**, lint com **zero achados** no `lint-results-debug.xml` e `lint-results-debug.sarif` exceto `AndroidGradlePluginVersion` (a régua do `AGENTS.md` §3), `assembleDebugAndroidTest` OK, `assembleRelease` OK (APK release sem assinatura: 4.255.549 bytes) |
-| **Banco** | versão **7** |
+| **Último portão rodado** | **702 testes** (423 app + 279 domain), **0 falhas**, **0 ignorados**, lint com **zero achados** no `lint-results-debug.xml` e `lint-results-debug.sarif` exceto `AndroidGradlePluginVersion` (a régua do `AGENTS.md` §3), `assembleDebugAndroidTest` OK, `assembleRelease` OK (APK release sem assinatura: 4.303.425 bytes) |
+| **Banco** | versão **8** |
 | **Último ADR** | **ADR-0044** (agendamento de lembretes de rotina via `androidx.work:work-runtime`) |
 | **Quem desenvolve** | o Coordenador e seu time (este arquivo). O **Claude** entrou como **revisor** (`CLAUDE.md`) |
 
@@ -149,10 +149,14 @@ O detalhe item por item, com todas as mutações e pendências de aparelho, est�
 
 ## Em andamento agora
 
-**Etapa 2b da Fase 6 concluída no código/JVM** (`ROU-01`..`ROU-05` UI completas, **12/12 mutações
-mortas**, **691/691** testes verdes, **0 achados** bloqueantes de lint). Próximas etapas:
-validação em aparelho físico para v5/v6/v7 + WorkManager + layout 360 dp, e depois **Fase 7 —
-Conquistas**.
+**Entrega 2 fechada na JVM (30/11/2026):** migração **v8** (`template_exercise.technique_id`,
+`session_exercise.technique_id`, `achievement_definition`, `achievement_tier`,
+`user_achievement`), técnicas de escopo exercício (`PIR`/`PIV`) de ponta a ponta e **Fase 7 —
+Conquistas** (motor puro Q5, 36 medalhas, desbloqueio na finalização, `HIS-01` e
+`AchievementsFragment`). Próxima entrega imediata (sem nova migração de banco): **Entrega 3** —
+Bioimpedância (Fase 11 sobre `body_metric_*`), **1RM estimado** (§10/Q6 Epley `reps ≤ 10`) e
+configurações offline restantes (§16: tamanho da interface, foco pós-série e interruptor global de
+lembretes).
 
 ## Próximo passo recomendado
 
@@ -196,13 +200,14 @@ qualquer teste com dados reais, nunca depois. As duas coisas estão no `DEVICE_T
    v3 → v4 com dados reais.~~ **Feito em 29/11/2026**, com backup de 397 KB antes.
 6. ~~Revisar e mesclar o PR #2.~~ **Feito em 30/11/2026** (`575d9d3`).
 
-**Na fila das próximas evoluções de esquema (v8+):**
+**Na fila das próximas evoluções de esquema (v9+):**
 
-- **Técnicas de escopo exercício** (pirâmides, `PIR`/`PIV`): `template_exercise` ainda não tem
-  coluna de técnica.
+- Parâmetros opcionais por técnica (`technique_params` em série/exercício) e mídia de exercício
+  (`exercise_media`), quando necessário.
 
 *(**PRG-05 peso corporal** entrou na **v5**, **histórico de recordes `personal_record`** entrou na
-**v6**, e **rotinas, metas e vínculo de sessão** entraram na **v7**, todos em 30/11/2026.)*
+**v6**, **rotinas, metas e vínculo de sessão** entraram na **v7** e **técnicas de exercício
+`PIR`/`PIV` + tabelas da Fase 7** entraram na **v8**, todos em 30/11/2026.)*
 
 ## Decisões deste chat que ainda não estão em ADR
 

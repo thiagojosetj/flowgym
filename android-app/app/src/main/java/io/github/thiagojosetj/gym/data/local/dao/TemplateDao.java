@@ -79,7 +79,7 @@ public abstract class TemplateDao {
     public abstract WorkoutTemplateEntity findById(String id);
 
     @Query("SELECT te.id, te.position, te.rest_seconds AS restSeconds, te.notes, te.side_mode AS sideMode,"
-            + " te.group_id AS groupId,"
+            + " te.group_id AS groupId, te.technique_id AS techniqueId,"
             + " e.id AS ex_id, e.name AS ex_name, e.tracking_type AS ex_trackingType,"
             + " e.load_basis AS ex_loadBasis, e.implement_count AS ex_implementCount, e.laterality AS ex_laterality,"
             + " " + ExerciseDao.PRIMARY_MUSCLE_NAME_SQL + " AS ex_primaryMuscleName,"

@@ -56,6 +56,14 @@ public class ActiveSetRow {
     @Nullable
     public String primaryEquipmentCode;
 
+    /** Snapshotted exercise-scope technique id (e.g. PIR / PIV), or null when standard. */
+    @Nullable
+    public String exerciseTechniqueId;
+
+    /** Short badge code of the exercise-scope technique (e.g. "PIR"), or null when standard. */
+    @Nullable
+    public String exerciseTechniqueCode;
+
     // ---- session_exercise_group (all null when the exercise stands alone)
 
     /**

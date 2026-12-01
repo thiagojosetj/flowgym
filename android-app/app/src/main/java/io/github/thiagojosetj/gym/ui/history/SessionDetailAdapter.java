@@ -160,8 +160,27 @@ final class SessionDetailAdapter extends ListAdapter<DetailRow, RecyclerView.Vie
             bindRating(row);
             bindNote(row);
             bindRecords(row);
+            bindAchievements(row);
             bindComparison(row);
             setOptional(views.exercisesTitle, row.exercisesTitle());
+        }
+
+        private void bindAchievements(DetailRow.Summary row) {
+            views.sessionAchievementsRows.removeAllViews();
+            boolean any = row.achievementsTitle() != null && !row.achievements().isEmpty();
+            views.sessionAchievementsCard.setVisibility(any ? View.VISIBLE : View.GONE);
+            if (!any) {
+                return;
+            }
+            views.sessionAchievementsTitle.setText(row.achievementsTitle());
+            LayoutInflater inflater = LayoutInflater.from(itemView.getContext());
+            for (DetailRow.Line line : row.achievements()) {
+                ItemHistoryRecordBinding item = ItemHistoryRecordBinding.inflate(
+                        inflater, views.sessionAchievementsRows, false);
+                item.sessionRecordLine.setText(line.text());
+                item.sessionRecordLine.setContentDescription(line.spoken());
+                views.sessionAchievementsRows.addView(item.getRoot());
+            }
         }
 
         private void bindRecords(DetailRow.Summary row) {

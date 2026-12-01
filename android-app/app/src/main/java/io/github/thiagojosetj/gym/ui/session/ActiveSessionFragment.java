@@ -24,6 +24,7 @@ import java.util.Locale;
 import io.github.thiagojosetj.gym.AppContainer;
 import io.github.thiagojosetj.gym.R;
 import io.github.thiagojosetj.gym.databinding.FragmentActiveSessionBinding;
+import io.github.thiagojosetj.gym.domain.achievement.UnlockedBadge;
 import io.github.thiagojosetj.gym.domain.progress.PersonalRecordEntry;
 import io.github.thiagojosetj.gym.domain.session.ActiveSession;
 import io.github.thiagojosetj.gym.domain.session.FinishReview;
@@ -415,6 +416,23 @@ public class ActiveSessionFragment extends Fragment implements SessionRowAdapter
             if (hidden > 0) {
                 lines.add(getResources().getQuantityString(
                         R.plurals.summary_records_more, hidden, hidden));
+            }
+        }
+        if (summary.hasUnlockedAchievements()) {
+            int total = summary.unlockedAchievements().size();
+            lines.add("");
+            lines.add(getResources().getQuantityString(
+                    R.plurals.summary_achievements_unlocked, total, total));
+            int shown = Math.min(total, MAX_SUMMARY_RECORDS);
+            for (int i = 0; i < shown; i++) {
+                UnlockedBadge badge = summary.unlockedAchievements().get(i);
+                lines.add(getString(R.string.summary_achievement_line,
+                        badge.definitionName(), badge.tierName()));
+            }
+            int hidden = total - shown;
+            if (hidden > 0) {
+                lines.add(getResources().getQuantityString(
+                        R.plurals.summary_achievements_more, hidden, hidden));
             }
         }
         openDialog = new MaterialAlertDialogBuilder(requireContext())

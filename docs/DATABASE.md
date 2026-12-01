@@ -407,6 +407,37 @@ NULL · `is_active` INTEGER NOT NULL · `created_at`, `updated_at`, `deleted_at`
 `routine_id` TEXT NULL (sem FK, com índice `index_workout_session_routine_id`) e `routine_date`
 TEXT NULL (ISO `YYYY-MM-DD` do slot planejado que originou a sessão).
 
+## 2f. Esquema — versão 8 (técnicas de exercício e conquistas)
+
+Versão 8 adiciona o suporte a técnicas de escopo exercício (`PIR`/`PIV`) no planejamento e no
+snapshot da sessão, além das três tabelas da Fase 7 (PRODUCT_SPEC §13).
+
+### Colunas novas de técnica por exercício (v8)
+- `template_exercise.technique_id` TEXT NULL FK → `training_technique.id` (`ON DELETE SET NULL`),
+  com índice `index_template_exercise_technique_id`.
+- `session_exercise.technique_id` TEXT NULL (sem FK: snapshot da sessão encerrada permanece
+  independente de alterações posteriores no catálogo).
+
+### `achievement_definition` (v8)
+`id` TEXT PK · `owner_user_id` TEXT NULL (`NULL` = catálogo do sistema) · `code` TEXT NOT NULL
+(índice único) · `category` TEXT NOT NULL (`STRENGTH`, `CONSISTENCY`, `ADHERENCE`, `VOLUME`,
+`EXPERIENCE`, `RECORDS`) · `name` TEXT NOT NULL · `description` TEXT NOT NULL · `icon_key` TEXT NOT
+NULL · `rule_type` TEXT NOT NULL · `exercise_id` TEXT NULL · `sort_order` INTEGER NOT NULL ·
+`is_active` INTEGER NOT NULL. Índices: único em `code`, índice em `owner_user_id`.
+
+### `achievement_tier` (v8)
+`id` TEXT PK · `definition_id` TEXT NOT NULL FK → `achievement_definition.id` (`ON DELETE CASCADE`) ·
+`level` INTEGER NOT NULL (`1..4`) · `name` TEXT NOT NULL (`Bronze`, `Prata`, `Ouro`, `Platina`) ·
+`threshold` INTEGER NOT NULL. Índices: `definition_id` e único em (`definition_id`, `level`).
+
+### `user_achievement` (v8)
+`id` TEXT PK · `owner_user_id` TEXT NOT NULL · `definition_id` TEXT NOT NULL FK →
+`achievement_definition.id` (`ON DELETE CASCADE`) · `tier_id` TEXT NOT NULL FK →
+`achievement_tier.id` (`ON DELETE CASCADE`) · `unlocked_at` INTEGER NOT NULL · `session_id` TEXT
+NULL FK → `workout_session.id` (`ON DELETE SET NULL`, preservando Q5 mesmo se sessões forem
+removidas). Índices: `owner_user_id`, `definition_id`, `tier_id`, `session_id` e único em
+(`owner_user_id`, `tier_id`). Progresso é **calculado**, nunca armazenado.
+
 ## 3. Tabelas planejadas (próximas migrations)
 
 ### Fase 1 — mídia
@@ -416,8 +447,8 @@ TEXT NULL (ISO `YYYY-MM-DD` do slot planejado que originou a sessão).
 
 ### Fase 2 — grupos de exercícios (o que falta)
 - ✅ `template_exercise_group` e `template_exercise.group_id` entraram na **v4** (ver §2b).
-- Ainda faltam: `template_exercise.technique_id` (esquema de séries, ex.: pirâmide),
-  `.technique_params`; `template_set.technique_params`.
+- ✅ `template_exercise.technique_id` (esquema de séries por exercício, `PIR`/`PIV`) entrou na **v8**
+  (ver §2f). Faltam parâmetros customizados opcionais (`.technique_params` em exercício/série).
 
 ### Fase 3 — o que ficou de fora da v3 (migrations futuras)
 As sessões **já existem** (ver §2). Continuam planejados, e **não foram criados** na v3:
@@ -436,12 +467,7 @@ As sessões **já existem** (ver §2). Continuam planejados, e **não foram cria
   entraram na **v7** (ver §2e).
 
 ### Fase 7 — conquistas
-- `achievement_definition`: `id`, `owner_user_id` NULL, `code`, `category`, `name`, `description`,
-  `icon_key`, `rule_type`, `rule_params` (JSON, ex.: `{"exerciseId": "...", "metric": "MAX_WEIGHT"}`),
-  `sort_order`, `is_active`.
-- `achievement_tier`: `id`, `definition_id`, `level` (1–4), `name` (Bronze…Platina), `threshold`.
-- `user_achievement`: `id`, `owner_user_id`, `definition_id`, `tier_id`, `unlocked_at`,
-  `session_id`. Único por (`owner_user_id`, `tier_id`). Progresso é **calculado**, não armazenado.
+- ✅ `achievement_definition`, `achievement_tier` e `user_achievement` entraram na **v8** (ver §2f).
 
 ### Configurações e sync
 - `user_setting`: **já implementada** (ver §2). Todas as preferências de conta atuais (`weight_unit`,
@@ -491,6 +517,11 @@ revogação), `change_log` (sequência monotônica por usuário para o pull).
   em `workout_session`) e `goal`, e adiciona `workout_session.routine_id` (indexado, sem FK) e
   `workout_session.routine_date`. O `MigrationTest` vai de v1 a v7 e prova unicidade de slot,
   cascatas, `SET NULL` e vínculo na sessão.
+- **v7 → v8** (`AppDatabase.MIGRATION_7_8`): adiciona `template_exercise.technique_id` (`ON DELETE
+  SET NULL`, indexado), `session_exercise.technique_id` e as tabelas `achievement_definition`,
+  `achievement_tier` e `user_achievement` (`ON DELETE SET NULL` em `session_id`, índice único em
+  `(owner_user_id, tier_id)`). O `MigrationTest` vai de v1 a v8 e prova `SET NULL`, unicidade de
+  desbloqueio e cascatas.
 - **Nunca** `fallbackToDestructiveMigration` em builds de release: o usuário usa o app de verdade.
 
 ## 6. Correspondência com PostgreSQL (Fase 8)

@@ -49,7 +49,8 @@ public interface SessionDao {
                     + " se.load_basis AS loadBasis, se.implement_count AS implementCount,"
                     + " se.laterality AS laterality, se.side_mode AS sideMode,"
                     + " se.rest_seconds AS exerciseRestSeconds, se.permanent_notes AS permanentNotes,"
-                    + " se.notes AS exerciseNotes,"
+                    + " se.notes AS exerciseNotes, se.technique_id AS exerciseTechniqueId,"
+                    + " et.code AS exerciseTechniqueCode,"
                     + " g.id AS groupId, g.label AS groupLabel, g.technique_id AS groupTechniqueId,"
                     + " g.technique_code AS groupTechniqueCode,"
                     + " g.rest_after_round_s AS groupRestAfterRoundSeconds,"
@@ -75,7 +76,8 @@ public interface SessionDao {
                     + " LEFT JOIN session_exercise_group g ON g.id = se.group_id"
                     + " LEFT JOIN set_log sl ON sl.session_exercise_id = se.id"
                     + " LEFT JOIN set_log p ON p.id = sl.parent_set_id"
-                    + " LEFT JOIN training_technique t ON t.id = sl.technique_id";
+                    + " LEFT JOIN training_technique t ON t.id = sl.technique_id"
+                    + " LEFT JOIN training_technique et ON et.id = se.technique_id";
 
     String ACTIVE_ROWS_SQL = ACTIVE_ROWS_SELECT + SET_ROWS_FROM
                     + " WHERE se.session_id = :sessionId"

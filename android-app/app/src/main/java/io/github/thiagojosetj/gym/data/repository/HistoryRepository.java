@@ -21,6 +21,7 @@ import io.github.thiagojosetj.gym.data.local.dao.SessionDao;
 import io.github.thiagojosetj.gym.data.local.entity.WorkoutSessionEntity;
 import io.github.thiagojosetj.gym.data.local.row.SessionHeaderRow;
 import io.github.thiagojosetj.gym.data.local.row.SessionHistoryRow;
+import io.github.thiagojosetj.gym.domain.achievement.UnlockedBadge;
 import io.github.thiagojosetj.gym.domain.progress.PersonalRecordEntry;
 import io.github.thiagojosetj.gym.domain.session.ActiveSession;
 import io.github.thiagojosetj.gym.domain.session.SessionClock;
@@ -60,6 +61,7 @@ public final class HistoryRepository {
     private final SessionDao dao;
     private final PersonalRecordDao personalRecordDao;
     private final PersonalRecordRepository personalRecords;
+    private final AchievementRepository achievements;
     private final RoutineReminderScheduler routineReminders;
     private final AppExecutors executors;
     /** Injected rather than System.currentTimeMillis, so a test can say when a removal happened. */
@@ -72,12 +74,14 @@ public final class HistoryRepository {
     private final LiveData<Set<LocalDate>> trainedDates;
 
     public HistoryRepository(AppDatabase database, PersonalRecordRepository personalRecords,
+                             AchievementRepository achievements,
                              RoutineReminderScheduler routineReminders,
                              AppExecutors executors, Clock clock) {
         this.database = database;
         this.dao = database.sessionDao();
         this.personalRecordDao = database.personalRecordDao();
         this.personalRecords = personalRecords;
+        this.achievements = achievements;
         this.routineReminders = routineReminders;
         this.executors = executors;
         this.clock = clock;
@@ -246,8 +250,10 @@ public final class HistoryRepository {
             }
         }
         List<PersonalRecordEntry> achieved = personalRecords.findAchievedBySessionSync(sessionId);
+        List<UnlockedBadge> unlocked = achievements.findUnlockedBySessionSync(sessionId);
         return SessionDetail.of(session, entity.localDate, entity.timeZone, entity.rating,
-                previousSummary, previousExercises, previousStartedAt, previousTimeZone, achieved);
+                previousSummary, previousExercises, previousStartedAt, previousTimeZone,
+                achieved, unlocked);
     }
 
     private static List<SessionHistoryEntry> toEntries(List<SessionHistoryRow> rows) {

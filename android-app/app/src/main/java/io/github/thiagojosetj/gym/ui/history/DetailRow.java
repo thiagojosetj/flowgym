@@ -62,6 +62,8 @@ public interface DetailRow {
             String notes,
             String recordsTitle,
             List<Line> records,
+            String achievementsTitle,
+            List<Line> achievements,
             Comparison comparison,
             String noComparison,
             String exercisesTitle) implements DetailRow {
@@ -70,6 +72,30 @@ public interface DetailRow {
             records = records == null
                     ? Collections.emptyList()
                     : Collections.unmodifiableList(new ArrayList<>(records));
+            achievements = achievements == null
+                    ? Collections.emptyList()
+                    : Collections.unmodifiableList(new ArrayList<>(achievements));
+        }
+
+        public Summary(
+                String id,
+                String name,
+                String dateTime,
+                Line duration,
+                String sets,
+                String volume,
+                String outsideVolume,
+                Line timeUnderTension,
+                Integer rating,
+                String notes,
+                String recordsTitle,
+                List<Line> records,
+                Comparison comparison,
+                String noComparison,
+                String exercisesTitle) {
+            this(id, name, dateTime, duration, sets, volume, outsideVolume, timeUnderTension,
+                    rating, notes, recordsTitle, records, null, Collections.emptyList(),
+                    comparison, noComparison, exercisesTitle);
         }
     }
 

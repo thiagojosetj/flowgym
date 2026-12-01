@@ -105,4 +105,9 @@ public class SessionExerciseEntity {
     @Nullable
     @ColumnInfo(name = "started_at")
     public Long startedAt;
+
+    /** Snapshot of the exercise-scope training technique (e.g. pyramid); null when standard. */
+    @Nullable
+    @ColumnInfo(name = "technique_id")
+    public String techniqueId;
 }

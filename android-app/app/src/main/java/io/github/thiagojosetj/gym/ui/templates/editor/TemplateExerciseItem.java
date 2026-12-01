@@ -24,6 +24,7 @@ import io.github.thiagojosetj.gym.domain.template.TemplateExerciseDraft;
  * @param sets        every planned set, so the plan sheet can edit them one by one
  * @param badges      distinct techniques in use, in order, for the card ("AQ", "D")
  * @param group       where the exercise sits in its group (superset), or null when it stands alone
+ * @param techniqueId optional exercise-scope technique id (e.g. PIR / PIV)
  */
 public record TemplateExerciseItem(
         String id,
@@ -44,7 +45,8 @@ public record TemplateExerciseItem(
         SideMode sideMode,
         List<TemplateSetItem> sets,
         List<Badge> badges,
-        @Nullable GroupMark group) {
+        @Nullable GroupMark group,
+        @Nullable String techniqueId) {
 
     /** A technique shown on the card: the short code is displayed, the name is what TalkBack reads. */
     public record Badge(String code, String name) {
@@ -81,6 +83,19 @@ public record TemplateExerciseItem(
         badges = badges == null ? Collections.emptyList() : Collections.unmodifiableList(new ArrayList<>(badges));
     }
 
+    /** Backwards-compatible constructor with no exercise-scope technique id. */
+    public TemplateExerciseItem(String id, String exerciseId, String name,
+                                String primaryMuscleName, TrackingType trackingType,
+                                LoadBasis loadBasis, String primaryEquipmentCode,
+                                boolean unilateral, int setCount, RepRange reps, Weight weight,
+                                Integer durationSeconds, boolean uniformPlan, int restSeconds,
+                                String notes, SideMode sideMode, List<TemplateSetItem> sets,
+                                List<Badge> badges, @Nullable GroupMark group) {
+        this(id, exerciseId, name, primaryMuscleName, trackingType, loadBasis,
+                primaryEquipmentCode, unilateral, setCount, reps, weight, durationSeconds,
+                uniformPlan, restSeconds, notes, sideMode, sets, badges, group, null);
+    }
+
     /** An exercise that stands alone: the shape every card had before groups. */
     public TemplateExerciseItem(String id, String exerciseId, String name,
                                 String primaryMuscleName, TrackingType trackingType,
@@ -91,13 +106,17 @@ public record TemplateExerciseItem(
                                 List<Badge> badges) {
         this(id, exerciseId, name, primaryMuscleName, trackingType, loadBasis,
                 primaryEquipmentCode, unilateral, setCount, reps, weight, durationSeconds,
-                uniformPlan, restSeconds, notes, sideMode, sets, badges, null);
+                uniformPlan, restSeconds, notes, sideMode, sets, badges, null, null);
     }
 
     static TemplateExerciseItem from(TemplateExerciseDraft draft, TechniqueCatalog techniques,
                                      @Nullable GroupMark group) {
         List<TemplateSetItem> sets = new ArrayList<>(draft.setCount());
         List<Badge> badges = new ArrayList<>();
+        TrainingTechnique exerciseTechnique = techniques.byId(draft.techniqueId());
+        if (exerciseTechnique != null) {
+            badges.add(new Badge(exerciseTechnique.code(), exerciseTechnique.name()));
+        }
         for (SetPlan set : draft.sets()) {
             TrainingTechnique technique = techniques.byId(set.techniqueId());
             String code = technique == null ? null : technique.code();
@@ -129,6 +148,7 @@ public record TemplateExerciseItem(
                 draft.sideMode(),
                 sets,
                 badges,
-                group);
+                group,
+                draft.techniqueId());
     }
 }

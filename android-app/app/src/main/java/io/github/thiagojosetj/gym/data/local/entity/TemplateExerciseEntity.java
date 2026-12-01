@@ -22,9 +22,16 @@ import io.github.thiagojosetj.gym.domain.model.SideMode;
                 @ForeignKey(entity = ExerciseEntity.class, parentColumns = "id",
                         childColumns = "exercise_id"),
                 @ForeignKey(entity = TemplateExerciseGroupEntity.class, parentColumns = "id",
-                        childColumns = "group_id", onDelete = ForeignKey.SET_NULL)
+                        childColumns = "group_id", onDelete = ForeignKey.SET_NULL),
+                @ForeignKey(entity = TrainingTechniqueEntity.class, parentColumns = "id",
+                        childColumns = "technique_id", onDelete = ForeignKey.SET_NULL)
         },
-        indices = {@Index("template_id"), @Index("exercise_id"), @Index("group_id")})
+        indices = {
+                @Index("template_id"),
+                @Index("exercise_id"),
+                @Index("group_id"),
+                @Index("technique_id")
+        })
 public class TemplateExerciseEntity {
 
     @PrimaryKey
@@ -60,4 +67,9 @@ public class TemplateExerciseEntity {
     @NonNull
     @ColumnInfo(name = "side_mode")
     public SideMode sideMode = SideMode.COMBINED;
+
+    /** Optional exercise-scope technique (e.g. ascending/descending pyramid); null when standard. */
+    @Nullable
+    @ColumnInfo(name = "technique_id")
+    public String techniqueId;
 }

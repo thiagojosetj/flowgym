@@ -432,11 +432,11 @@ Regras dos códigos: únicos, maiúsculos, 1–3 caracteres, **sem colisão com 
 ícone ⓘ abre a explicação da técnica (o que é + como registrar). Aquecimento não conta para volume
 nem PRs (`counts_as_working_set = 0`).
 
-**Implementado:** as 12 técnicas existem como dados (`training_technique`), e as de escopo **série**
-podem ser escolhidas por série no editor de treino, com badge e ⓘ. As de escopo exercício (pirâmides)
-e grupo (supersérie e companhia) já estão no catálogo. Os **grupos** entraram em 01/10/2026 (§6.3),
-mas ainda são criados como agrupamento simples: escolher SS/BI/TRI/GS para um grupo não tem
-interface, então essas quatro técnicas continuam sem uso.
+**Implementado:** as 12 técnicas existem como dados (`training_technique`): as de escopo **série**
+podem ser escolhidas por série no editor de treino (com badge e ⓘ), e as de escopo **exercício**
+(`PIR`/`PIV`, versão 8 em 30/11/2026) podem ser escolhidas na folha de plano do exercício com
+snapshot em `session_exercise.technique_id` e selo no editor, no treino ativo e no histórico.
+As de escopo grupo (`SS`, `BI`, `TRI`, `GS`) seguem selecionáveis nos grupos (§6.3).
 
 Técnicas com várias etapas (drop-set, rest-pause, myo-reps, cluster) registram cada etapa como um
 **segmento** da mesma série (ex.: 40 kg × 10 → 30 kg × 8 → 20 kg × 6).
@@ -681,6 +681,13 @@ experiência, PRs), regra (tipo + parâmetros), níveis (Bronze, Prata, Ouro, Pl
 configuráveis — inclusive por exercício ("Supino — 80 kg", progresso 76/80 kg). Desbloqueio grava
 data e sessão de origem. A animação de desbloqueio é agradável e não intrusiva (não bloqueia o
 registro de séries).
+
+**Implementado (Fase 7, 30/11/2026):** catálogo determinístico (`achievement_definition`,
+`achievement_tier`) e histórico permanente de desbloqueios (`user_achievement`, versão 8), motor
+puro no `:domain` (`AchievementEvaluator`) com garantia monotônica de **não revogação (Q5)** mesmo
+quando sessões são excluídas do histórico, desbloqueio ao finalizar sessão, selos no resumo final e
+em `HIS-01` (`SessionDetailFragment`), e tela `AchievementsFragment` com filtros por categoria e
+barras de progresso acessada pela barra superior da aba Progresso.
 
 ## 14. Compartilhamento (Fase 10)
 

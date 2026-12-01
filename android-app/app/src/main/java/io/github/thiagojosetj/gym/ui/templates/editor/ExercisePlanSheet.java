@@ -56,6 +56,7 @@ public class ExercisePlanSheet extends BottomSheetDialogFragment {
     private static final String STATE_REPS = "reps";
     private static final String STATE_WEIGHTS = "weights";
     private static final String STATE_TECHNIQUES = "techniques";
+    private static final String STATE_EXERCISE_TECHNIQUE = "exerciseTechnique";
     private static final int[] REST_SHORTCUTS = {60, 90, 120, 180};
     private static final String NO_TECHNIQUE = "";
 
@@ -65,6 +66,9 @@ public class ExercisePlanSheet extends BottomSheetDialogFragment {
     private WeightUnit unit;
     private final List<Row> rows = new ArrayList<>();
     private List<TrainingTechnique> setTechniques = Collections.emptyList();
+    private List<TrainingTechnique> exerciseTechniques = Collections.emptyList();
+    @Nullable
+    private String selectedExerciseTechniqueId;
     /** True while the catalog has not arrived, or if reading it failed. */
     private boolean techniquesUnavailable = true;
     /** Open plain dialogs, dismissed with the view so they do not leak their window on rotation. */
@@ -126,6 +130,7 @@ public class ExercisePlanSheet extends BottomSheetDialogFragment {
             }
             binding.restInput.setText(String.valueOf(item.restSeconds()));
             binding.notesInput.setText(item.notes());
+            selectedExerciseTechniqueId = item.techniqueId();
             Weight weight = item.weight();
             binding.bodyweightToggle.check(weight != null && weight.isNegative()
                     ? R.id.button_assisted : R.id.button_added);
@@ -133,12 +138,17 @@ public class ExercisePlanSheet extends BottomSheetDialogFragment {
                     ? R.id.button_side_per_side : R.id.button_side_combined);
         } else {
             restoreRows(savedInstanceState);
+            String savedExerciseTech = savedInstanceState.getString(STATE_EXERCISE_TECHNIQUE);
+            selectedExerciseTechniqueId = NO_TECHNIQUE.equals(savedExerciseTech) ? null : savedExerciseTech;
         }
 
         viewModel.techniqueCatalog().observe(getViewLifecycleOwner(), catalog -> {
             techniquesUnavailable = catalog == null;
             setTechniques = catalog == null ? Collections.emptyList() : catalog.ofScope(TechniqueScope.SET);
+            exerciseTechniques = catalog == null
+                    ? Collections.emptyList() : catalog.ofScope(TechniqueScope.EXERCISE);
             refreshAllRowTechniques();
+            refreshExerciseTechnique();
         });
         viewModel.weightUnit().observe(getViewLifecycleOwner(), next -> {
             if (next != null && next != unit) {
@@ -149,6 +159,13 @@ public class ExercisePlanSheet extends BottomSheetDialogFragment {
 
         markCheckedWithIcon(binding.bodyweightToggle);
         markCheckedWithIcon(binding.sideToggle);
+        binding.buttonExerciseTechnique.setOnClickListener(v -> pickExerciseTechnique());
+        binding.buttonExerciseTechniqueInfo.setOnClickListener(v -> {
+            TrainingTechnique technique = findExerciseTechnique(selectedExerciseTechniqueId);
+            if (technique != null) {
+                techniqueExplanation = TechniqueDialogs.showExplanation(requireContext(), technique);
+            }
+        });
         binding.buttonAddSet.setOnClickListener(v -> addRowLikeLast());
         binding.buttonCopyFirst.setOnClickListener(v -> copyFirstRowToAll());
         binding.buttonCancel.setOnClickListener(v -> dismiss());
@@ -172,6 +189,8 @@ public class ExercisePlanSheet extends BottomSheetDialogFragment {
         outState.putStringArrayList(STATE_REPS, reps);
         outState.putStringArrayList(STATE_WEIGHTS, weights);
         outState.putStringArrayList(STATE_TECHNIQUES, techniques);
+        outState.putString(STATE_EXERCISE_TECHNIQUE,
+                selectedExerciseTechniqueId == null ? NO_TECHNIQUE : selectedExerciseTechniqueId);
     }
 
     private void restoreRows(Bundle state) {
@@ -341,6 +360,48 @@ public class ExercisePlanSheet extends BottomSheetDialogFragment {
         return null;
     }
 
+    private void refreshExerciseTechnique() {
+        TrainingTechnique technique = findExerciseTechnique(selectedExerciseTechniqueId);
+        binding.buttonExerciseTechnique.setText(technique == null
+                ? getString(R.string.plan_sheet_exercise_technique_none)
+                : getString(R.string.session_exercise_technique_meta,
+                        technique.code(), technique.name()));
+        binding.buttonExerciseTechniqueInfo.setVisibility(
+                technique == null ? View.GONE : View.VISIBLE);
+        if (technique != null) {
+            binding.buttonExerciseTechniqueInfo.setContentDescription(
+                    getString(R.string.plan_sheet_technique_explain, technique.name()));
+        }
+    }
+
+    private void pickExerciseTechnique() {
+        if (exerciseTechniques.isEmpty()) {
+            showSetsError(getString(techniquesUnavailable
+                    ? R.string.plan_error_technique_unavailable
+                    : R.string.plan_error_technique_invalid));
+            return;
+        }
+        techniquePicker = TechniqueDialogs.showPicker(
+                requireContext(), exerciseTechniques, selectedExerciseTechniqueId,
+                techniqueId -> {
+                    selectedExerciseTechniqueId = techniqueId;
+                    refreshExerciseTechnique();
+                });
+    }
+
+    @Nullable
+    private TrainingTechnique findExerciseTechnique(@Nullable String techniqueId) {
+        if (techniqueId == null) {
+            return null;
+        }
+        for (TrainingTechnique technique : exerciseTechniques) {
+            if (technique.id().equals(techniqueId)) {
+                return technique;
+            }
+        }
+        return null;
+    }
+
     /** Shows a check icon on the selected button of a toggle group (not colour alone). */
     private static void markCheckedWithIcon(MaterialButtonToggleGroup group) {
         group.addOnButtonCheckedListener((g, checkedId, isChecked) -> updateToggleIcons(g));
@@ -427,7 +488,8 @@ public class ExercisePlanSheet extends BottomSheetDialogFragment {
                 ? SideMode.PER_SIDE : SideMode.COMBINED;
         List<ExercisePlanUpdate.Error> errors = viewModel.updatePlan(item.id(), new ExercisePlanUpdate(
                 specs, rest, text(binding.notesInput.getText()),
-                item.unilateral() ? side : SideMode.COMBINED));
+                item.unilateral() ? side : SideMode.COMBINED,
+                selectedExerciseTechniqueId));
         if (errors.isEmpty()) {
             dismiss();
         } else {
@@ -448,8 +510,8 @@ public class ExercisePlanSheet extends BottomSheetDialogFragment {
                 case DURATION_NOT_APPLICABLE, DURATION_OUT_OF_RANGE, REPS_NOT_APPLICABLE -> firstRowRepsError();
                 case NOTES_TOO_LONG -> binding.notesLayout.setError(getString(R.string.plan_error_notes_long));
                 case PER_SIDE_REQUIRES_UNILATERAL -> binding.sideToggle.check(R.id.button_side_combined);
-                case UNKNOWN_TECHNIQUE, TECHNIQUE_NOT_FOR_SETS -> showSetsError(getString(
-                        techniquesUnavailable
+                case UNKNOWN_TECHNIQUE, TECHNIQUE_NOT_FOR_SETS, TECHNIQUE_NOT_FOR_EXERCISES ->
+                        showSetsError(getString(techniquesUnavailable
                                 ? R.string.plan_error_technique_unavailable
                                 : R.string.plan_error_technique_invalid));
             }

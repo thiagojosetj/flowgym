@@ -50,9 +50,10 @@ public class MigrationOnDeviceTest {
         db.close();
 
         // Validates every table, column, index and foreign key against the exported schema.
-        SupportSQLiteDatabase migrated = helper.runMigrationsAndValidate(DB_NAME, 7, true,
+        SupportSQLiteDatabase migrated = helper.runMigrationsAndValidate(DB_NAME, 8, true,
                 AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3, AppDatabase.MIGRATION_3_4,
-                AppDatabase.MIGRATION_4_5, AppDatabase.MIGRATION_5_6, AppDatabase.MIGRATION_6_7);
+                AppDatabase.MIGRATION_4_5, AppDatabase.MIGRATION_5_6, AppDatabase.MIGRATION_6_7,
+                AppDatabase.MIGRATION_7_8);
 
         try (Cursor cursor = migrated.query(
                 "SELECT target_reps_min, technique_id FROM template_set WHERE id = '" + SET_ID + "'")) {
@@ -72,9 +73,10 @@ public class MigrationOnDeviceTest {
         db.close();
 
         SupportSQLiteDatabase migrated =
-                helper.runMigrationsAndValidate(name, 7, true, AppDatabase.MIGRATION_2_3,
+                helper.runMigrationsAndValidate(name, 8, true, AppDatabase.MIGRATION_2_3,
                         AppDatabase.MIGRATION_3_4, AppDatabase.MIGRATION_4_5,
-                        AppDatabase.MIGRATION_5_6, AppDatabase.MIGRATION_6_7);
+                        AppDatabase.MIGRATION_5_6, AppDatabase.MIGRATION_6_7,
+                        AppDatabase.MIGRATION_7_8);
 
         // The session tables exist and the rows that were there are untouched.
         try (Cursor cursor = migrated.query("SELECT COUNT(*) FROM workout_session")) {
@@ -97,8 +99,9 @@ public class MigrationOnDeviceTest {
         db.close();
 
         SupportSQLiteDatabase migrated =
-                helper.runMigrationsAndValidate(name, 7, true, AppDatabase.MIGRATION_4_5,
-                        AppDatabase.MIGRATION_5_6, AppDatabase.MIGRATION_6_7);
+                helper.runMigrationsAndValidate(name, 8, true, AppDatabase.MIGRATION_4_5,
+                        AppDatabase.MIGRATION_5_6, AppDatabase.MIGRATION_6_7,
+                        AppDatabase.MIGRATION_7_8);
 
         try (Cursor cursor = migrated.query(
                 "SELECT code, unit FROM body_metric_definition WHERE code = 'body_weight'")) {
@@ -118,8 +121,8 @@ public class MigrationOnDeviceTest {
         db.close();
 
         SupportSQLiteDatabase migrated =
-                helper.runMigrationsAndValidate(name, 7, true, AppDatabase.MIGRATION_5_6,
-                        AppDatabase.MIGRATION_6_7);
+                helper.runMigrationsAndValidate(name, 8, true, AppDatabase.MIGRATION_5_6,
+                        AppDatabase.MIGRATION_6_7, AppDatabase.MIGRATION_7_8);
 
         try (Cursor cursor = migrated.query("SELECT COUNT(*) FROM personal_record")) {
             assertTrue(cursor.moveToFirst());
@@ -137,13 +140,36 @@ public class MigrationOnDeviceTest {
         db.close();
 
         SupportSQLiteDatabase migrated =
-                helper.runMigrationsAndValidate(name, 7, true, AppDatabase.MIGRATION_6_7);
+                helper.runMigrationsAndValidate(name, 8, true, AppDatabase.MIGRATION_6_7,
+                        AppDatabase.MIGRATION_7_8);
 
         try (Cursor cursor = migrated.query("SELECT COUNT(*) FROM routine")) {
             assertTrue(cursor.moveToFirst());
             assertEquals(0, cursor.getInt(0));
         }
         try (Cursor cursor = migrated.query("SELECT COUNT(*) FROM goal")) {
+            assertTrue(cursor.moveToFirst());
+            assertEquals(0, cursor.getInt(0));
+        }
+        migrated.close();
+    }
+
+    @Test
+    public void migratesFromVersion7CreatingAchievementsAndExerciseTechnique() throws IOException {
+        String name = "migration-device-test-7.db";
+        SupportSQLiteDatabase db = helper.createDatabase(name, 7);
+        db.execSQL("INSERT INTO app_metadata (meta_key, meta_value) VALUES ('current_user_id', 'user-1')");
+        db.execSQL("INSERT INTO user_profile (id, is_local, created_at, updated_at) VALUES ('user-1', 1, 0, 0)");
+        db.close();
+
+        SupportSQLiteDatabase migrated =
+                helper.runMigrationsAndValidate(name, 8, true, AppDatabase.MIGRATION_7_8);
+
+        try (Cursor cursor = migrated.query("SELECT COUNT(*) FROM achievement_definition")) {
+            assertTrue(cursor.moveToFirst());
+            assertEquals(0, cursor.getInt(0));
+        }
+        try (Cursor cursor = migrated.query("SELECT COUNT(*) FROM user_achievement")) {
             assertTrue(cursor.moveToFirst());
             assertEquals(0, cursor.getInt(0));
         }

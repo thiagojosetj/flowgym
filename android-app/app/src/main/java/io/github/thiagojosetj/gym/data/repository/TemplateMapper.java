@@ -87,7 +87,7 @@ final class TemplateMapper {
         for (TemplateExerciseRow row : exerciseRows) {
             List<SetPlan> sets = setsByExercise.get(row.id);
             exercises.add(TemplateExerciseDraft.restore(row.id, toRef(row.exercise), row.restSeconds, row.notes,
-                    row.sideMode, sets == null ? new ArrayList<>() : sets));
+                    row.sideMode, row.techniqueId, sets == null ? new ArrayList<>() : sets));
         }
         return TemplateDraft.existing(root.id, root.name, root.description, root.notes, exercises, ids);
     }
@@ -115,6 +115,7 @@ final class TemplateMapper {
             entity.restSeconds = e.restSeconds();
             entity.notes = e.notes();
             entity.sideMode = e.sideMode();
+            entity.techniqueId = e.techniqueId();
             result.add(entity);
         }
         return result;

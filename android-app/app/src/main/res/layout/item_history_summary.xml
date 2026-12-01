@@ -178,6 +178,58 @@
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 
+    <!-- Achievements unlocked on this session (PRODUCT_SPEC §13 / HIS-01) -->
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/session_achievements_card"
+        style="?attr/materialCardViewOutlinedStyle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_l"
+        android:visibility="gone"
+        tools:visibility="visible">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="@dimen/space_l">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:baselineAligned="false"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/session_achievements_badge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="@dimen/space_s"
+                    android:importantForAccessibility="no"
+                    android:text="@string/achievement_badge"
+                    android:textAppearance="?attr/textAppearanceLabelLarge"
+                    android:textColor="?attr/colorPrimary" />
+
+                <TextView
+                    android:id="@+id/session_achievements_title"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:accessibilityHeading="true"
+                    android:textAppearance="?attr/textAppearanceTitleSmall"
+                    tools:text="2 conquistas desbloqueadas" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/session_achievements_rows"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_xs"
+                android:orientation="vertical" />
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+
     <!-- Comparison with the previous session of the same workout (PRODUCT_SPEC section 11) -->
     <com.google.android.material.card.MaterialCardView
         style="?attr/materialCardViewOutlinedStyle"

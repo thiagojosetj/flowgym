@@ -236,7 +236,7 @@ public final class TemplateDraft {
                         set.restSecondsOverride(), set.techniqueId()));
             }
             copies.add(new TemplateExerciseDraft(ids.newId(), source.exercise(), source.restSeconds(),
-                    source.notes(), source.sideMode(), sets));
+                    source.notes(), source.sideMode(), source.techniqueId(), sets));
         }
         TemplateDraft copy = new TemplateDraft(ids.newId(), true, ids, copyName, description, notes, copies);
         copy.modified = true;

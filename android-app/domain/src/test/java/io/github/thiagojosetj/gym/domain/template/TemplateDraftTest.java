@@ -48,8 +48,10 @@ public class TemplateDraftTest {
             TechniqueScope.SET, true, "Reduza a carga e continue", "20% a 30% por queda");
     private static final TrainingTechnique SUPERSET = new TrainingTechnique("t-superset", "SS", "Supersérie",
             TechniqueScope.GROUP, true, "Dois exercícios seguidos", "Descanse ao final da dupla");
+    private static final TrainingTechnique PYRAMID = new TrainingTechnique("t-pir", "PIR", "Pirâmide crescente",
+            TechniqueScope.EXERCISE, true, "Aumente a carga por série", "Reduza reps ao subir carga");
     private static final TechniqueCatalog CATALOG =
-            new TechniqueCatalog(Arrays.asList(WARM_UP, DROP_SET, SUPERSET));
+            new TechniqueCatalog(Arrays.asList(WARM_UP, DROP_SET, SUPERSET, PYRAMID));
 
     private IdGenerator ids;
 
@@ -270,6 +272,29 @@ public class TemplateDraftTest {
         TemplateDraft copy = draft.duplicate(" (cópia)");
 
         assertEquals(Arrays.asList(WARM_UP.id(), null), copy.exercises().get(0).techniqueIds());
+    }
+
+    @Test
+    public void exerciseScopeTechniqueRejectsWrongScopeAndSurvivesDuplicate() {
+        TemplateDraft draft = TemplateDraft.newTemplate(ids);
+        draft.rename("Pirâmide");
+        TemplateExerciseDraft bench = draft.addExercises(
+                Collections.singletonList(BENCH), TemplateDefaults.standard()).get(0);
+
+        List<ExercisePlanUpdate.Error> wrongScope = draft.updateExercisePlan(bench.id(),
+                ExercisePlanUpdate.uniform(3, RepRange.exactly(10), null, null, 90, null,
+                        SideMode.COMBINED, WARM_UP.id()),
+                CATALOG);
+        assertTrue(wrongScope.contains(ExercisePlanUpdate.Error.TECHNIQUE_NOT_FOR_EXERCISES));
+        assertNull(draft.findExercise(bench.id()).techniqueId());
+
+        List<ExercisePlanUpdate.Error> valid = draft.updateExercisePlan(bench.id(),
+                ExercisePlanUpdate.uniform(3, RepRange.between(6, 12), null, null, 90, null,
+                        SideMode.COMBINED, PYRAMID.id()),
+                CATALOG);
+        assertTrue(valid.isEmpty());
+        assertEquals(PYRAMID.id(), draft.findExercise(bench.id()).techniqueId());
+        assertEquals(PYRAMID.id(), draft.duplicate(" (cópia)").exercises().get(0).techniqueId());
     }
 
     @Test

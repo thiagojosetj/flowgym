@@ -62,7 +62,8 @@ public class MigrationTest {
         database = Room.databaseBuilder(context, AppDatabase.class, DB_NAME)
                 .addMigrations(AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3,
                         AppDatabase.MIGRATION_3_4, AppDatabase.MIGRATION_4_5,
-                        AppDatabase.MIGRATION_5_6, AppDatabase.MIGRATION_6_7)
+                        AppDatabase.MIGRATION_5_6, AppDatabase.MIGRATION_6_7,
+                        AppDatabase.MIGRATION_7_8)
                 .allowMainThreadQueries()
                 .build();
         // Opening runs every migration and validates the schema against the current version.
@@ -209,6 +210,53 @@ public class MigrationTest {
                 + " is_active, created_at, updated_at, sync_status)"
                 + " VALUES ('g-1', 'user-1', 'SESSIONS_PER_WEEK', 4, '2026-09-21', NULL, 1, 30, 30, 'PENDING')");
         assertEquals(1, count("SELECT COUNT(*) FROM goal WHERE id = 'g-1'"));
+
+        // v8: template_exercise.technique_id (ON DELETE SET NULL), session_exercise.technique_id,
+        // and achievement_definition / achievement_tier / user_achievement (ON DELETE SET NULL on session).
+        db.execSQL("INSERT INTO training_technique (id, code, name, scope, counts_as_working_set,"
+                + " sort_order, is_active, created_at, updated_at)"
+                + " VALUES ('t-pyr', 'PIR', 'Pirâmide crescente', 'EXERCISE', 1, 1, 1, 0, 0)");
+        db.execSQL("UPDATE template_exercise SET technique_id = 't-pyr' WHERE id = 'te-1'");
+        db.execSQL("DELETE FROM training_technique WHERE id = 't-pyr'");
+        try (Cursor te = db.query("SELECT technique_id FROM template_exercise WHERE id = 'te-1'")) {
+            assertTrue(te.moveToFirst());
+            assertTrue("ON DELETE SET NULL on template_exercise.technique_id", te.isNull(0));
+        }
+
+        db.execSQL("INSERT INTO achievement_definition (id, owner_user_id, code, category, name,"
+                + " description, icon_key, rule_type, exercise_id, sort_order, is_active)"
+                + " VALUES ('ad-1', NULL, 'EXP_SESSIONS', 'EXPERIENCE', 'Consistente',"
+                + " 'Conclua treinos', 'ic_medal', 'TOTAL_SESSIONS', NULL, 1, 1)");
+        db.execSQL("INSERT INTO achievement_tier (id, definition_id, level, name, threshold)"
+                + " VALUES ('at-1', 'ad-1', 1, 'Bronze', 1)");
+        db.execSQL("INSERT INTO workout_session (id, owner_user_id, template_id, name, status,"
+                + " started_at, time_zone, local_date, total_paused_ms, created_at, updated_at, sync_status)"
+                + " VALUES ('s-ach', 'user-1', '" + TEMPLATE_ID + "', 'Push A', 'COMPLETED',"
+                + " 40, 'America/Sao_Paulo', '2026-09-21', 0, 40, 40, 'PENDING')");
+        db.execSQL("INSERT INTO user_achievement (id, owner_user_id, definition_id, tier_id,"
+                + " unlocked_at, session_id)"
+                + " VALUES ('ua-1', 'user-1', 'ad-1', 'at-1', 45, 's-ach')");
+
+        boolean duplicateUnlockRejected = false;
+        try {
+            db.execSQL("INSERT INTO user_achievement (id, owner_user_id, definition_id, tier_id,"
+                    + " unlocked_at, session_id)"
+                    + " VALUES ('ua-dup', 'user-1', 'ad-1', 'at-1', 50, 's-ach')");
+        } catch (SQLiteConstraintException expected) {
+            duplicateUnlockRejected = true;
+        }
+        assertTrue("unique index on (owner_user_id, tier_id) must reject duplicates",
+                duplicateUnlockRejected);
+
+        db.execSQL("DELETE FROM workout_session WHERE id = 's-ach'");
+        try (Cursor ua = db.query("SELECT session_id FROM user_achievement WHERE id = 'ua-1'")) {
+            assertTrue(ua.moveToFirst());
+            assertTrue("ON DELETE SET NULL must preserve unlocked achievement when session row is deleted",
+                    ua.isNull(0));
+        }
+        db.execSQL("DELETE FROM achievement_definition WHERE id = 'ad-1'");
+        assertEquals(0, count("SELECT COUNT(*) FROM achievement_tier"));
+        assertEquals(0, count("SELECT COUNT(*) FROM user_achievement"));
     }
 
     /** Creates the v1 database exactly as Room would have left it (schema + identity hash). */

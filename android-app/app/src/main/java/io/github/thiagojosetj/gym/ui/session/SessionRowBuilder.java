@@ -63,7 +63,8 @@ final class SessionRowBuilder {
                     exercise.sets().size(),
                     isCollapsed,
                     emptyToNull(exercise.permanentNotes()),
-                    restLabelOf(exercise, group)));
+                    restLabelOf(exercise, group),
+                    exercise.techniqueCode()));
             if (isCollapsed) {
                 continue;
             }

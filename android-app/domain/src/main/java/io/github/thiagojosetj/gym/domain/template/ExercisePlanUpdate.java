@@ -16,9 +16,11 @@ import io.github.thiagojosetj.gym.domain.technique.TrainingTechnique;
  * The new plan for one template exercise: one {@link SetSpec} per set (so sets may differ, e.g. a
  * warm-up then three working sets, or a pyramid), plus the values that belong to the exercise.
  *
- * @param notes permanent note for this exercise in this template, may be null
+ * @param notes       permanent note for this exercise in this template, may be null
+ * @param techniqueId optional exercise-scope technique id (e.g. PIR / PIV), may be null
  */
-public record ExercisePlanUpdate(List<SetSpec> sets, int restSeconds, String notes, SideMode sideMode) {
+public record ExercisePlanUpdate(List<SetSpec> sets, int restSeconds, String notes,
+                                 SideMode sideMode, String techniqueId) {
 
     /** Why an update cannot be applied. The UI maps each code to a localized message. */
     public enum Error {
@@ -33,24 +35,38 @@ public record ExercisePlanUpdate(List<SetSpec> sets, int restSeconds, String not
         NOTES_TOO_LONG,
         PER_SIDE_REQUIRES_UNILATERAL,
         UNKNOWN_TECHNIQUE,
-        TECHNIQUE_NOT_FOR_SETS
+        TECHNIQUE_NOT_FOR_SETS,
+        TECHNIQUE_NOT_FOR_EXERCISES
     }
 
     public ExercisePlanUpdate {
         sets = sets == null
                 ? Collections.emptyList()
                 : Collections.unmodifiableList(new ArrayList<>(sets));
+        techniqueId = techniqueId == null || techniqueId.trim().isEmpty()
+                ? null
+                : techniqueId.trim();
+    }
+
+    public ExercisePlanUpdate(List<SetSpec> sets, int restSeconds, String notes, SideMode sideMode) {
+        this(sets, restSeconds, notes, sideMode, null);
     }
 
     /** Every set with the same plan — the common case ("4 × 8–10 × 40 kg"). */
     public static ExercisePlanUpdate uniform(int setCount, RepRange reps, Weight weight,
                                              Integer durationSeconds, int restSeconds, String notes,
                                              SideMode sideMode) {
+        return uniform(setCount, reps, weight, durationSeconds, restSeconds, notes, sideMode, null);
+    }
+
+    public static ExercisePlanUpdate uniform(int setCount, RepRange reps, Weight weight,
+                                             Integer durationSeconds, int restSeconds, String notes,
+                                             SideMode sideMode, String techniqueId) {
         List<SetSpec> sets = new ArrayList<>(Math.max(0, setCount));
         for (int i = 0; i < setCount; i++) {
             sets.add(SetSpec.of(reps, weight, durationSeconds));
         }
-        return new ExercisePlanUpdate(sets, restSeconds, notes, sideMode);
+        return new ExercisePlanUpdate(sets, restSeconds, notes, sideMode, techniqueId);
     }
 
     public int setCount() {
@@ -74,6 +90,14 @@ public record ExercisePlanUpdate(List<SetSpec> sets, int restSeconds, String not
         }
         for (SetSpec set : sets) {
             checkSet(set, tracking, techniques, errors);
+        }
+        if (techniqueId != null) {
+            TrainingTechnique technique = techniques.byId(techniqueId);
+            if (technique == null) {
+                errors.add(Error.UNKNOWN_TECHNIQUE);
+            } else if (technique.scope() != TechniqueScope.EXERCISE) {
+                errors.add(Error.TECHNIQUE_NOT_FOR_EXERCISES);
+            }
         }
         if (notes != null && notes.length() > TemplateRules.MAX_NOTES_LENGTH) {
             errors.add(Error.NOTES_TOO_LONG);

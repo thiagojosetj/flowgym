@@ -15,6 +15,8 @@ import io.github.thiagojosetj.gym.domain.model.TrackingType;
  *
  * @param permanentNotes note that belongs to the template ("Banco no terceiro encaixe")
  * @param notes          note written during this session
+ * @param techniqueId    optional snapshotted exercise-scope technique id (e.g. PIR / PIV)
+ * @param techniqueCode  optional snapshotted exercise-scope technique short code (e.g. "PIR")
  */
 public record SessionExercise(
         String id,
@@ -30,12 +32,63 @@ public record SessionExercise(
         String permanentNotes,
         String notes,
         String primaryEquipmentCode,
-        List<LoggedSet> sets) {
+        List<LoggedSet> sets,
+        String techniqueId,
+        String techniqueCode) {
 
     public SessionExercise {
         sets = sets == null
                 ? Collections.emptyList()
                 : Collections.unmodifiableList(new ArrayList<>(sets));
+        techniqueId = techniqueId == null || techniqueId.trim().isEmpty()
+                ? null
+                : techniqueId.trim();
+        techniqueCode = techniqueCode == null || techniqueCode.trim().isEmpty()
+                ? null
+                : techniqueCode.trim();
+    }
+
+    /** Backwards-compatible constructor with techniqueId and no code attached. */
+    public SessionExercise(
+            String id,
+            String exerciseId,
+            int position,
+            String name,
+            TrackingType trackingType,
+            LoadBasis loadBasis,
+            int implementCount,
+            Laterality laterality,
+            SideMode sideMode,
+            int restSeconds,
+            String permanentNotes,
+            String notes,
+            String primaryEquipmentCode,
+            List<LoggedSet> sets,
+            String techniqueId) {
+        this(id, exerciseId, position, name, trackingType, loadBasis, implementCount, laterality,
+                sideMode, restSeconds, permanentNotes, notes, primaryEquipmentCode, sets,
+                techniqueId, null);
+    }
+
+    /** Backwards-compatible constructor with no exercise-scope technique attached. */
+    public SessionExercise(
+            String id,
+            String exerciseId,
+            int position,
+            String name,
+            TrackingType trackingType,
+            LoadBasis loadBasis,
+            int implementCount,
+            Laterality laterality,
+            SideMode sideMode,
+            int restSeconds,
+            String permanentNotes,
+            String notes,
+            String primaryEquipmentCode,
+            List<LoggedSet> sets) {
+        this(id, exerciseId, position, name, trackingType, loadBasis, implementCount, laterality,
+                sideMode, restSeconds, permanentNotes, notes, primaryEquipmentCode, sets,
+                null, null);
     }
 
     public boolean isUnilateral() {

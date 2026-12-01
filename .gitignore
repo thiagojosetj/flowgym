@@ -83,6 +83,8 @@ desktop.ini
 # ---------- Local tooling ----------
 .claude/settings.local.json
 tmp/
+__pycache__/
+*.pyc
 
 # Cópias do banco tiradas do aparelho (docs/DEVICE_TESTING.md §0). Contêm os treinos, as sessões
 # e o histórico REAIS de quem usou o app, e este repositório é PÚBLICO. O certo é guardá-las fora

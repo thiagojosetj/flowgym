@@ -115,6 +115,10 @@ public class ProgressFragment extends Fragment {
                     SafeNavigation.navigate(ProgressFragment.this, R.id.action_progress_to_body_weight);
                     return true;
                 }
+                if (item.getItemId() == R.id.action_achievements) {
+                    SafeNavigation.navigate(ProgressFragment.this, R.id.action_progress_to_achievements);
+                    return true;
+                }
                 return false;
             }
         }, getViewLifecycleOwner(), Lifecycle.State.RESUMED);

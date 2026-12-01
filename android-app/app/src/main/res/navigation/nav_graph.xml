@@ -66,6 +66,9 @@
         <action
             android:id="@+id/action_progress_to_body_weight"
             app:destination="@id/bodyWeightFragment" />
+        <action
+            android:id="@+id/action_progress_to_achievements"
+            app:destination="@id/achievementsFragment" />
     </fragment>
 
     <!-- Body weight tracking and trend chart (PRG-05). -->
@@ -73,6 +76,12 @@
         android:id="@+id/bodyWeightFragment"
         android:name="io.github.thiagojosetj.gym.ui.progress.BodyWeightFragment"
         android:label="@string/body_weight_title" />
+
+    <!-- Progressive achievements and category filters (Phase 7 / PRODUCT_SPEC §13). -->
+    <fragment
+        android:id="@+id/achievementsFragment"
+        android:name="io.github.thiagojosetj.gym.ui.progress.AchievementsFragment"
+        android:label="@string/achievements_title" />
 
     <fragment
         android:id="@+id/exerciseLibraryFragment"

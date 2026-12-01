@@ -28,7 +28,21 @@ public interface SessionRow {
             int totalSets,
             boolean collapsed,
             String permanentNotes,
-            String restLabel) implements SessionRow {
+            String restLabel,
+            String techniqueCode) implements SessionRow {
+
+        public ExerciseHeader(
+                String id,
+                String name,
+                String spokenName,
+                int completedSets,
+                int totalSets,
+                boolean collapsed,
+                String permanentNotes,
+                String restLabel) {
+            this(id, name, spokenName, completedSets, totalSets, collapsed,
+                    permanentNotes, restLabel, null);
+        }
     }
 
     /**

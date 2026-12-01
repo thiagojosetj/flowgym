@@ -20,22 +20,36 @@ public final class TemplateExerciseDraft {
     private int restSeconds;
     private String notes;
     private SideMode sideMode;
+    private String techniqueId;
     private final List<SetPlan> sets;
 
     TemplateExerciseDraft(String id, ExerciseRef exercise, int restSeconds, String notes,
                           SideMode sideMode, List<SetPlan> sets) {
+        this(id, exercise, restSeconds, notes, sideMode, null, sets);
+    }
+
+    TemplateExerciseDraft(String id, ExerciseRef exercise, int restSeconds, String notes,
+                          SideMode sideMode, String techniqueId, List<SetPlan> sets) {
         this.id = Objects.requireNonNull(id, "id");
         this.exercise = Objects.requireNonNull(exercise, "exercise");
         this.restSeconds = restSeconds;
         this.notes = notes;
         this.sideMode = Objects.requireNonNull(sideMode, "sideMode");
+        this.techniqueId = blankToNull(techniqueId);
         this.sets = new ArrayList<>(sets);
     }
 
     /** Rebuilds a persisted exercise (used by the data layer when loading a template). */
     public static TemplateExerciseDraft restore(String id, ExerciseRef exercise, int restSeconds,
                                                 String notes, SideMode sideMode, List<SetPlan> sets) {
-        return new TemplateExerciseDraft(id, exercise, restSeconds, notes, sideMode, sets);
+        return new TemplateExerciseDraft(id, exercise, restSeconds, notes, sideMode, null, sets);
+    }
+
+    /** Rebuilds a persisted exercise including its optional exercise-scope technique id. */
+    public static TemplateExerciseDraft restore(String id, ExerciseRef exercise, int restSeconds,
+                                                String notes, SideMode sideMode, String techniqueId,
+                                                List<SetPlan> sets) {
+        return new TemplateExerciseDraft(id, exercise, restSeconds, notes, sideMode, techniqueId, sets);
     }
 
     public String id() {
@@ -56,6 +70,10 @@ public final class TemplateExerciseDraft {
 
     public SideMode sideMode() {
         return sideMode;
+    }
+
+    public String techniqueId() {
+        return techniqueId;
     }
 
     public List<SetPlan> sets() {
@@ -149,15 +167,18 @@ public final class TemplateExerciseDraft {
                     spec.techniqueId()));
         }
         String newNotes = blankToNull(update.notes());
+        String newTechniqueId = blankToNull(update.techniqueId());
         boolean changed = !rebuilt.equals(sets) // SetPlan is a record: compares id and every value
                 || restSeconds != update.restSeconds()
                 || !Objects.equals(notes, newNotes)
-                || sideMode != update.sideMode();
+                || sideMode != update.sideMode()
+                || !Objects.equals(techniqueId, newTechniqueId);
         sets.clear();
         sets.addAll(rebuilt);
         restSeconds = update.restSeconds();
         notes = newNotes;
         sideMode = update.sideMode();
+        techniqueId = newTechniqueId;
         return changed;
     }
 

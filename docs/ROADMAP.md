@@ -191,8 +191,13 @@ camada de compatibilidade: é o caso mais severo possível.
   título "Treinos" — no Robolectric o texto mede 1 px por caractere, então o teste prova que o
   rótulo está lá e **não** que ele cabe. E o Snackbar com "Desfazer" (o teste não o verifica: ver
   o comentário no topo do `TemplateFlowTest`).
-- ⬜ Técnicas de escopo exercício (pirâmides). **Fila da migração v5 (destravada)**:
-  `template_exercise` não tem coluna de técnica, então PIR e PIV seguem sem uso.
+- ✅ **Técnicas de escopo exercício (`PIR`/`PIV`, Fase 2/8)** (30/11/2026): colunas
+  `template_exercise.technique_id` (`ON DELETE SET NULL`) e `session_exercise.technique_id`
+  adicionadas na migração **v8**, validação `TECHNIQUE_NOT_FOR_EXERCISES` em `ExercisePlanUpdate`,
+  seletor com explicação `ⓘ` em `ExercisePlanSheet` e selo `PIR`/`PIV` no editor, treino ativo e
+  detalhe histórico (`HIS-01`).
+  - ⬜ **Validar no aparelho:** cabeçalho horizontal de técnica na `ExercisePlanSheet` com fonte
+    ampliada a 360 dp e exibição do selo `PIR`/`PIV` no detalhe da sessão.
 - ✅ Exercícios personalizados do usuário (implementado em 29/11/2026 — ver Fase 1, LIB-06). Sem
   migração.
 
@@ -285,8 +290,8 @@ achados ao implementar: **salvar** um treino desagrupava tudo (o rascunho não c
   **descartadas** não entram: "terminou" não é "aconteceu".
 - ✅ Detalhe de uma sessão antiga montado **só dos snapshots** gravados por ela — editar ou renomear o
   treino depois não muda o que está lá.
-- ✅ Resumo (HIS-01, incluindo destaque de recordes pessoais na finalização e cartão/selo `"PR"` no
-  detalhe desde a v6 em 30/11/2026; restam apenas medalhas da Fase 7): duração total e efetiva,
+- ✅ Resumo (HIS-01, incluindo destaque de recordes pessoais e conquistas desbloqueadas na
+  finalização e no detalhe desde as versões v6 e v8 em 30/11/2026): duração total e efetiva,
   séries, repetições, volume e a linha "N séries não incluídas no volume", calculados pelo mesmo
   `SessionVolume` que a tela de finalização usa.
 - ✅ Comparação com a **sessão anterior do mesmo treino** (§11): volume, séries, repetições e tempo
@@ -578,8 +583,29 @@ achados ao implementar: **salvar** um treino desagrupava tudo (o rascunho não c
   (`MaterialDatePicker`) + teclado numérico para horário/antecedência/meta, e layout a 360 dp com
   fonte ampliada e TalkBack em `HomeFragment`, `RoutineListFragment` e `RoutineEditorFragment`.
 
-### Fase 7 — Conquistas ⬜
-Definições como dados, níveis, progresso, modal de desbloqueio.
+### Fase 7 — Conquistas ✅ (código/JVM)
+- ✅ **Catálogo, engine pura e persistência v8** (30/11/2026): pacotes `domain.achievement` (API
+  28+, monotonicidade Q5 sem revogação ao apagar sessões), tabelas `achievement_definition`,
+  `achievement_tier` e `user_achievement` (`ON DELETE SET NULL` em `session_id`, índice único
+  `(owner_user_id, tier_id)` em `MIGRATION_7_8`), semente determinística para todas as 6
+  categorias (`BundledAchievements`, 9 definições × 4 níveis = 36 medalhas), cálculo via
+  `AchievementRepository` reaproveitando `SessionVolume`, `ConsistencyMetrics`, `AdherenceMetrics` e
+  `PersonalRecordDao`, e avaliação automática ao finalizar em `ActiveSessionRepository.finish`.
+- ✅ **UI de conquistas** (30/11/2026): resumo de finalização e `HIS-01` (`SessionDetailFragment` /
+  `item_history_summary.xml`) com cartão dedicado, entrada `"Conquistas"` em `menu_progress` e tela
+  `AchievementsFragment` com contagem total, filtro por categoria e progresso até o próximo nível.
+- **Mutação (10/10 mortas via `mut.py`):** `AchievementEvaluator` (`>=` → `>`, remoção da guarda
+  Q5 `prior != null`, `EXERCISE_MAX_WEIGHT_GRAMS` retornando 0), `ExercisePlanUpdate`
+  (`TECHNIQUE_NOT_FOR_EXERCISES`), `TemplateMapper` (`techniqueId` perdido),
+  `ActiveSessionRepository` (`techniqueId` perdido no snapshot e omissão de
+  `evaluateAndUnlockSync`), `HistoryRepository` (`findUnlockedBySessionSync` omitido),
+  `ActiveSessionFragment` (ocultação no resumo final) e `AchievementsViewModel` (ignorar filtro por
+  categoria). Testado em `AchievementEvaluatorTest`, `TemplateDraftTest`,
+  `AchievementRepositoryTest` e `AchievementsAndPyramidFlowTest`.
+- ⬜ **Validar no aparelho (Fase 7 / v8 / Técnicas de exercício):** migração `v7 → v8` no SQLite
+  real via `MigrationOnDeviceTest`, diálogo de finalização com múltiplas conquistas, barra de menu
+  com `"Conquistas"` + `"Peso corporal"` na aba Progresso e layout de `AchievementsFragment` a
+  360 dp com fonte ampliada e TalkBack.
 
 ### Fase 8 — Backend ⬜
 Spring Boot 4 + PostgreSQL + Flyway + OpenAPI; contas (e-mail/senha, recuperação, verificação,

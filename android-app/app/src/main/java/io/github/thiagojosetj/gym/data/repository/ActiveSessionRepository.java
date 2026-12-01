@@ -34,6 +34,7 @@ import io.github.thiagojosetj.gym.data.local.row.PreviousSetRow;
 import io.github.thiagojosetj.gym.data.local.row.SessionHeaderRow;
 import io.github.thiagojosetj.gym.data.local.row.TemplateExerciseRow;
 import io.github.thiagojosetj.gym.data.local.row.TemplateGroupRow;
+import io.github.thiagojosetj.gym.domain.achievement.UnlockedBadge;
 import io.github.thiagojosetj.gym.domain.progress.PersonalRecordEntry;
 import io.github.thiagojosetj.gym.domain.session.ActiveSession;
 import io.github.thiagojosetj.gym.domain.session.FinishReview;
@@ -83,6 +84,7 @@ public final class ActiveSessionRepository {
     private final TemplateDao templates;
     private final UserRepository users;
     private final PersonalRecordRepository personalRecords;
+    private final AchievementRepository achievements;
     private final RoutineReminderScheduler routineReminders;
     private final AppExecutors executors;
     private final Clock clock;
@@ -96,6 +98,7 @@ public final class ActiveSessionRepository {
      */
     public ActiveSessionRepository(AppDatabase database, UserRepository users,
                                    PersonalRecordRepository personalRecords,
+                                   AchievementRepository achievements,
                                    RoutineReminderScheduler routineReminders,
                                    AppExecutors executors, Clock clock, Supplier<ZoneId> zone,
                                    IdGenerator ids) {
@@ -104,6 +107,7 @@ public final class ActiveSessionRepository {
         this.templates = database.templateDao();
         this.users = users;
         this.personalRecords = personalRecords;
+        this.achievements = achievements;
         this.routineReminders = routineReminders;
         this.executors = executors;
         this.clock = clock;
@@ -306,8 +310,9 @@ public final class ActiveSessionRepository {
                                     requireHeader(sessionId),
                                     dao.findRows(sessionId), dao.findPreviousSets(sessionId)),
                             session.endedAt == null ? now : session.endedAt);
-                    summary[0] = base.withAchievedRecords(
-                            personalRecords.findAchievedBySessionSync(sessionId));
+                    summary[0] = base
+                            .withAchievedRecords(personalRecords.findAchievedBySessionSync(sessionId))
+                            .withUnlockedAchievements(achievements.findUnlockedBySessionSync(sessionId));
                     return;
                 }
                 ActiveSession snapshot = SessionMapper.toSession(requireHeader(sessionId),
@@ -340,10 +345,14 @@ public final class ActiveSessionRepository {
                     }
                 }
 
+                List<UnlockedBadge> unlocked =
+                        achievements.evaluateAndUnlockSync(session.ownerUserId, sessionId, now);
+
                 // Re-read so the summary describes what is now in the database, not what was planned.
                 summary[0] = SessionSummary.of(SessionMapper.toSession(requireHeader(sessionId),
                         dao.findRows(sessionId), dao.findPreviousSets(sessionId)), now)
-                        .withAchievedRecords(achieved);
+                        .withAchievedRecords(achieved)
+                        .withUnlockedAchievements(unlocked);
                 routineReminders.refreshSync();
             });
             return summary[0];
@@ -754,6 +763,7 @@ public final class ActiveSessionRepository {
         entity.sideMode = row.sideMode;
         entity.restSeconds = row.restSeconds;
         entity.permanentNotes = row.notes;
+        entity.techniqueId = row.techniqueId;
         // Frozen here: "anterior" keeps showing what it showed on the day (PRODUCT_SPEC section 11).
         entity.previousSessionExerciseId = dao.findPreviousSessionExerciseId(row.exercise.id);
         return entity;

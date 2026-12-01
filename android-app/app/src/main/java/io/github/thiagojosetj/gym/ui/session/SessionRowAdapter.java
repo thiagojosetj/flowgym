@@ -139,10 +139,18 @@ final class SessionRowAdapter extends ListAdapter<SessionRow, RecyclerView.ViewH
             String progress = views.getRoot().getContext().getString(R.string.session_exercise_progress,
                     header.completedSets(), header.totalSets());
             String separator = views.getRoot().getContext().getString(R.string.separator_dot);
-            views.meta.setText(header.restLabel() == null
-                    ? progress
-                    : progress + separator + views.getRoot().getContext()
-                    .getString(R.string.session_rest_title) + " " + header.restLabel());
+            StringBuilder meta = new StringBuilder();
+            if (header.techniqueCode() != null) {
+                meta.append(header.techniqueCode()).append(separator);
+            }
+            meta.append(progress);
+            if (header.restLabel() != null) {
+                meta.append(separator)
+                        .append(views.getRoot().getContext().getString(R.string.session_rest_title))
+                        .append(" ")
+                        .append(header.restLabel());
+            }
+            views.meta.setText(meta.toString());
             views.permanentNotes.setText(header.permanentNotes());
             views.permanentNotes.setVisibility(header.permanentNotes() == null ? View.GONE : View.VISIBLE);
             views.collapseIcon.setRotation(header.collapsed() ? 0f : 180f);

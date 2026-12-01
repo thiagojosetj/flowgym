@@ -26,6 +26,10 @@ public class TemplateExerciseRow {
     @Nullable
     public String groupId;
 
+    /** Optional exercise-scope technique id (e.g. PIR / PIV), or null when standard. */
+    @Nullable
+    public String techniqueId;
+
     @Embedded(prefix = "ex_")
     @NonNull
     public ExerciseRefRow exercise = new ExerciseRefRow();

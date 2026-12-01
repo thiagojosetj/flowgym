@@ -9,6 +9,7 @@ import java.time.ZoneId;
 import io.github.thiagojosetj.gym.core.AppExecutors;
 import io.github.thiagojosetj.gym.data.local.AppDatabase;
 import io.github.thiagojosetj.gym.data.prefs.UiPreferences;
+import io.github.thiagojosetj.gym.data.repository.AchievementRepository;
 import io.github.thiagojosetj.gym.data.repository.ActiveSessionRepository;
 import io.github.thiagojosetj.gym.data.repository.BodyMeasurementRepository;
 import io.github.thiagojosetj.gym.data.repository.ExerciseRepository;
@@ -52,6 +53,7 @@ public final class AppContainer {
     public final HistoryRepository history;
     public final ProgressRepository progress;
     public final PersonalRecordRepository personalRecords;
+    public final AchievementRepository achievements;
     public final BodyMeasurementRepository bodyMeasurements;
     public final RoutineReminderScheduler routineReminders;
     public final RoutineRepository routines;
@@ -100,13 +102,15 @@ public final class AppContainer {
         this.techniques = new TechniqueRepository(database.techniqueDao(), executors);
         this.settings = new SettingsRepository(database.userSettingDao(), users, executors, clock);
         this.personalRecords = new PersonalRecordRepository(database, users, executors, ids);
+        this.achievements = new AchievementRepository(
+                database, users, executors, clock, () -> zone, ids);
         this.routineReminders = new RoutineReminderScheduler(
                 database, clock, () -> zone, executors, reminderGateway);
         // The zone is resolved per session (see the repository): the process can outlive a change.
         this.activeSessions = new ActiveSessionRepository(database, users, personalRecords,
-                routineReminders, executors, clock, () -> zone, ids);
+                achievements, routineReminders, executors, clock, () -> zone, ids);
         this.history = new HistoryRepository(
-                database, personalRecords, routineReminders, executors, clock);
+                database, personalRecords, achievements, routineReminders, executors, clock);
         this.progress = new ProgressRepository(database, personalRecords, executors);
         this.bodyMeasurements = new BodyMeasurementRepository(database, users, executors, clock, ids);
         this.routines = new RoutineRepository(database, users, activeSessions, routineReminders,
@@ -123,6 +127,7 @@ public final class AppContainer {
         executors.diskIO().execute(() -> {
             users.ensureCurrentUser();
             bodyMeasurements.ensureDefinitions();
+            achievements.ensureDefinitionsSync();
             personalRecords.ensureBackfilled();
             routineReminders.refreshSync();
             try {

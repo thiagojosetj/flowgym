@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import io.github.thiagojosetj.gym.domain.achievement.UnlockedBadge;
 import io.github.thiagojosetj.gym.domain.progress.PersonalRecordEntry;
 
 /**
@@ -80,12 +81,23 @@ public record SessionDetail(
                                    List<SessionExercise> previousExercises,
                                    long previousStartedAt, String previousTimeZone,
                                    List<PersonalRecordEntry> achievedRecords) {
+        return of(session, localDate, timeZone, rating, previous, previousExercises,
+                previousStartedAt, previousTimeZone, achievedRecords, Collections.emptyList());
+    }
+
+    public static SessionDetail of(ActiveSession session, String localDate, String timeZone,
+                                   Integer rating, SessionSummary previous,
+                                   List<SessionExercise> previousExercises,
+                                   long previousStartedAt, String previousTimeZone,
+                                   List<PersonalRecordEntry> achievedRecords,
+                                   List<UnlockedBadge> unlockedAchievements) {
         SessionClock clock = session.header().clock();
         // A finished session's clock ignores "now" entirely; passing the end instant keeps the call
         // honest if this is ever handed a session that is somehow still running.
         long now = clock.endedAt() == null ? clock.startedAt() : clock.endedAt();
         SessionSummary summary = SessionSummary.of(session, now)
-                .withAchievedRecords(achievedRecords);
+                .withAchievedRecords(achievedRecords)
+                .withUnlockedAchievements(unlockedAchievements);
         List<SessionExerciseSummary> rollups = new ArrayList<>(session.exercises().size());
         for (SessionExercise exercise : session.exercises()) {
             rollups.add(SessionExerciseSummary.of(exercise));

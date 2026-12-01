@@ -959,4 +959,42 @@
     <string name="weekday_fri">Sexta</string>
     <string name="weekday_sat">Sábado</string>
     <string name="weekday_sun">Domingo</string>
+
+    <!-- Técnicas de exercício (PIR/PIV) e Conquistas (Fase 7 / PRODUCT_SPEC §13) -->
+    <string name="plan_sheet_exercise_technique_label">Técnica do exercício</string>
+    <string name="plan_sheet_exercise_technique_none">Nenhuma (padrão)</string>
+    <string name="session_exercise_technique_meta">%1$s · %2$s</string>
+
+    <string name="achievement_badge">CONQUISTA</string>
+    <string name="summary_achievement_line">• %1$s — %2$s</string>
+    <plurals name="summary_achievements_unlocked">
+        <item quantity="one">%d conquista desbloqueada</item>
+        <item quantity="many">%d de conquistas desbloqueadas</item>
+        <item quantity="other">%d conquistas desbloqueadas</item>
+    </plurals>
+    <plurals name="summary_achievements_more">
+        <item quantity="one">E mais %d conquista neste treino.</item>
+        <item quantity="many">E mais %d de conquistas neste treino.</item>
+        <item quantity="other">E mais %d conquistas neste treino.</item>
+    </plurals>
+    <plurals name="history_achievements_title">
+        <item quantity="one">%d conquista desbloqueada</item>
+        <item quantity="many">%d de conquistas desbloqueadas</item>
+        <item quantity="other">%d conquistas desbloqueadas</item>
+    </plurals>
+    <string name="history_achievement_line">%1$s — %2$s</string>
+
+    <string name="achievements_title">Conquistas</string>
+    <string name="achievements_summary_count">%1$d de %2$d medalhas desbloqueadas</string>
+    <string name="achievements_category_all">Todas</string>
+    <string name="achievements_category_strength">Força</string>
+    <string name="achievements_category_consistency">Consistência</string>
+    <string name="achievements_category_adherence">Aderência</string>
+    <string name="achievements_category_volume">Volume</string>
+    <string name="achievements_category_experience">Experiência</string>
+    <string name="achievements_category_records">Recordes</string>
+    <string name="achievements_tier_locked">Bloqueada</string>
+    <string name="achievements_completed">Platina concluída</string>
+    <string name="achievements_next_goal">Próximo (%1$s): %2$s / %3$s</string>
+    <string name="achievements_empty">Nenhuma conquista encontrada nesta categoria.</string>
 </resources>
