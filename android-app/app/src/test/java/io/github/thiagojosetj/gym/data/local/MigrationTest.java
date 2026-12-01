@@ -63,7 +63,7 @@ public class MigrationTest {
                 .addMigrations(AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3,
                         AppDatabase.MIGRATION_3_4, AppDatabase.MIGRATION_4_5,
                         AppDatabase.MIGRATION_5_6, AppDatabase.MIGRATION_6_7,
-                        AppDatabase.MIGRATION_7_8)
+                        AppDatabase.MIGRATION_7_8, AppDatabase.MIGRATION_8_9)
                 .allowMainThreadQueries()
                 .build();
         // Opening runs every migration and validates the schema against the current version.
@@ -257,6 +257,56 @@ public class MigrationTest {
         db.execSQL("DELETE FROM achievement_definition WHERE id = 'ad-1'");
         assertEquals(0, count("SELECT COUNT(*) FROM achievement_tier"));
         assertEquals(0, count("SELECT COUNT(*) FROM user_achievement"));
+
+        // v9: sync_state, sync_conflict (with user/resolved_at indices), and default sync_status =
+        // 'PENDING' on routine_adjustment, personal_record, and user_achievement.
+        db.execSQL("INSERT INTO sync_state (scope, cursor, last_success_at, updated_at)"
+                + " VALUES ('user:user-1', 12, 1000, 1000)");
+        assertEquals(1, count("SELECT COUNT(*) FROM sync_state WHERE scope = 'user:user-1' AND cursor = 12"));
+
+        db.execSQL("INSERT INTO sync_conflict (id, owner_user_id, entity_type, entity_id, strategy,"
+                + " local_payload, server_version, summary, created_at, resolved_at)"
+                + " VALUES ('sc-1', 'user-1', 'workout_session', 's-1', 'SERVER_WINS_ARCHIVE_LOCAL',"
+                + " '{\"id\":\"s-1\"}', 2, 'Conflito de sessão', 1000, NULL)");
+        assertEquals(1, database.syncDao().countUnresolvedConflicts("user-1"));
+        assertEquals(1, database.syncDao().markConflictResolved("sc-1", "user-1", 1100));
+        assertEquals(0, database.syncDao().countUnresolvedConflicts("user-1"));
+
+        db.execSQL("INSERT INTO workout_session (id, owner_user_id, template_id, name, status,"
+                + " started_at, time_zone, local_date, total_paused_ms, created_at, updated_at, sync_status)"
+                + " VALUES ('s-v9', 'user-1', '" + TEMPLATE_ID + "', 'Push A', 'COMPLETED',"
+                + " 50, 'America/Sao_Paulo', '2026-09-21', 0, 50, 50, 'PENDING')");
+        db.execSQL("INSERT INTO routine (id, owner_user_id, name, kind, anchor_date, is_active,"
+                + " reminder_enabled, reminder_time, reminder_lead_minutes, created_at, updated_at, sync_status)"
+                + " VALUES ('r-v9', 'user-1', 'Push/Pull', 'CYCLE', '2026-09-21', 1, 0, '07:00', 0, 50, 50, 'PENDING')");
+        db.execSQL("INSERT INTO routine_adjustment (id, routine_id, kind, effective_date, days,"
+                + " template_id, session_id, created_at)"
+                + " VALUES ('ra-v9', 'r-v9', 'SKIP', '2026-09-21', 0, NULL, 's-v9', 55)");
+        db.execSQL("INSERT INTO personal_record (id, owner_user_id, exercise_id, record_type, value,"
+                + " weight_g, reps, load_basis, session_id, set_log_id, achieved_at, is_baseline)"
+                + " VALUES ('pr-v9', 'user-1', 'ex-1', 'MAX_WEIGHT', 10000, NULL, 10, 'TOTAL', 's-v9', NULL, 55, 1)");
+        db.execSQL("INSERT INTO achievement_definition (id, owner_user_id, code, category, name,"
+                + " description, icon_key, rule_type, exercise_id, sort_order, is_active)"
+                + " VALUES ('ad-v9', NULL, 'EXP_V9', 'EXPERIENCE', 'Consistente',"
+                + " 'Conclua treinos', 'ic_medal', 'TOTAL_SESSIONS', NULL, 1, 1)");
+        db.execSQL("INSERT INTO achievement_tier (id, definition_id, level, name, threshold)"
+                + " VALUES ('at-v9', 'ad-v9', 1, 'Bronze', 1)");
+        db.execSQL("INSERT INTO user_achievement (id, owner_user_id, definition_id, tier_id,"
+                + " unlocked_at, session_id)"
+                + " VALUES ('ua-v9', 'user-1', 'ad-v9', 'at-v9', 55, 's-v9')");
+
+        try (Cursor c = db.query("SELECT sync_status FROM routine_adjustment WHERE id = 'ra-v9'")) {
+            assertTrue(c.moveToFirst());
+            assertEquals("PENDING", c.getString(0));
+        }
+        try (Cursor c = db.query("SELECT sync_status FROM personal_record WHERE id = 'pr-v9'")) {
+            assertTrue(c.moveToFirst());
+            assertEquals("PENDING", c.getString(0));
+        }
+        try (Cursor c = db.query("SELECT sync_status FROM user_achievement WHERE id = 'ua-v9'")) {
+            assertTrue(c.moveToFirst());
+            assertEquals("PENDING", c.getString(0));
+        }
     }
 
     /** Creates the v1 database exactly as Room would have left it (schema + identity hash). */

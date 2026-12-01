@@ -676,3 +676,63 @@ tokens nem endereços em log) e validação contínua de `/api/openapi.yaml` via
   detecção de roubo/reuso por família.
 - **Escrever `openapi.yaml` à mão separado dos controllers:** diverge facilmente do código e perde a
   revisão atômica por diff.
+
+---
+
+### ADR-0046 — Camada de rede do Android, armazenamento seguro de tokens, banco local v9 e modelo PostgreSQL V2 (Fase 9)
+**Contexto:** a Fase 9 conecta o app Android à API REST criada na Fase 8 (`docs/SYNC.md`) mantendo o
+princípio offline-first (`AGENTS.md` §2 e §12: o repositório é público e nenhum segredo ou dado de
+treino pode vazar). O `:app` precisa realizar chamadas HTTP autenticadas para conta, sync
+(`push`/`pull`) e catálogo, persistir access/refresh tokens com segurança fora de backups em claro,
+armazenar cursores e conflitos de sincronização no Room (**v8 → v9**) e sincronizar com um modelo
+PostgreSQL versionado pelo Flyway (**V2**).
+**Decisão:**
+1. **Cliente HTTP nativo (`HttpURLConnection` + `org.json`):** encapsular a comunicação REST em
+   `data/remote/` atrás de `HttpTransport` e `FlowGymApiClient` usando apenas `java.net.HttpURLConnection`
+   e `org.json` (já utilizado pelo `CatalogSeeder`), com `network_security_config.xml` bloqueando
+   tráfego cleartext (`cleartextTrafficPermitted="false"`) fora de `debug-overrides` e recusa explícita
+   de `http://` em builds release dentro do cliente.
+2. **Armazenamento seguro de tokens via Android Keystore (`SecureTokenStore`):** cifrar a sessão
+   autenticada (`accessToken`, `refreshToken`, `userId`, metadados) com chave simétrica **AES-256-GCM**
+   no `AndroidKeyStore` (`KeyGenParameterSpec`, IV aleatório de 12 bytes e tag de 128 bits), gravando
+   em `Context.getNoBackupFilesDir()` com exclusão explícita em `backup_rules.xml` e
+   `data_extraction_rules.xml`. Uma interface `CipherBox` permite testar o fluxo de criptografia e
+   persistência em JVM/Robolectric sem hardware Keystore.
+3. **Migração Room `v8 → v9`:** adicionar `sync_state` (`scope`, `cursor`, `last_success_at`,
+   `updated_at`) e `sync_conflict` (`id`, `owner_user_id`, `entity_type`, `entity_id`, `strategy`,
+   `local_payload`, `server_version`, `summary`, `created_at`, `resolved_at`), além da coluna
+   `sync_status TEXT NOT NULL DEFAULT 'PENDING'` nas três tabelas *append-only* (`routine_adjustment`,
+   `personal_record`, `user_achievement`) para rastrear eventos já enviados por união.
+4. **Modelo PostgreSQL Flyway `V2`:** criar `catalog_release` (catálogo autoritativo v3 somente
+   leitura via `GET /api/v1/catalog`), `sync_aggregate` (`JSONB` + `server_version BIGINT` + `deleted_at`
+   para retenção de tombstones por 90 dias), `sync_event` (*append-only* por união idempotente de UUID),
+   `change_log` (`seq BIGSERIAL` monotônico por usuário) e `sync_user_retention` (`min_valid_cursor`
+   para detectar cursors expirados e exigir ressincronização completa).
+**Por quê:**
+- **Zero dependências novas de rede e ~0 KB no APK release:** `HttpURLConnection` + `org.json` evitam
+  adicionar Retrofit/OkHttp/Moshi/Gson, eliminam regras extras de reflexão no R8 e não criam novos
+  alvos recorrentes de `GradleDependency`/`NewerVersionAvailable` no lint para apenas ~12 endpoints.
+- **Keystore AES-GCM direto em vez de `EncryptedSharedPreferences`:** a biblioteca
+  `androidx.security:security-crypto` foi depreciada pelo Google e exige dependência/tink extra;
+  AES-256-GCM com `AndroidKeyStore` já é nativo desde a API 23 (`minSdk 28`).
+- **`sync_aggregate` em `JSONB` no PostgreSQL:** preserva exatamente os agregados definidos em
+  `SYNC.md` §3 (raiz + filhos com seus UUIDs) como unidades atômicas de versão otimista (`baseVersion`),
+  sem risco de aplicar metade de uma edição e permitindo evolução aditiva de campos sem migrar dezenas
+  de colunas em sincronia com cada tabela SQLite.
+- **`sync_status` nas tabelas de eventos:** garante que eventos *append-only* já aceitos pelo servidor
+  não sejam reenviados em toda execução do `SyncWorker`, mantendo o push enxuto sem perder a união
+  idempotente no servidor.
+**Consequências:**
+- O `:app` passa a declarar `android.permission.INTERNET` mantendo 100% do registro de treinos,
+  rotinas, medições e biblioteca funcional sem conta nem rede.
+- Em dispositivo físico, a migração `v8 → v9` (e o disparo de `AndroidKeyStore` + `WorkManager` com
+  `NetworkType.CONNECTED`) segue pendente de validação via `MigrationOnDeviceTest` atualizado e roteiro
+  em `docs/DEVICE_TESTING.md`.
+- O custo medido no tamanho do APK release (R8) será registrado aqui ao fechar a Fase 9.
+**Alternativas descartadas:**
+- **Retrofit + OkHttp + Moshi/Gson:** aumentaria o APK release, adicionaria geração/reflexão para R8
+  manter e traria dependências transitivas frequentes no lint para um contrato REST enxuto.
+- **`androidx.security:security-crypto` (`EncryptedSharedPreferences`):** depreciada oficialmente,
+  sem ganho sobre `AndroidKeyStore` AES-GCM direto em `noBackupFilesDir`.
+- **Espelhar todas as ~25 tabelas Room em entidades JPA separadas no V2:** multiplicaria pontos de
+  divergência entre esquema local e remoto e quebraria a atomicidade de agregado exigida por `SYNC.md` §3.

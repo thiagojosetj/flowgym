@@ -435,8 +435,39 @@ NULL · `rule_type` TEXT NOT NULL · `exercise_id` TEXT NULL · `sort_order` INT
 `achievement_definition.id` (`ON DELETE CASCADE`) · `tier_id` TEXT NOT NULL FK →
 `achievement_tier.id` (`ON DELETE CASCADE`) · `unlocked_at` INTEGER NOT NULL · `session_id` TEXT
 NULL FK → `workout_session.id` (`ON DELETE SET NULL`, preservando Q5 mesmo se sessões forem
-removidas). Índices: `owner_user_id`, `definition_id`, `tier_id`, `session_id` e único em
-(`owner_user_id`, `tier_id`). Progresso é **calculado**, nunca armazenado.
+removidas) · `sync_status` TEXT NOT NULL DEFAULT `'PENDING'` (adicionado na v9). Índices:
+`owner_user_id`, `definition_id`, `tier_id`, `session_id` e único em (`owner_user_id`, `tier_id`).
+Progresso é **calculado**, nunca armazenado.
+
+## 2g. Esquema — versão 9 (cursores de sync, arquivo de conflitos e estado de envio de eventos)
+
+Versão 9 adiciona as duas tabelas de suporte à Fase 9 (`SYNC.md` §4 e §6) e a coluna
+`sync_status` (`DEFAULT 'PENDING'`) nas três tabelas de eventos *append-only* (`routine_adjustment`,
+`personal_record`, `user_achievement`), evitando reenvio de eventos já confirmados pelo servidor.
+
+### `sync_state` (v9)
+| Coluna | Tipo | Notas |
+|---|---|---|
+| `scope` | TEXT PK | Ex.: `user:<uuid>` para o cursor de pull do usuário |
+| `cursor` | INTEGER NOT NULL | Último `seq` recebido no `/api/v1/sync/pull` (`0` = resync completo) |
+| `last_success_at` | INTEGER NULL | Epoch ms UTC da última sincronização bem-sucedida |
+| `updated_at` | INTEGER NOT NULL | Epoch ms UTC da última atualização do cursor |
+
+### `sync_conflict` (v9)
+| Coluna | Tipo | Notas |
+|---|---|---|
+| `id` | TEXT PK | UUID v7 |
+| `owner_user_id` | TEXT NOT NULL | Dono do registro |
+| `entity_type` | TEXT NOT NULL | Tipo de agregado/entidade (`SYNC.md` §3) |
+| `entity_id` | TEXT NOT NULL | UUID da entidade afetada |
+| `strategy` | TEXT NOT NULL | `SERVER_WINS_ARCHIVE_LOCAL`, `CONFLICT_COPY`, `LWW_WITH_WARNING` |
+| `local_payload` | TEXT NULL | Snapshot JSON da cópia local perdedora (recuperável em sessões/metas) |
+| `server_version` | INTEGER NULL | Versão canônica do servidor envolvida |
+| `summary` | TEXT NOT NULL | Mensagem visível ao usuário |
+| `created_at` | INTEGER NOT NULL | Epoch ms UTC |
+| `resolved_at` | INTEGER NULL | `NULL` enquanto não reconhecido pelo usuário |
+
+Índices: `owner_user_id` e (`owner_user_id`, `resolved_at`).
 
 ## 3. Tabelas planejadas (próximas migrations)
 
@@ -472,7 +503,7 @@ As sessões **já existem** (ver §2). Continuam planejados, e **não foram cria
 ### Configurações e sync
 - `user_setting`: **já implementada** (ver §2). Todas as preferências de conta atuais (`weight_unit`,
   `prefill_from_previous`, descanso padrão, som e vibração) já usam esta tabela.
-- `sync_state` (Fase 9): cursor de pull por escopo.
+- ✅ `sync_state` e `sync_conflict` entraram na **v9** (ver §2g).
 
 ### Somente no servidor — PostgreSQL (Flyway V1 implementado na Fase 8; Fases 9–10 planejadas)
 - **Implementadas em `backend/src/main/resources/db/migration/V1__create_identity_tables.sql`:**
@@ -534,6 +565,10 @@ As sessões **já existem** (ver §2). Continuam planejados, e **não foram cria
   `achievement_tier` e `user_achievement` (`ON DELETE SET NULL` em `session_id`, índice único em
   `(owner_user_id, tier_id)`). O `MigrationTest` vai de v1 a v8 e prova `SET NULL`, unicidade de
   desbloqueio e cascatas.
+- **v8 → v9** (`AppDatabase.MIGRATION_8_9`): cria `sync_state` e `sync_conflict` (índices em
+  `owner_user_id` e `(owner_user_id, resolved_at)`), e adiciona `sync_status TEXT NOT NULL DEFAULT
+  'PENDING'` em `routine_adjustment`, `personal_record` e `user_achievement`. O `MigrationTest` vai
+  de v1 a v9 e prova o estado de conflitos e o valor padrão `PENDING` nos eventos.
 - **Nunca** `fallbackToDestructiveMigration` em builds de release: o usuário usa o app de verdade.
 
 ## 6. Correspondência com PostgreSQL (Fase 8)

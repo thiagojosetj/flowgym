@@ -65,4 +65,8 @@ public class UserAchievementEntity {
     @Nullable
     @ColumnInfo(name = "session_id")
     public String sessionId;
+
+    @NonNull
+    @ColumnInfo(name = "sync_status", defaultValue = "'PENDING'")
+    public SyncStatus syncStatus = SyncStatus.PENDING;
 }

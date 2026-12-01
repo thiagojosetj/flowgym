@@ -87,4 +87,8 @@ public class PersonalRecordEntity {
 
     @ColumnInfo(name = "is_baseline")
     public boolean isBaseline;
+
+    @NonNull
+    @ColumnInfo(name = "sync_status", defaultValue = "'PENDING'")
+    public SyncStatus syncStatus = SyncStatus.PENDING;
 }

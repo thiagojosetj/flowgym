@@ -18,6 +18,7 @@ import io.github.thiagojosetj.gym.data.local.dao.MetadataDao;
 import io.github.thiagojosetj.gym.data.local.dao.PersonalRecordDao;
 import io.github.thiagojosetj.gym.data.local.dao.RoutineDao;
 import io.github.thiagojosetj.gym.data.local.dao.SessionDao;
+import io.github.thiagojosetj.gym.data.local.dao.SyncDao;
 import io.github.thiagojosetj.gym.data.local.dao.TechniqueDao;
 import io.github.thiagojosetj.gym.data.local.dao.TemplateDao;
 import io.github.thiagojosetj.gym.data.local.dao.UserSettingDao;
@@ -42,6 +43,8 @@ import io.github.thiagojosetj.gym.data.local.entity.SessionExerciseEntity;
 import io.github.thiagojosetj.gym.data.local.entity.SessionExerciseGroupEntity;
 import io.github.thiagojosetj.gym.data.local.entity.SessionPauseEntity;
 import io.github.thiagojosetj.gym.data.local.entity.SetLogEntity;
+import io.github.thiagojosetj.gym.data.local.entity.SyncConflictEntity;
+import io.github.thiagojosetj.gym.data.local.entity.SyncStateEntity;
 import io.github.thiagojosetj.gym.data.local.entity.TemplateExerciseEntity;
 import io.github.thiagojosetj.gym.data.local.entity.TemplateExerciseGroupEntity;
 import io.github.thiagojosetj.gym.data.local.entity.TemplateSetEntity;
@@ -90,12 +93,14 @@ import io.github.thiagojosetj.gym.data.local.entity.WorkoutTemplateEntity;
                 GoalEntity.class,
                 AchievementDefinitionEntity.class,
                 AchievementTierEntity.class,
-                UserAchievementEntity.class
+                UserAchievementEntity.class,
+                SyncStateEntity.class,
+                SyncConflictEntity.class
         })
 public abstract class AppDatabase extends RoomDatabase {
 
     /** Current schema version. Bump together with a Migration and a migration test. */
-    public static final int VERSION = 8;
+    public static final int VERSION = 9;
 
     public static final String FILE_NAME = "gym.db";
 
@@ -124,6 +129,8 @@ public abstract class AppDatabase extends RoomDatabase {
     public abstract GoalDao goalDao();
 
     public abstract AchievementDao achievementDao();
+
+    public abstract SyncDao syncDao();
 
     /**
      * v1 → v2: training techniques (data-driven, PRODUCT_SPEC §6.2), account-level settings, and the
@@ -490,13 +497,43 @@ public abstract class AppDatabase extends RoomDatabase {
     };
 
     /**
+     * v8 -> v9: sync cursors ({@code sync_state}), non-silent conflict archive ({@code sync_conflict}),
+     * and {@code sync_status} on append-only event tables (Phase 9, docs/SYNC.md §4 and §6).
+     */
+    public static final Migration MIGRATION_8_9 = new Migration(8, 9) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase db) {
+            db.execSQL("CREATE TABLE IF NOT EXISTS `sync_state` (`scope` TEXT NOT NULL,"
+                    + " `cursor` INTEGER NOT NULL, `last_success_at` INTEGER,"
+                    + " `updated_at` INTEGER NOT NULL, PRIMARY KEY(`scope`))");
+
+            db.execSQL("CREATE TABLE IF NOT EXISTS `sync_conflict` (`id` TEXT NOT NULL,"
+                    + " `owner_user_id` TEXT NOT NULL, `entity_type` TEXT NOT NULL,"
+                    + " `entity_id` TEXT NOT NULL, `strategy` TEXT NOT NULL, `local_payload` TEXT,"
+                    + " `server_version` INTEGER, `summary` TEXT NOT NULL,"
+                    + " `created_at` INTEGER NOT NULL, `resolved_at` INTEGER, PRIMARY KEY(`id`))");
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_sync_conflict_owner_user_id`"
+                    + " ON `sync_conflict` (`owner_user_id`)");
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_sync_conflict_owner_user_id_resolved_at`"
+                    + " ON `sync_conflict` (`owner_user_id`, `resolved_at`)");
+
+            db.execSQL("ALTER TABLE `routine_adjustment`"
+                    + " ADD COLUMN `sync_status` TEXT NOT NULL DEFAULT 'PENDING'");
+            db.execSQL("ALTER TABLE `personal_record`"
+                    + " ADD COLUMN `sync_status` TEXT NOT NULL DEFAULT 'PENDING'");
+            db.execSQL("ALTER TABLE `user_achievement`"
+                    + " ADD COLUMN `sync_status` TEXT NOT NULL DEFAULT 'PENDING'");
+        }
+    };
+
+    /**
      * Opens the on-disk database. Called once by the AppContainer, which owns the only instance
      * (no static singleton here - ADR-0005).
      */
     public static AppDatabase open(Context context) {
         return Room.databaseBuilder(context.getApplicationContext(), AppDatabase.class, FILE_NAME)
                 .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5,
-                        MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
+                        MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
                 .build();
     }
 }

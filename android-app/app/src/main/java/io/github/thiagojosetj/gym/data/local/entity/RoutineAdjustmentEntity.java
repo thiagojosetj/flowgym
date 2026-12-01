@@ -63,4 +63,8 @@ public class RoutineAdjustmentEntity {
 
     @ColumnInfo(name = "created_at")
     public long createdAt;
+
+    @NonNull
+    @ColumnInfo(name = "sync_status", defaultValue = "'PENDING'")
+    public SyncStatus syncStatus = SyncStatus.PENDING;
 }
