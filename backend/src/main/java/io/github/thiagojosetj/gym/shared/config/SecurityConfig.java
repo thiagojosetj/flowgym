@@ -74,6 +74,7 @@ public class SecurityConfig {
                                 "/api/v1/auth/password-reset/confirm")
                         .permitAll()
                         .requestMatchers(HttpMethod.GET,
+                                "/api/v1/catalog",
                                 "/actuator/health",
                                 "/v3/api-docs/**",
                                 "/v3/api-docs.yaml",

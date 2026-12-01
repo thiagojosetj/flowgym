@@ -22,10 +22,15 @@ class FlywayMigrationTest extends IntegrationTestSupport {
 
         assertThat(tables).contains(
                 "app_user",
+                "catalog_release",
+                "change_log",
                 "email_verification_token",
                 "flyway_schema_history",
                 "password_reset_token",
                 "refresh_token",
+                "sync_aggregate",
+                "sync_event",
+                "sync_user_retention",
                 "user_credential");
     }
 

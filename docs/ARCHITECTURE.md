@@ -252,8 +252,10 @@ Glide, por ser Java-friendly e mantida) será avaliada quando a mídia real entr
   - Implementado na Fase 8: `shared` (`Ids` UUID v7, `DomainException`, `ClockConfig`,
     `OpenApiConfig`, `SecurityConfig`, `ApiExceptionHandler` em RFC 7807 `ProblemDetail`) e
     `identity` (`web` → `application` → `domain` → `persistence`).
-  - Planejados para as Fases 9–10: `catalog`, `training`, `routine`, `achievement`, `body`, `sync`,
-    `sharing`.
+  - Implementado na Fase 9 (Flyway `V2`): `catalog` (`GET /api/v1/catalog` somente leitura semeado
+    por `CatalogSeedRunner` a partir de `catalog-v3.json`) e `sync` (`POST /api/v1/sync/push`,
+    `GET /api/v1/sync/pull`, `TombstonePurgeService` com retenção de 90 dias e `min_valid_cursor`).
+  - Planejado para a Fase 10: `sharing` (`share_link`).
 - **API REST versionada (`/api/v1`)** em JSON (`application/json`), timestamps ISO-8601 UTC e contrato
   versionado em [`/api/openapi.yaml`](../api/openapi.yaml) verificado por `OpenApiContractTest`.
 - **Autenticação implementada:** senha validada por `PasswordPolicy` (`8` chars a `72` bytes UTF-8)

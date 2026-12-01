@@ -518,9 +518,17 @@ As sessões **já existem** (ver §2). Continuam planejados, e **não foram cria
     `expires_at`, `used_at`, `created_at`).
   - `password_reset_token` (`id uuid PK`, `user_id` FK `CASCADE`, `token_hash` único SHA-256,
     `expires_at`, `used_at`, `created_at`).
-- **Planejadas para Fases 9–10:** `share_link` (token, código curto, snapshot do template, expiração,
-  revogação), `change_log` (sequência monotônica por usuário para o pull) e tabelas de domínio
-  sincronizadas no servidor.
+- **Implementadas em `backend/src/main/resources/db/migration/V2__create_sync_and_catalog_tables.sql` (Fase 9):**
+  - `catalog_release` (`version integer PK`, `checksum`, `payload jsonb`, `published_at`).
+  - `sync_aggregate` (PK `(owner_user_id, entity_type, entity_id)`, `server_version bigint`,
+    `payload jsonb`, `client_updated_at`, `updated_at`, `deleted_at` com índice parcial).
+  - `sync_event` (PK `(owner_user_id, entity_type, entity_id)`, `payload jsonb`, `client_created_at`,
+    `created_at` para eventos *append-only* `routine_adjustment`, `personal_record`, `user_achievement`).
+  - `change_log` (`seq bigserial PK`, `owner_user_id`, `entity_type`, `entity_id`, `server_version`,
+    `deleted`, `created_at`, índice `(owner_user_id, seq)`).
+  - `sync_user_retention` (`owner_user_id uuid PK`, `min_valid_cursor bigint`, `last_purged_at`).
+- **Planejada para a Fase 10:** `share_link` (token, código curto, snapshot do template, expiração,
+  revogação).
 
 ## 4. Snapshots e histórico
 

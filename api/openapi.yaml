@@ -7,8 +7,12 @@ servers:
 - description: Default server
   url: /
 tags:
+- description: Server-authoritative system exercise catalog (read-only)
+  name: Catalog
 - description: Authenticated account profile
   name: Account
+- description: Offline-first aggregate push and cursor-based pull endpoints
+  name: Synchronization
 - description: "Account registration, login, token rotation, verification and password\
     \ reset"
   name: Authentication
@@ -171,6 +175,27 @@ paths:
       summary: Issue a fresh email verification token for the authenticated user
       tags:
       - Authentication
+  /api/v1/catalog:
+    get:
+      operationId: getCatalog
+      parameters:
+      - in: query
+        name: sinceVersion
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 0
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CatalogResponse"
+          description: OK
+      summary: Fetch latest system catalog release if newer than the client's version
+      tags:
+      - Catalog
   /api/v1/me:
     get:
       operationId: currentUser
@@ -186,6 +211,58 @@ paths:
       summary: Get the currently authenticated user profile
       tags:
       - Account
+  /api/v1/sync/pull:
+    get:
+      operationId: pull
+      parameters:
+      - in: query
+        name: cursor
+        required: false
+        schema:
+          type: integer
+          format: int64
+          default: 0
+      - in: query
+        name: limit
+        required: false
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SyncPullResponse"
+          description: OK
+      security:
+      - bearerAuth: []
+      summary: Pull server changes since a monotonic cursor (or full snapshot when
+        cursor=0)
+      tags:
+      - Synchronization
+  /api/v1/sync/push:
+    post:
+      operationId: push
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SyncPushRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SyncPushResponse"
+          description: OK
+      security:
+      - bearerAuth: []
+      summary: Push pending local aggregates and append-only events with optimistic
+        conflict detection
+      tags:
+      - Synchronization
 components:
   schemas:
     AuthResponse:
@@ -205,6 +282,18 @@ components:
           type: string
         user:
           $ref: "#/components/schemas/UserResponse"
+    CatalogResponse:
+      type: object
+      properties:
+        catalog:
+          $ref: "#/components/schemas/JsonNode"
+        checksum:
+          type: string
+        upToDate:
+          type: boolean
+        version:
+          type: integer
+          format: int32
     GoogleLoginRequest:
       type: object
       properties:
@@ -221,6 +310,68 @@ components:
           minLength: 0
       required:
       - idToken
+    JsonNode:
+      type: object
+      properties:
+        array:
+          type: boolean
+        bigDecimal:
+          type: boolean
+        bigInteger:
+          type: boolean
+        binary:
+          type: boolean
+        boolean:
+          type: boolean
+        container:
+          type: boolean
+        double:
+          type: boolean
+        embeddedValue:
+          type: boolean
+        empty:
+          type: boolean
+        float:
+          type: boolean
+        floatingPointNumber:
+          type: boolean
+        int:
+          type: boolean
+        integralNumber:
+          type: boolean
+        long:
+          type: boolean
+        missingNode:
+          type: boolean
+        nodeType:
+          type: string
+          enum:
+          - ARRAY
+          - BINARY
+          - BOOLEAN
+          - MISSING
+          - "NULL"
+          - NUMBER
+          - OBJECT
+          - POJO
+          - STRING
+        "null":
+          type: boolean
+        number:
+          type: boolean
+        object:
+          type: boolean
+        pojo:
+          type: boolean
+        short:
+          type: boolean
+        string:
+          type: boolean
+        textual:
+          type: boolean
+          deprecated: true
+        valueNode:
+          type: boolean
     LoginRequest:
       type: object
       properties:
@@ -325,6 +476,106 @@ components:
       required:
       - email
       - password
+    SyncPullResponse:
+      type: object
+      properties:
+        changes:
+          type: array
+          items:
+            $ref: "#/components/schemas/SyncRecordView"
+        fullSnapshot:
+          type: boolean
+        hasMore:
+          type: boolean
+        nextCursor:
+          type: integer
+          format: int64
+        resyncRequired:
+          type: boolean
+    SyncPushChangeRequest:
+      type: object
+      properties:
+        baseVersion:
+          type: integer
+          format: int64
+        deleted:
+          type: boolean
+        id:
+          type: string
+          maxLength: 128
+          minLength: 0
+        payload:
+          $ref: "#/components/schemas/JsonNode"
+        type:
+          type: string
+          minLength: 1
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+      - id
+      - payload
+      - type
+      - updatedAt
+    SyncPushItemResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        previousServerVersion:
+          type: integer
+          format: int64
+        serverRecord:
+          $ref: "#/components/schemas/SyncRecordView"
+        serverUpdatedAt:
+          type: string
+          format: date-time
+        serverVersion:
+          type: integer
+          format: int64
+        status:
+          type: string
+          enum:
+          - ACCEPTED
+          - ACCEPTED_WITH_CONFLICT_WARNING
+          - CONFLICT
+        type:
+          type: string
+    SyncPushRequest:
+      type: object
+      properties:
+        changes:
+          type: array
+          items:
+            $ref: "#/components/schemas/SyncPushChangeRequest"
+          maxItems: 500
+          minItems: 0
+      required:
+      - changes
+    SyncPushResponse:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: "#/components/schemas/SyncPushItemResponse"
+    SyncRecordView:
+      type: object
+      properties:
+        deleted:
+          type: boolean
+        id:
+          type: string
+        payload:
+          $ref: "#/components/schemas/JsonNode"
+        serverVersion:
+          type: integer
+          format: int64
+        type:
+          type: string
+        updatedAt:
+          type: string
+          format: date-time
     UserResponse:
       type: object
       properties:
