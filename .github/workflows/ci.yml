@@ -150,3 +150,34 @@ jobs:
             android-app/app/build/test-results/
             android-app/domain/build/reports/
             android-app/domain/build/test-results/
+
+  backend:
+    name: backend tests + OpenAPI contract
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v7
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+
+      - name: Run Maven verify (unit + Testcontainers PostgreSQL + OpenAPI contract)
+        run: ./mvnw --batch-mode verify
+
+      - name: Upload backend surefire reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: backend-reports
+          if-no-files-found: ignore
+          path: backend/target/surefire-reports/

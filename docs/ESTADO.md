@@ -12,18 +12,19 @@
 
 ## Atualizado em
 
-**01/12/2026** · por: Coordenador · **Revisão adversarial pós-Entrega 3 (ADR-0028, 6/6 mutações):** 4 achados corrigidos (`progressFragment` em `MainActivity.TOP_LEVEL`, guarda global `routine_reminders_enabled` no `RoutineReminderWorker`, foco pós-série somente após confirmação persistida incluindo drop-sets, `stateDescription` na bioimpedância + alinhamento de `TestContainers` para `UiPreferences.FILE_NAME` provando `fontScale` ampliado em `attachBaseContext`), 3 suspeitas refutadas (R8 `mapping.txt`, `JOIN` de `body_metric_value`, `routine.updated_at` em `AchievementDao.observeTrigger`) e roteiro [`DEVICE_TESTING.md`](DEVICE_TESTING.md) atualizado até **v8**. Todas as fases offline (0–7 + 11) concluídas na JVM.
+**01/12/2026** · por: Coordenador · **Fase 8 — Backend concluída (ADR-0045 + 11/11 mutações + revisão adversarial ADR-0028):** módulo `/backend` em Spring Boot 4.1.3 + Java 21 + Maven Wrapper + Flyway `V1` (`app_user`, `user_credential`, `refresh_token`, `email_verification_token`, `password_reset_token`) sobre PostgreSQL 17 real (Testcontainers), autenticação por e-mail/senha + Google OIDC JWKS, JWT HS256 + refresh tokens opacos rotativos com revogação de família em `Propagation.REQUIRES_NEW`, contrato `/api/openapi.yaml` verificado por `OpenApiContractTest` e job `backend` adicionado em `.github/workflows/ci.yml`. App Android segue 100% offline-first (banco **v8**, sem rede).
 
 ## Onde estamos
 
 | | |
 |---|---|
-| **Branch** | `claude/determined-mccarthy-u3ttk4`, **à frente de `main` (`575d9d3`)** com **v5 + PRG-05** (`1a18aa4`), **v6 + PRs** (`7dac70f`), **v7 + WorkManager** (`6e26cbf`), **Fase 6 UI** (`71d9b9d`), **redesign do mapa muscular** (`53d4dc3`), **Entrega 2 (`v8` + Conquistas + `PIR`/`PIV`)** (`216e793`), **Entrega 3 (1RM estimado + Bioimpedância + §16 offline)** (`a07de33`) e **Revisão adversarial + roteiro S24+ v8** |
+| **Branch** | `claude/determined-mccarthy-u3ttk4`, **à frente de `main` (`575d9d3`)** com **v5 + PRG-05** (`1a18aa4`), **v6 + PRs** (`7dac70f`), **v7 + WorkManager** (`6e26cbf`), **Fase 6 UI** (`71d9b9d`), **redesign do mapa muscular** (`53d4dc3`), **Entrega 2 (`v8` + Conquistas + `PIR`/`PIV`)** (`216e793`), **Entrega 3 (1RM estimado + Bioimpedância + §16 offline)** (`a07de33`), **Revisão adversarial + roteiro S24+ v8** (`48cb470`) e **Fase 8 — Backend** |
 | **PR** | **nenhum aberto.** O [#1](https://github.com/thiagojosetj/flowgym/pull/1) foi mesclado em 29/11/2026 (`d50e3fd`) e o [#2](https://github.com/thiagojosetj/flowgym/pull/2) em 30/11/2026 (`575d9d3`) — ambos **merge commit**, para preservar os corpos dos commits |
-| **`main`** | carrega o projeto inteiro, inclusive `AGENTS.md` e os docs. Trabalhe na branch; **nunca empurre para a `main`** |
-| **Último portão rodado** | **716 testes** (433 app + 283 domain), **0 falhas**, **0 ignorados**, lint com **zero achados** no `lint-results-debug.xml` e `lint-results-debug.sarif` exceto `AndroidGradlePluginVersion` (a régua do `AGENTS.md` §3), `assembleDebugAndroidTest` OK, `assembleRelease` OK (APK release sem assinatura: 4.325.721 bytes) |
-| **Banco** | versão **8** |
-| **Último ADR** | **ADR-0044** (agendamento de lembretes de rotina via `androidx.work:work-runtime`) |
+| **`main`** | carrega o projeto inteiro até a v4, inclusive `AGENTS.md` e os docs. Trabalhe na branch; **nunca empurre para a `main`** |
+| **Portão Android** | **716 testes** (433 app + 283 domain), **0 falhas**, **0 ignorados**, lint com **zero achados** no `lint-results-debug.xml` e `lint-results-debug.sarif` exceto `AndroidGradlePluginVersion` (a régua do `AGENTS.md` §3), `assembleDebugAndroidTest` OK, `assembleRelease` OK |
+| **Portão Backend** | `cd backend && ./mvnw verify`: **26 testes** (unitários + PostgreSQL 17 via Testcontainers + `OpenApiContractTest`), **0 falhas**, **0 erros**, **0 ignorados**, jar Spring Boot empacotado, **11/11 mutações mortas** |
+| **Banco Android / Backend** | Android versão **8** · Backend PostgreSQL Flyway **V1** |
+| **Último ADR** | **ADR-0045** (Base do backend Fase 8: Spring Boot 4.1, PostgreSQL/Flyway, JWT/Nimbus e contrato OpenAPI) |
 | **Quem desenvolve** | o Coordenador e seu time (este arquivo). O **Claude** entrou como **revisor** (`CLAUDE.md`) |
 
 ## O que está pronto e provado
@@ -149,24 +150,19 @@ O detalhe item por item, com todas as mutações e pendências de aparelho, est�
 
 ## Em andamento agora
 
-**Todas as fases offline (0–7 + 11) concluídas na JVM (01/12/2026):**
+**Fases 0–7 + 11 (Android offline até v8) e Fase 8 (Backend base + `identity` + OpenAPI) concluídas em código/JVM/Testcontainers (01/12/2026):**
 - **Entrega 1 (`53d4dc3`):** redesign anatômico do mapa muscular e `MuscleArtRenderTest` (`@GraphicsMode(NATIVE)`, 3/3 mutações mortas).
 - **Entrega 2 (`216e793`):** migração **v8**, **Fase 7 — Conquistas** (motor puro Q5, 36 medalhas, desbloqueio na finalização, `HIS-01` e `AchievementsFragment`) e técnicas de escopo exercício (`PIR`/`PIV`). 10/10 mutações mortas.
 - **Entrega 3 (`a07de33`):** sem migração (**v8**); **1RM estimado** (§10/Q6 Epley `1 ≤ reps ≤ 10`, sempre `"estimado"`, nota explícita > 10 reps), **Fase 11 — Bioimpedância** (6 métricas opcionais sobre `body_metric_*` com seção retrátil e conversão `kg ↔ lb`) e **configurações offline §16 restantes** (`UiPreferences.UiScale` via `MainActivity.attachBaseContext`, avanço de foco pós-série em `ActiveSessionFragment` e interruptor global `routine_reminders_enabled` em `RoutineReminderScheduler`). 10/10 mutações mortas.
-- **Revisão adversarial pós-Entrega 3 (01/12/2026, ADR-0028):** corrigidos 4 achados (`MainActivity.TOP_LEVEL` + `progressFragment`, guarda global no `RoutineReminderWorker`, foco pós-série via evento `confirmedSet` e drop-sets, `stateDescription` na bioimpedância + alinhamento de `TestContainers` para `UiPreferences.FILE_NAME`), refutadas 3 hipóteses (`R8` `mapping.txt`, `JOIN body_metric_value`, `routine.updated_at` em `AchievementDao.observeTrigger`), **6/6** mutações mortas e roteiro [`DEVICE_TESTING.md`](DEVICE_TESTING.md) atualizado até **v8**.
+- **Revisão adversarial pós-Entrega 3 (`48cb470`, ADR-0028):** corrigidos 4 achados, refutadas 3 hipóteses, **6/6** mutações mortas e roteiro [`DEVICE_TESTING.md`](DEVICE_TESTING.md) atualizado até **v8**.
+- **Fase 8 — Backend (01/12/2026, ADR-0045):** projeto Maven em `backend/` (Spring Boot 4.1.3, Java 21, Flyway `V1` em PostgreSQL 17, `shared` + `identity`, JWT HS256 + refresh opaco rotativo com `REQUIRES_NEW` na revogação de família, Google OIDC JWKS via Nimbus, anti-enumeração, `api/openapi.yaml` validado por `OpenApiContractTest` e job `backend` em `.github/workflows/ci.yml`), com **4 achados corrigidos na revisão adversarial** e **11/11 mutações mortas**.
 
 ## Próximo passo recomendado
 
-1. **No dono (aparelho — Galaxy S24+ / SM-S926B):** seguir [`DEVICE_TESTING.md`](DEVICE_TESTING.md)
-   — rodar `./gradlew :app:connectedDebugAndroidTest` (**8 testes**, cobrindo migrações até **v8**,
-   serviço `health` e `DeviceSmokeTest`), fazer backup WAL de 3 arquivos antes de atualizar dados
-   reais, testar o primeiro boot do APK **release (R8)** e concluir a conferência manual (5 abas
-   com barra visível, `UiScale`, mapas anatômicos, `PIR`/`PIV`, foco pós-série com teclado real,
-   `1RM estimado`, bioimpedância com TalkBack `"Recolhido"`/`"Expandido"`, rotinas/WorkManager com
-   chave geral e Conquistas).
-2. **Fases 8–10 (Backend, Sync e Compartilhamento):** bloqueadas até decisão de servidor externo e
-   ADR de rede (`AGENTS.md` §12). Arte opcional dos 81 exercícios tem prompts prontos em
-   [`EXERCISE_ART.md`](EXERCISE_ART.md).
+1. **Próxima fase de código — Fase 9 (Sync, conforme [`SYNC.md`](SYNC.md)):**
+   - Escrever **ADR-0046** definindo o stack de rede do `:app` Android (`Retrofit` + `OkHttp` + JSON ou equivalente, além de armazenamento seguro de tokens via `EncryptedSharedPreferences` / Keystore — `AGENTS.md` §2 e §12) e a migração Android **v8 → v9** (`sync_state`, `sync_conflict` conforme `SYNC.md` §4 e §6) + Flyway **V2** no backend (`catalog` autoritativo, `change_log`, tabelas sincronizadas de treino/sessão/PR/rotina/meta/conquista/corpo/preferências e endpoints `/api/v1/sync/push` e `/api/v1/sync/pull`), atualizando `api/openapi.yaml`.
+   - Implementar fluxos de conta no Android (criar conta / entrar / mesclar perfil local / logout) e `SyncEngine` via `WorkManager` sem nunca bloquear o registro offline de séries.
+2. **Em paralelo, no dono (aparelho — Galaxy S24+ / SM-S926B, sem bloquear a Fase 9 quando solicitado):** seguir [`DEVICE_TESTING.md`](DEVICE_TESTING.md) — `./gradlew :app:connectedDebugAndroidTest` (**8 testes** até **v8**), backup WAL de 3 arquivos antes de atualizar dados reais, primeiro boot do APK **release (R8)** e roteiro manual.
 
 ## Verificado em aparelho — 29/11/2026 (o que mudou de verdade)
 
@@ -200,8 +196,9 @@ qualquer teste com dados reais, nunca depois. As duas coisas estão no `DEVICE_T
 
 **Na fila das próximas evoluções de esquema (v9+):**
 
-- Parâmetros opcionais por técnica (`technique_params` em série/exercício) e mídia de exercício
-  (`exercise_media`), quando necessário.
+- `sync_state` e `sync_conflict` na **v9** para a **Fase 9 — Sync** (`SYNC.md` §4 e §6), além de
+  parâmetros opcionais por técnica (`technique_params`) e mídia de exercício (`exercise_media`), quando
+  necessário.
 
 *(**PRG-05 peso corporal** entrou na **v5**, **histórico de recordes `personal_record`** entrou na
 **v6**, **rotinas, metas e vínculo de sessão** entraram na **v7** e **técnicas de exercício
@@ -209,10 +206,13 @@ qualquer teste com dados reais, nunca depois. As duas coisas estão no `DEVICE_T
 
 ## Decisões deste chat que ainda não estão em ADR
 
-Nenhuma. As decisões de 27–28/11 estão no `PRODUCT_SPEC` (§6.3.1) e no `ROADMAP`; nenhuma delas
-contradiz ADR existente, então não houve ADR novo.
+Nenhuma. As decisões estruturais da Fase 8 foram registradas na **ADR-0045** (`docs/DECISIONS.md`).
 
-## Decidido pelo dono em 29/11/2026
+## Decidido pelo dono em 29/11/2026 e 01/12/2026
+
+- **01/12/2026 — Seguir com as próximas fases de código (Fase 8 em diante) sem aguardar os testes no
+  aparelho físico:** itens de aparelho seguem explicitamente pendentes em [`ROADMAP.md`](ROADMAP.md)
+  e [`DEVICE_TESTING.md`](DEVICE_TESTING.md), nunca marcados como concluídos.
 
 - **§18 Q2 — pular um slot quebra a sequência de aderência: SIM.** Remarcar (`SHIFT`) não quebra.
   A engine da Fase 6 já fazia exatamente isso, então **não houve retrabalho**; o `PRODUCT_SPEC`

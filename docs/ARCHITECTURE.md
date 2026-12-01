@@ -240,21 +240,31 @@ Somente conteúdo próprio, licenciado ou placeholders; cada mídia guarda **lic
 banco. Carregamento com downsampling para o tamanho da view; a biblioteca de imagens (provável:
 Glide, por ser Java-friendly e mantida) será avaliada quando a mídia real entrar.
 
-## 10. Backend (planejado — Fase 8)
+## 10. Backend (Fase 8 — base + `identity` implementados)
 
-- Java 21 (LTS) + Spring Boot 4.1 (linha atual), Spring Web, Spring Data JPA, Spring Security,
-  PostgreSQL, Flyway, springdoc-openapi, Testcontainers para testes de integração.
-- Build: **Maven** (padrão do ecossistema Spring e já instalado; o Android fica com Gradle por
-  obrigação). Ver ADR-0021.
-- **Monólito modular**, pacotes por módulo de negócio, cada um com `web` → `application` →
-  `domain` → `persistence`:
-  `identity` (usuários, auth), `catalog`, `training` (templates, sessões, PRs), `routine`,
-  `achievement`, `body`, `sync`, `sharing`.
-- API REST versionada (`/api/v1`), JSON, UUIDs gerados no cliente, timestamps ISO-8601 UTC.
-- Autenticação (planejada): senha com hash adaptativo (Argon2/BCrypt via `DelegatingPasswordEncoder`),
-  access token curto (JWT, ~15 min) + refresh token opaco, rotativo, armazenado **com hash** e
-  revogável; login Google via Credential Manager no Android com validação do ID token no servidor.
-- Segredos só via variáveis de ambiente / arquivos locais ignorados pelo Git.
+- **Stack em uso:** Java 21 (LTS) + Spring Boot 4.1.3 (`spring-boot-starter-webmvc`,
+  `spring-boot-starter-data-jpa` com `hibernate.ddl-auto: validate`, `spring-boot-starter-security`,
+  `spring-boot-starter-oauth2-resource-server`, `spring-boot-starter-validation`,
+  `spring-boot-starter-flyway`, `spring-boot-starter-actuator`, PostgreSQL 17, `springdoc-openapi`
+  3.1.1 e Testcontainers 2.0.5). Ver **ADR-0045**.
+- **Build:** Maven com Maven Wrapper (`backend/mvnw`, `backend/mvnw.cmd`) — **ADR-0021**.
+- **Monólito modular:**
+  - Implementado na Fase 8: `shared` (`Ids` UUID v7, `DomainException`, `ClockConfig`,
+    `OpenApiConfig`, `SecurityConfig`, `ApiExceptionHandler` em RFC 7807 `ProblemDetail`) e
+    `identity` (`web` → `application` → `domain` → `persistence`).
+  - Planejados para as Fases 9–10: `catalog`, `training`, `routine`, `achievement`, `body`, `sync`,
+    `sharing`.
+- **API REST versionada (`/api/v1`)** em JSON (`application/json`), timestamps ISO-8601 UTC e contrato
+  versionado em [`/api/openapi.yaml`](../api/openapi.yaml) verificado por `OpenApiContractTest`.
+- **Autenticação implementada:** senha validada por `PasswordPolicy` (`8` chars a `72` bytes UTF-8)
+  com hash adaptativo via `DelegatingPasswordEncoder` (`{bcrypt}`), access token curto (JWT HS256,
+  padrão `15 min`), refresh token opaco de 256 bits armazenado apenas como hash SHA-256 com rotação
+  e revogação transacional independente (`Propagation.REQUIRES_NEW`) da família inteira ao detectar
+  reuso, verificação de e-mail, recuperação de senha com anti-enumeração e revogação global de
+  sessões, além de validação de ID tokens do Google contra o JWK Set do Google via Nimbus.
+- **Segredos:** lidos estritamente de variáveis de ambiente (`DB_*`, `AUTH_JWT_SECRET` >= 32 bytes
+  UTF-8 sem fallback hardcoded, `AUTH_GOOGLE_CLIENT_IDS`); apenas `backend/.env.example` é
+  versionado. Swagger UI vem desligado por padrão (`SWAGGER_UI_ENABLED: false`).
 
 ## 11. iOS (futuro)
 

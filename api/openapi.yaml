@@ -1,0 +1,365 @@
+openapi: 3.1.0
+info:
+  description: "REST API for FlowGym accounts, synchronization and workout sharing."
+  title: FlowGym API
+  version: v1
+servers:
+- description: Default server
+  url: /
+tags:
+- description: Authenticated account profile
+  name: Account
+- description: "Account registration, login, token rotation, verification and password\
+    \ reset"
+  name: Authentication
+paths:
+  /api/v1/auth/google:
+    post:
+      operationId: loginWithGoogle
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GoogleLoginRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+          description: OK
+      summary: Authenticate or link an account using a Google ID token
+      tags:
+      - Authentication
+  /api/v1/auth/login:
+    post:
+      operationId: login
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+          description: OK
+      summary: Authenticate with email and password
+      tags:
+      - Authentication
+  /api/v1/auth/logout:
+    post:
+      operationId: logout
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LogoutRequest"
+        required: true
+      responses:
+        "204":
+          description: No Content
+      summary: Revoke the session family associated with a refresh token
+      tags:
+      - Authentication
+  /api/v1/auth/logout-all:
+    post:
+      operationId: logoutAll
+      responses:
+        "204":
+          description: No Content
+      security:
+      - bearerAuth: []
+      summary: Revoke all active refresh tokens for the authenticated user
+      tags:
+      - Authentication
+  /api/v1/auth/password-reset/confirm:
+    post:
+      operationId: confirmPasswordReset
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PasswordResetConfirmRequest"
+        required: true
+      responses:
+        "204":
+          description: No Content
+      summary: Reset password with a valid token and revoke all active refresh tokens
+      tags:
+      - Authentication
+  /api/v1/auth/password-reset/request:
+    post:
+      operationId: requestPasswordReset
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PasswordResetRequest"
+        required: true
+      responses:
+        "204":
+          description: No Content
+      summary: Request a password reset email without disclosing account existence
+      tags:
+      - Authentication
+  /api/v1/auth/refresh:
+    post:
+      operationId: refresh
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RefreshRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+          description: OK
+      summary: Rotate a refresh token and issue a fresh access token
+      tags:
+      - Authentication
+  /api/v1/auth/register:
+    post:
+      operationId: register
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterRequest"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+          description: Created
+      summary: Register a new account with email and password
+      tags:
+      - Authentication
+  /api/v1/auth/verify-email:
+    post:
+      operationId: verifyEmail
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VerifyEmailRequest"
+        required: true
+      responses:
+        "204":
+          description: No Content
+      summary: Confirm email ownership using an opaque verification token
+      tags:
+      - Authentication
+  /api/v1/auth/verify-email/resend:
+    post:
+      operationId: resendVerification
+      responses:
+        "204":
+          description: No Content
+      security:
+      - bearerAuth: []
+      summary: Issue a fresh email verification token for the authenticated user
+      tags:
+      - Authentication
+  /api/v1/me:
+    get:
+      operationId: currentUser
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserResponse"
+          description: OK
+      security:
+      - bearerAuth: []
+      summary: Get the currently authenticated user profile
+      tags:
+      - Account
+components:
+  schemas:
+    AuthResponse:
+      type: object
+      properties:
+        accessToken:
+          type: string
+        accessTokenExpiresAt:
+          type: string
+          format: date-time
+        refreshToken:
+          type: string
+        refreshTokenExpiresAt:
+          type: string
+          format: date-time
+        tokenType:
+          type: string
+        user:
+          $ref: "#/components/schemas/UserResponse"
+    GoogleLoginRequest:
+      type: object
+      properties:
+        deviceLabel:
+          type: string
+          description: Optional client device label
+          example: Galaxy S24+
+          maxLength: 120
+          minLength: 0
+        idToken:
+          type: string
+          description: Google OIDC ID token from Credential Manager
+          maxLength: 8192
+          minLength: 0
+      required:
+      - idToken
+    LoginRequest:
+      type: object
+      properties:
+        deviceLabel:
+          type: string
+          description: Optional client device label
+          example: Galaxy S24+
+          maxLength: 120
+          minLength: 0
+        email:
+          type: string
+          description: User email address
+          example: athlete@flowgym.app
+          maxLength: 254
+          minLength: 0
+        password:
+          type: string
+          description: Account password
+          maxLength: 128
+          minLength: 0
+      required:
+      - email
+      - password
+    LogoutRequest:
+      type: object
+      properties:
+        refreshToken:
+          type: string
+          description: Opaque refresh token to revoke
+          maxLength: 512
+          minLength: 0
+      required:
+      - refreshToken
+    PasswordResetConfirmRequest:
+      type: object
+      properties:
+        newPassword:
+          type: string
+          description: New account password (8 characters to 72 UTF-8 bytes)
+          maxLength: 128
+          minLength: 0
+        token:
+          type: string
+          description: Opaque password reset token
+          maxLength: 512
+          minLength: 0
+      required:
+      - newPassword
+      - token
+    PasswordResetRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          description: Email address of the account requesting a reset
+          example: athlete@flowgym.app
+          maxLength: 254
+          minLength: 0
+      required:
+      - email
+    RefreshRequest:
+      type: object
+      properties:
+        deviceLabel:
+          type: string
+          description: Optional updated client device label
+          maxLength: 120
+          minLength: 0
+        refreshToken:
+          type: string
+          description: Opaque refresh token
+          maxLength: 512
+          minLength: 0
+      required:
+      - refreshToken
+    RegisterRequest:
+      type: object
+      properties:
+        deviceLabel:
+          type: string
+          description: Optional client device label
+          example: Galaxy S24+
+          maxLength: 120
+          minLength: 0
+        displayName:
+          type: string
+          description: Optional display name
+          example: Thiago
+          maxLength: 120
+          minLength: 0
+        email:
+          type: string
+          description: User email address
+          example: athlete@flowgym.app
+          maxLength: 254
+          minLength: 0
+        password:
+          type: string
+          description: Account password (8 characters to 72 UTF-8 bytes)
+          maxLength: 128
+          minLength: 0
+      required:
+      - email
+      - password
+    UserResponse:
+      type: object
+      properties:
+        createdAt:
+          type: string
+          format: date-time
+        displayName:
+          type: string
+        email:
+          type: string
+        emailVerified:
+          type: boolean
+        id:
+          type: string
+          format: uuid
+        providers:
+          type: array
+          items:
+            type: string
+            enum:
+            - PASSWORD
+            - GOOGLE
+    VerifyEmailRequest:
+      type: object
+      properties:
+        token:
+          type: string
+          description: Opaque email verification token
+          maxLength: 512
+          minLength: 0
+      required:
+      - token
+  securitySchemes:
+    bearerAuth:
+      bearerFormat: JWT
+      description: Short-lived JWT access token issued by /api/v1/auth endpoints.
+      scheme: bearer
+      type: http

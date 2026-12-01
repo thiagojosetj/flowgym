@@ -1,13 +1,14 @@
-# Contrato da API (Fase 8 — ainda não criado)
+# Contrato da API (Fase 8)
 
-Esta pasta conterá `openapi.yaml`, o contrato REST compartilhado pelo app Android e pelo futuro app
-iOS (Swift/SwiftUI).
+Esta pasta contém [`openapi.yaml`](openapi.yaml), o contrato REST gerado automaticamente pelo
+backend (`springdoc-openapi`) e validado em toda execução de `./mvnw verify` via
+`OpenApiContractTest`.
 
 ## Princípios
 - Versionamento no caminho: `/api/v1/...`.
-- JSON; datas/horas em ISO-8601 UTC; datas locais como `YYYY-MM-DD` + fuso IANA quando relevante.
+- JSON (`application/json`); datas/horas em ISO-8601 UTC; erros no padrão RFC 7807 (`ProblemDetail`).
 - **UUIDs gerados pelo cliente** (v7) — criação offline sem colisão.
 - Cargas em **gramas** (inteiros), como no banco local.
-- Sincronização por agregado com `baseVersion` (ver [docs/SYNC.md](../docs/SYNC.md)).
-- A spec gerada pelo backend (springdoc) será versionada aqui, e um teste falhará se o código e o
-  arquivo divergirem — assim a revisão de mudanças de API acontece por diff.
+- Autenticação Bearer JWT (access token curto) + refresh tokens opacos com rotação e detecção de reuso.
+- Endpoints de sincronização (`sync`) e compartilhamento (`sharing`) entram nas Fases 9 e 10,
+  ampliando este mesmo `openapi.yaml` com revisão por diff.

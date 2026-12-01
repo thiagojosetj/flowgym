@@ -44,6 +44,13 @@ são respondidos aqui quando mudam ou confirmam uma decisão.
 | 0036 | Sessão do histórico é carregada uma vez, não observada | Aceita |
 | 0037 | Segmento de drop-set soma volume, mas conta como uma série só | Aceita |
 | 0038 | Grupo é gravado na hora, fora do rascunho do editor | Aceita (com ressalva) |
+| 0039 | Release assinado via variáveis de ambiente e secrets | Aceita |
+| 0040 | Imagens de músculo vetoriais geradas de fonte única | Aceita |
+| 0041 | Exclusão lógica de sessão não fere a imutabilidade do histórico | Aceita |
+| 0042 | Gráficos desenhados em `Canvas` sem biblioteca | Aceita |
+| 0043 | Engine pura de rotinas, aderência e metas da Fase 6 no `:domain` | Aceita |
+| 0044 | Agendamento de lembretes de rotina via WorkManager | Aceita |
+| 0045 | Base do backend (Fase 8): Spring Boot 4.1, PostgreSQL/Flyway, JWT/Nimbus e contrato OpenAPI | Aceita |
 
 ---
 
@@ -624,3 +631,48 @@ acréscimo real de **+240.767 bytes (~+235 KB)**. (`work-testing` fica fora do r
   tamanho que compense manter código de agendamento de plataforma à mão.
 - **`PeriodicWorkRequest` diário:** acordaria o app em dias de descanso e após treinos já feitos ou
   pulados, além de ignorar antecedência variável sem nova camada de filtro.
+
+---
+
+### ADR-0045 — Base do backend (Fase 8): Spring Boot 4.1, Flyway/PostgreSQL, OAuth2 Resource Server e contrato OpenAPI
+**Contexto:** a Fase 8 inicia o módulo `/backend` (Java 21 + Maven, ADR-0021) e o contrato REST em
+`/api/openapi.yaml` para contas de usuário (cadastro por e-mail/senha, verificação de e-mail,
+recuperação de senha, login Google, tokens de acesso + rotação de refresh tokens). O app Android
+segue 100% offline-first sem chamadas de rede até a Fase 9.
+**Decisão:** estruturar `/backend` como monólito modular em **Spring Boot 4.1.3** + **Flyway** sobre
+**PostgreSQL 17** (`hibernate.ddl-auto: validate`), usando `spring-boot-starter-security-oauth2-resource-server`
+(Nimbus JOSE/JWT) tanto para assinar/validar access tokens **HS256** quanto para validar ID tokens
+**RS256** do Google contra o JWK Set oficial, acoplado a refresh tokens opacos de 256 bits
+armazenados apenas como hash SHA-256 com revogação da família em transação `REQUIRES_NEW`, envio de
+e-mails abstraído por `EmailDispatcher` (implementação padrão `LoggingEmailDispatcher` sem vazar
+tokens nem endereços em log) e validação contínua de `/api/openapi.yaml` via `springdoc-openapi` +
+`OpenApiContractTest`.
+**Por quê:**
+- **Sem biblioteca JWT de terceiros nem SDK pesado do Google:** o módulo oficial do Spring Security
+  já traz Nimbus completo (`JwtEncoder`, `JwtDecoder` HS256 e `NimbusJwtDecoder.withJwkSetUri`
+  RS256 com cache de chaves e validação de `iss`/`aud`/`exp`), reduzindo superfície de dependências.
+- **Revogação de família em `Propagation.REQUIRES_NEW` (`RefreshTokenRevocationService`):** quando
+  `AuthService.refresh` detecta reuso de um refresh token já revogado/rotacionado ou expirado e lança
+  `DomainException` (401), a transação externa sofre rollback pelo Spring; delegar a revogação a um
+  serviço `REQUIRES_NEW` garante que a família inteira seja persistida como revogada no PostgreSQL.
+- **Anti-enumeração e limites explícitos de senha:** `EmailAddress` normaliza em `Locale.ROOT`;
+  `PasswordPolicy` exige `8` caracteres e no máximo `72` bytes UTF-8 (evitando truncamento silencioso
+  do BCrypt); `login` executa verificação dummy com `PasswordEncoder` quando o usuário não existe; e
+  `requestPasswordReset` responde `204` tanto para contas existentes quanto inexistentes.
+- **Contrato testado como código:** `OpenApiContractTest` falha no CI se qualquer endpoint, schema
+  ou código HTTP mudar em Java sem atualizar `api/openapi.yaml`. Swagger UI vem desativado por
+  padrão (`SWAGGER_UI_ENABLED: false`), expondo apenas `/v3/api-docs` e `/actuator/health`.
+**Consequências:**
+- O CI passa a rodar um job `backend` independente (`./mvnw --batch-mode verify`) usando Docker
+  real via Testcontainers (`postgres:17-alpine`), sem tocar no job Android.
+- Envio real de e-mail SMTP/transacional fica desacoplado atrás de `EmailDispatcher`, pronto para
+  ganhar implementação de produção quando houver provedor configurado via variáveis de ambiente.
+**Alternativas descartadas:**
+- **Biblioteca `jjwt` + `google-api-client`:** duplicaria parsers JWT que já existem no Spring
+  Security OAuth2 Resource Server e puxaria dependências transitivas extras sem ganho funcional.
+- **H2 em memória nos testes do backend:** não valida SQL específico do PostgreSQL (`uuid`,
+  `timestamptz`, índices parciais `WHERE deleted_at IS NULL`, constraints `CHECK`).
+- **Refresh token como JWT stateless:** impede revogação imediata no logout/reset de senha e
+  detecção de roubo/reuso por família.
+- **Escrever `openapi.yaml` à mão separado dos controllers:** diverge facilmente do código e perde a
+  revisão atômica por diff.

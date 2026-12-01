@@ -474,10 +474,22 @@ As sessões **já existem** (ver §2). Continuam planejados, e **não foram cria
   `prefill_from_previous`, descanso padrão, som e vibração) já usam esta tabela.
 - `sync_state` (Fase 9): cursor de pull por escopo.
 
-### Somente no servidor (Fase 8+)
-`app_user`, `user_credential`, `refresh_token` (hash), `email_verification_token` (hash),
-`password_reset_token` (hash), `share_link` (token, código curto, snapshot do template, expiração,
-revogação), `change_log` (sequência monotônica por usuário para o pull).
+### Somente no servidor — PostgreSQL (Flyway V1 implementado na Fase 8; Fases 9–10 planejadas)
+- **Implementadas em `backend/src/main/resources/db/migration/V1__create_identity_tables.sql`:**
+  - `app_user` (`id uuid PK`, `email`, `email_normalized` único, `email_verified`, `email_verified_at`,
+    `display_name`, `created_at`, `updated_at`, `deleted_at` com índice parcial).
+  - `user_credential` (`id uuid PK`, `user_id` FK `CASCADE`, `provider` `PASSWORD|GOOGLE`,
+    `provider_subject`, `password_hash`, constraint `chk_user_credential_payload` e índices únicos
+    `(user_id, provider)` e parcial `(provider, provider_subject)`).
+  - `refresh_token` (`id uuid PK`, `user_id` FK `CASCADE`, `family_id`, `token_hash` único SHA-256,
+    `device_label`, `issued_at`, `expires_at`, `revoked_at`, `replaced_by_id` FK `SET NULL`).
+  - `email_verification_token` (`id uuid PK`, `user_id` FK `CASCADE`, `token_hash` único SHA-256,
+    `expires_at`, `used_at`, `created_at`).
+  - `password_reset_token` (`id uuid PK`, `user_id` FK `CASCADE`, `token_hash` único SHA-256,
+    `expires_at`, `used_at`, `created_at`).
+- **Planejadas para Fases 9–10:** `share_link` (token, código curto, snapshot do template, expiração,
+  revogação), `change_log` (sequência monotônica por usuário para o pull) e tabelas de domínio
+  sincronizadas no servidor.
 
 ## 4. Snapshots e histórico
 

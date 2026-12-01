@@ -1,0 +1,46 @@
+spring:
+  application:
+    name: flowgym-backend
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+
+server:
+  shutdown: graceful
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    enabled: ${SWAGGER_UI_ENABLED:false}
+  writer-with-order-by-keys: true
+
+flowgym:
+  auth:
+    jwt-secret: ${AUTH_JWT_SECRET}
+    jwt-issuer: ${AUTH_JWT_ISSUER:https://api.flowgym.local}
+    access-token-ttl: PT${AUTH_ACCESS_TOKEN_TTL_MINUTES:15}M
+    refresh-token-ttl: P${AUTH_REFRESH_TOKEN_TTL_DAYS:30}D
+    email-verification-ttl: PT${AUTH_EMAIL_VERIFICATION_TTL_HOURS:24}H
+    password-reset-ttl: PT${AUTH_PASSWORD_RESET_TTL_MINUTES:30}M
+    google-client-ids: ${AUTH_GOOGLE_CLIENT_IDS:}

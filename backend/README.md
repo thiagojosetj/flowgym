@@ -1,29 +1,44 @@
-# Backend (Fase 8 — ainda não implementado)
+# Backend (Fase 8 — base e módulo `identity`)
 
-API REST que permitirá contas, sincronização entre aparelhos (Fase 9) e compartilhamento de
-treinos (Fase 10). O app Android funciona **sem** este backend (offline-first).
+API REST do FlowGym em **Java 21 + Spring Boot 4.1 + PostgreSQL + Flyway**, com contrato OpenAPI
+em [`/api/openapi.yaml`](../api/openapi.yaml). O app Android continua **offline-first** e funciona sem
+este servidor.
 
-## Stack planejada
-- Java 21 (LTS) · Spring Boot 4.1 · Spring Web · Spring Data JPA · Spring Security
-- PostgreSQL · Flyway (migrations) · springdoc-openapi (spec em [`/api`](../api))
-- Testes: JUnit 5, Spring Boot Test, Testcontainers (PostgreSQL real nos testes)
-- Build: Maven (com Maven Wrapper) — ver ADR-0021
+## Stack implementada
+- Java 21 (LTS) · Spring Boot 4.1.3 · Spring Web MVC · Spring Data JPA (`ddl-auto: validate`)
+- Spring Security + OAuth2 Resource Server (JWT HS256 e validação OIDC JWKS do Google via Nimbus)
+- PostgreSQL 17 · Flyway (`V1__create_identity_tables.sql`) · springdoc-openapi 3.1.1
+- Testes: JUnit 5, MockMvc, Testcontainers (`postgres:17-alpine`) e verificação automática de contrato OpenAPI
+- Build: Maven com Maven Wrapper (`./mvnw`, `.\mvnw.cmd`) — ADR-0021
 
-## Organização planejada: monólito modular
+## Módulos
 ```
 backend/src/main/java/io/github/thiagojosetj/gym/
-├── identity/     usuários, credenciais, tokens, verificação de e-mail, recuperação de senha
-├── catalog/      músculos, equipamentos, exercícios do sistema, técnicas (versionado)
-├── training/     templates, sessões, recordes
-├── routine/      rotinas, ajustes, metas
-├── achievement/  definições e desbloqueios
-├── body/         medições corporais
-├── sync/         push/pull por agregado (ver docs/SYNC.md)
-└── sharing/      links/códigos de compartilhamento de templates
+├── shared/       Ids (UUID v7), DomainException, SecurityConfig, OpenApiConfig, ApiExceptionHandler
+└── identity/     contas, login por senha e Google, JWT + refresh tokens rotativos, verificação e reset
+    ├── web/
+    ├── application/
+    ├── domain/
+    └── persistence/
 ```
-Cada módulo: `web` (controllers/DTOs) → `application` (casos de uso) → `domain` → `persistence`.
-Módulos só conversam por suas APIs públicas; nada de microsserviços.
 
-## Segredos
-Credenciais de banco, chaves JWT e client IDs do Google virão de variáveis de ambiente. Um
-`.env.example` sem valores reais será versionado; o `.env` real é ignorado pelo Git.
+Os módulos de sincronização (`sync`), catálogo autoritativo (`catalog`), treino/rotina/conquistas/corpo
+e compartilhamento (`sharing`) entram nas Fases 9 e 10.
+
+## Como rodar os testes e subir localmente
+
+1. **Suíte completa (usa Docker + Testcontainers automaticamente):**
+   ```bash
+   cd backend
+   ./mvnw verify
+   ```
+2. **Subir localmente com Docker Compose:**
+   - Copie [`backend/.env.example`](.env.example) para `.env` (nunca versione `.env`) e preencha
+     `AUTH_JWT_SECRET` (mínimo 32 bytes UTF-8) e `DB_*`.
+   - Suba o PostgreSQL: `docker compose up -d`.
+   - Rode `./mvnw spring-boot:run`.
+3. **Atualizar o contrato OpenAPI após mudanças nos endpoints:**
+   ```bash
+   cd backend
+   ./mvnw test -Dtest=OpenApiContractTest -Dflowgym.openapi.update=true
+   ```

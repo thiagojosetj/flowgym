@@ -635,9 +635,43 @@ achados ao implementar: **salvar** um treino desagrupava tudo (o rascunho não c
   com `"Conquistas"` + `"Peso corporal"` na aba Progresso e layout de `AchievementsFragment` a
   360 dp com fonte ampliada e TalkBack.
 
-### Fase 8 — Backend ⬜
-Spring Boot 4 + PostgreSQL + Flyway + OpenAPI; contas (e-mail/senha, recuperação, verificação,
-tokens com renovação, logout, Google).
+### Fase 8 — Backend ✅ (código / JVM + PostgreSQL via Testcontainers)
+- ✅ **Fundação Spring Boot 4.1.3 + PostgreSQL 17 + Flyway + OpenAPI (`backend/`, ADR-0045):**
+  - Build Maven com Maven Wrapper (`backend/mvnw`, `backend/mvnw.cmd`, Java 21, ADR-0021),
+    `backend/.env.example`, `backend/compose.yaml`, `application.yml` estritamente por variáveis de
+    ambiente (sem segredos nem fallbacks inseguros; Swagger UI desligado por padrão; Actuator
+    expondo apenas `health`) e job `backend` independente em `.github/workflows/ci.yml`.
+  - Migração Flyway `V1__create_identity_tables.sql` (`app_user`, `user_credential`, `refresh_token`,
+    `email_verification_token`, `password_reset_token`) validada por `hibernate.ddl-auto: validate`
+    e testada em PostgreSQL 17 real (`FlywayMigrationTest`).
+  - Módulo `shared` (`Ids` UUID v7 RFC 9562, `DomainException`, `ClockConfig`, `OpenApiConfig`,
+    `SecurityConfig`, `ApiExceptionHandler` em RFC 7807 `ProblemDetail`) e módulo `identity`
+    (`web` → `application` → `domain` → `persistence`):
+    - Cadastro, login por e-mail/senha (`DelegatingPasswordEncoder`, guarda de tempo constante para
+      conta ausente), verificação de e-mail (`verify-email` e `resend`), recuperação de senha com
+      anti-enumeração (`password-reset/request` + `confirm` revogando todos os refresh tokens),
+      login Google via `NimbusJwtDecoder.withJwkSetUri` (validando assinatura RS256, emissor,
+      audiência e `email_verified = true`, com criação/vinculação de conta) e `GET /api/v1/me`.
+    - Access tokens JWT HS256 curtos (15 min) + refresh tokens opacos de 256 bits armazenados apenas
+      como hash SHA-256, com rotação, `logout` por família, `logout-all` e revogação da família
+      inteira em `Propagation.REQUIRES_NEW` (`RefreshTokenRevocationService`) ao detectar reuso.
+  - Contrato REST versionado em [`api/openapi.yaml`](../api/openapi.yaml) verificado em toda
+    execução por `OpenApiContractTest`.
+  - **Revisão adversarial (ADR-0028):** corrigidos 4 achados (`F-BE-1` `produces = application/json`
+    nos controllers para o OpenAPI, `F-BE-2` `@Modifying(flushAutomatically = true, clearAutomatically = true)`
+    nas bulk updates JPA, `F-BE-3` `saveAndFlush` + captura de `DataIntegrityViolationException` em
+    `register` e teste de conta Google adicionando senha no reset, `F-BE-4` Swagger UI desabilitado
+    por padrão); refutadas 2 hipóteses (`logout` vazar existência de token e `LoggingEmailDispatcher`
+    registrar token ou e-mail).
+  - **Mutação (11/11 mortas via Testcontainers + Surefire):** pular `revokeFamily` em reuso,
+    remover `Propagation.REQUIRES_NEW`, pular `revokeAllActiveByUserId` no reset de senha, pular
+    `passwordEncoder.matches` no login, vazar 404 em `requestPasswordReset`, pular
+    `markEmailVerified`, aceitar `emailVerified == false` no Google, devolver token cru no
+    `TokenHasher`, remover teto de 72 bytes UTF-8 no `PasswordPolicy`, pular `toLowerCase(Locale.ROOT)`
+    em `EmailAddress` e alterar summary do OpenAPI em `AccountController` — **todas matam** a suíte.
+- ⬜ **Pendência operacional (fora de código):** configurar variáveis de ambiente/SMTP real quando
+  publicar o servidor em nuvem (`EmailDispatcher` usa `LoggingEmailDispatcher` sem vazar PII hoje),
+  e integrar o app Android com a API (Fase 9).
 
 ### Fase 9 — Sync ⬜
 Conforme [SYNC.md](SYNC.md).
@@ -777,11 +811,17 @@ Levantadas pela revisão de 22/09/2026 e **não corrigidas às cegas**, porque d
     perdendo o "de" — **todas matam** teste (`PortuguesePluralsTest`).
 
 ## Próxima etapa recomendada
-**Todas as fases offline (Fases 0 a 7 + Fase 11 + redesign anatômico + configurações §16) estão
-concluídas no código/JVM (01/12/2026).** A partir daqui seguem apenas itens que dependem do aparelho
-físico ou de servidor/arte externos:
+**Todas as fases offline do Android (Fases 0–7 + 11) e a Fase 8 (Backend base + `identity` + OpenAPI)
+estão concluídas no código/JVM/Testcontainers (01/12/2026).** Os próximos caminhos seguem sem depender
+de aparelho físico (embora a validação no Galaxy S24+ continue listada abaixo sem ser marcada ✅):
 
-1. **Validar no Galaxy S24+ conforme [`DEVICE_TESTING.md`](DEVICE_TESTING.md):**
+1. **Fase 9 — Sync (próxima fase de código):**
+   - Criar ADR de rede para a primeira comunicação HTTP do app Android (`AGENTS.md` §12, Retrofit/OkHttp
+     ou `HttpURLConnection`, Keystore/EncryptedStorage para tokens).
+   - Implementar no backend os módulos de domínio sincronizados + `change_log` + `/api/v1/sync/push` e
+     `/api/v1/sync/pull` (Flyway V2+), e no Android `sync_state`, `SyncEngine` via `WorkManager` e
+     telas de conta/login conforme [`SYNC.md`](SYNC.md).
+2. **Validar no Galaxy S24+ conforme [`DEVICE_TESTING.md`](DEVICE_TESTING.md) (pendente de aparelho):**
    - Executar `./gradlew :app:connectedDebugAndroidTest` (**8 testes**: 6 em `MigrationOnDeviceTest`
      indo até a **v8**, `ActiveWorkoutDeviceTest` e `DeviceSmokeTest`).
    - Fazer backup WAL (3 arquivos) antes de migrar dados reais e testar também o primeiro boot do
@@ -789,10 +829,7 @@ físico ou de servidor/arte externos:
    - Percorrer o roteiro manual (5 abas com barra visível na Progresso, `UiScale`, mapas anatômicos
      claro/escuro, `PIR`/`PIV`, foco pós-série com teclado real, `1RM estimado`, bioimpedância com
      TalkBack `"Recolhido"`/`"Expandido"`, rotinas/WorkManager com chave geral e Conquistas).
-2. **Fases 8–10 (Backend, Sync e Compartilhamento):** aguardam servidor externo e ADR de rede
-   (`AGENTS.md` §12). As 81 ilustrações opcionais de exercícios têm prompts prontos em
-   [`EXERCISE_ART.md`](EXERCISE_ART.md) (dependem de geração e revisão de licença antes de entrar
-   num repositório público).
+3. **Arte opcional dos 81 exercícios:** prompts prontos em [`EXERCISE_ART.md`](EXERCISE_ART.md).
 
 Quem for continuar o projeto começa por [`HANDOVER.md`](HANDOVER.md), depois do
 [`AGENTS.md`](../AGENTS.md).
