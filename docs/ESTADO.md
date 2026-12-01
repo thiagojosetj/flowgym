@@ -12,16 +12,16 @@
 
 ## Atualizado em
 
-**30/11/2026** · por: Coordenador · **Fase 6 entregue em código/JVM (`Etapa 1` + `Etapa 2a` + `Etapa 2b`)**: banco na versão **7**, histórico de recordes (`personal_record`, **v6**, **15/15** mutações), rotinas/metas/WorkManager (`ADR-0044`, **v7**, **14/14** mutações) e UI da Fase 6 (`ROU-01`..`ROU-05`, **12/12** mutações), fechando **691 testes** verdes e **41/41 mutações mortas** neste ciclo (restam validações em aparelho para v5/v6/v7, WorkManager e layout 360 dp)
+**30/11/2026** · por: Coordenador · **Redesign do mapa muscular entregue (`tools/musclemap.py`, 53 drawables, 3/3 mutações)**: silhueta unificada com contorno, pistas frente/costas legíveis em claro/escuro (`MuscleMapView`), peitoral bilateral e 38 subgrupos redesenhados; portão com **692 testes** verdes e **0 achados bloqueantes de lint**
 
 ## Onde estamos
 
 | | |
 |---|---|
-| **Branch** | `claude/determined-mccarthy-u3ttk4`, **à frente de `main` (`575d9d3`)** com **v5 + PRG-05**, **v6 + Histórico de PRs** (`7dac70f`), **Etapa 2a v7 + WorkManager** (`6e26cbf`) e **Etapa 2b UI da Fase 6** |
+| **Branch** | `claude/determined-mccarthy-u3ttk4`, **à frente de `main` (`575d9d3`)** com **v5 + PRG-05** (`1a18aa4`), **v6 + PRs** (`7dac70f`), **v7 + WorkManager** (`6e26cbf`), **Fase 6 UI** (`71d9b9d`) e **redesign do mapa muscular** |
 | **PR** | **nenhum aberto.** O [#1](https://github.com/thiagojosetj/flowgym/pull/1) foi mesclado em 29/11/2026 (`d50e3fd`) e o [#2](https://github.com/thiagojosetj/flowgym/pull/2) em 30/11/2026 (`575d9d3`) — ambos **merge commit**, para preservar os corpos dos commits |
 | **`main`** | carrega o projeto inteiro, inclusive `AGENTS.md` e os docs. Trabalhe na branch; **nunca empurre para a `main`** |
-| **Último portão rodado** | **691 testes** (417 app + 274 domain), **0 falhas**, **0 ignorados**, lint com **zero achados** no `lint-results-debug.xml` e `lint-results-debug.sarif` exceto `AndroidGradlePluginVersion` (a régua do `AGENTS.md` §3), `assembleDebugAndroidTest` OK, `assembleRelease` OK (APK release sem assinatura: 4.247.645 bytes) |
+| **Último portão rodado** | **692 testes** (418 app + 274 domain), **0 falhas**, **0 ignorados**, lint com **zero achados** no `lint-results-debug.xml` e `lint-results-debug.sarif` exceto `AndroidGradlePluginVersion` (a régua do `AGENTS.md` §3), `assembleDebugAndroidTest` OK, `assembleRelease` OK (APK release sem assinatura: 4.255.549 bytes) |
 | **Banco** | versão **7** |
 | **Último ADR** | **ADR-0044** (agendamento de lembretes de rotina via `androidx.work:work-runtime`) |
 | **Quem desenvolve** | o Coordenador e seu time (este arquivo). O **Claude** entrou como **revisor** (`CLAUDE.md`) |

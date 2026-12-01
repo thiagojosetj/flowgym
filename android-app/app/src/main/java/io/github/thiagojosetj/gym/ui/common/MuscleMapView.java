@@ -41,8 +41,10 @@ public class MuscleMapView extends FrameLayout {
 
     public MuscleMapView(Context context, @Nullable AttributeSet attrs, int defStyleAttr) {
         super(context, attrs, defStyleAttr);
-        // The attributes belong to Material, not to this app's own R.
-        body = layer(context, com.google.android.material.R.attr.colorOutlineVariant);
+        // The attributes belong to Material, not to this app's own R. Tint the body silhouette
+        // with colorOnSurfaceVariant so the drawable's baked translucent fill (0.22), outline
+        // (0.72), and front/back cues (0.48) stay legible in both light and dark themes.
+        body = layer(context, com.google.android.material.R.attr.colorOnSurfaceVariant);
         region = layer(context, androidx.appcompat.R.attr.colorPrimary);
         addView(body);
         addView(region);

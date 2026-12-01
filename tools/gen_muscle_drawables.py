@@ -4,17 +4,7 @@
     python3 tools/gen_muscle_drawables.py
 
 Generated, not hand-written: musclemap.py is the only place the artwork exists, so the preview
-sheet and the shipped resources cannot disagree. Re-run after changing the artwork and commit the
-result - the XML is reviewed in diffs like any other file.
-
-Two kinds of file come out, and they stay separate on purpose:
-
-  muscle_body_front / muscle_body_back   the silhouette, drawn once
-  muscle_<code> / muscle_group_<code>    only the highlighted region
-
-so the screen can tint the two independently - a muted silhouette under an accent-coloured muscle -
-which a single drawable with both colours baked in could not do, and which is what makes dark mode
-free rather than a second set of files.
+sheet and the shipped resources cannot disagree.
 """
 import os
 import sys
@@ -41,19 +31,40 @@ TEMPLATE = """{header}<vector xmlns:android="http://schemas.android.com/apk/res/
 """
 
 
-def path(data, opacity=None):
-    alpha = f'\n        android:fillAlpha="{opacity}"' if opacity else ""
+def body_fill(data):
     return (f'    <path\n'
-            f'        android:fillColor="#FFFFFFFF"{alpha}\n'
+            f'        android:fillColor="#FFFFFFFF"\n'
+            f'        android:fillAlpha="0.22"\n'
             f'        android:pathData="{data}" />\n')
 
 
-def stroke(data):
+def body_outline(data):
     return (f'    <path\n'
             f'        android:strokeColor="#FFFFFFFF"\n'
-            f'        android:strokeWidth="1.6"\n'
-            f'        android:strokeAlpha="0.55"\n'
+            f'        android:strokeWidth="1.5"\n'
+            f'        android:strokeAlpha="0.72"\n'
             f'        android:strokeLineCap="round"\n'
+            f'        android:strokeLineJoin="round"\n'
+            f'        android:pathData="{data}" />\n')
+
+
+def hint_stroke(data):
+    return (f'    <path\n'
+            f'        android:strokeColor="#FFFFFFFF"\n'
+            f'        android:strokeWidth="1.0"\n'
+            f'        android:strokeAlpha="0.48"\n'
+            f'        android:strokeLineCap="round"\n'
+            f'        android:pathData="{data}" />\n')
+
+
+def region_path(data):
+    return (f'    <path\n'
+            f'        android:fillColor="#FFFFFFFF"\n'
+            f'        android:fillAlpha="0.90"\n'
+            f'        android:strokeColor="#FFFFFFFF"\n'
+            f'        android:strokeWidth="0.7"\n'
+            f'        android:strokeAlpha="1.0"\n'
+            f'        android:strokeLineJoin="round"\n'
             f'        android:pathData="{data}" />\n')
 
 
@@ -62,7 +73,7 @@ def mirrored(data):
     return (f'    <group\n'
             f'        android:pivotX="{m.VIEW_W / 2:g}"\n'
             f'        android:scaleX="-1">\n'
-            f'    {path(data).rstrip()}\n'
+            f'    {region_path(data).rstrip()}\n'
             f'    </group>\n')
 
 
@@ -82,23 +93,37 @@ def main():
     written = 0
 
     for side, hint in (("front", m.FRONT_HINT), ("back", m.BACK_HINT)):
-        body = "".join(path(p) for p in m.FRONT_BODY) + "".join(stroke(p) for p in hint)
+        body = (
+            "".join(body_fill(p) for p in m.SILHOUETTE_PATHS)
+            + "".join(body_outline(p) for p in m.BODY_OUTLINES)
+            + "".join(hint_stroke(p) for p in hint)
+        )
         write(f"muscle_body_{side}", body)
         written += 1
 
     for code, (side, paths, paired) in sorted(m.REGIONS.items()):
-        body = "".join(path(p) + (mirrored(p) if paired else "") for p in paths)
+        body = "".join(region_path(p) + (mirrored(p) if paired else "") for p in paths)
         write(resource_name(code), body)
         written += 1
 
     for code in sorted(m.GROUP_SIDE):
         side, paths, paired = m.group_region(code)
-        body = "".join(path(p) + (mirrored(p) if is_paired else "")
+        body = "".join(region_path(p) + (mirrored(p) if is_paired else "")
                        for p, is_paired in zip(paths, paired))
         write(resource_name(code, "muscle_group_"), body)
         written += 1
 
-    print(f"{written} drawables em {os.path.normpath(RES)}")
+    max_len = max(
+        len(p)
+        for p in (
+            m.SILHOUETTE_PATHS
+            + m.BODY_OUTLINES
+            + m.FRONT_HINT
+            + m.BACK_HINT
+            + [p for _, ps, _ in m.REGIONS.values() for p in ps]
+        )
+    )
+    print(f"{written} drawables em {os.path.normpath(RES)} (max pathData len={max_len})")
 
 
 if __name__ == "__main__":

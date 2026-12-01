@@ -2,9 +2,6 @@
 """Renders the muscle map as one SVG sheet, for reviewing the artwork.
 
     python3 tools/preview_musclemap.py [saida.svg]
-
-This is a review aid and is not part of the build: the app ships the VectorDrawable XML, which
-comes from the same definitions in musclemap.py, so a change to the artwork shows up in both.
 """
 import os
 import sys
@@ -12,11 +9,8 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import musclemap as m
 
-# Flat colours, only for the review sheet. In the app the silhouette and the highlight are tinted
-# by the theme, so they follow light and dark mode instead of being baked in.
-BODY = "#C9CEDA"
-HINT = "#AEB5C4"
-HIGHLIGHT = "#2E6BE6"
+BODY_COLOR = "#6F7977"
+HIGHLIGHT = "#006B5A"
 SCALE = 0.56
 COLUMNS = 7
 
@@ -24,16 +18,19 @@ COLUMNS = 7
 def figure(x, y, side, region_paths, paired, label):
     hint = m.FRONT_HINT if side == "front" else m.BACK_HINT
     out = [f'<g transform="translate({x},{y}) scale({SCALE})">']
-    out += [f'<path d="{p}" fill="{BODY}"/>' for p in m.FRONT_BODY]
-    out += [f'<path d="{p}" fill="none" stroke="{HINT}" stroke-width="1.6" '
-            f'stroke-linecap="round"/>' for p in hint]
+    out += [f'<path d="{p}" fill="{BODY_COLOR}" fill-opacity="0.22"/>' for p in m.SILHOUETTE_PATHS]
+    out += [f'<path d="{p}" fill="none" stroke="{BODY_COLOR}" stroke-opacity="0.72" '
+            f'stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>'
+            for p in m.BODY_OUTLINES]
+    out += [f'<path d="{p}" fill="none" stroke="{BODY_COLOR}" stroke-opacity="0.48" '
+            f'stroke-width="1.0" stroke-linecap="round"/>' for p in hint]
     for path, is_paired in zip(region_paths, paired):
-        out.append(f'<path d="{path}" fill="{HIGHLIGHT}"/>')
+        out.append(f'<path d="{path}" fill="{HIGHLIGHT}" fill-opacity="0.90" '
+                   f'stroke="{HIGHLIGHT}" stroke-width="0.7" stroke-linejoin="round"/>')
         if is_paired:
-            # Mirrored about the figure's axis rather than drawn again, so the two halves of a
-            # muscle can never drift apart.
             out.append(f'<g transform="translate({m.VIEW_W},0) scale(-1,1)">'
-                       f'<path d="{path}" fill="{HIGHLIGHT}"/></g>')
+                       f'<path d="{path}" fill="{HIGHLIGHT}" fill-opacity="0.90" '
+                       f'stroke="{HIGHLIGHT}" stroke-width="0.7" stroke-linejoin="round"/></g>')
     out.append("</g>")
     cx = x + (m.VIEW_W * SCALE) / 2
     base = y + m.VIEW_H * SCALE

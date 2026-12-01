@@ -44,6 +44,14 @@ Legenda: ✅ concluído · 🟡 em andamento/parcial · ⬜ não iniciado.
 - ✅ Detalhe do exercício (principal em destaque, secundários, instruções, dicas, erros comuns, como registrar).
 - 🟡 Mídia: o **filtro de subgrupo é por imagem** — silhueta com a parte acesa, 13 grupos +
   38 subgrupos, desenhados neste projeto e gerados de `tools/musclemap.py` (ADR-0040).
+  - **Redesign anatômico (30/11/2026):** silhueta unificada sem junções sobrepostas, preenchimento
+    suave (`0.22`) com contorno (`0.72`) e traços de frente/costas visíveis (`0.48`) sob tint de
+    `colorOnSurfaceVariant` em `MuscleMapView` (claro e escuro), peitoral agora bilateral
+    (`paired=True` em `chest.upper`/`middle`/`lower`) e todos os 38 subgrupos redesenhados com
+    curvas anatômicas (`abs.rectus` em gomos pareados, deltoides, dorsais, quadríceps, glúteos e
+    panturrilhas); validado via `MuscleArtRenderTest` (`@GraphicsMode(NATIVE)`, 53 figuras no PNG
+    `app/build/muscle-previews/musclemap-sheet.png`, **3/3 mutações mortas** em `MuscleMapView`,
+    simetria de `chest.upper` e diferença visual frente × costas).
   Falta: ilustração do movimento por exercício (os 81 prompts estão prontos em `docs/EXERCISE_ART.md`,
   imagens ainda não produzidas), imagens de início/fim e animação.
 - ⬜ **Validar no aparelho**: a linha de subgrupos com fonte ampliada, se as regiões

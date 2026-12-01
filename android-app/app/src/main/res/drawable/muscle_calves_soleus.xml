@@ -10,12 +10,22 @@
     android:viewportHeight="240">
     <path
         android:fillColor="#FFFFFFFF"
-        android:pathData="M40.6 170l5 .6-.3 11c-.1 2.4-.2 4.2-.2 6.4l-4.8.3-.1-6.8c0-2.4 .1-4.4.4-6.6z" />
+        android:fillAlpha="0.90"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="0.7"
+        android:strokeAlpha="1.0"
+        android:strokeLineJoin="round"
+        android:pathData="M36.8 180.6 C38.6 180 40.4 180.6 41.8 183 C42.2 190 41.8 197.6 40.8 205 C39.6 206.4 38.2 206.2 37.2 204.4 C36.2 197.2 36 189 36.8 180.6 Z" />
     <group
         android:pivotX="50"
         android:scaleX="-1">
         <path
         android:fillColor="#FFFFFFFF"
-        android:pathData="M40.6 170l5 .6-.3 11c-.1 2.4-.2 4.2-.2 6.4l-4.8.3-.1-6.8c0-2.4 .1-4.4.4-6.6z" />
+        android:fillAlpha="0.90"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="0.7"
+        android:strokeAlpha="1.0"
+        android:strokeLineJoin="round"
+        android:pathData="M36.8 180.6 C38.6 180 40.4 180.6 41.8 183 C42.2 190 41.8 197.6 40.8 205 C39.6 206.4 38.2 206.2 37.2 204.4 C36.2 197.2 36 189 36.8 180.6 Z" />
     </group>
 </vector>
