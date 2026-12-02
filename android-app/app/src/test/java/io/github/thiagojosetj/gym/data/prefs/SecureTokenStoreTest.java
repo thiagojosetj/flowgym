@@ -6,6 +6,8 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import org.junit.AfterClass;
+import org.junit.BeforeClass;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
@@ -13,11 +15,48 @@ import org.junit.rules.TemporaryFolder;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.security.Provider;
+import java.security.Security;
+import java.util.ArrayList;
+import java.util.List;
+
+import javax.crypto.Cipher;
 
 import io.github.thiagojosetj.gym.data.prefs.SecureTokenStore.AuthSession;
 import io.github.thiagojosetj.gym.data.prefs.SecureTokenStore.SoftwareAesGcmCipherBox;
 
 public class SecureTokenStoreTest {
+
+    private static final List<RemovedProvider> REMOVED_PROVIDERS = new ArrayList<>();
+
+    private record RemovedProvider(Provider provider, int oneBasedPosition) {
+    }
+
+    @BeforeClass
+    public static void isolateFromRobolectricConscrypt() throws Exception {
+        // When Robolectric runs earlier in the same test worker JVM, it inserts Conscrypt at
+        // position 1, which breaks Oracle JDK 21's JarVerifier when SunJCE initializes later.
+        REMOVED_PROVIDERS.clear();
+        Provider[] current = Security.getProviders();
+        for (int i = 0; i < current.length; i++) {
+            Provider p = current[i];
+            if (p.getClass().getName().startsWith("org.conscrypt.")
+                    || "Conscrypt".equalsIgnoreCase(p.getName())) {
+                REMOVED_PROVIDERS.add(new RemovedProvider(p, i + 1));
+                Security.removeProvider(p.getName());
+            }
+        }
+        Cipher.getInstance("AES/GCM/NoPadding");
+    }
+
+    @AfterClass
+    public static void restoreSecurityProviders() {
+        for (int i = REMOVED_PROVIDERS.size() - 1; i >= 0; i--) {
+            RemovedProvider removed = REMOVED_PROVIDERS.get(i);
+            Security.insertProviderAt(removed.provider(), removed.oneBasedPosition());
+        }
+        REMOVED_PROVIDERS.clear();
+    }
 
     @Rule
     public TemporaryFolder temp = new TemporaryFolder();
