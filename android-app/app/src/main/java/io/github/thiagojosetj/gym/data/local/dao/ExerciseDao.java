@@ -18,6 +18,7 @@ import io.github.thiagojosetj.gym.data.local.row.ExerciseMuscleRow;
 import io.github.thiagojosetj.gym.data.local.row.ExerciseRefRow;
 import io.github.thiagojosetj.gym.domain.model.Laterality;
 import io.github.thiagojosetj.gym.domain.model.LoadBasis;
+import io.github.thiagojosetj.gym.domain.model.MuscleRole;
 import io.github.thiagojosetj.gym.domain.model.TrackingType;
 
 @Dao
@@ -109,6 +110,17 @@ public interface ExerciseDao {
     @Query("SELECT ee.equipment_id FROM exercise_equipment ee JOIN equipment q ON q.id = ee.equipment_id"
             + " WHERE ee.exercise_id = :exerciseId ORDER BY ee.is_primary DESC, q.sort_order")
     List<String> findEquipmentIds(String exerciseId);
+
+    @Query("SELECT * FROM exercise WHERE code IS NOT NULL AND is_active = 1 AND deleted_at IS NULL")
+    List<ExerciseEntity> findSystemExercisesWithCode();
+
+    @Query("SELECT m.code FROM exercise_muscle em JOIN muscle m ON m.id = em.muscle_id"
+            + " WHERE em.exercise_id = :exerciseId AND em.role = :role ORDER BY em.sort_order")
+    List<String> findMuscleCodes(String exerciseId, MuscleRole role);
+
+    @Query("SELECT q.code FROM exercise_equipment ee JOIN equipment q ON q.id = ee.equipment_id"
+            + " WHERE ee.exercise_id = :exerciseId ORDER BY ee.is_primary DESC, q.sort_order")
+    List<String> findEquipmentCodes(String exerciseId);
 
     @Insert
     void insertExercise(ExerciseEntity exercise);

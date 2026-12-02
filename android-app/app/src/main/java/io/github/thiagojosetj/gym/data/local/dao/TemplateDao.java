@@ -156,6 +156,20 @@ public abstract class TemplateDao {
         }
     }
 
+    /** Inserts a newly imported template copy with its groups, exercises, and sets atomically. */
+    @Transaction
+    public void insertImportedTemplate(WorkoutTemplateEntity root,
+                                       List<TemplateExerciseGroupEntity> groups,
+                                       List<TemplateExerciseEntity> exercises,
+                                       List<TemplateSetEntity> sets) {
+        insertTemplate(root);
+        for (TemplateExerciseGroupEntity group : groups) {
+            insertGroup(group);
+        }
+        insertExercises(exercises);
+        insertSets(sets);
+    }
+
     /**
      * Creates a group over exercises of its template and puts every group of the template back in
      * order, in one transaction. The label and position the entity carries are replaced: they are

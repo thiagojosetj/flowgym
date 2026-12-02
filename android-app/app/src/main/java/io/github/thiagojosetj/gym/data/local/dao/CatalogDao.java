@@ -26,6 +26,15 @@ public abstract class CatalogDao {
     @Query("SELECT * FROM equipment ORDER BY sort_order")
     public abstract LiveData<List<EquipmentEntity>> observeEquipment();
 
+    @Query("SELECT * FROM muscle ORDER BY sort_order")
+    public abstract List<MuscleEntity> findAllMuscles();
+
+    @Query("SELECT * FROM equipment ORDER BY sort_order")
+    public abstract List<EquipmentEntity> findAllEquipment();
+
+    @Query("SELECT * FROM training_technique ORDER BY sort_order")
+    public abstract List<TrainingTechniqueEntity> findAllTechniques();
+
     @Query("SELECT COUNT(*) FROM exercise WHERE owner_user_id IS NULL AND is_active = 1")
     public abstract int countActiveSystemExercises();
 

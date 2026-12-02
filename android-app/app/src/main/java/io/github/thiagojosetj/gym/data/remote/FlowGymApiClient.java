@@ -7,11 +7,17 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.IOException;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+
+import io.github.thiagojosetj.gym.domain.sharing.ShareKind;
+import io.github.thiagojosetj.gym.domain.sharing.SharedRoutineSnapshot;
+import io.github.thiagojosetj.gym.domain.sharing.SharedTemplateSnapshot;
 
 /**
  * REST API client for FlowGym accounts, synchronization, and authoritative catalog (ADR-0046).
@@ -116,6 +122,82 @@ public final class FlowGymApiClient {
             this.upToDate = upToDate;
             this.checksum = checksum;
             this.catalog = catalog;
+        }
+    }
+
+    public static final class ShareLinkRecord {
+        public final String id;
+        public final ShareKind kind;
+        public final String sourceId;
+        public final String title;
+        public final String code;
+        public final String token;
+        public final String shareUrl;
+        public final String deepLinkUrl;
+        public final boolean includePlannedWeights;
+        public final boolean includeNotes;
+        public final Instant createdAt;
+        @Nullable
+        public final Instant expiresAt;
+        @Nullable
+        public final Instant revokedAt;
+
+        public ShareLinkRecord(String id, ShareKind kind, String sourceId, String title,
+                               String code, String token, String shareUrl, String deepLinkUrl,
+                               boolean includePlannedWeights, boolean includeNotes,
+                               Instant createdAt, @Nullable Instant expiresAt,
+                               @Nullable Instant revokedAt) {
+            this.id = id;
+            this.kind = kind;
+            this.sourceId = sourceId;
+            this.title = title;
+            this.code = code;
+            this.token = token;
+            this.shareUrl = shareUrl;
+            this.deepLinkUrl = deepLinkUrl;
+            this.includePlannedWeights = includePlannedWeights;
+            this.includeNotes = includeNotes;
+            this.createdAt = createdAt;
+            this.expiresAt = expiresAt;
+            this.revokedAt = revokedAt;
+        }
+
+        public boolean isActive(Instant now) {
+            if (revokedAt != null) {
+                return false;
+            }
+            return expiresAt == null || expiresAt.isAfter(now);
+        }
+    }
+
+    public static final class ResolvedShareRecord {
+        public final ShareKind kind;
+        public final String code;
+        public final String title;
+        public final boolean includePlannedWeights;
+        public final boolean includeNotes;
+        public final Instant createdAt;
+        @Nullable
+        public final Instant expiresAt;
+        @Nullable
+        public final SharedTemplateSnapshot template;
+        @Nullable
+        public final SharedRoutineSnapshot routine;
+
+        public ResolvedShareRecord(ShareKind kind, String code, String title,
+                                   boolean includePlannedWeights, boolean includeNotes,
+                                   Instant createdAt, @Nullable Instant expiresAt,
+                                   @Nullable SharedTemplateSnapshot template,
+                                   @Nullable SharedRoutineSnapshot routine) {
+            this.kind = kind;
+            this.code = code;
+            this.title = title;
+            this.includePlannedWeights = includePlannedWeights;
+            this.includeNotes = includeNotes;
+            this.createdAt = createdAt;
+            this.expiresAt = expiresAt;
+            this.template = template;
+            this.routine = routine;
         }
     }
 
@@ -268,6 +350,88 @@ public final class FlowGymApiClient {
         }
     }
 
+    public ShareLinkRecord createShare(String baseUrl, String accessToken, JSONObject requestBody)
+            throws IOException, ApiException {
+        try {
+            JSONObject json = postJson(normalizeBaseUrl(baseUrl) + "/api/v1/shares", accessToken, requestBody);
+            return parseShareLinkRecord(json);
+        } catch (JSONException e) {
+            throw new IOException("Failed to parse created share response", e);
+        }
+    }
+
+    public List<ShareLinkRecord> listShares(String baseUrl, String accessToken,
+                                            @Nullable ShareKind kind, @Nullable String sourceId)
+            throws IOException, ApiException {
+        try {
+            StringBuilder url = new StringBuilder(normalizeBaseUrl(baseUrl)).append("/api/v1/shares");
+            String sep = "?";
+            if (kind != null) {
+                url.append(sep).append("kind=").append(kind.name());
+                sep = "&";
+            }
+            if (sourceId != null && !sourceId.trim().isEmpty()) {
+                url.append(sep).append("sourceId=").append(urlEncode(sourceId.trim()));
+            }
+            Map<String, String> headers = new LinkedHashMap<>();
+            headers.put("Authorization", "Bearer " + accessToken);
+            HttpTransport.HttpResponse response = transport.execute(
+                    new HttpTransport.HttpRequest("GET", url.toString(), headers, null));
+            if (response.statusCode < 200 || response.statusCode >= 300) {
+                throw toApiException(response);
+            }
+            JSONArray array = new JSONArray(response.body);
+            List<ShareLinkRecord> out = new ArrayList<>(array.length());
+            for (int i = 0; i < array.length(); i++) {
+                out.add(parseShareLinkRecord(array.getJSONObject(i)));
+            }
+            return out;
+        } catch (JSONException e) {
+            throw new IOException("Failed to parse share list response", e);
+        }
+    }
+
+    public ResolvedShareRecord resolveShare(String baseUrl, @Nullable String accessToken, String codeOrToken)
+            throws IOException, ApiException {
+        try {
+            String encoded = urlEncode(codeOrToken).replace("+", "%20");
+            String url = normalizeBaseUrl(baseUrl) + "/api/v1/shares/" + encoded;
+            JSONObject json = getJson(url, accessToken);
+            ShareKind kind = ShareKind.valueOf(json.getString("kind"));
+            String expiresStr = ShareJsonCodec.optNullableString(json, "expiresAt");
+            Instant expiresAt = expiresStr == null ? null : Instant.parse(expiresStr);
+            SharedTemplateSnapshot template = json.isNull("template")
+                    ? null : ShareJsonCodec.decodeTemplate(json.getJSONObject("template"));
+            SharedRoutineSnapshot routine = json.isNull("routine")
+                    ? null : ShareJsonCodec.decodeRoutine(json.getJSONObject("routine"));
+            return new ResolvedShareRecord(
+                    kind,
+                    json.getString("code"),
+                    json.getString("title"),
+                    json.getBoolean("includePlannedWeights"),
+                    json.getBoolean("includeNotes"),
+                    Instant.parse(json.getString("createdAt")),
+                    expiresAt,
+                    template,
+                    routine);
+        } catch (JSONException e) {
+            throw new IOException("Failed to parse resolved share response", e);
+        }
+    }
+
+    public void revokeShare(String baseUrl, String accessToken, String shareId)
+            throws IOException, ApiException {
+        String encoded = urlEncode(shareId);
+        String url = normalizeBaseUrl(baseUrl) + "/api/v1/shares/" + encoded;
+        Map<String, String> headers = new LinkedHashMap<>();
+        headers.put("Authorization", "Bearer " + accessToken);
+        HttpTransport.HttpResponse response = transport.execute(
+                new HttpTransport.HttpRequest("DELETE", url, headers, null));
+        if (response.statusCode < 200 || response.statusCode >= 300) {
+            throw toApiException(response);
+        }
+    }
+
     public static String normalizeBaseUrl(@Nullable String url) {
         String raw = url == null ? "" : url.trim();
         if (raw.isEmpty()) {
@@ -277,6 +441,14 @@ public final class FlowGymApiClient {
             raw = raw.substring(0, raw.length() - 1);
         }
         return raw;
+    }
+
+    private static String urlEncode(String value) {
+        try {
+            return URLEncoder.encode(value, StandardCharsets.UTF_8.name());
+        } catch (java.io.UnsupportedEncodingException e) {
+            throw new IllegalStateException("UTF-8 unsupported", e);
+        }
     }
 
     private JSONObject getJson(String url, @Nullable String accessToken) throws IOException, ApiException {
@@ -364,5 +536,24 @@ public final class FlowGymApiClient {
                 Instant.parse(json.getString("updatedAt")),
                 json.getBoolean("deleted"),
                 payload);
+    }
+
+    private static ShareLinkRecord parseShareLinkRecord(JSONObject json) throws JSONException {
+        String expiresStr = ShareJsonCodec.optNullableString(json, "expiresAt");
+        String revokedStr = ShareJsonCodec.optNullableString(json, "revokedAt");
+        return new ShareLinkRecord(
+                json.getString("id"),
+                ShareKind.valueOf(json.getString("kind")),
+                json.getString("sourceId"),
+                json.getString("title"),
+                json.getString("code"),
+                json.getString("token"),
+                json.getString("shareUrl"),
+                json.getString("deepLinkUrl"),
+                json.getBoolean("includePlannedWeights"),
+                json.getBoolean("includeNotes"),
+                Instant.parse(json.getString("createdAt")),
+                expiresStr == null ? null : Instant.parse(expiresStr),
+                revokedStr == null ? null : Instant.parse(revokedStr));
     }
 }

@@ -24,6 +24,7 @@ import io.github.thiagojosetj.gym.data.repository.PersonalRecordRepository;
 import io.github.thiagojosetj.gym.data.repository.ProgressRepository;
 import io.github.thiagojosetj.gym.data.repository.RoutineRepository;
 import io.github.thiagojosetj.gym.data.repository.SettingsRepository;
+import io.github.thiagojosetj.gym.data.repository.ShareRepository;
 import io.github.thiagojosetj.gym.data.repository.TechniqueRepository;
 import io.github.thiagojosetj.gym.data.repository.TemplateRepository;
 import io.github.thiagojosetj.gym.data.repository.UserRepository;
@@ -70,6 +71,7 @@ public final class AppContainer {
     public final RoutineReminderScheduler routineReminders;
     public final RoutineRepository routines;
     public final GoalRepository goals;
+    public final ShareRepository sharing;
     private final CatalogSeeder catalogSeeder;
 
     /** Production wiring. */
@@ -156,6 +158,8 @@ public final class AppContainer {
         this.routines = new RoutineRepository(database, users, activeSessions, routineReminders,
                 executors, clock, () -> zone, ids);
         this.goals = new GoalRepository(database, users, executors, clock, ids);
+        this.sharing = new ShareRepository(database, users, tokenStore, apiClient, syncScheduler,
+                executors, clock, () -> zone, ids);
     }
 
     /**
