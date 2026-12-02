@@ -2,8 +2,10 @@ package io.github.thiagojosetj.gym.ui;
 
 import android.Manifest;
 import android.content.Context;
+import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
@@ -32,7 +34,9 @@ import io.github.thiagojosetj.gym.GymApplication;
 import io.github.thiagojosetj.gym.R;
 import io.github.thiagojosetj.gym.data.prefs.UiPreferences;
 import io.github.thiagojosetj.gym.databinding.ActivityMainBinding;
+import io.github.thiagojosetj.gym.domain.sharing.ShareLinkParser;
 import io.github.thiagojosetj.gym.service.ActiveWorkoutService;
+import io.github.thiagojosetj.gym.ui.sharing.ShareImportFragment;
 
 /**
  * The only activity. It owns the app bar and the bottom navigation; every screen is a fragment
@@ -93,6 +97,35 @@ public class MainActivity extends AppCompatActivity implements TabNavigator {
                     // Either way the workout keeps logging; only the notification depends on this.
                 });
         observeActiveWorkout();
+        if (savedInstanceState == null) {
+            handleShareIntent(getIntent());
+        }
+    }
+
+    @Override
+    protected void onNewIntent(@androidx.annotation.NonNull Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleShareIntent(intent);
+    }
+
+    private void handleShareIntent(@Nullable Intent intent) {
+        if (intent == null || !Intent.ACTION_VIEW.equals(intent.getAction())) {
+            return;
+        }
+        Uri data = intent.getData();
+        if (data == null) {
+            return;
+        }
+        String normalized = ShareLinkParser.normalizeCodeOrToken(data.toString());
+        if (normalized == null) {
+            return;
+        }
+        if (navController != null) {
+            navController.navigate(
+                    R.id.action_global_share_import,
+                    ShareImportFragment.args(normalized));
+        }
     }
 
     /**

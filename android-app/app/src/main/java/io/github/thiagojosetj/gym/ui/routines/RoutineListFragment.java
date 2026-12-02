@@ -2,13 +2,18 @@ package io.github.thiagojosetj.gym.ui.routines;
 
 import android.os.Bundle;
 import android.view.LayoutInflater;
+import android.view.Menu;
+import android.view.MenuInflater;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
+import androidx.core.view.MenuProvider;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.Lifecycle;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.SimpleItemAnimator;
 
@@ -21,6 +26,8 @@ import io.github.thiagojosetj.gym.data.repository.RoutineRepository;
 import io.github.thiagojosetj.gym.databinding.FragmentRoutineListBinding;
 import io.github.thiagojosetj.gym.ui.common.SafeNavigation;
 import io.github.thiagojosetj.gym.ui.common.ViewModelFactories;
+import io.github.thiagojosetj.gym.ui.sharing.ShareImportFragment;
+import io.github.thiagojosetj.gym.ui.sharing.SharePublishSheet;
 
 /** Manages weekly and cyclic workout routines (ROU-01, ROU-02, ROU-04). */
 public class RoutineListFragment extends Fragment implements RoutineListAdapter.Listener {
@@ -66,6 +73,23 @@ public class RoutineListFragment extends Fragment implements RoutineListAdapter.
                 Snackbar.make(binding.getRoot(), msg, Snackbar.LENGTH_LONG).show();
             }
         });
+
+        requireActivity().addMenuProvider(new MenuProvider() {
+            @Override
+            public void onCreateMenu(@NonNull Menu menu, @NonNull MenuInflater menuInflater) {
+                menuInflater.inflate(R.menu.menu_routine_list, menu);
+            }
+
+            @Override
+            public boolean onMenuItemSelected(@NonNull MenuItem item) {
+                if (item.getItemId() == R.id.action_import_share) {
+                    SafeNavigation.navigate(RoutineListFragment.this,
+                            R.id.action_routines_to_share_import, ShareImportFragment.args(null));
+                    return true;
+                }
+                return false;
+            }
+        }, getViewLifecycleOwner(), Lifecycle.State.RESUMED);
     }
 
     @Override
@@ -77,6 +101,12 @@ public class RoutineListFragment extends Fragment implements RoutineListAdapter.
     public void onEdit(RoutineRepository.SavedRoutine item) {
         SafeNavigation.navigate(this, R.id.action_routines_to_editor,
                 RoutineEditorFragment.args(item.routine().id()));
+    }
+
+    @Override
+    public void onShare(RoutineRepository.SavedRoutine item) {
+        SharePublishSheet.forRoutine(item.routine().id(), item.routine().name())
+                .show(getChildFragmentManager(), "share_publish_routine");
     }
 
     @Override

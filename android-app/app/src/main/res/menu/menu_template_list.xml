@@ -11,6 +11,10 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
     <item
+        android:id="@+id/action_import_share"
+        android:title="@string/share_import_menu"
+        app:showAsAction="ifRoom|withText" />
+    <item
         android:id="@+id/action_toggle_archived"
         android:title="@string/templates_active_menu"
         app:showAsAction="ifRoom|withText" />

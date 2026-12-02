@@ -1071,4 +1071,67 @@
     <string name="account_feedback_logged_out">Você saiu da conta.</string>
     <string name="account_feedback_auth_expired">Sessão expirada. Entre novamente para sincronizar.</string>
     <string name="account_feedback_required_fields">Preencha os campos obrigatórios.</string>
+
+    <!-- Compartilhamento (Fase 10, PRODUCT_SPEC §14) -->
+    <string name="share_action">Compartilhar</string>
+    <string name="share_import_menu">Importar</string>
+    <string name="share_import_title">Importar treino ou rotina</string>
+    <string name="share_publish_title">Compartilhar \"%s\"</string>
+    <string name="share_privacy_notice">Histórico de sessões, recordes pessoais, peso corporal e dados privados nunca são incluídos.</string>
+    <string name="share_include_weights">Incluir cargas planejadas</string>
+    <string name="share_include_notes">Incluir observações</string>
+    <string name="share_generate_button">Gerar link e código</string>
+    <string name="share_generating">Gerando link…</string>
+    <string name="share_code_label">Código curto</string>
+    <string name="share_link_label">Link compartilhável</string>
+    <string name="share_qr_description">Código QR para compartilhar %s</string>
+    <string name="share_copy_code">Copiar código</string>
+    <string name="share_copy_link">Copiar link</string>
+    <string name="share_send_intent">Enviar…</string>
+    <string name="share_send_chooser_title">Compartilhar treino ou rotina</string>
+    <string name="share_send_message">Confira \"%1$s\" no FlowGym: %2$s (código: %3$s)</string>
+    <string name="share_code_copied">Código copiado.</string>
+    <string name="share_link_copied">Link copiado.</string>
+    <string name="share_revoke_button">Revogar link</string>
+    <string name="share_revoke_confirm_title">Revogar compartilhamento?</string>
+    <string name="share_revoke_confirm_message">O código %s deixará de abrir este treino para novas importações. Quem já importou mantém a própria cópia.</string>
+    <string name="share_revoked_feedback">Link revogado.</string>
+    <string name="share_error_auth_required">Entre em uma conta em Configurações para publicar ou revogar links compartilhados.</string>
+    <string name="share_error_offline">Sem conexão com o servidor. Tente novamente quando estiver online.</string>
+    <string name="share_error_server">Não foi possível concluir a operação no servidor.</string>
+    <string name="share_import_input_hint">Código ou link compartilhado</string>
+    <string name="share_import_input_helper">Ex.: ABCD-2345, flowgym://share/ABCD2345 ou link completo</string>
+    <string name="share_import_search_button">Buscar</string>
+    <string name="share_import_loading">Buscando prévia…</string>
+    <string name="share_import_confirm_button">Importar cópia</string>
+    <string name="share_import_importing">Importando…</string>
+    <string name="share_import_kind_template">Treino</string>
+    <string name="share_import_kind_routine">Rotina</string>
+    <string name="share_import_copy_notice">Será criada uma cópia independente. Alterações do autor depois disso não afetam a sua cópia.</string>
+    <string name="share_import_weights_included">Cargas planejadas: incluídas</string>
+    <string name="share_import_weights_omitted">Cargas planejadas: não incluídas</string>
+    <string name="share_import_notes_included">Observações: incluídas</string>
+    <string name="share_import_notes_omitted">Observações: não incluídas</string>
+    <plurals name="share_import_custom_exercises_notice">
+        <item quantity="one">%1$d exercício personalizado novo será adicionado à sua biblioteca: %2$s.</item>
+        <item quantity="many">%1$d de exercícios personalizados novos serão adicionados à sua biblioteca: %2$s.</item>
+        <item quantity="other">%1$d exercícios personalizados novos serão adicionados à sua biblioteca: %2$s.</item>
+    </plurals>
+    <plurals name="share_import_routine_templates_count">
+        <item quantity="one">%d treino</item>
+        <item quantity="many">%d de treinos</item>
+        <item quantity="other">%d treinos</item>
+    </plurals>
+    <plurals name="share_import_routine_slots_count">
+        <item quantity="one">%d dia</item>
+        <item quantity="many">%d de dias</item>
+        <item quantity="other">%d dias</item>
+    </plurals>
+    <string name="share_import_routine_summary">%1$s · %2$s · %3$s</string>
+    <string name="share_import_error_invalid_code">Código ou link inválido. Confira os caracteres e tente novamente.</string>
+    <string name="share_import_error_not_found">Compartilhamento não encontrado.</string>
+    <string name="share_import_error_revoked">Este compartilhamento foi revogado pelo autor.</string>
+    <string name="share_import_error_expired">Este compartilhamento expirou.</string>
+    <string name="share_import_success_template">Treino \"%s\" importado como cópia independente.</string>
+    <string name="share_import_success_routine">Rotina \"%s\" importada como cópia independente (inativa).</string>
 </resources>

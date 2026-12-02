@@ -63,19 +63,34 @@
             android:orientation="horizontal">
 
             <Button
-                android:id="@+id/button_delete"
+                android:id="@+id/button_share"
                 style="?attr/borderlessButtonStyle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:minHeight="@dimen/touch_target_min"
+                android:text="@string/share_action" />
+
+            <Button
+                android:id="@+id/button_delete"
+                style="?attr/borderlessButtonStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/space_xs"
+                android:minHeight="@dimen/touch_target_min"
                 android:text="@string/routine_action_delete" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="end"
+            android:orientation="horizontal">
 
             <Button
                 android:id="@+id/button_edit"
                 style="?attr/borderlessButtonStyle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/space_xs"
                 android:minHeight="@dimen/touch_target_min"
                 android:text="@string/routine_action_edit" />
 

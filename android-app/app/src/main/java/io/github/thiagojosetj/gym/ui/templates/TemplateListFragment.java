@@ -26,6 +26,8 @@ import io.github.thiagojosetj.gym.domain.template.TemplateSummary;
 import io.github.thiagojosetj.gym.ui.common.SafeNavigation;
 import io.github.thiagojosetj.gym.ui.session.ActiveSessionFragment;
 import io.github.thiagojosetj.gym.ui.common.ViewModelFactories;
+import io.github.thiagojosetj.gym.ui.sharing.ShareImportFragment;
+import io.github.thiagojosetj.gym.ui.sharing.SharePublishSheet;
 import io.github.thiagojosetj.gym.ui.templates.editor.TemplateEditorFragment;
 
 /**
@@ -104,11 +106,15 @@ public class TemplateListFragment extends Fragment implements TemplateAdapter.Li
 
             @Override
             public void onPrepareMenu(@NonNull Menu menu) {
+                boolean archived = viewModel.showingArchived();
+                MenuItem importItem = menu.findItem(R.id.action_import_share);
+                if (importItem != null) {
+                    importItem.setVisible(!archived);
+                }
                 MenuItem item = menu.findItem(R.id.action_toggle_archived);
                 if (item == null) {
                     return;
                 }
-                boolean archived = viewModel.showingArchived();
                 // Nothing put away and nothing to go back to: no entry at all. The entry appears
                 // the moment there is something behind it, which is the moment it is needed.
                 item.setVisible(archived || archivedCount > 0);
@@ -120,7 +126,13 @@ public class TemplateListFragment extends Fragment implements TemplateAdapter.Li
 
             @Override
             public boolean onMenuItemSelected(@NonNull MenuItem item) {
-                if (item.getItemId() == R.id.action_toggle_archived) {
+                int id = item.getItemId();
+                if (id == R.id.action_import_share) {
+                    SafeNavigation.navigate(TemplateListFragment.this,
+                            R.id.action_templates_to_share_import, ShareImportFragment.args(null));
+                    return true;
+                }
+                if (id == R.id.action_toggle_archived) {
                     viewModel.showArchived(!viewModel.showingArchived());
                     return true;
                 }
@@ -154,6 +166,7 @@ public class TemplateListFragment extends Fragment implements TemplateAdapter.Li
         menu.findItem(R.id.action_start).setVisible(!archived);
         menu.findItem(R.id.action_edit).setVisible(!archived);
         menu.findItem(R.id.action_duplicate).setVisible(!archived);
+        menu.findItem(R.id.action_share).setVisible(!archived);
         menu.findItem(R.id.action_archive).setVisible(!archived);
         menu.findItem(R.id.action_unarchive).setVisible(archived);
         popup.setOnMenuItemClickListener(item -> {
@@ -164,6 +177,9 @@ public class TemplateListFragment extends Fragment implements TemplateAdapter.Li
                 openEditor(template.id());
             } else if (id == R.id.action_duplicate) {
                 viewModel.duplicate(template.id(), getString(R.string.template_copy_suffix));
+            } else if (id == R.id.action_share) {
+                SharePublishSheet.forTemplate(template.id(), template.name())
+                        .show(getChildFragmentManager(), "share_publish_template");
             } else if (id == R.id.action_archive) {
                 viewModel.setArchived(template.id(), true, true);
             } else if (id == R.id.action_unarchive) {

@@ -32,6 +32,8 @@ final class RoutineListAdapter
 
         void onEdit(RoutineRepository.SavedRoutine item);
 
+        void onShare(RoutineRepository.SavedRoutine item);
+
         void onDelete(RoutineRepository.SavedRoutine item);
     }
 
@@ -71,6 +73,11 @@ final class RoutineListAdapter
             views.buttonEdit.setOnClickListener(v -> {
                 if (current != null) {
                     listener.onEdit(current);
+                }
+            });
+            views.buttonShare.setOnClickListener(v -> {
+                if (current != null) {
+                    listener.onShare(current);
                 }
             });
             views.buttonDelete.setOnClickListener(v -> {
