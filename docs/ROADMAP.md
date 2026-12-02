@@ -754,8 +754,9 @@ Conforme [`SYNC.md`](SYNC.md) e **ADR-0046**:
   **9/9 mutações mortas** (5 no repositório + 4 na UI; total na Fase 10: **21/21 mutações mortas**).
 - **Revisão adversarial pós-Fase 10 (02/12/2026, ADR-0028):** auditoria em `:domain.sharing`,
   `sharing` (backend + Android), `api/openapi.yaml` e `app/schemas/` confirmou 0 chamadas proibidas na
-  API 28+ nos arquivos da Fase 10 *(observação pré-existente fora do escopo da Fase 10, mantida sem
-  refatoração de passagem conforme `AGENTS.md` §2: `TechniqueCatalog.java` ainda contém `List.copyOf`)*,
+  API 28+ nos arquivos da Fase 10 *(nota: a observação inicial sobre `TechniqueCatalog.java` era um
+  falso positivo de comentário — o código já usava `Collections.unmodifiableList(...)`, e em
+  02/12/2026 entrou o teste `DomainApiCompatibilityTest` protegendo todo o `:domain`)*,
   0 tokens/PII em logs, 0 falhas de preservação R8 em `mapping.txt` e Room mantido em `v9` sem alteração
   nos JSONs de schema `1..9`.
 - ⬜ **Validar no aparelho (Fase 10 — Compartilhamento):**
@@ -911,8 +912,7 @@ pendente sem marcar ✅) ou de decisão do dono sobre futuras evoluções:
      anatômicos claro/escuro, `PIR`/`PIV`, foco pós-série com teclado real, `1RM estimado`,
      bioimpedância com TalkBack `"Recolhido"`/`"Expandido"`, rotinas/WorkManager com chave geral,
      Conquistas, fluxos de conta/sync da Fase 9 e compartilhamento/QR/deep links da Fase 10).
-2. **Qualidade / manutenção anotada:** avaliar num commit dedicado o uso pré-existente de `List.copyOf`
-   em `domain.technique.TechniqueCatalog` (compatibilidade API 28–29).
+2. **Qualidade / hardening (02/12/2026):** ✅ `DomainApiCompatibilityTest` garante compatibilidade API 28+ em `:domain` (**3/3 mutações mortas**; falso positivo anterior sobre `TechniqueCatalog` corrigido) e avisos de compilação depreciada removidos do backend (`SharingIntegrationTest`).
 3. **Arte opcional dos 81 exercícios:** prompts prontos em [`EXERCISE_ART.md`](EXERCISE_ART.md).
 
 Quem for continuar o projeto começa por [`HANDOVER.md`](HANDOVER.md), depois do

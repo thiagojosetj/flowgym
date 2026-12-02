@@ -72,8 +72,8 @@ class SharingIntegrationTest extends IntegrationTestSupport {
         String code = summary.get("code").asString();
         String shareToken = summary.get("token").asString();
         assertThat(code).hasSize(8);
-        assertThat(summary.get("shareUrl").asText()).isEqualTo("https://flowgym.app/s/" + code);
-        assertThat(summary.get("deepLinkUrl").asText()).isEqualTo("flowgym://share/" + code);
+        assertThat(summary.get("shareUrl").asString()).isEqualTo("https://flowgym.app/s/" + code);
+        assertThat(summary.get("deepLinkUrl").asString()).isEqualTo("flowgym://share/" + code);
 
         // Anonymous resolution with dashed lowercase code returns stripped weights & notes
         String dashedLower = code.substring(0, 4).toLowerCase() + "-" + code.substring(4).toLowerCase();

@@ -12,7 +12,7 @@
 
 ## Atualizado em
 
-**02/12/2026** · por: Coordenador · **Fase 10 — Compartilhamento concluída em código/JVM/Testcontainers (ADR-0047 + 21/21 mutações mortas + revisão adversarial ADR-0028):** tabela `share_link` no backend (Flyway **V3**, snapshots estruturais imutáveis *whitelisted*, código curto de 8 chars sem `0/1/I/L/O`, token opaco de 256 bits, resolução pública com `404`/`410 Gone` e revogação pelo autor, validado em [`api/openapi.yaml`](../api/openapi.yaml) e PostgreSQL 17 via Testcontainers), `:domain.sharing` puro compatível com API 28+ (incluindo encoder QR ISO/IEC 18004 `QrCodeMatrix` sem dependências externas), `ShareJsonCodec` + `ShareRepository` mantendo o banco Android na **v9**, `QrCodeView`, `SharePublishSheet` (cargas e observações desligadas por padrão), `ShareImportFragment` (prévia honesta + importação como cópia independente) e deep links `flowgym://share/...` e `https://flowgym.app/s/...`.
+**02/12/2026** · por: Coordenador · **Frente 1 — Hardening e guarda de compatibilidade API 28+ concluída (02/12/2026):** corrigido o falso positivo anotado em `TechniqueCatalog.java` (já usava `Collections.unmodifiableList(...)`, era apenas comentário), adicionado `DomainApiCompatibilityTest` barrando APIs indisponíveis na API 28–33 em `:domain` (**3/3 mutações mortas**) e removido o aviso de API depreciada (`JsonNode.asText()` → `asString()`) em `SharingIntegrationTest`. Anteriormente: **Fase 10 — Compartilhamento concluída em código/JVM/Testcontainers (ADR-0047 + 21/21 mutações mortas + revisão adversarial ADR-0028)**.
 
 ## Onde estamos
 
@@ -21,8 +21,8 @@
 | **Branch** | `claude/determined-mccarthy-u3ttk4`, **à frente de `main` (`575d9d3`)** com v5..v9, Fase 8 (`backend/` V1), **Fase 9 — Sync** (V2) e **Fase 10 — Compartilhamento** (V3) |
 | **PR** | **nenhum aberto.** O [#1](https://github.com/thiagojosetj/flowgym/pull/1) foi mesclado em 29/11/2026 (`d50e3fd`) e o [#2](https://github.com/thiagojosetj/flowgym/pull/2) em 30/11/2026 (`575d9d3`) — ambos **merge commit**, para preservar os corpos dos commits |
 | **`main`** | carrega o projeto inteiro até a v4, inclusive `AGENTS.md` e os docs. Trabalhe na branch; **nunca empurre para a `main`** |
-| **Portão Android** | **762 testes** (461 app + 301 domain), **0 falhas**, **0 ignorados**, lint com **zero achados** no `lint-results-debug.xml` e `lint-results-debug.sarif` exceto `AndroidGradlePluginVersion` (a régua do `AGENTS.md` §3), `assembleDebugAndroidTest` OK, `assembleRelease` OK (`4.544.890 bytes`, `+75.861 bytes`, classes de compartilhamento retidas em `mapping.txt`) |
-| **Portão Backend** | `cd backend && ./mvnw clean verify`: **39 testes** (unitários + PostgreSQL 17 via Testcontainers + `OpenApiContractTest`), **0 falhas**, **0 erros**, **0 ignorados**, jar Spring Boot empacotado |
+| **Portão Android** | **764 testes** (461 app + 303 domain), **0 falhas**, **0 ignorados**, lint com **zero achados** no `lint-results-debug.xml` e `lint-results-debug.sarif` exceto `AndroidGradlePluginVersion` (a régua do `AGENTS.md` §3), `assembleDebugAndroidTest` OK, `assembleRelease` OK (`4.544.890 bytes`, `+75.861 bytes`, classes de compartilhamento retidas em `mapping.txt`) |
+| **Portão Backend** | `cd backend && ./mvnw clean verify`: **39 testes** (unitários + PostgreSQL 17 via Testcontainers + `OpenApiContractTest`), **0 falhas**, **0 erros**, **0 ignorados**, zero avisos de compilação/depreciação, jar Spring Boot empacotado |
 | **Banco Android / Backend** | Android versão **9** (`9.json`) · Backend PostgreSQL Flyway **V3** |
 | **Último ADR** | **ADR-0047** (Compartilhamento Flyway V3, Room v9, Deep Links e QR Code puro — Fase 10) |
 | **Quem desenvolve** | o Coordenador e seu time (este arquivo). O **Claude** entrou como **revisor** (`CLAUDE.md`) |
@@ -155,13 +155,18 @@ O detalhe item por item, com todas as mutações e pendências de aparelho, est�
 - **Etapa 2 (`b3fb54a`):** backend Flyway **V3** (`V3__create_sharing_tables.sql`, tabela `share_link`), módulo `sharing` (`ShareController`, `SharingService`, `ShareCodeGenerator`, `ShareLinkEntity`), endpoints `POST/GET/DELETE /api/v1/shares` + resolução pública `GET /api/v1/shares/{codeOrToken}` (`404`/`410 Gone`), contrato [`api/openapi.yaml`](../api/openapi.yaml) e `SharingIntegrationTest` contra PostgreSQL 17 (Testcontainers). **6/6 mutações mortas.**
 - **Etapa 3 (`4796d88`):** `ShareJsonCodec`, métodos em `FlowGymApiClient`, `ShareRepository` mantendo Room **v9**, `AppContainer.sharing` e `ShareRepositoryTest` (cópia independente com `TemplateOrigin.IMPORTED`, `SyncStatus.PENDING`, criação de exercícios personalizados ausentes e rotina importada inativa). **5/5 mutações mortas.**
 - **Etapa 4 (`14bbbc6`):** `QrCodeView`, `SharePublishSheet` (cargas e observações desligadas por padrão, QR, cópia, `Intent.ACTION_SEND`, revogação), `ShareImportFragment` / `ShareImportViewModel`, deep links `flowgym://share/...` e `https://flowgym.app/s/...` (`android:autoVerify="false"` em `MainActivity`), entradas em `TemplateListFragment` e `RoutineListFragment`/`RoutineListAdapter` (oculto em treinos arquivados), `QrCodeRenderTest` e `ShareFlowTest`. **4/4 mutações mortas** (total na Fase 10: **21/21 mutações mortas**).
-- **Observação de revisão:** arquivos da Fase 10 têm 0 ocorrências de APIs proibidas na API 28+; anotado como débito pré-existente fora desta entrega que `domain.technique.TechniqueCatalog` ainda usa `List.copyOf`.
+- **Hardening pós-Fase 10 (02/12/2026):**
+  - Verificação revelou que `domain.technique.TechniqueCatalog` já usava `Collections.unmodifiableList(new ArrayList<>(...))` — a ocorrência de `List.copyOf` era apenas um comentário explicando a proibição (falso positivo corrigido nos docs).
+  - Adicionado `DomainApiCompatibilityTest` no `:domain` para barrar automaticamente imports `android`/`androidx` e APIs indisponíveis na API 28–33 (`List.of/copyOf`, `Map.of/copyOf/entry`, `Set.of/copyOf`, `String.isBlank/strip/...`, `Local*.ofInstant`, `Collectors.toUnmodifiable*`, `Stream.toList()`, `Optional.isEmpty()`, `Objects.check*`), ignorando comentários e literais (**3/3 mutações mortas**).
+  - Removido aviso de API depreciada em `SharingIntegrationTest` (`JsonNode.asText()` → `asString()`, zero avisos no `mvnw clean test-compile`).
 
 ## Próximo passo recomendado
 
 1. **No dono (aparelho físico — Galaxy S24+ / SM-S926B, pendente de execução):** seguir [`DEVICE_TESTING.md`](DEVICE_TESTING.md) — `./gradlew :app:connectedDebugAndroidTest` (**9 testes** até **v9**), backup WAL de 3 arquivos antes de atualizar dados reais, primeiro boot do APK **release (R8)** e roteiro manual §4.1–§4.9 (incluindo §4.8 Conta/Sync e §4.9 Compartilhamento/QR/deep links).
-2. **Manutenção futura (não bloqueante):** substituir `List.copyOf` pré-existente em `TechniqueCatalog` por `Collections.unmodifiableList(...)` em commit dedicado de compatibilidade API 28–29.
-3. **Quando o dono quiser revisar e abrir PR:** todas as Fases 0–11 estão implementadas e verdes nos portões JVM/Testcontainers; branch `claude/determined-mccarthy-u3ttk4` aguarda validação em aparelho e decisão do dono sobre PR para `main`.
+2. **Em andamento neste ciclo (sem aparelho físico):**
+   - Frente 2: prontidão operacional do `backend/` (`Dockerfile` multi-stage, `compose.yaml` com API + PostgreSQL 17, `GET /s/{code}`, `/.well-known/assetlinks.json` e rate limiting leve em memória).
+   - Frente 3: tela "Meus links compartilhados" no Android (`MySharesFragment`, mantendo Room v9).
+3. **Quando o dono quiser revisar e abrir PR:** aguardar conclusão das entregas planejadas, validação em aparelho e decisão do dono sobre PR para `main`.
 
 ## Verificado em aparelho — 29/11/2026 (o que mudou de verdade)
 
