@@ -42,6 +42,9 @@
         <action
             android:id="@+id/action_routines_to_share_import"
             app:destination="@id/shareImportFragment" />
+        <action
+            android:id="@+id/action_routines_to_my_shares"
+            app:destination="@id/mySharesFragment" />
     </fragment>
 
     <fragment
@@ -68,6 +71,9 @@
         <action
             android:id="@+id/action_templates_to_share_import"
             app:destination="@id/shareImportFragment" />
+        <action
+            android:id="@+id/action_templates_to_my_shares"
+            app:destination="@id/mySharesFragment" />
     </fragment>
 
     <fragment
@@ -213,7 +219,11 @@
     <fragment
         android:id="@+id/settingsFragment"
         android:name="io.github.thiagojosetj.gym.ui.settings.SettingsFragment"
-        android:label="@string/title_settings" />
+        android:label="@string/title_settings">
+        <action
+            android:id="@+id/action_settings_to_my_shares"
+            app:destination="@id/mySharesFragment" />
+    </fragment>
 
     <!-- Shared workout/routine preview and independent copy import (Phase 10, ADR-0047). -->
     <fragment
@@ -226,4 +236,10 @@
             app:argType="string"
             app:nullable="true" />
     </fragment>
+
+    <!-- Authenticated author management of published share links (Phase 10). -->
+    <fragment
+        android:id="@+id/mySharesFragment"
+        android:name="io.github.thiagojosetj.gym.ui.sharing.MySharesFragment"
+        android:label="@string/my_shares_title" />
 </navigation>

@@ -203,6 +203,9 @@ adb logcat | grep -iE "flowgym|ActiveWorkoutService|ForegroundService|WorkManage
      altera a cópia, e rotina importada entra **inativa**).
 3. No autor, toque em **Revogar compartilhamento** e tente abrir o mesmo código novamente:
    - ✅ App mostra mensagem clara de link revogado (`410 Gone`), sem abrir cópia parcial.
+4. Abra **Meus links compartilhados** (em **Configurações → Conta**, **Treinos → ⋮** e **Rotinas → ⋮**):
+   - ✅ Links ativos, expirados e revogados aparecem com rótulo textual claro; ações ficam disponíveis só para ativos, e revogar exige confirmação explícita antes de chamar `DELETE`.
+5. Com o backend rodando (`docker compose up --build -d`), teste também `GET /s/{codigo}` no navegador do celular e `/.well-known/assetlinks.json`.
 
 ---
 
@@ -219,4 +222,4 @@ adb logcat | grep -iE "flowgym|ActiveWorkoutService|ForegroundService|WorkManage
 - [ ] 4.6 Rotinas + prévia antes/depois + WorkManager real (chave por rotina e chave geral §16) + Conquistas (36 medalhas, Q5)
 - [ ] 4.7 TalkBack nas telas principais
 - [ ] 4.8 Conta, mesclagem vs. perfil separado, logout seguro, `AndroidKeyStore`, `SyncWorker` (`NetworkType.CONNECTED`) e sync HTTPS entre dois aparelhos
-- [ ] 4.9 Compartilhamento (QR Code, deep link `flowgym://share` / HTTPS, importação como cópia independente, revogação `410` e TalkBack/360 dp)
+- [ ] 4.9 Compartilhamento (QR Code, deep link `flowgym://share` / HTTPS, `/s/{codigo}` no navegador, `Meus links compartilhados`, importação como cópia independente, revogação `410` e TalkBack/360 dp)

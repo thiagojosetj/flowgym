@@ -39,6 +39,7 @@ import io.github.thiagojosetj.gym.domain.model.WeightUnit;
 import io.github.thiagojosetj.gym.domain.settings.AppSettings;
 import io.github.thiagojosetj.gym.domain.template.TemplateRules;
 import io.github.thiagojosetj.gym.ui.common.NumberInput;
+import io.github.thiagojosetj.gym.ui.common.SafeNavigation;
 import io.github.thiagojosetj.gym.ui.common.ViewModelFactories;
 
 /**
@@ -221,6 +222,8 @@ public class SettingsFragment extends Fragment {
                         getString(R.string.account_feedback_synced),
                         getString(R.string.account_feedback_auth_expired)));
         binding.btnAccountConflicts.setOnClickListener(v -> showConflictsDialog());
+        binding.btnAccountSharedLinks.setOnClickListener(
+                v -> SafeNavigation.navigate(this, R.id.action_settings_to_my_shares));
         binding.btnAccountLogout.setOnClickListener(v -> showLogoutDialog());
     }
 
@@ -250,6 +253,7 @@ public class SettingsFragment extends Fragment {
         binding.btnAccountLogin.setVisibility(signedOutVis);
         binding.btnAccountGoogle.setVisibility(signedOutVis);
         binding.btnAccountSyncNow.setVisibility(signedInVis);
+        binding.btnAccountSharedLinks.setVisibility(signedInVis);
         binding.btnAccountLogout.setVisibility(signedInVis);
 
         binding.btnAccountSyncNow.setEnabled(!state.syncing);

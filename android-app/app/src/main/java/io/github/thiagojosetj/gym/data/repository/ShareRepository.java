@@ -208,6 +208,12 @@ public final class ShareRepository {
         executors.runOnDisk(() -> listActiveSharesSync(kind, sourceId), onSuccess, onError);
     }
 
+    public void listAllMyShares(
+            Consumer<List<ShareLinkRecord>> onSuccess,
+            Consumer<Throwable> onError) {
+        executors.runOnDisk(this::listAllMySharesSync, onSuccess, onError);
+    }
+
     public void revokeShare(
             String shareId,
             Runnable onSuccess,
@@ -327,6 +333,17 @@ public final class ShareRepository {
             }
         }
         return active;
+    }
+
+    /**
+     * Lists every share link created by the authenticated account (active, expired, and revoked)
+     * without silently discarding inactive items.
+     */
+    @WorkerThread
+    public List<ShareLinkRecord> listAllMySharesSync() {
+        List<ShareLinkRecord> all = executeAuthenticated(
+                (baseUrl, accessToken) -> apiClient.listShares(baseUrl, accessToken, null, null));
+        return Collections.unmodifiableList(new ArrayList<>(all));
     }
 
     @WorkerThread

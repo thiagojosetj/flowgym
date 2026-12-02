@@ -6,7 +6,6 @@ import java.time.Clock;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.Iterator;
-import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -50,21 +49,25 @@ public class PublicRateLimiter {
             evictExpiredAndOverflow(nowMs);
         }
 
-        Deque<Long> timestamps = buckets.computeIfAbsent(normalizedKey, k -> new ArrayDeque<>());
-        synchronized (timestamps) {
+        Decision[] holder = new Decision[1];
+        buckets.compute(normalizedKey, (k, existing) -> {
+            Deque<Long> timestamps = existing != null ? existing : new ArrayDeque<>();
             long cutoff = nowMs - windowMillis;
             while (!timestamps.isEmpty() && timestamps.peekFirst() <= cutoff) {
                 timestamps.removeFirst();
             }
             if (timestamps.size() < maxRequests) {
                 timestamps.addLast(nowMs);
-                return new Decision(true, 0);
+                holder[0] = new Decision(true, 0);
+            } else {
+                long oldest = timestamps.peekFirst();
+                long remainingMs = Math.max(1L, (oldest + windowMillis) - nowMs);
+                long retryAfterSeconds = Math.max(1L, (remainingMs + 999L) / 1000L);
+                holder[0] = new Decision(false, retryAfterSeconds);
             }
-            long oldest = timestamps.peekFirst();
-            long remainingMs = Math.max(1L, (oldest + windowMillis) - nowMs);
-            long retryAfterSeconds = Math.max(1L, (remainingMs + 999L) / 1000L);
-            return new Decision(false, retryAfterSeconds);
-        }
+            return timestamps;
+        });
+        return holder[0];
     }
 
     public void clear() {
@@ -88,18 +91,13 @@ public class PublicRateLimiter {
                 properties.authWindow().toMillis(),
                 properties.publicShareWindow().toMillis());
         long cutoff = nowMs - maxWindowMs;
-        Iterator<Map.Entry<String, Deque<Long>>> it = buckets.entrySet().iterator();
-        while (it.hasNext()) {
-            Map.Entry<String, Deque<Long>> entry = it.next();
-            Deque<Long> deque = entry.getValue();
-            synchronized (deque) {
+        for (String key : buckets.keySet()) {
+            buckets.computeIfPresent(key, (k, deque) -> {
                 while (!deque.isEmpty() && deque.peekFirst() <= cutoff) {
                     deque.removeFirst();
                 }
-                if (deque.isEmpty()) {
-                    it.remove();
-                }
-            }
+                return deque.isEmpty() ? null : deque;
+            });
         }
         if (buckets.size() >= MAX_ENTRIES) {
             int toDrop = Math.max(1, MAX_ENTRIES / 10);

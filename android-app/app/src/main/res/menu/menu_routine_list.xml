@@ -6,4 +6,8 @@
         android:id="@+id/action_import_share"
         android:title="@string/share_import_menu"
         app:showAsAction="ifRoom|withText" />
+    <item
+        android:id="@+id/action_manage_shares"
+        android:title="@string/my_shares_menu"
+        app:showAsAction="never" />
 </menu>

@@ -12,7 +12,10 @@
 
 ## Atualizado em
 
-**02/12/2026** · por: Coordenador · **Frente 2 — Prontidão operacional do Backend concluída (02/12/2026, ADR-0048 + 6/6 mutações mortas):** `backend/Dockerfile` multi-stage (usuário não-root + healthcheck), `backend/compose.yaml` subindo `postgres:17-alpine` + `api` em um comando, página HTML pública `GET /s/{code}` com escape XSS + CSP + fallback `flowgym://share/{code}` (`200`/`404`/`410 Gone`), `GET /.well-known/assetlinks.json` configurável por env e rate limiting em memória por janela deslizante em `/api/v1/auth/*`, `GET /api/v1/shares/{codeOrToken}` e `GET /s/{code}` (**48 testes**, `OpenApiContractTest` OK). Anteriormente: **Frente 1 — Hardening e guarda API 28+ (`550210b`)**.
+**02/12/2026** · por: Coordenador · **Bloco completo concluído (Frentes 1–3 + revisão adversarial ADR-0028 + 15/15 mutações mortas):**
+- **Frente 1 (`550210b`):** falso positivo em `TechniqueCatalog.java` corrigido nos docs + `DomainApiCompatibilityTest` protegendo `:domain` contra APIs 30+ (**3/3 mutações mortas**) + zero avisos de compilação/depreciação no backend.
+- **Frente 2 (`cba374f`, ADR-0048):** `backend/Dockerfile` multi-stage, `compose.yaml` (`postgres:17-alpine` + `api`), `GET /s/{code}` HTML escapado contra XSS com CSP + fallback `flowgym://share/{code}`, `GET /.well-known/assetlinks.json` via env e rate limiting em memória por janela deslizante (**6/6 mutações mortas**; refinamento atômico via `ConcurrentHashMap.compute`/`computeIfPresent` na revisão adversarial).
+- **Frente 3:** tela **"Meus links compartilhados"** (`MySharesFragment`, `MySharesViewModel`, `MySharesAdapter`, `ShareLinkStatus`, `ShareRepository.listAllMyShares`, mantendo Room **v9**) acessível por Configurações (só autenticado), Treinos e Rotinas (**6/6 mutações mortas**).
 
 ## Onde estamos
 
@@ -21,7 +24,7 @@
 | **Branch** | `claude/determined-mccarthy-u3ttk4`, **à frente de `main` (`575d9d3`)** com v5..v9, Fase 8 (`backend/` V1), **Fase 9 — Sync** (V2) e **Fase 10 — Compartilhamento** (V3) |
 | **PR** | **nenhum aberto.** O [#1](https://github.com/thiagojosetj/flowgym/pull/1) foi mesclado em 29/11/2026 (`d50e3fd`) e o [#2](https://github.com/thiagojosetj/flowgym/pull/2) em 30/11/2026 (`575d9d3`) — ambos **merge commit**, para preservar os corpos dos commits |
 | **`main`** | carrega o projeto inteiro até a v4, inclusive `AGENTS.md` e os docs. Trabalhe na branch; **nunca empurre para a `main`** |
-| **Portão Android** | **764 testes** (461 app + 303 domain), **0 falhas**, **0 ignorados**, lint com **zero achados** no `lint-results-debug.xml` e `lint-results-debug.sarif` exceto `AndroidGradlePluginVersion` (a régua do `AGENTS.md` §3), `assembleDebugAndroidTest` OK, `assembleRelease` OK (`4.544.890 bytes`, `+75.861 bytes`, classes de compartilhamento retidas em `mapping.txt`) |
+| **Portão Android** | **769 testes** (465 app + 304 domain), **0 falhas**, **0 ignorados**, lint com **zero achados** no `lint-results-debug.xml` e `lint-results-debug.sarif` exceto `AndroidGradlePluginVersion` (a régua do `AGENTS.md` §3), `assembleDebugAndroidTest` OK, `assembleRelease` OK (`4.564.310 bytes`, `+19.420 bytes`, `MySharesFragment` e `MySharesViewModel` retidos em `mapping.txt`) |
 | **Portão Backend** | `cd backend && ./mvnw clean verify`: **48 testes** (unitários + PostgreSQL 17 via Testcontainers + `OpenApiContractTest`), **0 falhas**, **0 erros**, **0 ignorados**, zero avisos de compilação/depreciação, jar Spring Boot empacotado |
 | **Banco Android / Backend** | Android versão **9** (`9.json`) · Backend PostgreSQL Flyway **V3** |
 | **Último ADR** | **ADR-0048** (Prontidão operacional do backend: Docker multi-stage, `/s/{code}` HTML, App Links e rate limit em memória) |
@@ -165,12 +168,16 @@ O detalhe item por item, com todas as mutações e pendências de aparelho, est�
   - `PublicSharePageController` (`GET /s/{code}` HTML escapado via `HtmlUtils.htmlEscape`, headers CSP/`nosniff`/`no-referrer`/`no-store`, `200`/`404`/`410 Gone`, botão `flowgym://share/{code}` sem expor token opaco) e `WellKnownController` (`GET /.well-known/assetlinks.json` via `APP_LINKS_*`).
   - `shared.ratelimit` (`PublicRateLimiter` em janela deslizante com `Clock` + `PublicEndpointRateLimitFilter` no `SecurityFilterChain`, `20 req/60s` em `POST /api/v1/auth/*` e `60 req/60s` em `GET /api/v1/shares/{codeOrToken}` e `GET /s/{code}`, anti-spoofing de `X-Forwarded-For` por padrão). **6/6 mutações mortas.**
 
+- **Gestão de links compartilhados no Android (02/12/2026):** `ShareLinkStatus` (`ACTIVE`/`EXPIRED`/`REVOKED`) no `:domain`, `ShareRepository.listAllMyShares` mantendo Room **v9**, `MySharesViewModel`, `MySharesAdapter`, `MySharesFragment`, `MySharesFlowTest` (estados ativos/expirados/revogados/offline/não autenticado/vazio, cópia e revogação confirmada) e entradas via `SettingsFragment` (oculto quando deslogado), `TemplateListFragment` e `RoutineListFragment` (`SafeNavigation`). **6/6 mutações mortas.**
+- **Revisão adversarial pós-Frentes 1–3 (02/12/2026, ADR-0028):**
+  - *Achados corrigidos:* (1) condição de corrida teórica entre `computeIfAbsent` e `evictExpiredAndOverflow` em `PublicRateLimiter`, resolvida com `ConcurrentHashMap.compute` e `computeIfPresent` atômicos; (2) `DiffUtilEquals` apontado pelo lint em `MySharesAdapter` (`Objects.equals(a.status, b.status)`); (3) sobreposição da `Snackbar` sobre `btn_account_logout` em `AccountFlowTest` após inserção de `btn_account_shared_links` (`scrollTo(version)` alinhado ao caso irmã do mesmo arquivo).
+  - *Suspeitas refutadas:* zero chamadas API 30+ nos novos arquivos de `:app` (`ui/sharing/*.java`), zero alterações nos schemas Room (`1..9`) ou contrato OpenAPI (`@Hidden` em rotas HTML/`.well-known`), e retenção confirmada de `MySharesFragment`/`MySharesViewModel` em `mapping.txt`.
+
 ## Próximo passo recomendado
 
-1. **No dono (aparelho físico — Galaxy S24+ / SM-S926B, pendente de execução):** seguir [`DEVICE_TESTING.md`](DEVICE_TESTING.md) — `./gradlew :app:connectedDebugAndroidTest` (**9 testes** até **v9**), backup WAL de 3 arquivos antes de atualizar dados reais, primeiro boot do APK **release (R8)** e roteiro manual §4.1–§4.9 (subindo `docker compose up --build -d` em `backend/` para §4.8 e §4.9).
-2. **Em andamento neste ciclo (sem aparelho físico):**
-   - Frente 3: tela "Meus links compartilhados" no Android (`MySharesFragment`, mantendo Room v9).
-3. **Quando o dono quiser revisar e abrir PR:** aguardar conclusão das entregas planejadas, validação em aparelho e decisão do dono sobre PR para `main`.
+1. **No dono (aparelho físico — Galaxy S24+ / SM-S926B, pendente de execução):** seguir [`DEVICE_TESTING.md`](DEVICE_TESTING.md) — `./gradlew :app:connectedDebugAndroidTest` (**9 testes** até **v9**), backup WAL de 3 arquivos antes de atualizar dados reais, primeiro boot do APK **release (R8)** e roteiro manual §4.1–§4.9 (subindo `docker compose up --build -d` em `backend/` para §4.8 e §4.9, incluindo `GET /s/{codigo}` e `Meus links compartilhados`).
+2. **Próximas evoluções sugeridas (sem aparelho físico, para o próximo chat se desejar):** exportação/backup legível dos dados do usuário (JSON/CSV), preparação de `values-en` e/ou produção das ilustrações dos 81 exercícios ([`EXERCISE_ART.md`](EXERCISE_ART.md)).
+3. **Quando o dono quiser revisar e abrir PR:** todas as Fases 0–11 e Frentes 1–3 estão concluídas e verdes nos portões JVM/Testcontainers; branch `claude/determined-mccarthy-u3ttk4` aguarda validação em aparelho e decisão do dono sobre PR para `main`.
 
 ## Verificado em aparelho — 29/11/2026 (o que mudou de verdade)
 

@@ -132,6 +132,11 @@ public class TemplateListFragment extends Fragment implements TemplateAdapter.Li
                             R.id.action_templates_to_share_import, ShareImportFragment.args(null));
                     return true;
                 }
+                if (id == R.id.action_manage_shares) {
+                    SafeNavigation.navigate(TemplateListFragment.this,
+                            R.id.action_templates_to_my_shares);
+                    return true;
+                }
                 if (id == R.id.action_toggle_archived) {
                     viewModel.showArchived(!viewModel.showingArchived());
                     return true;

@@ -762,13 +762,31 @@ Conforme [`SYNC.md`](SYNC.md) e **ADR-0046**:
   02/12/2026 entrou o teste `DomainApiCompatibilityTest` protegendo todo o `:domain`)*,
   0 tokens/PII em logs, 0 falhas de preservação R8 em `mapping.txt` e Room mantido em `v9` sem alteração
   nos JSONs de schema `1..9`.
+- ✅ **Gestão de links compartilhados no Android (`MySharesFragment`, 02/12/2026):**
+  regra pura `ShareLinkStatus` (`ACTIVE`/`EXPIRED`/`REVOKED`, precedência de revogação sobre
+  expiração e expiração exata no instante limite, compatível com API 28+ e coberta por
+  `DomainApiCompatibilityTest`), `ShareRepository.listAllMyShares` preservando Room **v9**,
+  `MySharesViewModel`/`MySharesAdapter` (`ListDiffing`, `setSupportsChangeAnimations(false)`), estados
+  explícitos (`AUTH_REQUIRED`, `OFFLINE`, vazio e resumo com plurais pt-BR `one`/`many`/`other`),
+  botões de copiar código/link, enviar e revogar com confirmação restritos a links ativos, e entradas
+  via `SettingsFragment` (visível só quando autenticado), `TemplateListFragment` e `RoutineListFragment`
+  (`SafeNavigation`). Testado em `ShareLinkStatusTest`, `ShareRepositoryTest` e `MySharesFlowTest`.
+  - **Mutação (6/6 mortas):** `ShareLinkStatus.of` ignorando `revokedAt`, `expiresAt.isBefore(now)` na
+    borda, `listAllMySharesSync` filtrando apenas ativos, `MySharesAdapter` mantendo ações visíveis em
+    inativos, `MySharesFragment` revogando sem diálogo de confirmação e `SettingsFragment` exibindo
+    `Meus links compartilhados` quando deslogado — **todas matam** teste.
+  - **Revisão adversarial (02/12/2026, ADR-0028):** corrigida atomicidade por chave em `PublicRateLimiter`
+    (`ConcurrentHashMap.compute`/`computeIfPresent`), `DiffUtilEquals` em `MySharesAdapter` e rolagem
+    de `Snackbar` em `AccountFlowTest`; confirmados 0 APIs 30+ em `ui/sharing/*.java`, 0 alterações
+    em Room `v9`/`api/openapi.yaml` e retenção de `MySharesFragment`/`MySharesViewModel` em `mapping.txt`
+    (APK release: `4.564.310 bytes`, `+19.420 bytes`).
 - ⬜ **Validar no aparelho (Fase 10 — Compartilhamento):**
   - Leitura real do `QrCodeView` pela câmera nativa / Google Lens abrindo o deep link em aparelho.
   - Despacho real pelo SO dos links `flowgym://share/{code}` e `https://flowgym.app/s/{code}` com o
     app fechado e em segundo plano (`singleTop`), além de fluxo completo de compartilhamento/importação/
     revogação em HTTPS contra o backend real.
   - Conferência visual, fonte ampliada (`UiScale`), TalkBack e contraste a 360 dp em
-    `SharePublishSheet` e `ShareImportFragment`.
+    `SharePublishSheet`, `ShareImportFragment` e `MySharesFragment`.
 
 ### Fase 11 — Bioimpedância ✅ (código/JVM)
 - ✅ **Métricas opcionais de bioimpedância sobre o modelo v5** (30/11/2026): sem nova migração

@@ -256,6 +256,7 @@ public class AccountFlowTest {
             onView(withId(R.id.btn_account_conflicts)).check(matches(not(isDisplayed())));
 
             // Logout offline keeping local copy must succeed cleanly and preserve data locally.
+            onView(withId(R.id.version)).perform(scrollTo());
             onView(withId(R.id.btn_account_logout)).perform(scrollTo(), click());
             onView(withText(R.string.account_dialog_logout_keep)).inRoot(isDialog()).perform(click());
             onView(withId(R.id.account_status)).perform(scrollTo())

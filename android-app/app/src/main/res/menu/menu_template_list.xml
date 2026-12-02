@@ -18,4 +18,8 @@
         android:id="@+id/action_toggle_archived"
         android:title="@string/templates_active_menu"
         app:showAsAction="ifRoom|withText" />
+    <item
+        android:id="@+id/action_manage_shares"
+        android:title="@string/my_shares_menu"
+        app:showAsAction="never" />
 </menu>

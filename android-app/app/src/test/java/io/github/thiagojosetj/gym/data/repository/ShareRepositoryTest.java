@@ -329,6 +329,46 @@ public class ShareRepositoryTest {
         assertEquals(SyncStatus.PENDING, importedTpl.syncStatus);
     }
 
+    @Test
+    public void listAllMySharesReturnsActiveExpiredAndRevokedWithoutFiltering() throws Exception {
+        signInAsCurrentUser();
+        String pastIso = clock.instant().minusSeconds(3600).toString();
+        String futureIso = clock.instant().plusSeconds(3600).toString();
+
+        JSONObject activeJson = new JSONObject(shareSummaryJson(
+                "sh-active", ShareKind.WORKOUT_TEMPLATE, "tpl-1", "Push A", "ABCD2345", false, false, null));
+        activeJson.put("expiresAt", futureIso);
+
+        JSONObject expiredJson = new JSONObject(shareSummaryJson(
+                "sh-expired", ShareKind.ROUTINE, "rot-1", "Upper/Lower", "EFGH2345", true, false, null));
+        expiredJson.put("expiresAt", pastIso);
+
+        JSONObject revokedJson = new JSONObject(shareSummaryJson(
+                "sh-revoked", ShareKind.WORKOUT_TEMPLATE, "tpl-2", "Pull B", "JKLM2345", false, true, pastIso));
+
+        JSONArray payload = new JSONArray();
+        payload.put(activeJson);
+        payload.put(expiredJson);
+        payload.put(revokedJson);
+
+        transportRef.set(request -> {
+            if ("GET".equals(request.method) && request.url.endsWith("/api/v1/shares")) {
+                return new HttpResponse(200, payload.toString());
+            }
+            throw new AssertionError("Unexpected request: " + request.method + " " + request.url);
+        });
+
+        List<ShareLinkRecord> all = container.sharing.listAllMySharesSync();
+        assertEquals(3, all.size());
+        assertEquals("sh-active", all.get(0).id);
+        assertEquals("sh-expired", all.get(1).id);
+        assertEquals("sh-revoked", all.get(2).id);
+
+        List<ShareLinkRecord> onlyActive = container.sharing.listActiveSharesSync(null, null);
+        assertEquals(1, onlyActive.size());
+        assertEquals("sh-active", onlyActive.get(0).id);
+    }
+
     private void assertFailure(String rawInput, ShareFailure expected) {
         try {
             container.sharing.resolveShareSync(rawInput);

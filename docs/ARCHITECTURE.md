@@ -92,7 +92,7 @@ io.github.thiagojosetj.gym
 │   ├── remote/                Cliente HTTPS nativo (`HttpTransport`, `UrlConnectionHttpTransport`, `ApiException`, `FlowGymApiClient`, `ShareJsonCodec`)
 │   ├── sync/                  Engine offline-first (`SyncEngine`, `SyncAggregateCodec`, regras puras em `:domain.sync`)
 │   └── repository/            Repositórios concretos para os ViewModels (incluindo `AccountRepository` e `ShareRepository`)
-├── ui/                        Uma pasta por funcionalidade: home/, library/, templates/ (+ editor/), session/, routines/, sharing/, settings/, common/
+├── ui/                        Uma pasta por funcionalidade: home/, library/, templates/ (+ editor/), session/, routines/, sharing/ (`QrCodeView`, `SharePublishSheet`, `ShareImportFragment`, `MySharesFragment`), settings/, common/
 └── service/                   `ActiveWorkoutService` (`health`), `RoutineReminderScheduler`/`Worker` e `SyncScheduler`/`SyncWorker` (`WorkManager`)
 ```
 

@@ -1134,4 +1134,39 @@
     <string name="share_import_error_expired">Este compartilhamento expirou.</string>
     <string name="share_import_success_template">Treino \"%s\" importado como cópia independente.</string>
     <string name="share_import_success_routine">Rotina \"%s\" importada como cópia independente (inativa).</string>
+
+    <!-- Meus links compartilhados (gestão na Fase 10) -->
+    <string name="my_shares_title">Meus links compartilhados</string>
+    <string name="my_shares_menu">Meus links compartilhados</string>
+    <string name="my_shares_refresh">Atualizar</string>
+    <string name="my_shares_loading">Carregando seus links…</string>
+    <string name="my_shares_retry">Tentar novamente</string>
+    <string name="my_shares_empty_title">Nenhum link compartilhado</string>
+    <string name="my_shares_empty_body">Quando você compartilhar um treino ou rotina, o link aparecerá aqui para copiar ou revogar.</string>
+    <string name="my_shares_error_auth">Entre em uma conta em Configurações para ver e gerenciar seus links compartilhados.</string>
+    <string name="my_shares_status_active">Ativo</string>
+    <string name="my_shares_status_expired">Expirado</string>
+    <string name="my_shares_status_revoked">Revogado</string>
+    <string name="my_shares_meta_line">%1$s · %2$s</string>
+    <string name="my_shares_privacy_line">%1$s · %2$s</string>
+    <string name="my_shares_created_date">Criado em %s</string>
+    <string name="my_shares_expires_date">Criado em %1$s · Expira em %2$s</string>
+    <string name="my_shares_expired_date">Criado em %1$s · Expirou em %2$s</string>
+    <string name="my_shares_revoked_date">Criado em %1$s · Revogado em %2$s</string>
+    <plurals name="my_shares_total_count">
+        <item quantity="one">%d link publicado</item>
+        <item quantity="many">%d de links publicados</item>
+        <item quantity="other">%d links publicados</item>
+    </plurals>
+    <plurals name="my_shares_active_count">
+        <item quantity="one">%d ativo</item>
+        <item quantity="many">%d ativos</item>
+        <item quantity="other">%d ativos</item>
+    </plurals>
+    <plurals name="my_shares_inactive_count">
+        <item quantity="one">%d expirado ou revogado</item>
+        <item quantity="many">%d expirados ou revogados</item>
+        <item quantity="other">%d expirados ou revogados</item>
+    </plurals>
+    <string name="my_shares_summary_counts">%1$s (%2$s · %3$s)</string>
 </resources>

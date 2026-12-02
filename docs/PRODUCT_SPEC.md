@@ -704,8 +704,10 @@ QR Code ISO/IEC 18004 puro no `:domain` + `QrCodeView`, folhas e fluxos no Andro
 (`SharePublishSheet` com chaves de cargas e observações desligadas por padrão, envio nativo e
 revogação; `ShareImportFragment` via deep link `flowgym://share/...` / `https://flowgym.app/s/...`
 ou código manual com prévia honesta e importação como cópia independente com `TemplateOrigin.IMPORTED`,
-novos UUIDs, criação de exercícios personalizados ausentes e rotinas importadas inativas). Pendente
-apenas a validação física em aparelho (`ROADMAP.md` e `DEVICE_TESTING.md` §4.9).
+novos UUIDs, criação de exercícios personalizados ausentes e rotinas importadas inativas; e tela
+`MySharesFragment` "Meus links compartilhados", acessível por Configurações, Treinos e Rotinas,
+listando links ativos, expirados e revogados com cópia, envio e revogação restritos aos ativos).
+Pendente apenas a validação física em aparelho (`ROADMAP.md` e `DEVICE_TESTING.md` §4.9).
 
 ## 15. Dados corporais (peso: Fase 5; bioimpedância: Fase 11)
 

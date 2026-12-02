@@ -87,6 +87,11 @@ public class RoutineListFragment extends Fragment implements RoutineListAdapter.
                             R.id.action_routines_to_share_import, ShareImportFragment.args(null));
                     return true;
                 }
+                if (item.getItemId() == R.id.action_manage_shares) {
+                    SafeNavigation.navigate(RoutineListFragment.this,
+                            R.id.action_routines_to_my_shares);
+                    return true;
+                }
                 return false;
             }
         }, getViewLifecycleOwner(), Lifecycle.State.RESUMED);
