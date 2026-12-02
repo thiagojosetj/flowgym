@@ -1,6 +1,9 @@
 package io.github.thiagojosetj.gym.shared.config;
 
 import io.github.thiagojosetj.gym.identity.application.AuthProperties;
+import io.github.thiagojosetj.gym.shared.ratelimit.PublicEndpointRateLimitFilter;
+import io.github.thiagojosetj.gym.shared.ratelimit.PublicRateLimiter;
+import io.github.thiagojosetj.gym.shared.ratelimit.RateLimitProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -21,7 +24,9 @@ import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import org.springframework.security.oauth2.server.resource.web.BearerTokenAuthenticationEntryPoint;
 import org.springframework.security.oauth2.server.resource.web.access.BearerTokenAccessDeniedHandler;
+import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.SecurityFilterChain;
+import tools.jackson.databind.ObjectMapper;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 
 import javax.crypto.SecretKey;
@@ -58,10 +63,18 @@ public class SecurityConfig {
     }
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http, JwtDecoder jwtDecoder) throws Exception {
+    public SecurityFilterChain securityFilterChain(
+            HttpSecurity http,
+            JwtDecoder jwtDecoder,
+            PublicRateLimiter rateLimiter,
+            RateLimitProperties rateLimitProperties,
+            ObjectMapper objectMapper) throws Exception {
+        PublicEndpointRateLimitFilter rateLimitFilter =
+                new PublicEndpointRateLimitFilter(rateLimiter, rateLimitProperties, objectMapper);
         return http
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .addFilterBefore(rateLimitFilter, BearerTokenAuthenticationFilter.class)
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.POST,
                                 "/api/v1/auth/register",
@@ -76,6 +89,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET,
                                 "/api/v1/catalog",
                                 "/api/v1/shares/*",
+                                "/s/*",
+                                "/.well-known/assetlinks.json",
                                 "/actuator/health",
                                 "/v3/api-docs/**",
                                 "/v3/api-docs.yaml",

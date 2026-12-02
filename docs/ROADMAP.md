@@ -669,9 +669,12 @@ achados ao implementar: **salvar** um treino desagrupava tudo (o rascunho não c
     `markEmailVerified`, aceitar `emailVerified == false` no Google, devolver token cru no
     `TokenHasher`, remover teto de 72 bytes UTF-8 no `PasswordPolicy`, pular `toLowerCase(Locale.ROOT)`
     em `EmailAddress` e alterar summary do OpenAPI em `AccountController` — **todas matam** a suíte.
-- ⬜ **Pendência operacional (fora de código):** configurar variáveis de ambiente/SMTP real quando
-  publicar o servidor em nuvem (`EmailDispatcher` usa `LoggingEmailDispatcher` sem vazar PII hoje),
-  e integrar o app Android com a API (Fase 9).
+- **Pendência operacional / Prontidão local e produção (`backend/`, ADR-0048, 02/12/2026):**
+  - ✅ `backend/Dockerfile` multi-stage (build JDK 21 → runtime JRE 21 com usuário não-root `flowgym` e `HEALTHCHECK`), `backend/.dockerignore`, `backend/compose.yaml` (`postgres:17-alpine` + `api`) e `backend/.env.example` atualizados.
+  - ✅ Página pública HTML `GET /s/{code}` (`PublicSharePageController`, `@Hidden`, escape XSS via `HtmlUtils.htmlEscape`, headers CSP/`nosniff`/`no-referrer`/`no-store`, status `200`/`404`/`410 Gone` e botão `flowgym://share/{code}` sem expor token opaco) e `GET /.well-known/assetlinks.json` (`WellKnownController` + `AppLinksProperties` com validação SHA-256 por env).
+  - ✅ Rate limiting em memória por janela deslizante (`PublicRateLimiter` + `PublicEndpointRateLimitFilter`, `20 req/60s` em `POST /api/v1/auth/*` e `60 req/60s` em `GET /api/v1/shares/{codeOrToken}` e `GET /s/{code}`, ignorando `X-Forwarded-For` por padrão, resposta `429` + `Retry-After`). Portão backend: **48 testes** (`OpenApiContractTest` verde, 0 avisos).
+  - **Mutação (6/6 mortas via Testcontainers/Surefire):** remover `HtmlUtils.htmlEscape` em `PublicSharePageController`, retornar `404` em vez de `410` para `SHARE_REVOKED`, omitir `Content-Security-Policy`, retornar sempre `allowed=true` em `PublicRateLimiter`, confiar em `X-Forwarded-For` sem `trustForwardedFor` em `PublicEndpointRateLimitFilter` e desativar validação regex SHA-256 em `AppLinksProperties` — **todas matam** teste.
+- ⬜ **Validar em servidor local / nuvem + aparelho (ADR-0048):** subir `docker compose up --build -d` contra aparelho/domínio HTTPS, configurar SMTP real (`EmailDispatcher`), testar abertura de `https://<host>/s/{code}` no navegador do celular levando ao app (`flowgym://share/{code}`) e validar `/.well-known/assetlinks.json` com a fingerprint da keystore de release.
 
 ### Fase 9 — Sync ✅ (código / JVM + PostgreSQL via Testcontainers)
 Conforme [`SYNC.md`](SYNC.md) e **ADR-0046**:

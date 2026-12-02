@@ -53,6 +53,7 @@ são respondidos aqui quando mudam ou confirmam uma decisão.
 | 0045 | Base do backend (Fase 8): Spring Boot 4.1, PostgreSQL/Flyway, JWT/Nimbus e contrato OpenAPI | Aceita |
 | 0046 | Camada de rede Android, `AndroidKeyStore`, Room v9 e PostgreSQL V2 (Fase 9) | Aceita |
 | 0047 | Compartilhamento imutável no backend V3, Room v9, deep links e QR puro sem biblioteca (Fase 10) | Aceita |
+| 0048 | Prontidão operacional do backend: Docker multi-stage, `/s/{code}` HTML, `assetlinks.json` e rate limit em memória | Aceita |
 
 ---
 
@@ -768,3 +769,24 @@ PostgreSQL versionado pelo Flyway (**V2**).
 - **Adicionar `com.google.zxing:core` (~550 KB) ou ML Kit/CameraX (vários MB + permissão `CAMERA`):** peso e superfície de permissões desnecessários quando um encoder QR v1..10 em Java puro tem ~350 linhas sem dependência e o sistema já lê QR nativamente para abrir URLs.
 - **Compartilhar apontando para `sync_aggregate` do autor:** acoplaria o link às edições futuras do autor, exigiria controle de acesso complexo sobre dados privados e quebraria a imutabilidade exigida pela §14.
 - **Criar tabela local `shared_link` (Room v10):** acrescentaria migração, DAO e sincronização para estado que pertence ao servidor e precisa refletir revogações em tempo real.
+
+---
+
+### ADR-0048 — Prontidão operacional do backend: containerização multi-stage, `/s/{code}` HTML, App Links e rate limiting em memória
+**Contexto:** com as APIs das Fases 8–10 implementadas e testadas via Testcontainers, o próximo passo para validar o fluxo real no aparelho (`docs/DEVICE_TESTING.md` §4.8–§4.9) e preparar deploy é subir `api + postgres` com um único comando, atender navegadores que abrem links compartilhados (`https://flowgym.app/s/{code}`), preparar a verificação de Android App Links (`/.well-known/assetlinks.json`) e proteger os endpoints públicos (`/api/v1/auth/*`, `GET /api/v1/shares/{codeOrToken}` e `GET /s/{code}`) contra abuso sem adicionar novas dependências pesadas (`AGENTS.md` §2).
+**Decisão:**
+1. **Containerização multi-stage e `compose.yaml` completo (`backend/Dockerfile`, `backend/.dockerignore`, `backend/compose.yaml`):** compilar em `eclipse-temurin:21-jdk-alpine` e executar o jar em `eclipse-temurin:21-jre-alpine` com usuário não-root (`flowgym`) e `HEALTHCHECK` em `/actuator/health`, orquestrado com `postgres:17-alpine` (`service_healthy`) exigindo `AUTH_JWT_SECRET` explícito sem fallback inseguro.
+2. **Página HTML pública `GET /s/{code}` e Digital Asset Links `GET /.well-known/assetlinks.json`:** `PublicSharePageController` (`@Hidden` no OpenAPI) reutiliza `SharingService.resolveShare(code)`, escapa todos os campos dinâmicos com `HtmlUtils.htmlEscape`, aplica `Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer` e `Cache-Control: no-store`, exibe apenas o código formatado (`XXXX-XXXX`), resumo estrutural, transparência de cargas/notas e botão `flowgym://share/{code}` (retornando HTML `404` / `410 Gone` sem vazar token opaco). `WellKnownController` (`@Hidden`) lê `APP_LINKS_ANDROID_PACKAGE` e `APP_LINKS_ANDROID_SHA256_FINGERPRINTS` validados por regex SHA-256 (`[]` quando vazio).
+3. **Rate limiting leve em memória (`shared.ratelimit`):** `PublicRateLimiter` implementa janela deslizante exata por `(escopo, clientIp)` usando `Clock` injetado e teto de `10.000` entradas com evicção automática (padrão: `20 req/60s` em `POST /api/v1/auth/*` e `60 req/60s` em `GET /api/v1/shares/{codeOrToken}` e `GET /s/{code}`). `PublicEndpointRateLimitFilter` roda dentro do `SecurityFilterChain` antes do `BearerTokenAuthenticationFilter`, ignora `X-Forwarded-For` por padrão (`RATE_LIMIT_TRUST_FORWARDED_FOR=false`) contra spoofing e responde `429 Too Many Requests` com `Retry-After` e `ProblemDetail` (`RATE_LIMIT_EXCEEDED`) na API ou HTML na rota `/s/{code}`.
+**Por quê:**
+- **Zero dependências novas (`pom.xml` intacto):** Bucket4j ou Redis aumentariam superfície operacional e complexidade de deploy para uma única instância Spring Boot; o limitador em memória com `Clock` é determinístico, testável na JVM/Testcontainers e suficiente para uma instância.
+- **Não anotar o filtro com `@Component`:** registrá-lo apenas no `SecurityFilterChain` evita execução duplicada pelo container Servlet fora da cadeia de segurança.
+- **Anti-spoofing seguro por padrão:** confiar cegamente em `X-Forwarded-For` permitiria burlar o limite trocando o cabeçalho; o suporte só liga explicitamente atrás de proxy reverso confiável.
+**Consequências:**
+- Subir o ambiente local para testes com aparelho resume-se a configurar `backend/.env` (a partir de `.env.example`) e executar `docker compose up --build -d` em `backend/`.
+- Rate limiting é por processo (em memória): caso o backend escale horizontalmente para múltiplas réplicas no futuro, o armazenamento dos contadores deverá migrar para Redis ou gateway de borda.
+- O contrato REST em `api/openapi.yaml` permanece inalterado (rotas HTML/`.well-known` ficam marcadas com `@Hidden`).
+**Alternativas descartadas:**
+- **Bucket4j + Redis:** dependência extra e serviço adicional no `compose.yaml` sem demanda multi-instância neste momento.
+- **Template engine (Thymeleaf) para `/s/{code}`:** puxaria mais uma dependência só para uma página estática simples com 4 campos escapados via `HtmlUtils.htmlEscape`.
+- **Deixar `/s/{code}` apenas no domínio Android sem resposta HTTP:** abrir o link em desktop, WhatsApp Web ou celular sem o app instalado cairia em `404` sem orientação.

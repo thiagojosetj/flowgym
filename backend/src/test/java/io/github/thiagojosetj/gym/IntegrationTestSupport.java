@@ -1,5 +1,6 @@
 package io.github.thiagojosetj.gym;
 
+import io.github.thiagojosetj.gym.shared.ratelimit.PublicRateLimiter;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -49,6 +50,9 @@ public abstract class IntegrationTestSupport {
     @Autowired
     protected TestDoublesConfig.StubGoogleIdTokenVerifier googleIdTokenVerifier;
 
+    @Autowired
+    protected PublicRateLimiter publicRateLimiter;
+
     @BeforeEach
     void resetDatabaseAndTestDoubles() {
         jdbcTemplate.execute(
@@ -58,5 +62,6 @@ public abstract class IntegrationTestSupport {
         testClock.reset(Instant.parse("2026-12-01T15:00:00Z"));
         emailDispatcher.clear();
         googleIdTokenVerifier.clear();
+        publicRateLimiter.clear();
     }
 }

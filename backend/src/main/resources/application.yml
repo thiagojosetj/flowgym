@@ -52,3 +52,13 @@ flowgym:
   sharing:
     public-base-url: ${SHARING_PUBLIC_BASE_URL:https://flowgym.app}
     max-expiration-days: ${SHARING_MAX_EXPIRATION_DAYS:365}
+  app-links:
+    android-package: ${APP_LINKS_ANDROID_PACKAGE:io.github.thiagojosetj.gym}
+    android-sha256-fingerprints: ${APP_LINKS_ANDROID_SHA256_FINGERPRINTS:}
+  rate-limit:
+    enabled: ${RATE_LIMIT_ENABLED:true}
+    trust-forwarded-for: ${RATE_LIMIT_TRUST_FORWARDED_FOR:false}
+    auth-max-requests: ${RATE_LIMIT_AUTH_MAX_REQUESTS:20}
+    auth-window: PT${RATE_LIMIT_AUTH_WINDOW_SECONDS:60}S
+    public-share-max-requests: ${RATE_LIMIT_PUBLIC_SHARE_MAX_REQUESTS:60}
+    public-share-window: PT${RATE_LIMIT_PUBLIC_SHARE_WINDOW_SECONDS:60}S

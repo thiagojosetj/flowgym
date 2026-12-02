@@ -175,6 +175,9 @@ adb logcat | grep -iE "flowgym|ActiveWorkoutService|ForegroundService|WorkManage
   **Conquistas** e a seção **Conta e sincronização** em **Configurações**.
 
 ### 4.8 Conta e Sincronização (Fase 9 — v9)
+> **Subir backend local para §4.8 e §4.9 (1 comando):** copie `backend/.env.example` para `backend/.env`,
+> defina `AUTH_JWT_SECRET` (>= 32 bytes) e rode `cd backend && docker compose up --build -d` (sobe PostgreSQL 17 + API na porta `8080`).
+
 1. Com **dados locais já criados** offline, abra **Configurações → Conta**:
    - ✅ Crie conta (`Cadastrar`), ou entre (`Entrar` / `Google`), confirmando o diálogo explícito
      de **Mesclar dados locais** vs. **Manter perfil separado**.

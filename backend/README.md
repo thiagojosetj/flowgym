@@ -1,43 +1,52 @@
-# Backend (Fase 8 — base e módulo `identity`)
+# Backend (Fases 8–10 — `identity`, `catalog`, `sync`, `sharing` e prontidão operacional)
 
-API REST do FlowGym em **Java 21 + Spring Boot 4.1 + PostgreSQL + Flyway**, com contrato OpenAPI
-em [`/api/openapi.yaml`](../api/openapi.yaml). O app Android continua **offline-first** e funciona sem
-este servidor.
+API REST e rotas públicas do FlowGym em **Java 21 + Spring Boot 4.1 + PostgreSQL + Flyway**, com
+contrato OpenAPI em [`/api/openapi.yaml`](../api/openapi.yaml). O app Android continua
+**offline-first** e funciona sem este servidor.
 
 ## Stack implementada
 - Java 21 (LTS) · Spring Boot 4.1.3 · Spring Web MVC · Spring Data JPA (`ddl-auto: validate`)
 - Spring Security + OAuth2 Resource Server (JWT HS256 e validação OIDC JWKS do Google via Nimbus)
-- PostgreSQL 17 · Flyway (`V1__create_identity_tables.sql`) · springdoc-openapi 3.1.1
+- PostgreSQL 17 · Flyway (`V1` identidade, `V2` catálogo/sync, `V3` compartilhamento) · springdoc-openapi 3.1.1
+- Segurança operacional: rate limiting em janela deslizante em memória (`shared.ratelimit`, **ADR-0048**),
+  página pública `GET /s/{code}` com escape XSS + CSP rígido e `GET /.well-known/assetlinks.json` configurável
 - Testes: JUnit 5, MockMvc, Testcontainers (`postgres:17-alpine`) e verificação automática de contrato OpenAPI
-- Build: Maven com Maven Wrapper (`./mvnw`, `.\mvnw.cmd`) — ADR-0021
+- Build: Maven com Maven Wrapper (`./mvnw`, `.\mvnw.cmd`) — **ADR-0021**
 
 ## Módulos
 ```
 backend/src/main/java/io/github/thiagojosetj/gym/
-├── shared/       Ids (UUID v7), DomainException, SecurityConfig, OpenApiConfig, ApiExceptionHandler
-└── identity/     contas, login por senha e Google, JWT + refresh tokens rotativos, verificação e reset
-    ├── web/
-    ├── application/
-    ├── domain/
-    └── persistence/
+├── shared/       Ids (UUID v7), DomainException, SecurityConfig, OpenApiConfig, ApiExceptionHandler, ratelimit/
+├── identity/     contas, login por senha e Google, JWT + refresh tokens rotativos, verificação e reset
+├── catalog/      catálogo autoritativo v3 somente leitura (`GET /api/v1/catalog`)
+├── sync/         push/pull otimista por agregado JSONB, eventos append-only e retenção de tombstones
+└── sharing/      snapshots imutáveis (`POST/GET/DELETE /api/v1/shares`), página `/s/{code}` e `assetlinks.json`
 ```
-
-Os módulos de sincronização (`sync`), catálogo autoritativo (`catalog`), treino/rotina/conquistas/corpo
-e compartilhamento (`sharing`) entram nas Fases 9 e 10.
 
 ## Como rodar os testes e subir localmente
 
 1. **Suíte completa (usa Docker + Testcontainers automaticamente):**
    ```bash
    cd backend
-   ./mvnw verify
+   ./mvnw clean verify
    ```
-2. **Subir localmente com Docker Compose:**
-   - Copie [`backend/.env.example`](.env.example) para `.env` (nunca versione `.env`) e preencha
-     `AUTH_JWT_SECRET` (mínimo 32 bytes UTF-8) e `DB_*`.
-   - Suba o PostgreSQL: `docker compose up -d`.
-   - Rode `./mvnw spring-boot:run`.
-3. **Atualizar o contrato OpenAPI após mudanças nos endpoints:**
+2. **Subir API + PostgreSQL 17 em um comando com Docker Compose:**
+   - Copie [`backend/.env.example`](.env.example) para `.env` (nunca versione `.env`) e defina
+     `AUTH_JWT_SECRET` (mínimo 32 bytes UTF-8) e `POSTGRES_PASSWORD`.
+   - Suba os dois serviços:
+     ```bash
+     cd backend
+     docker compose up --build -d
+     ```
+   - Saúde da API: `http://localhost:8080/actuator/health` (e `http://localhost:8080/.well-known/assetlinks.json`).
+   - Em emulador Android na mesma máquina use `http://10.0.2.2:8080`; em celular físico na mesma rede Wi-Fi (em build `debug`, se configurado/túnel HTTPS), aponte para o IP/túnel da máquina.
+3. **Subir só o PostgreSQL no Docker e a API via Maven (desenvolvimento):**
+   ```bash
+   cd backend
+   docker compose up -d postgres
+   ./mvnw spring-boot:run
+   ```
+4. **Atualizar o contrato OpenAPI após mudanças nos endpoints `/api/v1/*`:**
    ```bash
    cd backend
    ./mvnw test -Dtest=OpenApiContractTest -Dflowgym.openapi.update=true

@@ -258,6 +258,13 @@ Glide, por ser Java-friendly e mantida) será avaliada quando a mídia real entr
   - Implementado na Fase 10 (Flyway `V3`): `sharing` (`share_link`, `POST /api/v1/shares`,
     `GET /api/v1/shares`, `GET /api/v1/shares/{codeOrToken}` público retornando `404`/`410`, e
     `DELETE /api/v1/shares/{id}` restrito ao autor).
+  - Prontidão operacional (**ADR-0048**): `Dockerfile` multi-stage (usuário não-root + healthcheck),
+    `backend/compose.yaml` (`postgres:17-alpine` + `api`), `PublicSharePageController` (`GET /s/{code}`
+    HTML escapado contra XSS com CSP restritiva e fallback `flowgym://share/{code}`),
+    `WellKnownController` (`GET /.well-known/assetlinks.json` via variáveis de ambiente) e
+    `shared.ratelimit` (`PublicRateLimiter` + `PublicEndpointRateLimitFilter` em janela deslizante
+    por IP para `/api/v1/auth/*`, `GET /api/v1/shares/{codeOrToken}` e `GET /s/{code}`, sem
+    confiar em `X-Forwarded-For` por padrão).
 - **API REST versionada (`/api/v1`)** em JSON (`application/json`), timestamps ISO-8601 UTC e contrato
   versionado em [`/api/openapi.yaml`](../api/openapi.yaml) verificado por `OpenApiContractTest`.
 - **Autenticação implementada:** senha validada por `PasswordPolicy` (`8` chars a `72` bytes UTF-8)

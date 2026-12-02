@@ -12,7 +12,7 @@
 
 ## Atualizado em
 
-**02/12/2026** · por: Coordenador · **Frente 1 — Hardening e guarda de compatibilidade API 28+ concluída (02/12/2026):** corrigido o falso positivo anotado em `TechniqueCatalog.java` (já usava `Collections.unmodifiableList(...)`, era apenas comentário), adicionado `DomainApiCompatibilityTest` barrando APIs indisponíveis na API 28–33 em `:domain` (**3/3 mutações mortas**) e removido o aviso de API depreciada (`JsonNode.asText()` → `asString()`) em `SharingIntegrationTest`. Anteriormente: **Fase 10 — Compartilhamento concluída em código/JVM/Testcontainers (ADR-0047 + 21/21 mutações mortas + revisão adversarial ADR-0028)**.
+**02/12/2026** · por: Coordenador · **Frente 2 — Prontidão operacional do Backend concluída (02/12/2026, ADR-0048 + 6/6 mutações mortas):** `backend/Dockerfile` multi-stage (usuário não-root + healthcheck), `backend/compose.yaml` subindo `postgres:17-alpine` + `api` em um comando, página HTML pública `GET /s/{code}` com escape XSS + CSP + fallback `flowgym://share/{code}` (`200`/`404`/`410 Gone`), `GET /.well-known/assetlinks.json` configurável por env e rate limiting em memória por janela deslizante em `/api/v1/auth/*`, `GET /api/v1/shares/{codeOrToken}` e `GET /s/{code}` (**48 testes**, `OpenApiContractTest` OK). Anteriormente: **Frente 1 — Hardening e guarda API 28+ (`550210b`)**.
 
 ## Onde estamos
 
@@ -22,9 +22,9 @@
 | **PR** | **nenhum aberto.** O [#1](https://github.com/thiagojosetj/flowgym/pull/1) foi mesclado em 29/11/2026 (`d50e3fd`) e o [#2](https://github.com/thiagojosetj/flowgym/pull/2) em 30/11/2026 (`575d9d3`) — ambos **merge commit**, para preservar os corpos dos commits |
 | **`main`** | carrega o projeto inteiro até a v4, inclusive `AGENTS.md` e os docs. Trabalhe na branch; **nunca empurre para a `main`** |
 | **Portão Android** | **764 testes** (461 app + 303 domain), **0 falhas**, **0 ignorados**, lint com **zero achados** no `lint-results-debug.xml` e `lint-results-debug.sarif` exceto `AndroidGradlePluginVersion` (a régua do `AGENTS.md` §3), `assembleDebugAndroidTest` OK, `assembleRelease` OK (`4.544.890 bytes`, `+75.861 bytes`, classes de compartilhamento retidas em `mapping.txt`) |
-| **Portão Backend** | `cd backend && ./mvnw clean verify`: **39 testes** (unitários + PostgreSQL 17 via Testcontainers + `OpenApiContractTest`), **0 falhas**, **0 erros**, **0 ignorados**, zero avisos de compilação/depreciação, jar Spring Boot empacotado |
+| **Portão Backend** | `cd backend && ./mvnw clean verify`: **48 testes** (unitários + PostgreSQL 17 via Testcontainers + `OpenApiContractTest`), **0 falhas**, **0 erros**, **0 ignorados**, zero avisos de compilação/depreciação, jar Spring Boot empacotado |
 | **Banco Android / Backend** | Android versão **9** (`9.json`) · Backend PostgreSQL Flyway **V3** |
-| **Último ADR** | **ADR-0047** (Compartilhamento Flyway V3, Room v9, Deep Links e QR Code puro — Fase 10) |
+| **Último ADR** | **ADR-0048** (Prontidão operacional do backend: Docker multi-stage, `/s/{code}` HTML, App Links e rate limit em memória) |
 | **Quem desenvolve** | o Coordenador e seu time (este arquivo). O **Claude** entrou como **revisor** (`CLAUDE.md`) |
 
 ## O que está pronto e provado
@@ -160,11 +160,15 @@ O detalhe item por item, com todas as mutações e pendências de aparelho, est�
   - Adicionado `DomainApiCompatibilityTest` no `:domain` para barrar automaticamente imports `android`/`androidx` e APIs indisponíveis na API 28–33 (`List.of/copyOf`, `Map.of/copyOf/entry`, `Set.of/copyOf`, `String.isBlank/strip/...`, `Local*.ofInstant`, `Collectors.toUnmodifiable*`, `Stream.toList()`, `Optional.isEmpty()`, `Objects.check*`), ignorando comentários e literais (**3/3 mutações mortas**).
   - Removido aviso de API depreciada em `SharingIntegrationTest` (`JsonNode.asText()` → `asString()`, zero avisos no `mvnw clean test-compile`).
 
+- **Prontidão operacional do Backend (02/12/2026, ADR-0048):**
+  - `backend/Dockerfile` multi-stage (`eclipse-temurin:21-jdk-alpine` → `21-jre-alpine`, usuário não-root `flowgym`, `HEALTHCHECK` em `/actuator/health`) + `backend/.dockerignore` + `backend/compose.yaml` (`postgres:17-alpine` + `api`) + `backend/.env.example`.
+  - `PublicSharePageController` (`GET /s/{code}` HTML escapado via `HtmlUtils.htmlEscape`, headers CSP/`nosniff`/`no-referrer`/`no-store`, `200`/`404`/`410 Gone`, botão `flowgym://share/{code}` sem expor token opaco) e `WellKnownController` (`GET /.well-known/assetlinks.json` via `APP_LINKS_*`).
+  - `shared.ratelimit` (`PublicRateLimiter` em janela deslizante com `Clock` + `PublicEndpointRateLimitFilter` no `SecurityFilterChain`, `20 req/60s` em `POST /api/v1/auth/*` e `60 req/60s` em `GET /api/v1/shares/{codeOrToken}` e `GET /s/{code}`, anti-spoofing de `X-Forwarded-For` por padrão). **6/6 mutações mortas.**
+
 ## Próximo passo recomendado
 
-1. **No dono (aparelho físico — Galaxy S24+ / SM-S926B, pendente de execução):** seguir [`DEVICE_TESTING.md`](DEVICE_TESTING.md) — `./gradlew :app:connectedDebugAndroidTest` (**9 testes** até **v9**), backup WAL de 3 arquivos antes de atualizar dados reais, primeiro boot do APK **release (R8)** e roteiro manual §4.1–§4.9 (incluindo §4.8 Conta/Sync e §4.9 Compartilhamento/QR/deep links).
+1. **No dono (aparelho físico — Galaxy S24+ / SM-S926B, pendente de execução):** seguir [`DEVICE_TESTING.md`](DEVICE_TESTING.md) — `./gradlew :app:connectedDebugAndroidTest` (**9 testes** até **v9**), backup WAL de 3 arquivos antes de atualizar dados reais, primeiro boot do APK **release (R8)** e roteiro manual §4.1–§4.9 (subindo `docker compose up --build -d` em `backend/` para §4.8 e §4.9).
 2. **Em andamento neste ciclo (sem aparelho físico):**
-   - Frente 2: prontidão operacional do `backend/` (`Dockerfile` multi-stage, `compose.yaml` com API + PostgreSQL 17, `GET /s/{code}`, `/.well-known/assetlinks.json` e rate limiting leve em memória).
    - Frente 3: tela "Meus links compartilhados" no Android (`MySharesFragment`, mantendo Room v9).
 3. **Quando o dono quiser revisar e abrir PR:** aguardar conclusão das entregas planejadas, validação em aparelho e decisão do dono sobre PR para `main`.
 
