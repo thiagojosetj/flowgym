@@ -12,19 +12,19 @@
 
 ## Atualizado em
 
-**01/12/2026** · por: Coordenador · **Fase 9 — Sync concluída (ADR-0046 + 21/21 mutações + revisão adversarial ADR-0028):** cliente HTTPS nativo (`HttpURLConnection` + `org.json`, cleartext proibido em release), armazenamento seguro de tokens com AES-256-GCM via `AndroidKeyStore` em `noBackupFilesDir`, banco Android **v9** (`sync_state`, `sync_conflict`, `sync_status` em eventos *append-only*, `9.json`), backend Flyway **V2** (`catalog_release`, `sync_aggregate`, `sync_event`, `change_log`, `sync_user_retention`) + `/api/v1/catalog` + `/api/v1/sync/push` e `/api/v1/sync/pull` validados em `api/openapi.yaml` e PostgreSQL 17 real (Testcontainers), `SyncEngine` + `WorkManager` (`NetworkType.CONNECTED`, backoff exponencial, push antes de pull, guarda de `updated_at`) e fluxos de conta em Configurações mantendo 100% do uso e registro de séries offline-first.
+**02/12/2026** · por: Coordenador · **Fase 10 — Compartilhamento concluída em código/JVM/Testcontainers (ADR-0047 + 21/21 mutações mortas + revisão adversarial ADR-0028):** tabela `share_link` no backend (Flyway **V3**, snapshots estruturais imutáveis *whitelisted*, código curto de 8 chars sem `0/1/I/L/O`, token opaco de 256 bits, resolução pública com `404`/`410 Gone` e revogação pelo autor, validado em [`api/openapi.yaml`](../api/openapi.yaml) e PostgreSQL 17 via Testcontainers), `:domain.sharing` puro compatível com API 28+ (incluindo encoder QR ISO/IEC 18004 `QrCodeMatrix` sem dependências externas), `ShareJsonCodec` + `ShareRepository` mantendo o banco Android na **v9**, `QrCodeView`, `SharePublishSheet` (cargas e observações desligadas por padrão), `ShareImportFragment` (prévia honesta + importação como cópia independente) e deep links `flowgym://share/...` e `https://flowgym.app/s/...`.
 
 ## Onde estamos
 
 | | |
 |---|---|
-| **Branch** | `claude/determined-mccarthy-u3ttk4`, **à frente de `main` (`575d9d3`)** com v5..v8, Redesign muscular, Conquistas, Bioimpedância, Fase 8 (`backend/` V1) e **Fase 9 — Sync** (Entregas 1 `e3a335a`, Entrega 2 `c64e000` e Entrega 3) |
+| **Branch** | `claude/determined-mccarthy-u3ttk4`, **à frente de `main` (`575d9d3`)** com v5..v9, Fase 8 (`backend/` V1), **Fase 9 — Sync** (V2) e **Fase 10 — Compartilhamento** (V3) |
 | **PR** | **nenhum aberto.** O [#1](https://github.com/thiagojosetj/flowgym/pull/1) foi mesclado em 29/11/2026 (`d50e3fd`) e o [#2](https://github.com/thiagojosetj/flowgym/pull/2) em 30/11/2026 (`575d9d3`) — ambos **merge commit**, para preservar os corpos dos commits |
 | **`main`** | carrega o projeto inteiro até a v4, inclusive `AGENTS.md` e os docs. Trabalhe na branch; **nunca empurre para a `main`** |
-| **Portão Android** | **740 testes** (452 app + 288 domain), **0 falhas**, **0 ignorados**, lint com **zero achados** no `lint-results-debug.xml` e `lint-results-debug.sarif` exceto `AndroidGradlePluginVersion` (a régua do `AGENTS.md` §3), `assembleDebugAndroidTest` OK, `assembleRelease` OK (`4.469.029 bytes`, `SyncWorker` retido em `mapping.txt`) |
-| **Portão Backend** | `cd backend && ./mvnw verify`: **35 testes** (unitários + PostgreSQL 17 via Testcontainers + `OpenApiContractTest`), **0 falhas**, **0 erros**, **0 ignorados**, jar Spring Boot empacotado |
-| **Banco Android / Backend** | Android versão **9** (`9.json`) · Backend PostgreSQL Flyway **V2** |
-| **Último ADR** | **ADR-0046** (Camada HTTP Android, `AndroidKeyStore`, Room v9 e PostgreSQL V2 — Fase 9) |
+| **Portão Android** | **762 testes** (461 app + 301 domain), **0 falhas**, **0 ignorados**, lint com **zero achados** no `lint-results-debug.xml` e `lint-results-debug.sarif` exceto `AndroidGradlePluginVersion` (a régua do `AGENTS.md` §3), `assembleDebugAndroidTest` OK, `assembleRelease` OK (`4.544.890 bytes`, `+75.861 bytes`, classes de compartilhamento retidas em `mapping.txt`) |
+| **Portão Backend** | `cd backend && ./mvnw clean verify`: **39 testes** (unitários + PostgreSQL 17 via Testcontainers + `OpenApiContractTest`), **0 falhas**, **0 erros**, **0 ignorados**, jar Spring Boot empacotado |
+| **Banco Android / Backend** | Android versão **9** (`9.json`) · Backend PostgreSQL Flyway **V3** |
+| **Último ADR** | **ADR-0047** (Compartilhamento Flyway V3, Room v9, Deep Links e QR Code puro — Fase 10) |
 | **Quem desenvolve** | o Coordenador e seu time (este arquivo). O **Claude** entrou como **revisor** (`CLAUDE.md`) |
 
 ## O que está pronto e provado
@@ -150,16 +150,18 @@ O detalhe item por item, com todas as mutações e pendências de aparelho, est�
 
 ## Em andamento agora
 
-**Fase 9 — Sync concluída em código / JVM + PostgreSQL via Testcontainers (01/12/2026, ADR-0046):**
-- **Entrega 1 (`e3a335a`):** regras puras API 28+ no `:domain.sync` (`SyncEntityType`, `ConflictStrategy`, `SyncConflictRules`) + migração Room **v8 → v9** (`sync_state`, `sync_conflict`, `sync_status` em `routine_adjustment`, `personal_record` e `user_achievement`), `9.json` exportado, `MigrationTest` (`v1→v9`), `SessionRecoveryTest` e `MigrationOnDeviceTest` (**v9**). **4/4 mutações mortas.**
-- **Entrega 2 (`c64e000`):** módulo `/backend` com Flyway **V2** (`catalog_release` com v3 idempotente, `sync_aggregate`, `sync_event`, `change_log`, `sync_user_retention`), endpoints `/api/v1/catalog`, `/api/v1/sync/push` e `/api/v1/sync/pull` (otimismo `baseVersion`, idempotência UUID, recusa de sessão `ACTIVE`, retenção/expurgo 90d e ressincronização por cursor expirado), contrato [`api/openapi.yaml`](../api/openapi.yaml) e `SyncIntegrationTest` / `CatalogIntegrationTest` em PostgreSQL 17 real (Testcontainers). **6/6 mutações mortas.**
-- **Entrega 3 (Android HTTPS, Keystore, `SyncEngine` e UI de Conta):** `UrlConnectionHttpTransport` + `FlowGymApiClient` + `network_security_config.xml` (release proíbe cleartext), `SecureTokenStore` (AES-256-GCM via `AndroidKeyStore` em `noBackupFilesDir`), `SyncEngine` (refresh 401, push antes de pull excluindo `ACTIVE`, guarda `updated_at`, conflitos e catálogo read-only), `SyncScheduler` / `SyncWorker` (`WorkManager` `CONNECTED` + backoff), `AccountRepository` e `SettingsFragment` (cadastro, login e-mail/senha e Google, escolha explícita de mesclar vs. perfil separado, logout seguro e resolução de conflitos). **11/11 mutações mortas** (total na Fase 9: **21/21**). Revisão adversarial ADR-0028: 0 achados de APIs proibidas 28+, 0 logs com tokens/PII e 0 `INSERT OR REPLACE` com cascata no `SyncAggregateCodec`.
+**Fase 10 — Compartilhamento concluída em código / JVM + PostgreSQL via Testcontainers (02/12/2026, ADR-0047):**
+- **Etapa 1 (`3844d61`):** registro da **ADR-0047** e criação do módulo puro `:domain.sharing` compatível com API 28+ (`ShareKind`, `ShareLinkParser`, `ShareSanitizer`, `ShareImportPlanner`, snapshots e `QrCodeMatrix` ISO/IEC 18004 puro em Java com **0 dependências novas**). **6/6 mutações mortas.**
+- **Etapa 2 (`b3fb54a`):** backend Flyway **V3** (`V3__create_sharing_tables.sql`, tabela `share_link`), módulo `sharing` (`ShareController`, `SharingService`, `ShareCodeGenerator`, `ShareLinkEntity`), endpoints `POST/GET/DELETE /api/v1/shares` + resolução pública `GET /api/v1/shares/{codeOrToken}` (`404`/`410 Gone`), contrato [`api/openapi.yaml`](../api/openapi.yaml) e `SharingIntegrationTest` contra PostgreSQL 17 (Testcontainers). **6/6 mutações mortas.**
+- **Etapa 3 (`4796d88`):** `ShareJsonCodec`, métodos em `FlowGymApiClient`, `ShareRepository` mantendo Room **v9**, `AppContainer.sharing` e `ShareRepositoryTest` (cópia independente com `TemplateOrigin.IMPORTED`, `SyncStatus.PENDING`, criação de exercícios personalizados ausentes e rotina importada inativa). **5/5 mutações mortas.**
+- **Etapa 4 (`14bbbc6`):** `QrCodeView`, `SharePublishSheet` (cargas e observações desligadas por padrão, QR, cópia, `Intent.ACTION_SEND`, revogação), `ShareImportFragment` / `ShareImportViewModel`, deep links `flowgym://share/...` e `https://flowgym.app/s/...` (`android:autoVerify="false"` em `MainActivity`), entradas em `TemplateListFragment` e `RoutineListFragment`/`RoutineListAdapter` (oculto em treinos arquivados), `QrCodeRenderTest` e `ShareFlowTest`. **4/4 mutações mortas** (total na Fase 10: **21/21 mutações mortas**).
+- **Observação de revisão:** arquivos da Fase 10 têm 0 ocorrências de APIs proibidas na API 28+; anotado como débito pré-existente fora desta entrega que `domain.technique.TechniqueCatalog` ainda usa `List.copyOf`.
 
 ## Próximo passo recomendado
 
-1. **Próxima fase de código — Fase 10 (Compartilhamento):**
-   - Implementar geração e resolução de links/códigos compartilháveis (deep link e QR Code) de treinos e rotinas no backend (Flyway V3+ + contrato em `api/openapi.yaml`) e importação não destrutiva como cópia no Android, com revogação pelo autor.
-2. **Em paralelo, no dono (aparelho — Galaxy S24+ / SM-S926B, pendente de execução física):** seguir [`DEVICE_TESTING.md`](DEVICE_TESTING.md) — `./gradlew :app:connectedDebugAndroidTest` (**9 testes** até **v9**), backup WAL de 3 arquivos antes de atualizar dados reais, primeiro boot do APK **release (R8)** e roteiro manual (incluindo §4.8 Conta/Sync, `AndroidKeyStore` e `WorkManager`).
+1. **No dono (aparelho físico — Galaxy S24+ / SM-S926B, pendente de execução):** seguir [`DEVICE_TESTING.md`](DEVICE_TESTING.md) — `./gradlew :app:connectedDebugAndroidTest` (**9 testes** até **v9**), backup WAL de 3 arquivos antes de atualizar dados reais, primeiro boot do APK **release (R8)** e roteiro manual §4.1–§4.9 (incluindo §4.8 Conta/Sync e §4.9 Compartilhamento/QR/deep links).
+2. **Manutenção futura (não bloqueante):** substituir `List.copyOf` pré-existente em `TechniqueCatalog` por `Collections.unmodifiableList(...)` em commit dedicado de compatibilidade API 28–29.
+3. **Quando o dono quiser revisar e abrir PR:** todas as Fases 0–11 estão implementadas e verdes nos portões JVM/Testcontainers; branch `claude/determined-mccarthy-u3ttk4` aguarda validação em aparelho e decisão do dono sobre PR para `main`.
 
 ## Verificado em aparelho — 29/11/2026 (o que mudou de verdade)
 
@@ -191,20 +193,20 @@ qualquer teste com dados reais, nunca depois. As duas coisas estão no `DEVICE_T
    v3 → v4 com dados reais.~~ **Feito em 29/11/2026**, com backup de 397 KB antes.
 6. ~~Revisar e mesclar o PR #2.~~ **Feito em 30/11/2026** (`575d9d3`).
 
-**Na fila das próximas evoluções de esquema (v10+ / Flyway V3+):**
+**Na fila das próximas evoluções de esquema (v10+ / Flyway V4+):**
 
-- Tabelas/endpoints de **compartilhamento** (Fase 10 — link/código/QR, snapshot imutável e revogação)
-  no backend (Flyway V3+) e, quando necessário no Android, parâmetros opcionais por técnica
-  (`technique_params`) e mídia de exercício (`exercise_media`).
+- Quando necessários em fases futuras no Android/Backend: parâmetros opcionais por técnica
+  (`technique_params`) e mídia de exercício (`exercise_media`) — compartilhamento entrou sem
+  migração no Android (mantido em **v9**) com **Flyway V3** (`share_link`) no backend.
 
 *(**PRG-05 peso corporal** entrou na **v5**, **histórico de recordes `personal_record`** entrou na
 **v6**, **rotinas, metas e vínculo de sessão** entraram na **v7**, **técnicas de exercício
 `PIR`/`PIV` + tabelas da Fase 7** entraram na **v8** em 30/11/2026, e **`sync_state`, `sync_conflict`
-e `sync_status` em eventos append-only** entraram na **v9** em 01/12/2026.)*
+e `sync_status` em eventos append-only** entraram na **v9** em 01/12/2026; **Flyway V3 `share_link`** entrou em 02/12/2026 mantendo Room em **v9**.)*
 
 ## Decisões deste chat que ainda não estão em ADR
 
-Nenhuma. As decisões estruturais da Fase 9 foram registradas na **ADR-0046** (`docs/DECISIONS.md`).
+Nenhuma. As decisões estruturais da Fase 10 foram registradas na **ADR-0047** (`docs/DECISIONS.md`).
 
 ## Decidido pelo dono em 29/11/2026 e 01/12/2026
 

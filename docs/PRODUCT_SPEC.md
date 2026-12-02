@@ -697,6 +697,16 @@ barras de progresso acessada pela barra superior da aba Progresso.
 - Importar cria **cópia independente** (origem = importado). Alterações do criador não afetam cópias.
 - Link/código/QR/deep link com token aleatório, revogável e com expiração opcional.
 
+**Implementado (02/12/2026, ADR-0047):** backend Flyway `V3` (`share_link` com snapshots imutáveis
+em JSONB, código curto de 8 caracteres sem `0/1/I/L/O`, token de 256 bits, revogação imediata pelo
+autor com `410 Gone`, expiração opcional e sanitização em camada de domínio e servidor), encoder
+QR Code ISO/IEC 18004 puro no `:domain` + `QrCodeView`, folhas e fluxos no Android
+(`SharePublishSheet` com chaves de cargas e observações desligadas por padrão, envio nativo e
+revogação; `ShareImportFragment` via deep link `flowgym://share/...` / `https://flowgym.app/s/...`
+ou código manual com prévia honesta e importação como cópia independente com `TemplateOrigin.IMPORTED`,
+novos UUIDs, criação de exercícios personalizados ausentes e rotinas importadas inativas). Pendente
+apenas a validação física em aparelho (`ROADMAP.md` e `DEVICE_TESTING.md` §4.9).
+
 ## 15. Dados corporais (peso: Fase 5; bioimpedância: Fase 11)
 
 Medição com data/hora e métricas opcionais (peso, % gordura, massa gorda, massa muscular, massa
@@ -742,6 +752,6 @@ navegação por teclado/TalkBack, e estados nunca indicados apenas por cor (ex.:
 | Q1 | Nome definitivo e `applicationId` de publicação. | "FlowGym" provisório; definir antes da 1ª publicação. |
 | Q2 | Pular um slot deve quebrar a sequência de aderência? | **DECIDIDO 29/11/2026: sim.** Remarcar (`SHIFT`) não quebra. Se pular não quebrasse, a aderência deixaria de medir aderência — e remarcar já é a saída honesta para quem precisa mudar o dia. |
 | Q3 | Treinar num dia de descanso planejado afeta a aderência? | **DECIDIDO 29/11/2026: não afeta.** Entra em `extraSessions`. Treinar além do planejado é esforço a mais, não falha de aderência; penalizar isso seria desonesto com o usuário. |
-| Q4 | Cargas planejadas no compartilhamento por padrão? | Não incluídas por padrão. |
+| Q4 | Cargas planejadas no compartilhamento por padrão? | **DECIDIDO e IMPLEMENTADO 02/12/2026:** não incluídas por padrão (`SharePublishSheet`, `ShareSanitizer` e backend exigem opt-in explícito). |
 | Q5 | Conquistas desbloqueadas são revogadas se o usuário apagar sessões? | **DECIDIDO 30/11/2026: não são revogadas** (monotonicidade garantida em `AchievementEvaluator` / Q5). |
 | Q6 | Fórmula do 1RM estimado. | **IMPLEMENTADO 30/11/2026:** Epley, `1 ≤ reps ≤ 10`, sempre rotulada "estimado". |

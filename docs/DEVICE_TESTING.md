@@ -187,6 +187,20 @@ adb logcat | grep -iE "flowgym|ActiveWorkoutService|ForegroundService|WorkManage
    concorrente** exibindo o diálogo de conflitos e disparo real do `SyncWorker` (`NetworkType.CONNECTED`
    e backoff exponencial após perda/retorno de conectividade) em HTTPS contra o servidor.
 
+### 4.9 Compartilhamento (Fase 10 — v9 / Flyway V3)
+1. Em **Treinos**, abra o menu (`⋮`) de um treino ativo e toque em **Compartilhar**:
+   - ✅ Confirme que **"Incluir cargas planejadas"** e **"Incluir observações"** vêm desligadas por padrão.
+   - ✅ Gere o link, copie código/link, teste **Enviar**, verifique contraste/legibilidade do **QR Code**
+     com fonte ampliada e a leitura do QR por outro aparelho (câmera nativa / Google Lens).
+   - ✅ Confira também o compartilhamento a partir de um cartão em **Rotinas**.
+2. Em outro aparelho (ou conta anônima), abra o link via deep link (`flowgym://share/{codigo}` e
+   `https://flowgym.app/s/{codigo}`) e também digitando manualmente em **Treinos → Importar**:
+   - ✅ Prévia mostra nome, exercícios, aviso explícito de cargas/observações omitidas e aviso caso
+     exista exercício personalizado; confirmar importa **cópia independente** (editar o original não
+     altera a cópia, e rotina importada entra **inativa**).
+3. No autor, toque em **Revogar compartilhamento** e tente abrir o mesmo código novamente:
+   - ✅ App mostra mensagem clara de link revogado (`410 Gone`), sem abrir cópia parcial.
+
 ---
 
 ## 5. Checklist de fechamento em aparelho
@@ -202,3 +216,4 @@ adb logcat | grep -iE "flowgym|ActiveWorkoutService|ForegroundService|WorkManage
 - [ ] 4.6 Rotinas + prévia antes/depois + WorkManager real (chave por rotina e chave geral §16) + Conquistas (36 medalhas, Q5)
 - [ ] 4.7 TalkBack nas telas principais
 - [ ] 4.8 Conta, mesclagem vs. perfil separado, logout seguro, `AndroidKeyStore`, `SyncWorker` (`NetworkType.CONNECTED`) e sync HTTPS entre dois aparelhos
+- [ ] 4.9 Compartilhamento (QR Code, deep link `flowgym://share` / HTTPS, importação como cópia independente, revogação `410` e TalkBack/360 dp)

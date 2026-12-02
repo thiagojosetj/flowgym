@@ -89,10 +89,10 @@ io.github.thiagojosetj.gym
 │   │                          (enums gravados pelo nome via conversor embutido do Room; sem Converters próprios)
 │   ├── seed/                  Carga do catálogo inicial e atualização read-only via servidor (`CatalogSeeder`)
 │   ├── prefs/                 `UiPreferences` (SharedPreferences) e `SecureTokenStore` (AES-256-GCM / AndroidKeyStore em `noBackupFilesDir`)
-│   ├── remote/                Cliente HTTPS nativo (`HttpTransport`, `UrlConnectionHttpTransport`, `ApiException`, `FlowGymApiClient`)
+│   ├── remote/                Cliente HTTPS nativo (`HttpTransport`, `UrlConnectionHttpTransport`, `ApiException`, `FlowGymApiClient`, `ShareJsonCodec`)
 │   ├── sync/                  Engine offline-first (`SyncEngine`, `SyncAggregateCodec`, regras puras em `:domain.sync`)
-│   └── repository/            Repositórios concretos para os ViewModels (incluindo `AccountRepository`)
-├── ui/                        Uma pasta por funcionalidade: home/, library/, templates/ (+ editor/), session/, settings/, common/
+│   └── repository/            Repositórios concretos para os ViewModels (incluindo `AccountRepository` e `ShareRepository`)
+├── ui/                        Uma pasta por funcionalidade: home/, library/, templates/ (+ editor/), session/, routines/, sharing/, settings/, common/
 └── service/                   `ActiveWorkoutService` (`health`), `RoutineReminderScheduler`/`Worker` e `SyncScheduler`/`SyncWorker` (`WorkManager`)
 ```
 

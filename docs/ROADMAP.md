@@ -724,8 +724,47 @@ Conforme [`SYNC.md`](SYNC.md) e **ADR-0046**:
   - Fluxos de conta (cadastro, login/Google, diálogo de mesclagem, logout mantendo/limpando dados e lista
     de conflitos) a 360 dp com fonte ampliada e TalkBack, além do APK release (R8) em execução real.
 
-### Fase 10 — Compartilhamento ⬜
-Link, código, deep link e QR; importação como cópia; revogação.
+### Fase 10 — Compartilhamento ✅ (código/JVM/Testcontainers; pendente no aparelho)
+- ✅ **ADR-0047 + Regras puras em `:domain.sharing` (02/12/2026):**
+  `ShareLinkParser` (códigos sem `0/1/I/L/O`, deep links `flowgym://share/...` e HTTPS
+  `https://flowgym.app/s/...`), `ShareSanitizer` (whitelist sem histórico/PII, cargas e observações
+  `false` por padrão), `ShareImportPlanner` (novos UUIDs, `TemplateOrigin.IMPORTED`, rotina importada
+  inativa e `SyncStatus.PENDING`, criação de exercícios ausentes como personalizados sem sobrescrever
+  catálogo) e `QrCodeMatrix` (encoder ISO/IEC 18004 puro em Java, ECC nível M, versões 1..10, **0
+  dependências novas** no APK). Compatível com API 28+. **6/6 mutações mortas.**
+- ✅ **Backend Flyway `V3` + REST + OpenAPI + Testcontainers (02/12/2026):**
+  tabela `share_link` (`V3__create_sharing_tables.sql`), pacote `sharing` (`ShareController`,
+  `SharingService`, `ShareCodeGenerator`, `ShareLinkEntity`), endpoints `POST /api/v1/shares`,
+  `GET /api/v1/shares`, resolução pública anônima/autenticada `GET /api/v1/shares/{codeOrToken}`
+  (`404` inexistente / `410 Gone` revogado ou expirado) e revogação pelo autor
+  `DELETE /api/v1/shares/{id}`, contrato em [`api/openapi.yaml`](../api/openapi.yaml) e
+  `SharingIntegrationTest` contra PostgreSQL 17 real (imutabilidade após edição, isolamento e
+  sanitização). Portão backend verde (**39 testes**, `OpenApiContractTest` OK). **6/6 mutações mortas.**
+- ✅ **Android Dados + Deep Links + UI (`QrCodeView`, `SharePublishSheet`, `ShareImportFragment`, 02/12/2026):**
+  banco Room mantido na **v9** (sem migração desnecessária), `ShareJsonCodec`, endpoints em
+  `FlowGymApiClient`, `ShareRepository` (`AppContainer.sharing`), `QrCodeView` em `Canvas`
+  (quiet zone 4 módulos, alto contraste), `SharePublishSheet` (cargas e observações desligadas por
+  padrão, cópia, `Intent.ACTION_SEND`, QR Code e revogação com confirmação), `ShareImportFragment` /
+  `ShareImportViewModel` (busca manual ou via deep link `flowgym://share/...` e
+  `https://flowgym.app/s/...` com `android:autoVerify="false"` em `MainActivity`, prévia honesta
+  avisando exercícios personalizados e cargas/observações omitidas, importação como cópia e erros
+  explícitos para revogado/expirado/não encontrado/offline), e bloqueio de compartilhamento em
+  templates arquivados. Portão Android verde (**301** `:domain` + **461** `:app` = **762 testes**,
+  `0` falhas, `0` achados bloqueantes no lint XML/SARIF, release APK `4.544.890 bytes`, `+75.861 bytes`).
+  **9/9 mutações mortas** (5 no repositório + 4 na UI; total na Fase 10: **21/21 mutações mortas**).
+- **Revisão adversarial pós-Fase 10 (02/12/2026, ADR-0028):** auditoria em `:domain.sharing`,
+  `sharing` (backend + Android), `api/openapi.yaml` e `app/schemas/` confirmou 0 chamadas proibidas na
+  API 28+ nos arquivos da Fase 10 *(observação pré-existente fora do escopo da Fase 10, mantida sem
+  refatoração de passagem conforme `AGENTS.md` §2: `TechniqueCatalog.java` ainda contém `List.copyOf`)*,
+  0 tokens/PII em logs, 0 falhas de preservação R8 em `mapping.txt` e Room mantido em `v9` sem alteração
+  nos JSONs de schema `1..9`.
+- ⬜ **Validar no aparelho (Fase 10 — Compartilhamento):**
+  - Leitura real do `QrCodeView` pela câmera nativa / Google Lens abrindo o deep link em aparelho.
+  - Despacho real pelo SO dos links `flowgym://share/{code}` e `https://flowgym.app/s/{code}` com o
+    app fechado e em segundo plano (`singleTop`), além de fluxo completo de compartilhamento/importação/
+    revogação em HTTPS contra o backend real.
+  - Conferência visual, fonte ampliada (`UiScale`), TalkBack e contraste a 360 dp em
+    `SharePublishSheet` e `ShareImportFragment`.
 
 ### Fase 11 — Bioimpedância ✅ (código/JVM)
 - ✅ **Métricas opcionais de bioimpedância sobre o modelo v5** (30/11/2026): sem nova migração
@@ -859,24 +898,21 @@ Levantadas pela revisão de 22/09/2026 e **não corrigidas às cegas**, porque d
     perdendo o "de" — **todas matam** teste (`PortuguesePluralsTest`).
 
 ## Próxima etapa recomendada
-**Todas as fases offline do Android (Fases 0–7 + 11), a Fase 8 (Backend base + `identity` + OpenAPI) e a
-Fase 9 (Sync completo — Room v9, Flyway V2, Keystore/HTTPS, WorkManager e UI de conta) estão concluídas
-no código/JVM/Testcontainers (01/12/2026).** Os próximos caminhos seguem sem depender de aparelho físico
-(embora a validação no Galaxy S24+ continue listada abaixo sem ser marcada ✅):
+**Todas as fases offline e de backend/sync/compartilhamento (Fases 0–11) estão concluídas no
+código/JVM/Testcontainers (02/12/2026).** O que segue em aberto depende de aparelho físico (mantido
+pendente sem marcar ✅) ou de decisão do dono sobre futuras evoluções:
 
-1. **Fase 10 — Compartilhamento (próxima fase de código):**
-   - Implementar geração e resolução de links/códigos compartilháveis (deep link e QR Code) de treinos/rotinas
-     no backend (Flyway V3+ + contrato em `api/openapi.yaml`) e importação não destrutiva como cópia no
-     Android, além de revogação do compartilhamento pelo autor.
-2. **Validar no Galaxy S24+ conforme [`DEVICE_TESTING.md`](DEVICE_TESTING.md) (pendente de aparelho):**
+1. **Validar no Galaxy S24+ conforme [`DEVICE_TESTING.md`](DEVICE_TESTING.md) (pendente de aparelho):**
    - Executar `./gradlew :app:connectedDebugAndroidTest` (**9 testes**: 7 em `MigrationOnDeviceTest`
      indo até a **v9**, `ActiveWorkoutDeviceTest` e `DeviceSmokeTest`).
    - Fazer backup WAL (3 arquivos) antes de migrar dados reais e testar também o primeiro boot do
      **APK release (R8)**.
-   - Percorrer o roteiro manual (5 abas com barra visível na Progresso, `UiScale`, mapas anatômicos
-     claro/escuro, `PIR`/`PIV`, foco pós-série com teclado real, `1RM estimado`, bioimpedância com
-     TalkBack `"Recolhido"`/`"Expandido"`, rotinas/WorkManager com chave geral, Conquistas e fluxos de
-     conta/sync da Fase 9).
+   - Percorrer o roteiro manual §4.1–§4.9 (5 abas com barra visível na Progresso, `UiScale`, mapas
+     anatômicos claro/escuro, `PIR`/`PIV`, foco pós-série com teclado real, `1RM estimado`,
+     bioimpedância com TalkBack `"Recolhido"`/`"Expandido"`, rotinas/WorkManager com chave geral,
+     Conquistas, fluxos de conta/sync da Fase 9 e compartilhamento/QR/deep links da Fase 10).
+2. **Qualidade / manutenção anotada:** avaliar num commit dedicado o uso pré-existente de `List.copyOf`
+   em `domain.technique.TechniqueCatalog` (compatibilidade API 28–29).
 3. **Arte opcional dos 81 exercícios:** prompts prontos em [`EXERCISE_ART.md`](EXERCISE_ART.md).
 
 Quem for continuar o projeto começa por [`HANDOVER.md`](HANDOVER.md), depois do

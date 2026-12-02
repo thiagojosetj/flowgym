@@ -755,14 +755,14 @@ PostgreSQL versionado pelo Flyway (**V2**).
 3. **Android — QR Code em Java puro (`:domain`) + `Canvas` (`QrCodeView`) e Deep Links sem permissão de câmera:**
    - Implementar encoder ISO/IEC 18004 puro no `:domain` (`QrCodeMatrix`: modo Byte UTF-8, correção de erros nível M, versões 1..10 até 213 bytes, Reed-Solomon em GF(256), 8 máscaras e BCH(15,5)) desenhado em `Canvas` por `QrCodeView` (mesma filosofia do `SessionChartView` da ADR-0042, **0 dependências novas** e alto contraste preto-no-branco independente do tema).
    - Receber deep links no `AndroidManifest.xml` (`MainActivity`, `launchMode="singleTop"`) via `ACTION_VIEW` para URI customizada (`flowgym://share/...`) e HTTPS (`https://flowgym.app/s/...`), complementados por digitação/colagem de código ou link dentro do app.
-   - *Nota sobre `autoVerify`:* o filtro HTTPS declara `https://flowgym.app/s/` sem `android:autoVerify="true"` até haver domínio em produção servindo `/.well-known/assetlinks.json`.
+   - *Nota sobre `autoVerify`:* o filtro HTTPS declara `https://flowgym.app/s/` com `android:autoVerify="false"` explícito (sem acionar `AppLinkWarning` nem desabilitar regras de lint) até haver domínio em produção servindo `/.well-known/assetlinks.json`.
 **Por quê:**
 - **Snapshot imutável separado de `sync_aggregate`:** editar, arquivar ou apagar o treino original depois de publicar não quebra nem altera links já compartilhados, e isola completamente a área pública de qualquer tabela privada de usuário ou histórico.
 - **Zero dependências externas no APK:** evita `com.google.zxing:core` ou scanners com `CameraX`/ML Kit, mantém o APK release enxuto e evita novas regras de lint `GradleDependency`/`NewerVersionAvailable`, além de respeitar o princípio de privilégio mínimo ao não pedir `android.permission.CAMERA` (câmera nativa/Google Lens do sistema já dispara o deep link).
 - **Manter Room v9:** toda a estrutura de importação já foi prevista na modelagem desde a v1 (`TemplateOrigin.IMPORTED` e `origin_template_id`), evitando criar e validar uma v10 apenas para cache transitório de URLs.
 **Consequências:**
 - O usuário pode importar treinos e rotinas por código ou link **sem estar logado** (offline-first: o único requisito de rede é baixar o snapshot no momento da importação; a publicação e revogação exigem conta autenticada para atribuir autoria).
-- O APK ganha custo mínimo medido ao fechar a Fase 10 (registrado abaixo após o `assembleRelease`).
+- O APK ganha custo mínimo medido ao fechar a Fase 10: release APK `4.544.890 bytes` (**`+75.861 bytes`**, ≈ `+74 KB` sobre o release pré-Fase 10 de `4.469.029 bytes`), com `SharePublishSheet`, `ShareImportFragment`, `ShareImportViewModel`, `QrCodeView`, `ShareRepository` e `QrCodeMatrix` retidos no `mapping.txt` do R8.
 - Pendente de validação em aparelho físico (`docs/ROADMAP.md` e `docs/DEVICE_TESTING.md`): abertura real de deep link pelo sistema/leitor QR externo, contraste/tamanho legível do `QrCodeView` em tela real, e fluxo completo contra servidor HTTPS.
 **Alternativas descartadas:**
 - **Adicionar `com.google.zxing:core` (~550 KB) ou ML Kit/CameraX (vários MB + permissão `CAMERA`):** peso e superfície de permissões desnecessários quando um encoder QR v1..10 em Java puro tem ~350 linhas sem dependência e o sistema já lê QR nativamente para abrir URLs.
