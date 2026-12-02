@@ -51,6 +51,8 @@ são respondidos aqui quando mudam ou confirmam uma decisão.
 | 0043 | Engine pura de rotinas, aderência e metas da Fase 6 no `:domain` | Aceita |
 | 0044 | Agendamento de lembretes de rotina via WorkManager | Aceita |
 | 0045 | Base do backend (Fase 8): Spring Boot 4.1, PostgreSQL/Flyway, JWT/Nimbus e contrato OpenAPI | Aceita |
+| 0046 | Camada de rede Android, `AndroidKeyStore`, Room v9 e PostgreSQL V2 (Fase 9) | Aceita |
+| 0047 | Compartilhamento imutável no backend V3, Room v9, deep links e QR puro sem biblioteca (Fase 10) | Aceita |
 
 ---
 
@@ -737,3 +739,32 @@ PostgreSQL versionado pelo Flyway (**V2**).
   sem ganho sobre `AndroidKeyStore` AES-GCM direto em `noBackupFilesDir`.
 - **Espelhar todas as ~25 tabelas Room em entidades JPA separadas no V2:** multiplicaria pontos de
   divergência entre esquema local e remoto e quebraria a atomicidade de agregado exigida por `SYNC.md` §3.
+
+---
+
+### ADR-0047 — Compartilhamento de treinos e rotinas: Flyway V3, Room v9, deep links e QR Code puro sem biblioteca (Fase 10)
+**Contexto:** a Fase 10 (`PRODUCT_SPEC` §14 + Q4) exige publicar treinos e rotinas por link, código curto, deep link e QR Code com token aleatório, revogação pelo autor, expiração opcional, pré-visualização e importação como **cópia independente** sem vazar histórico, sessões, peso corporal, bioimpedância ou PII, e mantendo `AGENTS.md` §2 (sem adicionar dependências sem justificativa de custo/alternativas) e a cadeia local Room v9 sem migração desnecessária.
+**Decisão:**
+1. **Backend — Flyway `V3__create_sharing_tables.sql` (`share_link`):**
+   - Armazenar snapshots estruturais imutáveis *whitelisted* em `JSONB` para `WORKOUT_TEMPLATE` ou `ROUTINE`, vinculados ao autor (`owner_user_id`), com `share_code` único de 8 caracteres sem ambiguidade (`ABCDEFGHJKMNPQRSTUVWXYZ23456789` — sem `0, 1, I, L, O`), `share_token` opaco de 256 bits (Base64URL), `include_planned_weights` (`false` por padrão), `include_notes` (`false` por padrão), `expires_at` opcional e `revoked_at` para revogação imediata.
+   - Endpoints REST `/api/v1/shares`: criação (`POST`, autenticado), listagem do autor (`GET`, autenticado), resolução pública (`GET /api/v1/shares/{codeOrToken}` permitindo acesso anônimo e autenticado, retornando `404` se inexistente e `410 Gone` se revogado ou expirado) e revogação pelo autor (`DELETE /api/v1/shares/{id}`, `404` para outro usuário).
+   - Sanitização em defesa em profundidade: DTOs tipados no controller rejeitam qualquer campo fora da lista branca (sem sessões, histórico ou PII) e o servidor zera cargas planejadas e observações quando os respectivos flags são `false`.
+2. **Android — Manter o banco Room na versão 9 (sem migração v10):**
+   - Importar grava diretamente nos agregados existentes: `workout_template` (com `origin = TemplateOrigin.IMPORTED`, `origin_template_id`, novos UUIDs e `SyncStatus.PENDING`), `template_exercise`, `template_exercise_group`, `template_set`, `routine` (`is_active = false`, `SyncStatus.PENDING`), `routine_slot` e, quando um exercício não existe no catálogo local por `code`, um novo exercício personalizado (`exercise` + `exercise_muscle` + `exercise_equipment` conforme LIB-06).
+   - A gestão de links publicados (listar/revogar) consulta o servidor sob demanda, evitando duplicar estado remoto em cache local que ficaria defasado offline.
+3. **Android — QR Code em Java puro (`:domain`) + `Canvas` (`QrCodeView`) e Deep Links sem permissão de câmera:**
+   - Implementar encoder ISO/IEC 18004 puro no `:domain` (`QrCodeMatrix`: modo Byte UTF-8, correção de erros nível M, versões 1..10 até 213 bytes, Reed-Solomon em GF(256), 8 máscaras e BCH(15,5)) desenhado em `Canvas` por `QrCodeView` (mesma filosofia do `SessionChartView` da ADR-0042, **0 dependências novas** e alto contraste preto-no-branco independente do tema).
+   - Receber deep links no `AndroidManifest.xml` (`MainActivity`, `launchMode="singleTop"`) via `ACTION_VIEW` para URI customizada (`flowgym://share/...`) e HTTPS (`https://flowgym.app/s/...`), complementados por digitação/colagem de código ou link dentro do app.
+   - *Nota sobre `autoVerify`:* o filtro HTTPS declara `https://flowgym.app/s/` sem `android:autoVerify="true"` até haver domínio em produção servindo `/.well-known/assetlinks.json`.
+**Por quê:**
+- **Snapshot imutável separado de `sync_aggregate`:** editar, arquivar ou apagar o treino original depois de publicar não quebra nem altera links já compartilhados, e isola completamente a área pública de qualquer tabela privada de usuário ou histórico.
+- **Zero dependências externas no APK:** evita `com.google.zxing:core` ou scanners com `CameraX`/ML Kit, mantém o APK release enxuto e evita novas regras de lint `GradleDependency`/`NewerVersionAvailable`, além de respeitar o princípio de privilégio mínimo ao não pedir `android.permission.CAMERA` (câmera nativa/Google Lens do sistema já dispara o deep link).
+- **Manter Room v9:** toda a estrutura de importação já foi prevista na modelagem desde a v1 (`TemplateOrigin.IMPORTED` e `origin_template_id`), evitando criar e validar uma v10 apenas para cache transitório de URLs.
+**Consequências:**
+- O usuário pode importar treinos e rotinas por código ou link **sem estar logado** (offline-first: o único requisito de rede é baixar o snapshot no momento da importação; a publicação e revogação exigem conta autenticada para atribuir autoria).
+- O APK ganha custo mínimo medido ao fechar a Fase 10 (registrado abaixo após o `assembleRelease`).
+- Pendente de validação em aparelho físico (`docs/ROADMAP.md` e `docs/DEVICE_TESTING.md`): abertura real de deep link pelo sistema/leitor QR externo, contraste/tamanho legível do `QrCodeView` em tela real, e fluxo completo contra servidor HTTPS.
+**Alternativas descartadas:**
+- **Adicionar `com.google.zxing:core` (~550 KB) ou ML Kit/CameraX (vários MB + permissão `CAMERA`):** peso e superfície de permissões desnecessários quando um encoder QR v1..10 em Java puro tem ~350 linhas sem dependência e o sistema já lê QR nativamente para abrir URLs.
+- **Compartilhar apontando para `sync_aggregate` do autor:** acoplaria o link às edições futuras do autor, exigiria controle de acesso complexo sobre dados privados e quebraria a imutabilidade exigida pela §14.
+- **Criar tabela local `shared_link` (Room v10):** acrescentaria migração, DAO e sincronização para estado que pertence ao servidor e precisa refletir revogações em tempo real.
