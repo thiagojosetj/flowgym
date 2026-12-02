@@ -505,7 +505,7 @@ As sessões **já existem** (ver §2). Continuam planejados, e **não foram cria
   `prefill_from_previous`, descanso padrão, som e vibração) já usam esta tabela.
 - ✅ `sync_state` e `sync_conflict` entraram na **v9** (ver §2g).
 
-### Somente no servidor — PostgreSQL (Flyway V1 implementado na Fase 8; Fases 9–10 planejadas)
+### Somente no servidor — PostgreSQL (Flyway V1–V3 implementados)
 - **Implementadas em `backend/src/main/resources/db/migration/V1__create_identity_tables.sql`:**
   - `app_user` (`id uuid PK`, `email`, `email_normalized` único, `email_verified`, `email_verified_at`,
     `display_name`, `created_at`, `updated_at`, `deleted_at` com índice parcial).
@@ -527,8 +527,15 @@ As sessões **já existem** (ver §2). Continuam planejados, e **não foram cria
   - `change_log` (`seq bigserial PK`, `owner_user_id`, `entity_type`, `entity_id`, `server_version`,
     `deleted`, `created_at`, índice `(owner_user_id, seq)`).
   - `sync_user_retention` (`owner_user_id uuid PK`, `min_valid_cursor bigint`, `last_purged_at`).
-- **Planejada para a Fase 10:** `share_link` (token, código curto, snapshot do template, expiração,
-  revogação).
+- **Implementadas em `backend/src/main/resources/db/migration/V3__create_sharing_tables.sql` (Fase 10):**
+  - `share_link` (`id uuid PK`, `owner_user_id uuid` FK `CASCADE`, `kind` `'WORKOUT_TEMPLATE'|'ROUTINE'`,
+    `source_id text`, `title text`, `share_code text` único de 8 caracteres sem ambiguidade,
+    `share_token text` único de 256 bits URL-safe, `include_planned_weights boolean DEFAULT false`,
+    `include_notes boolean DEFAULT false`, `snapshot jsonb` imutável *whitelisted*, `created_at`,
+    `expires_at` com constraint `expires_at > created_at`, `revoked_at`, índices
+    `(owner_user_id, created_at DESC)` e `(owner_user_id, kind, source_id)`).
+- **Android na Fase 10:** mantém o banco local Room na versão **9** (ADR-0047 — importação grava nos
+  agregados existentes como cópia independente `TemplateOrigin.IMPORTED` e `SyncStatus.PENDING`).
 
 ## 4. Snapshots e histórico
 

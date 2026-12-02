@@ -28,6 +28,7 @@ class FlywayMigrationTest extends IntegrationTestSupport {
                 "flyway_schema_history",
                 "password_reset_token",
                 "refresh_token",
+                "share_link",
                 "sync_aggregate",
                 "sync_event",
                 "sync_user_retention",
@@ -54,6 +55,15 @@ class FlywayMigrationTest extends IntegrationTestSupport {
         assertThatThrownBy(() -> jdbcTemplate.update(
                 "INSERT INTO user_credential (id, user_id, provider, provider_subject, password_hash, created_at, updated_at) "
                         + "VALUES (?, ?, 'PASSWORD', NULL, NULL, ?, ?)",
+                UUID.randomUUID(), userId, now, now))
+                .isInstanceOf(DataIntegrityViolationException.class);
+
+        // share_link expires_at must be strictly after created_at (chk_share_link_expiration)
+        assertThatThrownBy(() -> jdbcTemplate.update(
+                "INSERT INTO share_link (id, owner_user_id, kind, source_id, title, share_code, "
+                        + "share_token, include_planned_weights, include_notes, snapshot, created_at, expires_at) "
+                        + "VALUES (?, ?, 'WORKOUT_TEMPLATE', 'src-1', 'Push', 'ABCD2345', 'tok-123', "
+                        + "false, false, '{}'::jsonb, ?, ?)",
                 UUID.randomUUID(), userId, now, now))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }

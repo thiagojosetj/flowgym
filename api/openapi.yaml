@@ -7,6 +7,8 @@ servers:
 - description: Default server
   url: /
 tags:
+- description: Immutable shared workout template and routine snapshots
+  name: Sharing
 - description: Server-authoritative system exercise catalog (read-only)
   name: Catalog
 - description: Authenticated account profile
@@ -211,6 +213,95 @@ paths:
       summary: Get the currently authenticated user profile
       tags:
       - Account
+  /api/v1/shares:
+    get:
+      operationId: listMyShares
+      parameters:
+      - in: query
+        name: kind
+        required: false
+        schema:
+          type: string
+          enum:
+          - WORKOUT_TEMPLATE
+          - ROUTINE
+      - in: query
+        name: sourceId
+        required: false
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ShareSummaryResponse"
+          description: OK
+      security:
+      - bearerAuth: []
+      summary: List share links created by the authenticated user
+      tags:
+      - Sharing
+    post:
+      operationId: createShare
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateShareRequest"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShareSummaryResponse"
+          description: Created
+      security:
+      - bearerAuth: []
+      summary: Publish an immutable share link and short code for a template or routine
+      tags:
+      - Sharing
+  /api/v1/shares/{codeOrToken}:
+    get:
+      operationId: resolveShare
+      parameters:
+      - in: path
+        name: codeOrToken
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResolvedShareResponse"
+          description: OK
+      summary: Resolve an active shared template or routine snapshot by short code
+        or opaque token
+      tags:
+      - Sharing
+  /api/v1/shares/{id}:
+    delete:
+      operationId: revokeShare
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: No Content
+      security:
+      - bearerAuth: []
+      summary: Revoke a share link owned by the authenticated user
+      tags:
+      - Sharing
   /api/v1/sync/pull:
     get:
       operationId: pull
@@ -294,6 +385,29 @@ components:
         version:
           type: integer
           format: int32
+    CreateShareRequest:
+      type: object
+      properties:
+        expiresInDays:
+          type: integer
+          format: int32
+          maximum: 3650
+          minimum: 1
+        includeNotes:
+          type: boolean
+        includePlannedWeights:
+          type: boolean
+        kind:
+          type: string
+          enum:
+          - WORKOUT_TEMPLATE
+          - ROUTINE
+        routine:
+          $ref: "#/components/schemas/SharedRoutineDto"
+        template:
+          $ref: "#/components/schemas/SharedTemplateDto"
+      required:
+      - kind
     GoogleLoginRequest:
       type: object
       properties:
@@ -476,6 +590,316 @@ components:
       required:
       - email
       - password
+    ResolvedShareResponse:
+      type: object
+      properties:
+        code:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+        includeNotes:
+          type: boolean
+        includePlannedWeights:
+          type: boolean
+        kind:
+          type: string
+          enum:
+          - WORKOUT_TEMPLATE
+          - ROUTINE
+        routine:
+          $ref: "#/components/schemas/SharedRoutineDto"
+        template:
+          $ref: "#/components/schemas/SharedTemplateDto"
+        title:
+          type: string
+    ShareSummaryResponse:
+      type: object
+      properties:
+        code:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        deepLinkUrl:
+          type: string
+        expiresAt:
+          type: string
+          format: date-time
+        id:
+          type: string
+          format: uuid
+        includeNotes:
+          type: boolean
+        includePlannedWeights:
+          type: boolean
+        kind:
+          type: string
+          enum:
+          - WORKOUT_TEMPLATE
+          - ROUTINE
+        revokedAt:
+          type: string
+          format: date-time
+        shareUrl:
+          type: string
+        sourceId:
+          type: string
+        title:
+          type: string
+        token:
+          type: string
+    SharedExerciseDto:
+      type: object
+      properties:
+        catalogCode:
+          type: string
+          maxLength: 80
+          minLength: 0
+        commonMistakes:
+          type: string
+          maxLength: 1000
+          minLength: 0
+        description:
+          type: string
+          maxLength: 500
+          minLength: 0
+        equipmentCodes:
+          type: array
+          items:
+            type: string
+            maxLength: 80
+            minLength: 0
+        implementCount:
+          type: integer
+          format: int32
+          maximum: 2
+          minimum: 1
+        instructions:
+          type: string
+          maxLength: 2000
+          minLength: 0
+        laterality:
+          type: string
+          maxLength: 32
+          minLength: 0
+        loadBasis:
+          type: string
+          maxLength: 32
+          minLength: 0
+        name:
+          type: string
+          maxLength: 80
+          minLength: 0
+        primaryMuscleCodes:
+          type: array
+          items:
+            type: string
+            maxLength: 80
+            minLength: 0
+        secondaryMuscleCodes:
+          type: array
+          items:
+            type: string
+            maxLength: 80
+            minLength: 0
+        tips:
+          type: string
+          maxLength: 1000
+          minLength: 0
+        trackingType:
+          type: string
+          maxLength: 32
+          minLength: 0
+      required:
+      - laterality
+      - loadBasis
+      - name
+      - trackingType
+    SharedGroupDto:
+      type: object
+      properties:
+        label:
+          type: string
+          maxLength: 8
+          minLength: 0
+        position:
+          type: integer
+          format: int32
+          minimum: 0
+        restAfterRoundSeconds:
+          type: integer
+          format: int32
+          maximum: 3600
+          minimum: 0
+        techniqueCode:
+          type: string
+          maxLength: 16
+          minLength: 0
+      required:
+      - label
+    SharedRoutineDto:
+      type: object
+      properties:
+        kind:
+          type: string
+          maxLength: 16
+          minLength: 0
+        name:
+          type: string
+          maxLength: 80
+          minLength: 0
+        slots:
+          type: array
+          items:
+            $ref: "#/components/schemas/SharedRoutineSlotDto"
+          maxItems: 30
+          minItems: 0
+        sourceRoutineId:
+          type: string
+          maxLength: 64
+          minLength: 0
+        templates:
+          type: array
+          items:
+            $ref: "#/components/schemas/SharedTemplateDto"
+          maxItems: 30
+          minItems: 0
+      required:
+      - kind
+      - name
+      - slots
+      - templates
+    SharedRoutineSlotDto:
+      type: object
+      properties:
+        dayIndex:
+          type: integer
+          format: int32
+          maximum: 29
+          minimum: 0
+        label:
+          type: string
+          maxLength: 40
+          minLength: 0
+        templateIndex:
+          type: integer
+          format: int32
+          maximum: 29
+          minimum: 0
+    SharedSetDto:
+      type: object
+      properties:
+        position:
+          type: integer
+          format: int32
+          minimum: 0
+        restSeconds:
+          type: integer
+          format: int32
+          maximum: 3600
+          minimum: 0
+        targetDurationSeconds:
+          type: integer
+          format: int32
+          maximum: 86400
+          minimum: 0
+        targetRepsMax:
+          type: integer
+          format: int32
+          maximum: 500
+          minimum: 0
+        targetRepsMin:
+          type: integer
+          format: int32
+          maximum: 500
+          minimum: 0
+        targetWeightGrams:
+          type: integer
+          format: int64
+          maximum: 2000000
+          minimum: -500000
+        techniqueCode:
+          type: string
+          maxLength: 16
+          minLength: 0
+    SharedTemplateDto:
+      type: object
+      properties:
+        description:
+          type: string
+          maxLength: 500
+          minLength: 0
+        exercises:
+          type: array
+          items:
+            $ref: "#/components/schemas/SharedTemplateExerciseDto"
+          maxItems: 50
+          minItems: 0
+        groups:
+          type: array
+          items:
+            $ref: "#/components/schemas/SharedGroupDto"
+          maxItems: 30
+          minItems: 0
+        name:
+          type: string
+          maxLength: 60
+          minLength: 0
+        notes:
+          type: string
+          maxLength: 1000
+          minLength: 0
+        sourceTemplateId:
+          type: string
+          maxLength: 64
+          minLength: 0
+      required:
+      - exercises
+      - name
+    SharedTemplateExerciseDto:
+      type: object
+      properties:
+        exercise:
+          $ref: "#/components/schemas/SharedExerciseDto"
+        groupPosition:
+          type: integer
+          format: int32
+          minimum: 0
+        notes:
+          type: string
+          maxLength: 1000
+          minLength: 0
+        position:
+          type: integer
+          format: int32
+          minimum: 0
+        restSeconds:
+          type: integer
+          format: int32
+          maximum: 3600
+          minimum: 0
+        sets:
+          type: array
+          items:
+            $ref: "#/components/schemas/SharedSetDto"
+          maxItems: 30
+          minItems: 0
+        sideMode:
+          type: string
+          maxLength: 32
+          minLength: 0
+        techniqueCode:
+          type: string
+          maxLength: 16
+          minLength: 0
+      required:
+      - exercise
+      - sets
+      - sideMode
     SyncPullResponse:
       type: object
       properties:

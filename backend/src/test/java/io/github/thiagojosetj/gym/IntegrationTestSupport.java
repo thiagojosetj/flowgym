@@ -52,7 +52,7 @@ public abstract class IntegrationTestSupport {
     @BeforeEach
     void resetDatabaseAndTestDoubles() {
         jdbcTemplate.execute(
-                "TRUNCATE TABLE change_log, sync_event, sync_aggregate, sync_user_retention, "
+                "TRUNCATE TABLE share_link, change_log, sync_event, sync_aggregate, sync_user_retention, "
                         + "password_reset_token, email_verification_token, "
                         + "refresh_token, user_credential, app_user CASCADE");
         testClock.reset(Instant.parse("2026-12-01T15:00:00Z"));

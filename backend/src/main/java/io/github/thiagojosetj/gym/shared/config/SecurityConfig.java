@@ -75,6 +75,7 @@ public class SecurityConfig {
                         .permitAll()
                         .requestMatchers(HttpMethod.GET,
                                 "/api/v1/catalog",
+                                "/api/v1/shares/*",
                                 "/actuator/health",
                                 "/v3/api-docs/**",
                                 "/v3/api-docs.yaml",

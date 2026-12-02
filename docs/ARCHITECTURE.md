@@ -255,7 +255,9 @@ Glide, por ser Java-friendly e mantida) será avaliada quando a mídia real entr
   - Implementado na Fase 9 (Flyway `V2`): `catalog` (`GET /api/v1/catalog` somente leitura semeado
     por `CatalogSeedRunner` a partir de `catalog-v3.json`) e `sync` (`POST /api/v1/sync/push`,
     `GET /api/v1/sync/pull`, `TombstonePurgeService` com retenção de 90 dias e `min_valid_cursor`).
-  - Planejado para a Fase 10: `sharing` (`share_link`).
+  - Implementado na Fase 10 (Flyway `V3`): `sharing` (`share_link`, `POST /api/v1/shares`,
+    `GET /api/v1/shares`, `GET /api/v1/shares/{codeOrToken}` público retornando `404`/`410`, e
+    `DELETE /api/v1/shares/{id}` restrito ao autor).
 - **API REST versionada (`/api/v1`)** em JSON (`application/json`), timestamps ISO-8601 UTC e contrato
   versionado em [`/api/openapi.yaml`](../api/openapi.yaml) verificado por `OpenApiContractTest`.
 - **Autenticação implementada:** senha validada por `PasswordPolicy` (`8` chars a `72` bytes UTF-8)
