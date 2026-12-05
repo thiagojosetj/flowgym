@@ -382,6 +382,8 @@ especialistas, confere o que voltou e responde. O como está em
 [`docs/COORDENACAO.md`](docs/COORDENACAO.md), e o que o dono cola em cada chat novo está em
 [`docs/PROMPT_COORDENADOR.md`](docs/PROMPT_COORDENADOR.md).
 
+Ao abrir ou retomar um chat no Codex, siga o [protocolo de projeto e seção](docs/COORDENACAO.md#projeto-e-seção-do-chat-no-codex).
+
 Duas regras deste modo que valem como qualquer outra deste arquivo:
 
 - **Relatório de agente é alegação, não prova.** Quem vai commitar **roda o portão** (§3) e tenta

@@ -109,6 +109,12 @@ Um chat longo fica caro, lento e começa a esquecer o começo. Então **trocar d
 esperado**, não um acidente. O que não pode é a troca perder contexto. O bastão é
 [`ESTADO.md`](ESTADO.md).
 
+### Projeto e seção do chat no Codex
+
+1. Ao abrir ou retomar um chat, consulte `list_projects` e confirme a raiz cadastrada e o host do FlowGym. Em uma worktree, confira o vínculo com o repositório de origem. Crie outro chat somente a pedido explícito do dono e use o projeto confirmado como destino. Se o destino estiver indisponível ou ambíguo, entregue o prompt para abertura manual no projeto correto.
+2. Consulte `list_threads` para identificar a seção personalizada do FlowGym. Use a classificação de um chat predecessor com vínculo confirmado como evidência quando for preciso. Somente se a lista confirmar que ainda não existe uma seção do projeto, crie uma seção com o nome do projeto e atualize a lista. Se houver mais de uma candidata, informações insuficientes ou criação ainda pendente, informe a situação e evite criar ou mover por suposição.
+3. Se o chat estiver fora da seção confirmada, use `move_thread_to_sidebar_section`. Consulte `list_threads` novamente para verificar o vínculo do chat com o projeto, o host e a seção. Informe qualquer parte da verificação que ficar pendente.
+
 ### Quando trocar
 
 O Coordenador decide, e não precisa pedir licença. Troque quando:

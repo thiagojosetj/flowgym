@@ -19,6 +19,8 @@ Antes de qualquer coisa, leia, inteiros e nesta ordem:
 3. docs/ESTADO.md       (onde o projeto parou — é o bastão do chat anterior)
 4. docs/HANDOVER.md     (ambiente, mapa do código, armadilhas)
 
+Ao abrir ou retomar este chat no Codex, siga “Projeto e seção do chat no Codex” em docs/COORDENACAO.md.
+
 Depois me diga, em 5 linhas: onde o projeto está, qual o próximo passo que você recomenda e
 por quê. Não comece a codar antes de eu confirmar.
 
