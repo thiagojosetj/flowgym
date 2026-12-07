@@ -18,13 +18,14 @@ Android**. O repositório é **público**.
 
 ```
 flowgym/
-├── android-app/        o app. É aqui que quase todo o trabalho acontece.
-│   ├── app/            módulo Android (UI, Room, repositórios)
+├── android-app/        o app Android (Gradle). É aqui que acontece o trabalho do cliente.
+│   ├── app/            módulo Android (UI em Java + XML/M3, Room, repositórios)
 │   └── domain/         Java puro, sem Android nenhum: as regras
+├── backend/            API REST Spring Boot 4.1 (Java 21, Maven, PostgreSQL/Flyway V3, Docker)
+├── api/                contrato OpenAPI (openapi.yaml), validado pelo backend
 ├── docs/               a especificação, as decisões e o roadmap. Leia antes de codar.
 ├── tools/              scripts Python que GERAM assets (não são parte do app)
-├── api/, backend/      só README. Planejados, não começados.
-└── .github/workflows/  o portão de CI
+└── .github/workflows/  o portão de CI (jobs Android e backend)
 ```
 
 ### Ordem de leitura recomendada
