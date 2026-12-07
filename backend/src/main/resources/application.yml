@@ -57,7 +57,7 @@ flowgym:
     android-sha256-fingerprints: ${APP_LINKS_ANDROID_SHA256_FINGERPRINTS:}
   rate-limit:
     enabled: ${RATE_LIMIT_ENABLED:true}
-    trust-forwarded-for: ${RATE_LIMIT_TRUST_FORWARDED_FOR:false}
+    trusted-proxies: ${RATE_LIMIT_TRUSTED_PROXIES:}
     auth-max-requests: ${RATE_LIMIT_AUTH_MAX_REQUESTS:20}
     auth-window: PT${RATE_LIMIT_AUTH_WINDOW_SECONDS:60}S
     public-share-max-requests: ${RATE_LIMIT_PUBLIC_SHARE_MAX_REQUESTS:60}

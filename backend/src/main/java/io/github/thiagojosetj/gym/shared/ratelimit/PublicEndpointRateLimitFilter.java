@@ -13,7 +13,6 @@ import tools.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.util.regex.Pattern;
 
 /**
  * Enforces sliding-window rate limits on unauthenticated public endpoints inside the Spring
@@ -22,10 +21,8 @@ import java.util.regex.Pattern;
  */
 public class PublicEndpointRateLimitFilter extends OncePerRequestFilter {
 
-    private static final Pattern SAFE_IP_PATTERN = Pattern.compile("^[0-9a-fA-F:.]{2,64}$");
-
     private final PublicRateLimiter rateLimiter;
-    private final RateLimitProperties properties;
+    private final ClientIpResolver clientIpResolver;
     private final ObjectMapper objectMapper;
 
     public PublicEndpointRateLimitFilter(
@@ -33,7 +30,7 @@ public class PublicEndpointRateLimitFilter extends OncePerRequestFilter {
             RateLimitProperties properties,
             ObjectMapper objectMapper) {
         this.rateLimiter = rateLimiter;
-        this.properties = properties;
+        this.clientIpResolver = new ClientIpResolver(properties.trustedProxies());
         this.objectMapper = objectMapper;
     }
 
@@ -84,16 +81,7 @@ public class PublicEndpointRateLimitFilter extends OncePerRequestFilter {
     }
 
     private String resolveClientIp(HttpServletRequest request) {
-        if (properties.trustForwardedFor()) {
-            String forwarded = request.getHeader("X-Forwarded-For");
-            if (forwarded != null && !forwarded.trim().isEmpty()) {
-                String first = forwarded.split(",")[0].trim();
-                if (SAFE_IP_PATTERN.matcher(first).matches()) {
-                    return first;
-                }
-            }
-        }
-        return request.getRemoteAddr();
+        return clientIpResolver.resolve(request);
     }
 
     private static Scope resolveScope(String method, String path) {

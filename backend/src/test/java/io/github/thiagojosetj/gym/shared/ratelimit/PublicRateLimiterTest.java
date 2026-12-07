@@ -9,6 +9,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -20,7 +21,7 @@ class PublicRateLimiterTest {
     void enforcesSlidingWindowPerScopeAndClientIpAndRecoversAfterWindow() {
         MutableClock clock = new MutableClock(Instant.parse("2026-12-01T12:00:00Z"));
         RateLimitProperties props = new RateLimitProperties(
-                true, false, 2, Duration.ofSeconds(60), 3, Duration.ofSeconds(30));
+                true, List.of(), 2, Duration.ofSeconds(60), 3, Duration.ofSeconds(30));
         PublicRateLimiter limiter = new PublicRateLimiter(props, clock);
 
         assertThat(limiter.tryConsume(Scope.AUTH, "10.0.0.1").allowed()).isTrue();
@@ -44,7 +45,7 @@ class PublicRateLimiterTest {
     void allowsUnlimitedRequestsWhenDisabledAndRejectsInvalidProperties() {
         MutableClock clock = new MutableClock(Instant.parse("2026-12-01T12:00:00Z"));
         RateLimitProperties disabled = new RateLimitProperties(
-                false, false, 1, Duration.ofSeconds(10), 1, Duration.ofSeconds(10));
+                false, List.of(), 1, Duration.ofSeconds(10), 1, Duration.ofSeconds(10));
         PublicRateLimiter limiter = new PublicRateLimiter(disabled, clock);
 
         for (int i = 0; i < 10; i++) {
@@ -52,10 +53,13 @@ class PublicRateLimiterTest {
         }
 
         assertThatThrownBy(() -> new RateLimitProperties(
-                true, false, 0, Duration.ofSeconds(10), 1, Duration.ofSeconds(10)))
+                true, List.of(), 0, Duration.ofSeconds(10), 1, Duration.ofSeconds(10)))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new RateLimitProperties(
-                true, false, 1, Duration.ZERO, 1, Duration.ofSeconds(10)))
+                true, List.of(), 1, Duration.ZERO, 1, Duration.ofSeconds(10)))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new RateLimitProperties(
+                true, List.of("not-an-ip"), 1, Duration.ofSeconds(10), 1, Duration.ofSeconds(10)))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 

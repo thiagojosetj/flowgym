@@ -130,7 +130,7 @@ class PublicWebAndRateLimitIntegrationTest extends IntegrationTestSupport {
                     .andExpect(status().isUnauthorized());
         }
 
-        // 21st request must be blocked even if caller spoofs X-Forwarded-For (trustForwardedFor=false)
+        // 21st request must be blocked even if caller spoofs X-Forwarded-For (trustedProxies empty by default)
         mockMvc.perform(post("/api/v1/auth/login")
                         .header("X-Forwarded-For", "203.0.113.99")
                         .contentType(MediaType.APPLICATION_JSON)

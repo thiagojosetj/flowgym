@@ -8,7 +8,7 @@ contrato OpenAPI em [`/api/openapi.yaml`](../api/openapi.yaml). O app Android co
 - Java 21 (LTS) · Spring Boot 4.1.3 · Spring Web MVC · Spring Data JPA (`ddl-auto: validate`)
 - Spring Security + OAuth2 Resource Server (JWT HS256 e validação OIDC JWKS do Google via Nimbus)
 - PostgreSQL 17 · Flyway (`V1` identidade, `V2` catálogo/sync, `V3` compartilhamento) · springdoc-openapi 3.1.1
-- Segurança operacional: rate limiting em janela deslizante em memória (`shared.ratelimit`, **ADR-0048**),
+- Segurança operacional: rate limiting em janela deslizante em memória (`shared.ratelimit`, **ADR-0048** / **ADR-0049**) com resolução direita-para-esquerda de `X-Forwarded-For` restrita a `RATE_LIMIT_TRUSTED_PROXIES` (vazio por padrão = ignora cabeçalho; em produção atrás de proxy reverso, configure o IP ou CIDR do proxy),
   página pública `GET /s/{code}` com escape XSS + CSP rígido e `GET /.well-known/assetlinks.json` configurável
 - Testes: JUnit 5, MockMvc, Testcontainers (`postgres:17-alpine`) e verificação automática de contrato OpenAPI
 - Build: Maven com Maven Wrapper (`./mvnw`, `.\mvnw.cmd`) — **ADR-0021**
