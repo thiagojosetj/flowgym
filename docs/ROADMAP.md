@@ -729,8 +729,8 @@ Conforme [`SYNC.md`](SYNC.md) e **ADR-0046**:
 
 ### Fase 10 — Compartilhamento ✅ (código/JVM/Testcontainers; pendente no aparelho)
 - ✅ **ADR-0047 + Regras puras em `:domain.sharing` (02/12/2026):**
-  `ShareLinkParser` (códigos sem `0/1/I/L/O`, deep links `flowgym://share/...` e HTTPS
-  `https://flowgym.app/s/...`), `ShareSanitizer` (whitelist sem histórico/PII, cargas e observações
+  `ShareLinkParser` (códigos sem `0/1/I/L/O`, deep links `flowgym://share/...` e links HTTPS
+  `/s/...`, fallback neutro `https://flowgym.example` pela ADR-0049), `ShareSanitizer` (whitelist sem histórico/PII, cargas e observações
   `false` por padrão), `ShareImportPlanner` (novos UUIDs, `TemplateOrigin.IMPORTED`, rotina importada
   inativa e `SyncStatus.PENDING`, criação de exercícios ausentes como personalizados sem sobrescrever
   catálogo) e `QrCodeMatrix` (encoder ISO/IEC 18004 puro em Java, ECC nível M, versões 1..10, **0
@@ -748,8 +748,9 @@ Conforme [`SYNC.md`](SYNC.md) e **ADR-0046**:
   `FlowGymApiClient`, `ShareRepository` (`AppContainer.sharing`), `QrCodeView` em `Canvas`
   (quiet zone 4 módulos, alto contraste), `SharePublishSheet` (cargas e observações desligadas por
   padrão, cópia, `Intent.ACTION_SEND`, QR Code e revogação com confirmação), `ShareImportFragment` /
-  `ShareImportViewModel` (busca manual ou via deep link `flowgym://share/...` e
-  `https://flowgym.app/s/...` com `android:autoVerify="false"` em `MainActivity`, prévia honesta
+  `ShareImportViewModel` (busca manual ou via deep link `flowgym://share/...` e URLs `/s/...`
+  coladas manualmente — filtro HTTPS de App Links removido de `AndroidManifest.xml` pela ADR-0049
+  até haver domínio próprio —, prévia honesta
   avisando exercícios personalizados e cargas/observações omitidas, importação como cópia e erros
   explícitos para revogado/expirado/não encontrado/offline), e bloqueio de compartilhamento em
   templates arquivados. Portão Android verde (**301** `:domain` + **461** `:app` = **762 testes**,
@@ -782,11 +783,15 @@ Conforme [`SYNC.md`](SYNC.md) e **ADR-0046**:
     (APK release: `4.564.310 bytes`, `+19.420 bytes`).
 - ⬜ **Validar no aparelho (Fase 10 — Compartilhamento):**
   - Leitura real do `QrCodeView` pela câmera nativa / Google Lens abrindo o deep link em aparelho.
-  - Despacho real pelo SO dos links `flowgym://share/{code}` e `https://flowgym.app/s/{code}` com o
+  - Despacho real pelo SO dos links `flowgym://share/{code}` com o
     app fechado e em segundo plano (`singleTop`), além de fluxo completo de compartilhamento/importação/
     revogação em HTTPS contra o backend real.
   - Conferência visual, fonte ampliada (`UiScale`), TalkBack e contraste a 360 dp em
     `SharePublishSheet`, `ShareImportFragment` e `MySharesFragment`.
+- ⬜ **Pendência futura (Android App Links HTTPS — ADR-0049):**
+  - Quando houver domínio próprio: configurar `SHARING_PUBLIC_BASE_URL` no backend e
+    `APP_LINKS_ANDROID_SHA256_FINGERPRINTS` servindo `/.well-known/assetlinks.json`, e adicionar o
+    `<intent-filter android:autoVerify="true">` correspondente em `AndroidManifest.xml`.
 
 ### Fase 11 — Bioimpedância ✅ (código/JVM)
 - ✅ **Métricas opcionais de bioimpedância sobre o modelo v5** (30/11/2026): sem nova migração
@@ -926,7 +931,9 @@ pendente sem marcar ✅) ou de decisão do dono sobre futuras evoluções:
 
 1. **Validar no Galaxy S24+ conforme [`DEVICE_TESTING.md`](DEVICE_TESTING.md) (pendente de aparelho):**
    - Executar `./gradlew :app:connectedDebugAndroidTest` (**9 testes**: 7 em `MigrationOnDeviceTest`
-     indo até a **v9**, `ActiveWorkoutDeviceTest` e `DeviceSmokeTest`).
+     indo até a **v9**, `ActiveWorkoutDeviceTest` e `DeviceSmokeTest`). *Nota:* as migrações
+     **v5 a v9** ainda não rodaram contra um banco real em aparelho (o último uso em aparelho foi na
+     v4 em 29/11/2026); na JVM, `MigrationTest` cobre os degraus `v1..v8 → v9` com preservação de dados.
    - Fazer backup WAL (3 arquivos) antes de migrar dados reais e testar também o primeiro boot do
      **APK release (R8)**.
    - Percorrer o roteiro manual §4.1–§4.9 (5 abas com barra visível na Progresso, `UiScale`, mapas

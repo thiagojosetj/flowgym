@@ -24,7 +24,7 @@ import io.github.thiagojosetj.gym.domain.sharing.SharedTemplateSnapshot;
  */
 public final class FlowGymApiClient {
 
-    public static final String DEFAULT_BASE_URL = "https://api.flowgym.app";
+    public static final String DEFAULT_BASE_URL = "https://api.flowgym.local";
 
     public static final class AuthPayload {
         public final String accessToken;

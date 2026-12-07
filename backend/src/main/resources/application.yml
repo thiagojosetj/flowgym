@@ -50,7 +50,7 @@ flowgym:
     default-pull-limit: ${SYNC_DEFAULT_PULL_LIMIT:500}
     max-pull-limit: ${SYNC_MAX_PULL_LIMIT:500}
   sharing:
-    public-base-url: ${SHARING_PUBLIC_BASE_URL:https://flowgym.app}
+    public-base-url: ${SHARING_PUBLIC_BASE_URL}
     max-expiration-days: ${SHARING_MAX_EXPIRATION_DAYS:365}
   app-links:
     android-package: ${APP_LINKS_ANDROID_PACKAGE:io.github.thiagojosetj.gym}

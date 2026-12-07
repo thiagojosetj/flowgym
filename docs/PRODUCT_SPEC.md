@@ -702,7 +702,7 @@ em JSONB, código curto de 8 caracteres sem `0/1/I/L/O`, token de 256 bits, revo
 autor com `410 Gone`, expiração opcional e sanitização em camada de domínio e servidor), encoder
 QR Code ISO/IEC 18004 puro no `:domain` + `QrCodeView`, folhas e fluxos no Android
 (`SharePublishSheet` com chaves de cargas e observações desligadas por padrão, envio nativo e
-revogação; `ShareImportFragment` via deep link `flowgym://share/...` / `https://flowgym.app/s/...`
+revogação; `ShareImportFragment` via deep link `flowgym://share/...` ou URL `/s/...` colada manualmente
 ou código manual com prévia honesta e importação como cópia independente com `TemplateOrigin.IMPORTED`,
 novos UUIDs, criação de exercícios personalizados ausentes e rotinas importadas inativas; e tela
 `MySharesFragment` "Meus links compartilhados", acessível por Configurações, Treinos e Rotinas,

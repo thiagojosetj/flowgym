@@ -15,7 +15,7 @@ public final class ShareLinkParser {
     public static final int CODE_LENGTH = 8;
     public static final int MIN_TOKEN_LENGTH = 20;
     public static final int MAX_TOKEN_LENGTH = 64;
-    public static final String DEFAULT_PUBLIC_BASE_URL = "https://flowgym.app";
+    public static final String DEFAULT_PUBLIC_BASE_URL = "https://flowgym.example";
     public static final String CUSTOM_SCHEME_PREFIX = "flowgym://share/";
 
     private ShareLinkParser() {

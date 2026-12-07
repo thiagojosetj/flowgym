@@ -12,22 +12,27 @@
 
 ## Atualizado em
 
-**02/12/2026** · por: Coordenador · **Bloco completo concluído (Frentes 1–3 + revisão adversarial ADR-0028 + 15/15 mutações mortas):**
-- **Frente 1 (`550210b`):** falso positivo em `TechniqueCatalog.java` corrigido nos docs + `DomainApiCompatibilityTest` protegendo `:domain` contra APIs 30+ (**3/3 mutações mortas**) + zero avisos de compilação/depreciação no backend.
-- **Frente 2 (`cba374f`, ADR-0048):** `backend/Dockerfile` multi-stage, `compose.yaml` (`postgres:17-alpine` + `api`), `GET /s/{code}` HTML escapado contra XSS com CSP + fallback `flowgym://share/{code}`, `GET /.well-known/assetlinks.json` via env e rate limiting em memória por janela deslizante (**6/6 mutações mortas**; refinamento atômico via `ConcurrentHashMap.compute`/`computeIfPresent` na revisão adversarial).
-- **Frente 3:** tela **"Meus links compartilhados"** (`MySharesFragment`, `MySharesViewModel`, `MySharesAdapter`, `ShareLinkStatus`, `ShareRepository.listAllMyShares`, mantendo Room **v9**) acessível por Configurações (só autenticado), Treinos e Rotinas (**6/6 mutações mortas**).
+**07/12/2026** · por: Coordenador · **Fechamento integral de `REVISAO_PENDENTE.md` (revisão adversarial de 05/12/2026, 7/7 achados fechados, ADR-0049, 11/11 mutações mortas):**
+- **Item 2 (`af29e4a`):** árvore de diretórios do `AGENTS.md` atualizada para refletir `backend/` (Spring Boot 4.1, Maven, Flyway V3, Docker) e `api/` (`openapi.yaml`).
+- **Item 1 (`b9e36b7`, ADR-0049):** substituída a flag binária `RATE_LIMIT_TRUST_FORWARDED_FOR` por `ClientIpResolver` com `RATE_LIMIT_TRUSTED_PROXIES` (IPs literais/CIDRs IPv4 e IPv6, vazio por padrão) e caminhada direita-para-esquerda em `X-Forwarded-For` (*fail-closed* sem DNS). Novos testes (`ClientIpResolverTest` + `PublicEndpointRateLimitFilterTest`, **4/4 mutações mortas**).
+- **Item 3 (`2129ccd`):** portão documentado em dois comandos (Android Gradle + Backend Maven com ressalva de Docker/Testcontainers) em `AGENTS.md` §3, `CLAUDE.md` e `docs/COORDENACAO.md`.
+- **Item 4 (`f28494c`):** `MigrationTest` ampliado na JVM com 7 testes por degrau (`v2..v8 → v9`) semeando linhas reais em cada versão e validando sobrevivência e backfill de `sync_status` (**5/5 mutações mortas**; execução em aparelho físico para `v5..v9` continua pendente).
+- **Itens 5, 6 e 7 + ADR-0049:** `SHARING_PUBLIC_BASE_URL` passou a ser obrigatória sem fallback em `application.yml` e `compose.yaml` (`SharingPropertiesTest`), referências de produção a `flowgym.app` (domínio não possuído pelo dono) foram trocadas por domínios reservados RFC 2606 / `.local` (`https://flowgym.example`, `https://api.flowgym.local`), o `<intent-filter>` HTTPS foi removido de `AndroidManifest.xml` e registrado como pendência explícita no `docs/ROADMAP.md` (`autoVerify="true"` quando houver domínio próprio), e `backend/compose.yaml` deixou de publicar a porta `5432` passando a exigir `POSTGRES_PASSWORD` com `:?` (**2/2 mutações mortas**).
+- **Encerramento:** os 4 achados refutados foram registrados abaixo neste documento e `REVISAO_PENDENTE.md` foi removido do repositório.
+
+*(Entrega anterior de **02/12/2026**: Frentes 1–3 + revisão adversarial ADR-0028 + 15/15 mutações mortas — `550210b`, `cba374f`, `fe4c12e`.)*
 
 ## Onde estamos
 
 | | |
 |---|---|
-| **Branch** | `claude/determined-mccarthy-u3ttk4`, **à frente de `main` (`575d9d3`)** com v5..v9, Fase 8 (`backend/` V1), **Fase 9 — Sync** (V2) e **Fase 10 — Compartilhamento** (V3) |
+| **Branch** | `claude/determined-mccarthy-u3ttk4`, **à frente de `main` (`575d9d3`)** com v5..v9, Fase 8 (`backend/` V1), **Fase 9 — Sync** (V2), **Fase 10 — Compartilhamento** (V3) e correções da revisão de 05/12/2026 |
 | **PR** | **nenhum aberto.** O [#1](https://github.com/thiagojosetj/flowgym/pull/1) foi mesclado em 29/11/2026 (`d50e3fd`) e o [#2](https://github.com/thiagojosetj/flowgym/pull/2) em 30/11/2026 (`575d9d3`) — ambos **merge commit**, para preservar os corpos dos commits |
 | **`main`** | carrega o projeto inteiro até a v4, inclusive `AGENTS.md` e os docs. Trabalhe na branch; **nunca empurre para a `main`** |
-| **Portão Android** | **769 testes** (465 app + 304 domain), **0 falhas**, **0 ignorados**, lint com **zero achados** no `lint-results-debug.xml` e `lint-results-debug.sarif` exceto `AndroidGradlePluginVersion` (a régua do `AGENTS.md` §3), `assembleDebugAndroidTest` OK, `assembleRelease` OK (`4.564.310 bytes`, `+19.420 bytes`, `MySharesFragment` e `MySharesViewModel` retidos em `mapping.txt`) |
-| **Portão Backend** | `cd backend && ./mvnw clean verify`: **48 testes** (unitários + PostgreSQL 17 via Testcontainers + `OpenApiContractTest`), **0 falhas**, **0 erros**, **0 ignorados**, zero avisos de compilação/depreciação, jar Spring Boot empacotado |
+| **Portão Android** | **776 testes** (**472** `:app` + **304** `:domain`), **0 falhas**, **0 erros**, **0 ignorados**, lint com **zero achados bloqueantes** no `lint-results-debug.xml` (apenas 3 avisos `AndroidGradlePluginVersion`, a régua do `AGENTS.md` §3), `assembleRelease` OK (`4.564.182 bytes`) |
+| **Portão Backend** | `cd backend && ./mvnw clean verify`: **57 testes** (unitários + PostgreSQL 17 via Testcontainers + `OpenApiContractTest`), **0 falhas**, **0 erros**, **0 ignorados**, zero avisos de compilação/depreciação, jar Spring Boot empacotado |
 | **Banco Android / Backend** | Android versão **9** (`9.json`) · Backend PostgreSQL Flyway **V3** |
-| **Último ADR** | **ADR-0048** (Prontidão operacional do backend: Docker multi-stage, `/s/{code}` HTML, App Links e rate limit em memória) |
+| **Último ADR** | **ADR-0049** (Proxy confiável no rate limiter, remoção do domínio não possuído `flowgym.app` e endurecimento do `compose.yaml`) |
 | **Quem desenvolve** | o Coordenador e seu time (este arquivo). O **Claude** entrou como **revisor** (`CLAUDE.md`) |
 
 ## O que está pronto e provado
@@ -157,7 +162,7 @@ O detalhe item por item, com todas as mutações e pendências de aparelho, est�
 - **Etapa 1 (`3844d61`):** registro da **ADR-0047** e criação do módulo puro `:domain.sharing` compatível com API 28+ (`ShareKind`, `ShareLinkParser`, `ShareSanitizer`, `ShareImportPlanner`, snapshots e `QrCodeMatrix` ISO/IEC 18004 puro em Java com **0 dependências novas**). **6/6 mutações mortas.**
 - **Etapa 2 (`b3fb54a`):** backend Flyway **V3** (`V3__create_sharing_tables.sql`, tabela `share_link`), módulo `sharing` (`ShareController`, `SharingService`, `ShareCodeGenerator`, `ShareLinkEntity`), endpoints `POST/GET/DELETE /api/v1/shares` + resolução pública `GET /api/v1/shares/{codeOrToken}` (`404`/`410 Gone`), contrato [`api/openapi.yaml`](../api/openapi.yaml) e `SharingIntegrationTest` contra PostgreSQL 17 (Testcontainers). **6/6 mutações mortas.**
 - **Etapa 3 (`4796d88`):** `ShareJsonCodec`, métodos em `FlowGymApiClient`, `ShareRepository` mantendo Room **v9**, `AppContainer.sharing` e `ShareRepositoryTest` (cópia independente com `TemplateOrigin.IMPORTED`, `SyncStatus.PENDING`, criação de exercícios personalizados ausentes e rotina importada inativa). **5/5 mutações mortas.**
-- **Etapa 4 (`14bbbc6`):** `QrCodeView`, `SharePublishSheet` (cargas e observações desligadas por padrão, QR, cópia, `Intent.ACTION_SEND`, revogação), `ShareImportFragment` / `ShareImportViewModel`, deep links `flowgym://share/...` e `https://flowgym.app/s/...` (`android:autoVerify="false"` em `MainActivity`), entradas em `TemplateListFragment` e `RoutineListFragment`/`RoutineListAdapter` (oculto em treinos arquivados), `QrCodeRenderTest` e `ShareFlowTest`. **4/4 mutações mortas** (total na Fase 10: **21/21 mutações mortas**).
+- **Etapa 4 (`14bbbc6`, ajustada pela ADR-0049):** `QrCodeView`, `SharePublishSheet` (cargas e observações desligadas por padrão, QR, cópia, `Intent.ACTION_SEND`, revogação), `ShareImportFragment` / `ShareImportViewModel`, deep link `flowgym://share/...` (o filtro HTTPS foi removido até haver domínio próprio pela ADR-0049), entradas em `TemplateListFragment` e `RoutineListFragment`/`RoutineListAdapter` (oculto em treinos arquivados), `QrCodeRenderTest` e `ShareFlowTest`. **4/4 mutações mortas** (total na Fase 10: **21/21 mutações mortas**).
 - **Hardening pós-Fase 10 (02/12/2026):**
   - Verificação revelou que `domain.technique.TechniqueCatalog` já usava `Collections.unmodifiableList(new ArrayList<>(...))` — a ocorrência de `List.copyOf` era apenas um comentário explicando a proibição (falso positivo corrigido nos docs).
   - Adicionado `DomainApiCompatibilityTest` no `:domain` para barrar automaticamente imports `android`/`androidx` e APIs indisponíveis na API 28–33 (`List.of/copyOf`, `Map.of/copyOf/entry`, `Set.of/copyOf`, `String.isBlank/strip/...`, `Local*.ofInstant`, `Collectors.toUnmodifiable*`, `Stream.toList()`, `Optional.isEmpty()`, `Objects.check*`), ignorando comentários e literais (**3/3 mutações mortas**).
@@ -175,9 +180,9 @@ O detalhe item por item, com todas as mutações e pendências de aparelho, est�
 
 ## Próximo passo recomendado
 
-1. **No dono (aparelho físico — Galaxy S24+ / SM-S926B, pendente de execução):** seguir [`DEVICE_TESTING.md`](DEVICE_TESTING.md) — `./gradlew :app:connectedDebugAndroidTest` (**9 testes** até **v9**), backup WAL de 3 arquivos antes de atualizar dados reais, primeiro boot do APK **release (R8)** e roteiro manual §4.1–§4.9 (subindo `docker compose up --build -d` em `backend/` para §4.8 e §4.9, incluindo `GET /s/{codigo}` e `Meus links compartilhados`).
+1. **No dono (aparelho físico — Galaxy S24+ / SM-S926B, pendente de execução):** seguir [`DEVICE_TESTING.md`](DEVICE_TESTING.md) — `./gradlew :app:connectedDebugAndroidTest` (**9 testes** até **v9**; **as migrações v5 a v9 nunca rodaram contra um banco real em aparelho**, o último uso foi em 29/11 na v4), backup WAL de 3 arquivos antes de atualizar dados reais, primeiro boot do APK **release (R8)** e roteiro manual §4.1–§4.9 (definindo `POSTGRES_PASSWORD`, `AUTH_JWT_SECRET` e `SHARING_PUBLIC_BASE_URL` no `backend/.env` antes de `docker compose up --build -d` para §4.8 e §4.9).
 2. **Próximas evoluções sugeridas (sem aparelho físico, para o próximo chat se desejar):** exportação/backup legível dos dados do usuário (JSON/CSV), preparação de `values-en` e/ou produção das ilustrações dos 81 exercícios ([`EXERCISE_ART.md`](EXERCISE_ART.md)).
-3. **Quando o dono quiser revisar e abrir PR:** todas as Fases 0–11 e Frentes 1–3 estão concluídas e verdes nos portões JVM/Testcontainers; branch `claude/determined-mccarthy-u3ttk4` aguarda validação em aparelho e decisão do dono sobre PR para `main`.
+3. **Quando o dono quiser revisar e abrir PR:** todas as Fases 0–11, Frentes 1–3 e os 7 achados da revisão de 05/12/2026 estão concluídos e verdes nos dois portões; branch `claude/determined-mccarthy-u3ttk4` aguarda validação em aparelho e decisão do dono sobre PR para `main`.
 
 ## Verificado em aparelho — 29/11/2026 (o que mudou de verdade)
 
@@ -222,7 +227,27 @@ e `sync_status` em eventos append-only** entraram na **v9** em 01/12/2026; **Fly
 
 ## Decisões deste chat que ainda não estão em ADR
 
-Nenhuma. As decisões estruturais da Fase 10 foram registradas na **ADR-0047** (`docs/DECISIONS.md`).
+Nenhuma. As decisões estruturais da revisão de 05/12/2026 foram registradas na **ADR-0049** (`docs/DECISIONS.md`), a partir das respostas do dono sobre `flowgym.app` (Item 6) e App Links (Item 5).
+
+## Achados refutados — revisão de 05/12/2026 (ADR-0028)
+
+Registro obrigatório preservado da revisão do Claude de 05/12/2026 sobre `fe4c12e` (achado derrubado não desaparece):
+
+1. **"As regras de backup vazam o cofre de credenciais."** `data_extraction_rules.xml` inclui
+   `sharedpref` inteiro, e o ADR-0024 é anterior à Fase 9 — esperava-se achar os tokens no backup, e
+   com eles o bug clássico de `EncryptedSharedPreferences` restaurado sem a chave do Keystore.
+   **Refutado:** `SecureTokenStore.java:114` guarda o arquivo em `getNoBackupFilesDir()`, com chave
+   AES-256-GCM presa ao `AndroidKeyStore`. É a implementação correta, e melhor do que a maioria dos
+   apps em produção faz.
+2. **"Classes de teste não estão rodando."** 61 classes com `@Test` no fonte, 61 com XML de
+   resultado, diferença vazia. **Refutado.**
+3. **"Os números de portão do `ESTADO.md` não reproduzem (378 vs 465 no `:app`)."** **Refutado, e o
+   erro era de medição do revisor:** leu o diretório de resultados enquanto o portão ainda estava
+   escrevendo. Na contagem final daquele commit: 465 `:app` + 304 `:domain` = **769**, exatamente o
+   que o `ESTADO.md` afirmava.
+4. **"A página pública não tem CSP."** **Refutado:** `PublicSharePageController` envia
+   `Content-Security-Policy`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer` e
+   `Cache-Control: no-store`. O grep anterior havia truncado a saída.
 
 ## Decidido pelo dono em 29/11/2026 e 01/12/2026
 

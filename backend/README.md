@@ -31,8 +31,11 @@ backend/src/main/java/io/github/thiagojosetj/gym/
    ./mvnw clean verify
    ```
 2. **Subir API + PostgreSQL 17 em um comando com Docker Compose:**
-   - Copie [`backend/.env.example`](.env.example) para `.env` (nunca versione `.env`) e defina
-     `AUTH_JWT_SECRET` (mínimo 32 bytes UTF-8) e `POSTGRES_PASSWORD`.
+   - Copie [`backend/.env.example`](.env.example) para `.env` (nunca versione `.env`) e defina as
+     variáveis obrigatórias: `POSTGRES_PASSWORD`, `AUTH_JWT_SECRET` (mínimo 32 bytes UTF-8) e
+     `SHARING_PUBLIC_BASE_URL` (`http://localhost:8080` localmente ou o seu domínio HTTPS em produção).
+   - Por padrão, `compose.yaml` **não publica** a porta `5432` do PostgreSQL na máquina host — o
+     serviço `api` acessa o banco somente pela rede interna do Compose (**ADR-0049**).
    - Suba os dois serviços:
      ```bash
      cd backend
@@ -41,11 +44,12 @@ backend/src/main/java/io/github/thiagojosetj/gym/
    - Saúde da API: `http://localhost:8080/actuator/health` (e `http://localhost:8080/.well-known/assetlinks.json`).
    - Em emulador Android na mesma máquina use `http://10.0.2.2:8080`; em celular físico na mesma rede Wi-Fi (em build `debug`, se configurado/túnel HTTPS), aponte para o IP/túnel da máquina.
 3. **Subir só o PostgreSQL no Docker e a API via Maven (desenvolvimento):**
-   ```bash
-   cd backend
-   docker compose up -d postgres
-   ./mvnw spring-boot:run
-   ```
+   - Crie um `compose.override.yaml` local (não versionado) expondo apenas loopback (`ports: ["127.0.0.1:5432:5432"]`) se precisar acessar o banco pelo host via `psql` ou `spring-boot:run`:
+     ```bash
+     cd backend
+     docker compose up -d postgres
+     ./mvnw spring-boot:run
+     ```
 4. **Atualizar o contrato OpenAPI após mudanças nos endpoints `/api/v1/*`:**
    ```bash
    cd backend

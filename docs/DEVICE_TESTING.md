@@ -196,8 +196,7 @@ adb logcat | grep -iE "flowgym|ActiveWorkoutService|ForegroundService|WorkManage
    - ✅ Gere o link, copie código/link, teste **Enviar**, verifique contraste/legibilidade do **QR Code**
      com fonte ampliada e a leitura do QR por outro aparelho (câmera nativa / Google Lens).
    - ✅ Confira também o compartilhamento a partir de um cartão em **Rotinas**.
-2. Em outro aparelho (ou conta anônima), abra o link via deep link (`flowgym://share/{codigo}` e
-   `https://flowgym.app/s/{codigo}`) e também digitando manualmente em **Treinos → Importar**:
+2. Em outro aparelho (ou conta anônima), abra o link via deep link (`flowgym://share/{codigo}`) e também colando manualmente a URL `/s/{codigo}` configurada em `SHARING_PUBLIC_BASE_URL` ou o código curto em **Treinos → Importar**:
    - ✅ Prévia mostra nome, exercícios, aviso explícito de cargas/observações omitidas e aviso caso
      exista exercício personalizado; confirmar importa **cópia independente** (editar o original não
      altera a cópia, e rotina importada entra **inativa**).

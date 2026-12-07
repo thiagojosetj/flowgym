@@ -52,8 +52,9 @@ são respondidos aqui quando mudam ou confirmam uma decisão.
 | 0044 | Agendamento de lembretes de rotina via WorkManager | Aceita |
 | 0045 | Base do backend (Fase 8): Spring Boot 4.1, PostgreSQL/Flyway, JWT/Nimbus e contrato OpenAPI | Aceita |
 | 0046 | Camada de rede Android, `AndroidKeyStore`, Room v9 e PostgreSQL V2 (Fase 9) | Aceita |
-| 0047 | Compartilhamento imutável no backend V3, Room v9, deep links e QR puro sem biblioteca (Fase 10) | Aceita |
-| 0048 | Prontidão operacional do backend: Docker multi-stage, `/s/{code}` HTML, `assetlinks.json` e rate limit em memória | Aceita |
+| 0047 | Compartilhamento imutável no backend V3, Room v9, deep links e QR puro sem biblioteca (Fase 10) | Aceita (parcialmente substituída pela ADR-0049) |
+| 0048 | Prontidão operacional do backend: Docker multi-stage, `/s/{code}` HTML, `assetlinks.json` e rate limit em memória | Aceita (parcialmente substituída pela ADR-0049) |
+| 0049 | Proxy confiável no rate limiter, remoção do domínio não possuído `flowgym.app` e endurecimento do `compose.yaml` | Aceita |
 
 ---
 
@@ -790,3 +791,31 @@ PostgreSQL versionado pelo Flyway (**V2**).
 - **Bucket4j + Redis:** dependência extra e serviço adicional no `compose.yaml` sem demanda multi-instância neste momento.
 - **Template engine (Thymeleaf) para `/s/{code}`:** puxaria mais uma dependência só para uma página estática simples com 4 campos escapados via `HtmlUtils.htmlEscape`.
 - **Deixar `/s/{code}` apenas no domínio Android sem resposta HTTP:** abrir o link em desktop, WhatsApp Web ou celular sem o app instalado cairia em `404` sem orientação.
+
+---
+
+### ADR-0049 — Proxy confiável no rate limiter, remoção do domínio não possuído `flowgym.app` e endurecimento do `compose.yaml`
+**Contexto:** a revisão adversarial de 05/12/2026 (`REVISAO_PENDENTE.md`) apontou três riscos operacionais e de privacidade nas decisões da ADR-0047 e da ADR-0048:
+1. A chave binária `RATE_LIMIT_TRUST_FORWARDED_FOR` (`false` ou `true`) não tinha valor seguro: com `false`, qualquer deploy atrás de proxy reverso concentrava a internet inteira num único balde de IP (`getRemoteAddr()` do proxy); com `true`, confiava no primeiro item de `X-Forwarded-For` enviado pelo cliente, permitindo burlar o limite a cada chamada.
+2. O domínio `flowgym.app` não pertence ao dono do repositório. Mantê-lo como fallback de `SHARING_PUBLIC_BASE_URL`, em `FlowGymApiClient.DEFAULT_BASE_URL`, em `ShareLinkParser.DEFAULT_PUBLIC_BASE_URL` e num `<intent-filter android:autoVerify="false">` no `AndroidManifest.xml` faria links gerados sem variável configurada apontarem para um domínio de terceiro carregando o código de compartilhamento.
+3. O `backend/compose.yaml` publicava a porta `5432` do PostgreSQL na máquina host com senha padrão `flowgym`, expondo o banco caso o arquivo fosse usado em servidor sem override.
+
+**Decisão:**
+1. **Política de proxy confiável no rate limiter (`ClientIpResolver`):** substituir `flowgym.rate-limit.trust-forwarded-for` por `flowgym.rate-limit.trusted-proxies` (`RATE_LIMIT_TRUSTED_PROXIES`, lista de IPs literais ou CIDRs IPv4/IPv6, vazia por padrão). Quando `trustedProxies` está vazia ou o par imediato (`request.getRemoteAddr()`) não casa com nenhum CIDR confiável, `X-Forwarded-For` é totalmente ignorado; quando o par é confiável, a lista de cabeçalhos `X-Forwarded-For` é percorrida **da direita para a esquerda**, parando no primeiro IP literal válido que não seja proxy confiável (com *fail-closed* para o último salto válido caso haja entrada malformada, e sem consultas DNS).
+2. **`SHARING_PUBLIC_BASE_URL` obrigatória e remoção de `flowgym.app`:** remover o fallback de `application.yml` (`public-base-url: ${SHARING_PUBLIC_BASE_URL}`) e torná-la obrigatória no `backend/compose.yaml` (`:?`, igual a `AUTH_JWT_SECRET`). Trocar os placeholders/fallbacks em código e exemplos (`ShareLinkParser.DEFAULT_PUBLIC_BASE_URL`, `FlowGymApiClient.DEFAULT_BASE_URL`, `backend/.env.example`, `sheet_share_publish.xml` e testes) por domínios reservados RFC 2606 / `.local` (`https://flowgym.example`, `https://api.flowgym.local`). Remover o `<intent-filter android:autoVerify="false">` para `https://flowgym.app/s/` do `AndroidManifest.xml` (mantendo apenas `flowgym://share/...`) e registrar Android App Links (`domain` + `APP_LINKS_ANDROID_SHA256_FINGERPRINTS` + `autoVerify="true"`) como pendência explícita no `docs/ROADMAP.md`.
+3. **Endurecimento do `backend/compose.yaml`:** remover `ports: - "5432:5432"` do serviço `postgres` (o serviço `api` acessa `postgres:5432` pela rede interna do Compose) e tornar `POSTGRES_PASSWORD` obrigatória via `:?` tanto no `postgres` quanto na `api`, documentando no `backend/README.md` o uso opcional de `compose.override.yaml` local quando o host precisar de acesso direto.
+
+**Por quê:**
+- **Caminhar `X-Forwarded-For` da direita para a esquerda a partir de pares confiáveis** é a única forma segura sem dependência extra: cabeçalhos forjados à esquerda nunca são alcançados, e o backend continua sem depender de Redis ou bibliotecas extras (`AGENTS.md` §2).
+- **Exigir `SHARING_PUBLIC_BASE_URL` sem fallback** impede em tempo de inicialização que links públicos sejam emitidos apontando para um domínio externo que o projeto não controla.
+- **Remover a porta `5432` publicada e exigir senha no Compose** elimina exposição acidental de banco em VPS com senha padrão.
+
+**Consequências:**
+- Subir o backend em qualquer ambiente agora requer definir `POSTGRES_PASSWORD`, `AUTH_JWT_SECRET` e `SHARING_PUBLIC_BASE_URL` (via `.env` ou variáveis de ambiente).
+- Links compartilhados abertos fora do app ainda dependem do esquema `flowgym://share/{code}` ou colagem manual até que o projeto adquira domínio próprio, configure `SHARING_PUBLIC_BASE_URL` / `APP_LINKS_ANDROID_SHA256_FINGERPRINTS` e reintroduza o filtro HTTPS com `android:autoVerify="true"`.
+- Parcialmente substitui as decisões correspondentes das **ADR-0047** (filtro HTTPS `flowgym.app`) e **ADR-0048** (`RATE_LIMIT_TRUST_FORWARDED_FOR` e `compose.yaml` com porta `5432` aberta e fallback em `SHARING_PUBLIC_BASE_URL`).
+
+**Alternativas descartadas:**
+- **Configurar `ForwardedHeaderFilter` do Spring com contagem fixa de saltos:** exige aceitar cabeçalhos `Forwarded` e reescreve URI/host globalmente em toda requisição MVC, com maior acoplamento do que isolar a resolução apenas no filtro de rate limit por lista explícita de CIDRs confiáveis.
+- **Definir `https://flowgym.example` como fallback silencioso em `application.yml`:** permitiria subir o servidor gerando links quebrados para `flowgym.example` em produção sem erro explícito de configuração.
+- **Manter `<intent-filter android:autoVerify="false">` apontando para `flowgym.app`:** registraria no manifesto do app um domínio pertencente a terceiros.

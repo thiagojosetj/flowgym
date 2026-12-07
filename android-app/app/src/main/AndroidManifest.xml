@@ -45,7 +45,9 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- Custom URI deep link for shared workouts and routines (ADR-0047). -->
+            <!-- Custom URI deep link for shared workouts and routines (ADR-0047).
+                 HTTPS App Links (autoVerify="true") remain pending in docs/ROADMAP.md until a real
+                 domain is registered and serves /.well-known/assetlinks.json (ADR-0049). -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -53,16 +55,6 @@
                 <data
                     android:host="share"
                     android:scheme="flowgym" />
-            </intent-filter>
-            <!-- HTTPS share links (autoVerify="false" until assetlinks.json is hosted on flowgym.app). -->
-            <intent-filter android:autoVerify="false">
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data
-                    android:host="flowgym.app"
-                    android:pathPrefix="/s/"
-                    android:scheme="https" />
             </intent-filter>
         </activity>
 

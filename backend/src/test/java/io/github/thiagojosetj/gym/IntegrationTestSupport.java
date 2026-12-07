@@ -36,6 +36,7 @@ public abstract class IntegrationTestSupport {
                 () -> "test-only-hs256-signing-secret-at-least-32-bytes");
         registry.add("flowgym.auth.jwt-issuer", () -> "https://api.flowgym.test");
         registry.add("flowgym.auth.google-client-ids", () -> "test-google-client-id");
+        registry.add("flowgym.sharing.public-base-url", () -> "https://flowgym.example");
     }
 
     @Autowired
