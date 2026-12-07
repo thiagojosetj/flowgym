@@ -9,14 +9,25 @@ Claude Code.
 
 ---
 
-## O portão, em um comando
+## O portão, em dois comandos
+
+**Android** (`android-app/`):
 
 ```bash
 cd android-app && ./gradlew :domain:test :app:testDebugUnitTest :app:lintDebug assembleRelease
 ```
 
-Verde antes de **cada** commit. Qualquer achado de lint reprova, menos
-`AndroidGradlePluginVersion`.
+**Backend** (`backend/`):
+
+```bash
+cd backend && ./mvnw clean verify
+```
+
+Verdes antes de **cada** commit. No Android, qualquer achado de lint reprova (lendo
+`lint-results-debug.xml` / `.sarif`), menos `AndroidGradlePluginVersion`. No backend, `./mvnw
+clean verify` usa **Testcontainers (Docker)** e valida também o contrato `api/openapi.yaml`; em
+ambiente sem Docker, o portão do backend fica não verificado localmente e dependente do job
+`backend` no CI — registre isso explicitamente no relatório em vez de supor verde.
 
 ## Lembretes que o Claude Code costuma precisar aqui
 

@@ -89,14 +89,25 @@ Estas são do dono do projeto. Não são preferências minhas nem sugestões.
 
 ## 3. O portão verde
 
-Rode em `android-app/`:
+O repositório tem **dois builds independentes** (`.github/workflows/ci.yml`): Android (Gradle) e
+backend (Maven). **Os dois** têm de estar verdes **antes de cada commit**, não só no fim.
+
+**1) Android** — rode em `android-app/`:
 
 ```bash
 ./gradlew :domain:test :app:testDebugUnitTest :app:lintDebug assembleRelease
 ```
 
-É exatamente o que o CI roda (`.github/workflows/ci.yml`). Tem de passar **antes de cada commit**,
-não só no fim.
+**2) Backend** — rode em `backend/`:
+
+```bash
+./mvnw clean verify
+```
+
+> ⚠️ **Docker / Testcontainers no backend:** `./mvnw clean verify` sobe PostgreSQL 17 via
+> Testcontainers e executa o `OpenApiContractTest`, portanto **exige Docker**. Se você estiver num
+> ambiente sem Docker, a verificação do backend **não** foi provada localmente e fica pendente do
+> job `backend` no CI — declare isso explicitamente em vez de supor verde.
 
 - **O job reprova em QUALQUER achado de lint**, não só em erro (ADR-0035). A única exceção é
   `AndroidGradlePluginVersion`, que é tratado como aviso.

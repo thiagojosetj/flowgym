@@ -13,11 +13,15 @@ Este arquivo descreve **como** coordenar. As regras do projeto continuam em
 
 > **Relatório de especialista é alegação, não prova.**
 
-O Coordenador **roda o portão ele mesmo** antes de cada commit:
+O Coordenador **roda os dois portões ele mesmo** antes de cada commit (`.github/workflows/ci.yml`):
 
 ```bash
 cd android-app && ./gradlew :domain:test :app:testDebugUnitTest :app:lintDebug assembleRelease
+cd backend && ./mvnw clean verify
 ```
+
+Sem Docker disponível para Testcontainers no backend, o Coordenador registra explicitamente que o
+portão do backend ficou pendente do job `backend` no CI em vez de assumir verde.
 
 Um agente dizendo "os testes passam" não fecha tarefa nenhuma. Quem delega sem verificar virou um
 repassador de alegações, e aí o sistema de qualidade deste projeto — portão verde, mutação, prova
