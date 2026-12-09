@@ -930,8 +930,9 @@ código/JVM/Testcontainers (02/12/2026).** O que segue em aberto depende de apar
 pendente sem marcar ✅) ou de decisão do dono sobre futuras evoluções:
 
 1. **Validar no Galaxy S24+ conforme [`DEVICE_TESTING.md`](DEVICE_TESTING.md) (pendente de aparelho):**
-   - Executar `./gradlew :app:connectedDebugAndroidTest` (**9 testes**: 7 em `MigrationOnDeviceTest`
-     indo até a **v9**, `ActiveWorkoutDeviceTest` e `DeviceSmokeTest`). *Nota:* as migrações
+   - Executar `./gradlew :app:connectedDebugAndroidTest` (**10 testes**: 8 em `MigrationOnDeviceTest`
+     cobrindo todos os degraus `v1..v8 → v9` com preservação de dados reais, `ActiveWorkoutDeviceTest`
+     e `DeviceSmokeTest` — compilado via `:app:assembleDebugAndroidTest`). *Nota:* as migrações
      **v5 a v9** ainda não rodaram contra um banco real em aparelho (o último uso em aparelho foi na
      v4 em 29/11/2026); na JVM, `MigrationTest` cobre os degraus `v1..v8 → v9` com preservação de dados.
    - Fazer backup WAL (3 arquivos) antes de migrar dados reais e testar também o primeiro boot do

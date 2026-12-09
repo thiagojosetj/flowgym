@@ -65,7 +65,7 @@ adb shell getprop ro.build.version.sdk    # 34+, idealmente 37 (S24+)
 
 ---
 
-## 2. Testes instrumentados (`connectedDebugAndroidTest`) — 9 testes
+## 2. Testes instrumentados (`connectedDebugAndroidTest`) — 10 testes
 
 > 🔴 **ATENÇÃO — isto DESINSTALA o app de debug e APAGA o banco do aparelho!** Se tiver dados
 > reais no `.debug`, faça o backup da Seção 0 **antes** de rodar este comando e restaure/reinstale
@@ -78,7 +78,7 @@ cd android-app
 
 | Classe / Teste | O que prova no aparelho real |
 |---|---|
-| `MigrationOnDeviceTest` (7 testes: v1→v9, v2→v9, v4→v9, v5→v9, v6→v9, v7→v9, v8→v9) | Todas as migrações do SQLite real até a **v9** batendo exatamente com os JSONs exportados em `schemas/` |
+| `MigrationOnDeviceTest` (8 testes: v1→v9, v2→v9, v3→v9, v4→v9, v5→v9, v6→v9, v7→v9, v8→v9 com dados reais) | Todas as migrações do SQLite real até a **v9** preservando linhas representativas de cada versão e batendo exatamente com os JSONs exportados em `schemas/` |
 | `ActiveWorkoutDeviceTest` | Foreground service `health` + notificação persistente na API 34+/37 sobrevivendo sair do app |
 | `DeviceSmokeTest` | Catálogo v3 (81 exercícios), teclado real, `ExercisePlanSheet`, criação e exclusão de treino |
 
@@ -216,7 +216,7 @@ adb logcat | grep -iE "flowgym|ActiveWorkoutService|ForegroundService|WorkManage
 ## 5. Checklist de fechamento em aparelho
 
 - [ ] 0. Backup WAL (3 arquivos) + migração real até **v9** sem perda de dados
-- [ ] 2. `./gradlew :app:connectedDebugAndroidTest` — **9/9 verdes**
+- [ ] 2. `./gradlew :app:connectedDebugAndroidTest` — **10/10 verdes**
 - [ ] 3. APK **release (R8)** instalado e exercitado de ponta a ponta (incluindo `SyncWorker` e `SecureTokenStore`)
 - [ ] 4.1 5 abas com barra visível (inclusive Progresso) + `UiScale` + fonte máxima a 360 dp
 - [ ] 4.2 Catálogo v3, mapas anatômicos claro/escuro e exercícios personalizados (`LIB-06`)

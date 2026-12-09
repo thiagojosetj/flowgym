@@ -12,11 +12,11 @@
 
 ## Atualizado em
 
-**09/12/2026** · por: Coordenador · **Frente 3a — Testes de endurecimento operacional no backend (2/2 mutações mortas):**
-- **Testes adicionados:** `TrustedProxyRateLimitIntegrationTest` (cadeia completa do Spring Security validando `flowgym.rate-limit.trusted-proxies` + caminhada *right-to-left* em `X-Forwarded-For` contra forjamento à esquerda e isolamento por cliente real) e `OperationalConfigTest` (guarda de `compose.yaml` sem porta `5432:5432` exposta, variáveis obrigatórias `:?`, `SWAGGER_UI_ENABLED:-false`, ausência de `flowgym.app`, e `Dockerfile` com `USER flowgym` + `HEALTHCHECK`).
-- **Mutações (2/2 mortas):** re-exposição de `5432:5432` no `compose.yaml` (`OperationalConfigTest`) e desativação de correspondência CIDR no `ClientIpResolver` (`TrustedProxyRateLimitIntegrationTest`).
+**09/12/2026** · por: Coordenador · **Frente 3b — Completude de `MigrationOnDeviceTest` (`v1..v8 → v9` com dados reais, compilado):**
+- **`MigrationOnDeviceTest` (`androidTest`):** adicionado `migratesFromVersion3PreservingSessionsAndSetLogs` (`v3 → v9`) e preenchidas sementes reais representativas em `v4` (`template_exercise_group`/`session_exercise_group`), `v5` (`body_measurement`/`body_metric_value`), `v6` (`personal_record`), `v7` (`routine`/`routine_slot`/`routine_adjustment`/`goal`/`workout_session.routine_id`) e `v8` (`training_technique`/`achievement_definition`/`user_achievement`), passando para **8 testes de migração** (**10 testes instrumentados** no total).
+- **Verificação honesta:** `:app:assembleDebugAndroidTest` compila e empacota sem erros; a execução no SQLite real do aparelho continua **pendente** até conectar o Galaxy S24+ (`connectedDebugAndroidTest` — `DEVICE_TESTING.md` §2).
 
-*(Frentes anteriores de **09/12/2026**: Frente 1 exportação JSON/CSV — `2e90416`, Frente 2 localização em inglês `values-en` — `dbcbd93`. Fechamento de `REVISAO_PENDENTE.md` em **07/12/2026**: `af29e4a`..`9b7c462`.)*
+*(Frentes anteriores de **09/12/2026**: Frente 1 exportação JSON/CSV — `2e90416`, Frente 2 localização em inglês `values-en` — `dbcbd93`, Frente 3a backend proxy/config — `cf0a7ae`. Fechamento de `REVISAO_PENDENTE.md` em **07/12/2026**: `af29e4a`..`9b7c462`.)*
 
 ## Onde estamos
 
