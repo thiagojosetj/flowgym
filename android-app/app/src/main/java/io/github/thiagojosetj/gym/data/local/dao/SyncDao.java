@@ -190,6 +190,30 @@ public abstract class SyncDao {
     @Query("SELECT EXISTS(SELECT 1 FROM exercise WHERE id = :exerciseId)")
     public abstract boolean exerciseExists(String exerciseId);
 
+    @Query("SELECT EXISTS(SELECT 1 FROM workout_template WHERE id = :templateId)")
+    public abstract boolean templateExists(String templateId);
+
+    @Query("SELECT EXISTS(SELECT 1 FROM routine WHERE id = :routineId)")
+    public abstract boolean routineExists(String routineId);
+
+    @Query("SELECT EXISTS(SELECT 1 FROM routine_adjustment WHERE id = :adjustmentId)")
+    public abstract boolean routineAdjustmentExists(String adjustmentId);
+
+    @Query("SELECT EXISTS(SELECT 1 FROM body_measurement WHERE id = :measurementId)")
+    public abstract boolean bodyMeasurementExists(String measurementId);
+
+    @Query("SELECT EXISTS(SELECT 1 FROM goal WHERE id = :goalId)")
+    public abstract boolean goalExists(String goalId);
+
+    @Query("SELECT EXISTS(SELECT 1 FROM personal_record WHERE id = :recordId)")
+    public abstract boolean personalRecordExists(String recordId);
+
+    @Query("SELECT EXISTS(SELECT 1 FROM routine WHERE owner_user_id = :ownerUserId AND deleted_at IS NULL AND is_active = 1)")
+    public abstract boolean hasActiveRoutine(String ownerUserId);
+
+    @Query("SELECT EXISTS(SELECT 1 FROM goal WHERE owner_user_id = :ownerUserId AND deleted_at IS NULL AND is_active = 1)")
+    public abstract boolean hasActiveGoal(String ownerUserId);
+
     @Query("SELECT * FROM routine WHERE owner_user_id = :ownerUserId AND sync_status = 'PENDING' ORDER BY updated_at ASC")
     public abstract List<RoutineEntity> findPendingRoutines(String ownerUserId);
 

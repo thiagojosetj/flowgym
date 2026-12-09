@@ -206,10 +206,11 @@ adb logcat | grep -iE "flowgym|ActiveWorkoutService|ForegroundService|WorkManage
    - ✅ Links ativos, expirados e revogados aparecem com rótulo textual claro; ações ficam disponíveis só para ativos, e revogar exige confirmação explícita antes de chamar `DELETE`.
 5. Com o backend rodando (`docker compose up --build -d`), teste também `GET /s/{codigo}` no navegador do celular e `/.well-known/assetlinks.json`.
 
-### 4.10 Exportação offline de dados (JSON e CSV — ADR-0050)
+### 4.10 Exportação e restauração offline de dados (JSON e CSV — ADR-0050 e ADR-0051)
 1. Em **Configurações → Seus dados**, confirme que o aviso sobre arquivos sem criptografia está visível.
 2. Toque em **Exportar backup completo (JSON)**, escolha um destino no seletor de arquivos do sistema e confirme o salvamento e o `Snackbar` de feedback (abra o `.json` e confira seções e ausência de tokens).
 3. Toque em **Exportar histórico de séries (CSV)**, salve o arquivo e confira abertura limpa em editor/planilha (`weight_g` + unidade configurada).
+4. Toque em **Importar backup (JSON)**, selecione o `.json` salvo pelo `OpenDocument`, confira a data e contagens na janela de prévia, confirme **Restaurar** e verifique o `Snackbar` e os dados restaurados sem duplicação.
 
 ---
 
@@ -227,5 +228,5 @@ adb logcat | grep -iE "flowgym|ActiveWorkoutService|ForegroundService|WorkManage
 - [ ] 4.7 TalkBack nas telas principais
 - [ ] 4.8 Conta, mesclagem vs. perfil separado, logout seguro, `AndroidKeyStore`, `SyncWorker` (`NetworkType.CONNECTED`) e sync HTTPS entre dois aparelhos
 - [ ] 4.9 Compartilhamento (QR Code, deep link `flowgym://share` / HTTPS, `/s/{codigo}` no navegador, `Meus links compartilhados`, importação como cópia independente, revogação `410` e TalkBack/360 dp)
-- [ ] 4.10 Exportação offline (seletor SAF JSON/CSV em Configurações e leitura dos arquivos gerados)
+- [ ] 4.10 Exportação e restauração offline (SAF `CreateDocument` JSON/CSV + `OpenDocument` com prévia e confirmação em Configurações)
 - [ ] 4.11 Idioma inglês (`en-rUS` a 360 dp: conferência visual de truncamento e quebra de linha nas 5 abas + Configurações)

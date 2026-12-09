@@ -2,7 +2,9 @@ package io.github.thiagojosetj.gym.data.repository;
 
 import androidx.annotation.Nullable;
 
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
@@ -12,8 +14,10 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
@@ -21,6 +25,7 @@ import io.github.thiagojosetj.gym.core.AppExecutors;
 import io.github.thiagojosetj.gym.data.local.AppDatabase;
 import io.github.thiagojosetj.gym.data.local.dao.AchievementDao;
 import io.github.thiagojosetj.gym.data.local.dao.BodyMeasurementDao;
+import io.github.thiagojosetj.gym.data.local.dao.CatalogDao;
 import io.github.thiagojosetj.gym.data.local.dao.ExerciseDao;
 import io.github.thiagojosetj.gym.data.local.dao.SyncDao;
 import io.github.thiagojosetj.gym.data.local.entity.AchievementDefinitionEntity;
@@ -28,8 +33,12 @@ import io.github.thiagojosetj.gym.data.local.entity.AchievementTierEntity;
 import io.github.thiagojosetj.gym.data.local.entity.BodyMeasurementEntity;
 import io.github.thiagojosetj.gym.data.local.entity.BodyMetricDefinitionEntity;
 import io.github.thiagojosetj.gym.data.local.entity.BodyMetricValueEntity;
+import io.github.thiagojosetj.gym.data.local.entity.EquipmentEntity;
 import io.github.thiagojosetj.gym.data.local.entity.ExerciseEntity;
+import io.github.thiagojosetj.gym.data.local.entity.ExerciseEquipmentEntity;
+import io.github.thiagojosetj.gym.data.local.entity.ExerciseMuscleEntity;
 import io.github.thiagojosetj.gym.data.local.entity.GoalEntity;
+import io.github.thiagojosetj.gym.data.local.entity.MuscleEntity;
 import io.github.thiagojosetj.gym.data.local.entity.PersonalRecordEntity;
 import io.github.thiagojosetj.gym.data.local.entity.RoutineAdjustmentEntity;
 import io.github.thiagojosetj.gym.data.local.entity.RoutineEntity;
@@ -37,6 +46,7 @@ import io.github.thiagojosetj.gym.data.local.entity.RoutineSlotEntity;
 import io.github.thiagojosetj.gym.data.local.entity.SessionExerciseEntity;
 import io.github.thiagojosetj.gym.data.local.entity.SessionExerciseGroupEntity;
 import io.github.thiagojosetj.gym.data.local.entity.SetLogEntity;
+import io.github.thiagojosetj.gym.data.local.entity.SyncStatus;
 import io.github.thiagojosetj.gym.data.local.entity.TemplateExerciseEntity;
 import io.github.thiagojosetj.gym.data.local.entity.TemplateExerciseGroupEntity;
 import io.github.thiagojosetj.gym.data.local.entity.TemplateSetEntity;
@@ -46,6 +56,8 @@ import io.github.thiagojosetj.gym.data.local.entity.UserProfileEntity;
 import io.github.thiagojosetj.gym.data.local.entity.UserSettingEntity;
 import io.github.thiagojosetj.gym.data.local.entity.WorkoutSessionEntity;
 import io.github.thiagojosetj.gym.data.local.entity.WorkoutTemplateEntity;
+import io.github.thiagojosetj.gym.domain.export.BackupImportReport;
+import io.github.thiagojosetj.gym.domain.export.BackupParseException;
 import io.github.thiagojosetj.gym.domain.export.ExportFilename;
 import io.github.thiagojosetj.gym.domain.export.UserDataExport;
 import io.github.thiagojosetj.gym.domain.export.UserDataExport.ExportedAchievement;
@@ -68,16 +80,19 @@ import io.github.thiagojosetj.gym.domain.export.UserDataExport.ExportedTemplateG
 import io.github.thiagojosetj.gym.domain.export.UserDataExport.ExportedTemplateSet;
 import io.github.thiagojosetj.gym.domain.export.UserDataExport.Summary;
 import io.github.thiagojosetj.gym.domain.export.UserDataJsonExporter;
+import io.github.thiagojosetj.gym.domain.export.UserDataJsonParser;
 import io.github.thiagojosetj.gym.domain.export.WorkoutHistoryCsvExporter;
 import io.github.thiagojosetj.gym.domain.model.MuscleRole;
 import io.github.thiagojosetj.gym.domain.model.WeightUnit;
 import io.github.thiagojosetj.gym.domain.session.SessionStatus;
 import io.github.thiagojosetj.gym.domain.settings.AppSettings;
+import io.github.thiagojosetj.gym.domain.util.Ids;
+import io.github.thiagojosetj.gym.domain.util.TextNormalizer;
 import io.github.thiagojosetj.gym.ui.common.Today;
 
 /**
- * Offline-first repository exporting a consistent, user-scoped snapshot of local training data to
- * human-readable JSON (full backup) and RFC 4180 CSV (workout set history) (ADR-0050).
+ * Offline-first repository exporting and restoring a consistent, user-scoped snapshot of local
+ * training data in human-readable JSON and RFC 4180 CSV (ADR-0050, ADR-0051).
  */
 public final class ExportRepository {
 
@@ -85,6 +100,12 @@ public final class ExportRepository {
     public interface OutputStreamOpener {
         @Nullable
         OutputStream open() throws IOException;
+    }
+
+    @FunctionalInterface
+    public interface InputStreamOpener {
+        @Nullable
+        InputStream open() throws IOException;
     }
 
     private final AppDatabase database;
@@ -137,6 +158,62 @@ public final class ExportRepository {
             writeUtf8(opener, csv);
             return snapshot.summary();
         }, onSuccess, onError);
+    }
+
+    public void inspectJsonBackup(
+            InputStreamOpener opener,
+            Consumer<UserDataExport> onSuccess,
+            Consumer<Throwable> onError) {
+        executors.runOnDisk(() -> {
+            String rawJson = readUtf8Bounded(opener, UserDataJsonParser.MAX_JSON_BYTES);
+            return UserDataJsonParser.parse(rawJson);
+        }, onSuccess, onError);
+    }
+
+    public void importJsonBackup(
+            UserDataExport backup,
+            Consumer<BackupImportReport> onSuccess,
+            Consumer<Throwable> onError) {
+        executors.runOnDisk(() -> importBackupSync(backup), onSuccess, onError);
+    }
+
+    /**
+     * Restores a validated backup snapshot into the active local account inside one transaction,
+     * preserving all existing local rows with matching IDs (non-destructive merge, ADR-0051).
+     */
+    public BackupImportReport importBackupSync(UserDataExport backup) {
+        if (backup == null) {
+            throw new IllegalArgumentException("backup must not be null");
+        }
+        return database.runInTransaction(() -> {
+            String userId = users.ensureCurrentUser();
+            long now = clock.millis();
+            SyncDao syncDao = database.syncDao();
+            CatalogDao catalogDao = database.catalogDao();
+            BodyMeasurementDao bodyDao = database.bodyMeasurementDao();
+            AchievementDao achievementDao = database.achievementDao();
+
+            Map<String, String> muscleIdByCode = indexMuscles(catalogDao);
+            Map<String, String> equipmentIdByCode = indexEquipment(catalogDao);
+            Map<String, String> techniqueIdByCode = indexTechniques(catalogDao);
+            Map<String, String> metricIdByCode = indexMetrics(bodyDao);
+
+            ImportCounters counts = new ImportCounters();
+            importCustomExercises(syncDao, userId, now, backup.customExercises(),
+                    muscleIdByCode, equipmentIdByCode, counts);
+            importTemplates(syncDao, userId, now, backup.templates(), techniqueIdByCode, counts);
+            importRoutines(syncDao, userId, now, backup.routines(), counts);
+            importCompletedSessions(syncDao, userId, now, backup.completedSessions(),
+                    techniqueIdByCode, counts);
+            importRoutineAdjustments(syncDao, backup.routines(), counts);
+            importBodyMeasurements(syncDao, userId, now, backup.bodyMeasurements(),
+                    metricIdByCode, counts);
+            importGoals(syncDao, userId, now, backup.goals(), counts);
+            importPersonalRecords(syncDao, userId, backup.personalRecords(), counts);
+            importAchievements(syncDao, achievementDao, userId, backup.achievements(), counts);
+            importSettings(syncDao, userId, backup.settings(), counts);
+            return counts.toReport();
+        });
     }
 
     /**
@@ -577,6 +654,689 @@ public final class ExportRepository {
             }
             out.write(content.getBytes(StandardCharsets.UTF_8));
             out.flush();
+        }
+    }
+
+    private static String readUtf8Bounded(InputStreamOpener opener, int maxBytes) throws IOException {
+        try (InputStream in = opener.open()) {
+            if (in == null) {
+                throw new IOException("Could not open backup input stream");
+            }
+            ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+            byte[] chunk = new byte[8192];
+            int total = 0;
+            int read;
+            while ((read = in.read(chunk)) != -1) {
+                total += read;
+                if (total > maxBytes) {
+                    throw new BackupParseException(
+                            BackupParseException.Reason.FILE_TOO_LARGE,
+                            "Backup exceeds max size of " + maxBytes + " bytes");
+                }
+                buffer.write(chunk, 0, read);
+            }
+            return new String(buffer.toByteArray(), StandardCharsets.UTF_8);
+        }
+    }
+
+    private static Map<String, String> indexMuscles(CatalogDao catalogDao) {
+        Map<String, String> map = new HashMap<>();
+        for (MuscleEntity m : catalogDao.findAllMuscles()) {
+            map.put(m.code, m.id);
+        }
+        return map;
+    }
+
+    private static Map<String, String> indexEquipment(CatalogDao catalogDao) {
+        Map<String, String> map = new HashMap<>();
+        for (EquipmentEntity eq : catalogDao.findAllEquipment()) {
+            map.put(eq.code, eq.id);
+        }
+        return map;
+    }
+
+    private static Map<String, String> indexTechniques(CatalogDao catalogDao) {
+        Map<String, String> map = new HashMap<>();
+        for (TrainingTechniqueEntity t : catalogDao.findAllTechniques()) {
+            map.put(t.code, t.id);
+        }
+        return map;
+    }
+
+    private static Map<String, String> indexMetrics(BodyMeasurementDao bodyDao) {
+        for (BodyMetricDefinitionEntity def : BodyMetricDefinitionEntity.allBundled()) {
+            bodyDao.insertDefinitionIfAbsent(def);
+        }
+        Map<String, String> map = new HashMap<>();
+        for (BodyMetricDefinitionEntity def : bodyDao.findAllDefinitions()) {
+            map.put(def.code, def.id);
+        }
+        return map;
+    }
+
+    private static void importCustomExercises(
+            SyncDao syncDao,
+            String userId,
+            long now,
+            List<ExportedExercise> exercises,
+            Map<String, String> muscleIdByCode,
+            Map<String, String> equipmentIdByCode,
+            ImportCounters counts) {
+        for (ExportedExercise ex : exercises) {
+            if (syncDao.exerciseExists(ex.id())) {
+                counts.skippedExisting++;
+                continue;
+            }
+            ExerciseEntity entity = new ExerciseEntity();
+            entity.id = ex.id();
+            entity.ownerUserId = userId;
+            entity.name = ex.name();
+            entity.aliases = ex.aliases();
+            String combined = ex.aliases() == null || ex.aliases().trim().isEmpty()
+                    ? ex.name()
+                    : ex.name() + " " + ex.aliases();
+            entity.searchText = TextNormalizer.normalize(combined);
+            entity.description = ex.description();
+            entity.instructions = ex.instructions();
+            entity.tips = ex.tips();
+            entity.commonMistakes = ex.commonMistakes();
+            entity.notes = ex.notes();
+            entity.trackingType = ex.trackingType();
+            entity.loadBasis = ex.loadBasis();
+            entity.implementCount = ex.implementCount();
+            entity.laterality = ex.laterality();
+            entity.isActive = true;
+            entity.createdAt = ex.createdAtMs() > 0L ? ex.createdAtMs() : now;
+            entity.updatedAt = now;
+            entity.syncStatus = SyncStatus.PENDING;
+            entity.serverVersion = null;
+            syncDao.insertExercise(entity);
+
+            List<ExerciseMuscleEntity> muscles = new ArrayList<>();
+            Set<String> seenMuscleIds = new HashSet<>();
+            addMuscleLinks(ex.id(), MuscleRole.PRIMARY, ex.primaryMuscleCodes(),
+                    muscleIdByCode, seenMuscleIds, muscles, counts);
+            addMuscleLinks(ex.id(), MuscleRole.SECONDARY, ex.secondaryMuscleCodes(),
+                    muscleIdByCode, seenMuscleIds, muscles, counts);
+            if (!muscles.isEmpty()) {
+                syncDao.insertExerciseMuscles(muscles);
+            }
+
+            List<ExerciseEquipmentEntity> equipment = new ArrayList<>();
+            Set<String> seenEquipmentIds = new HashSet<>();
+            List<String> eqCodes = ex.equipmentCodes();
+            for (int i = 0; i < eqCodes.size(); i++) {
+                String eqId = equipmentIdByCode.get(eqCodes.get(i));
+                if (eqId == null) {
+                    counts.skippedUnresolved++;
+                    continue;
+                }
+                if (!seenEquipmentIds.add(eqId)) {
+                    continue;
+                }
+                ExerciseEquipmentEntity link = new ExerciseEquipmentEntity();
+                link.exerciseId = ex.id();
+                link.equipmentId = eqId;
+                link.isPrimary = i == 0;
+                equipment.add(link);
+            }
+            if (!equipment.isEmpty()) {
+                syncDao.insertExerciseEquipment(equipment);
+            }
+            counts.customExercisesImported++;
+        }
+    }
+
+    private static void addMuscleLinks(
+            String exerciseId,
+            MuscleRole role,
+            List<String> codes,
+            Map<String, String> muscleIdByCode,
+            Set<String> seenMuscleIds,
+            List<ExerciseMuscleEntity> out,
+            ImportCounters counts) {
+        int sortOrder = 0;
+        for (String code : codes) {
+            String muscleId = muscleIdByCode.get(code);
+            if (muscleId == null) {
+                counts.skippedUnresolved++;
+                continue;
+            }
+            if (!seenMuscleIds.add(muscleId)) {
+                continue;
+            }
+            ExerciseMuscleEntity link = new ExerciseMuscleEntity();
+            link.exerciseId = exerciseId;
+            link.muscleId = muscleId;
+            link.role = role;
+            link.sortOrder = sortOrder++;
+            out.add(link);
+        }
+    }
+
+    private static void importTemplates(
+            SyncDao syncDao,
+            String userId,
+            long now,
+            List<ExportedTemplate> templates,
+            Map<String, String> techniqueIdByCode,
+            ImportCounters counts) {
+        int nextSortOrder = syncDao.findAllTemplates(userId).size();
+        for (ExportedTemplate tpl : templates) {
+            if (syncDao.templateExists(tpl.id())) {
+                counts.skippedExisting++;
+                continue;
+            }
+            WorkoutTemplateEntity entity = new WorkoutTemplateEntity();
+            entity.id = tpl.id();
+            entity.ownerUserId = userId;
+            entity.name = tpl.name();
+            entity.description = tpl.description();
+            entity.notes = tpl.notes();
+            entity.sortOrder = nextSortOrder++;
+            entity.archivedAt = tpl.archivedAtMs();
+            entity.origin = tpl.origin();
+            entity.createdAt = tpl.createdAtMs() > 0L ? tpl.createdAtMs() : now;
+            entity.updatedAt = now;
+            entity.syncStatus = SyncStatus.PENDING;
+            entity.serverVersion = null;
+            syncDao.insertTemplate(entity);
+
+            Map<String, String> groupIdMap = new HashMap<>();
+            List<TemplateExerciseGroupEntity> groups = new ArrayList<>(tpl.groups().size());
+            for (ExportedTemplateGroup g : tpl.groups()) {
+                String newGroupId = Ids.newId();
+                groupIdMap.put(g.id(), newGroupId);
+                TemplateExerciseGroupEntity ge = new TemplateExerciseGroupEntity();
+                ge.id = newGroupId;
+                ge.templateId = tpl.id();
+                ge.label = g.label();
+                ge.techniqueId = g.techniqueCode() == null ? null : techniqueIdByCode.get(g.techniqueCode());
+                ge.restAfterRoundSeconds = g.restAfterRoundSeconds();
+                ge.position = g.position();
+                groups.add(ge);
+            }
+            if (!groups.isEmpty()) {
+                syncDao.insertTemplateGroups(groups);
+            }
+
+            List<TemplateExerciseEntity> exercises = new ArrayList<>();
+            List<TemplateSetEntity> sets = new ArrayList<>();
+            for (ExportedTemplateExercise te : tpl.exercises()) {
+                if (!syncDao.exerciseExists(te.exerciseId())) {
+                    counts.skippedUnresolved++;
+                    continue;
+                }
+                TemplateExerciseEntity tee = new TemplateExerciseEntity();
+                tee.id = Ids.newId();
+                tee.templateId = tpl.id();
+                tee.exerciseId = te.exerciseId();
+                tee.groupId = te.groupId() == null ? null : groupIdMap.get(te.groupId());
+                tee.position = te.position();
+                tee.restSeconds = te.restSeconds();
+                tee.notes = te.notes();
+                tee.sideMode = te.sideMode();
+                tee.techniqueId = te.techniqueCode() == null ? null : techniqueIdByCode.get(te.techniqueCode());
+                exercises.add(tee);
+
+                for (ExportedTemplateSet ts : te.sets()) {
+                    TemplateSetEntity tse = new TemplateSetEntity();
+                    tse.id = Ids.newId();
+                    tse.templateExerciseId = tee.id;
+                    tse.position = ts.position();
+                    tse.targetRepsMin = ts.targetRepsMin();
+                    tse.targetRepsMax = ts.targetRepsMax();
+                    tse.targetWeightGrams = ts.targetWeightGrams();
+                    tse.targetDurationSeconds = ts.targetDurationSeconds();
+                    tse.restSeconds = ts.restSeconds();
+                    tse.techniqueId = ts.techniqueCode() == null ? null : techniqueIdByCode.get(ts.techniqueCode());
+                    sets.add(tse);
+                }
+            }
+            if (!exercises.isEmpty()) {
+                syncDao.insertTemplateExercises(exercises);
+            }
+            if (!sets.isEmpty()) {
+                syncDao.insertTemplateSets(sets);
+            }
+            counts.templatesImported++;
+        }
+    }
+
+    private static void importRoutines(
+            SyncDao syncDao,
+            String userId,
+            long now,
+            List<ExportedRoutine> routines,
+            ImportCounters counts) {
+        boolean hasActiveRoutine = syncDao.hasActiveRoutine(userId);
+        for (ExportedRoutine r : routines) {
+            if (syncDao.routineExists(r.id())) {
+                counts.skippedExisting++;
+                continue;
+            }
+            boolean active = r.isActive() && !hasActiveRoutine;
+            if (active) {
+                hasActiveRoutine = true;
+            }
+            RoutineEntity entity = new RoutineEntity();
+            entity.id = r.id();
+            entity.ownerUserId = userId;
+            entity.name = r.name();
+            entity.kind = r.kind();
+            entity.anchorDate = r.anchorDate();
+            entity.isActive = active;
+            entity.reminderEnabled = r.reminderEnabled();
+            entity.reminderTime = r.reminderTime() != null ? r.reminderTime() : "07:00";
+            entity.reminderLeadMinutes = r.reminderLeadMinutes();
+            entity.createdAt = now;
+            entity.updatedAt = now;
+            entity.syncStatus = SyncStatus.PENDING;
+            entity.serverVersion = null;
+            syncDao.insertRoutine(entity);
+
+            List<RoutineSlotEntity> slots = new ArrayList<>(r.slots().size());
+            for (ExportedRoutineSlot slot : r.slots()) {
+                RoutineSlotEntity se = new RoutineSlotEntity();
+                se.id = Ids.newId();
+                se.routineId = r.id();
+                se.dayIndex = slot.dayIndex();
+                se.templateId = slot.templateId() != null && syncDao.templateExists(slot.templateId())
+                        ? slot.templateId()
+                        : null;
+                se.label = slot.label();
+                slots.add(se);
+            }
+            if (!slots.isEmpty()) {
+                syncDao.insertRoutineSlots(slots);
+            }
+            counts.routinesImported++;
+        }
+    }
+
+    private static void importCompletedSessions(
+            SyncDao syncDao,
+            String userId,
+            long now,
+            List<ExportedSession> sessions,
+            Map<String, String> techniqueIdByCode,
+            ImportCounters counts) {
+        for (ExportedSession s : sessions) {
+            if (syncDao.sessionExists(s.id())) {
+                counts.skippedExisting++;
+                continue;
+            }
+            WorkoutSessionEntity entity = new WorkoutSessionEntity();
+            entity.id = s.id();
+            entity.ownerUserId = userId;
+            entity.templateId = s.templateId() != null && syncDao.templateExists(s.templateId())
+                    ? s.templateId()
+                    : null;
+            entity.routineId = s.routineId() != null && syncDao.routineExists(s.routineId())
+                    ? s.routineId()
+                    : null;
+            entity.routineDate = entity.routineId != null ? s.routineDate() : null;
+            entity.name = s.name();
+            entity.notes = s.notes();
+            entity.status = SessionStatus.COMPLETED;
+            entity.startedAt = s.startedAtMs();
+            entity.endedAt = s.endedAtMs();
+            entity.timeZone = s.timeZone();
+            entity.localDate = s.localDate();
+            entity.totalPausedMs = s.totalPausedMs();
+            entity.rating = s.rating();
+            entity.createdAt = s.startedAtMs();
+            entity.updatedAt = now;
+            entity.syncStatus = SyncStatus.PENDING;
+            entity.serverVersion = null;
+            syncDao.insertSession(entity);
+
+            Map<String, String> groupIdMap = new HashMap<>();
+            List<SessionExerciseGroupEntity> groups = new ArrayList<>(s.groups().size());
+            for (ExportedSessionGroup g : s.groups()) {
+                String newGroupId = Ids.newId();
+                groupIdMap.put(g.id(), newGroupId);
+                SessionExerciseGroupEntity ge = new SessionExerciseGroupEntity();
+                ge.id = newGroupId;
+                ge.sessionId = s.id();
+                ge.label = g.label();
+                ge.techniqueCode = g.techniqueCode();
+                ge.techniqueId = g.techniqueCode() == null ? null : techniqueIdByCode.get(g.techniqueCode());
+                ge.restAfterRoundSeconds = g.restAfterRoundSeconds();
+                ge.position = g.position();
+                groups.add(ge);
+            }
+            if (!groups.isEmpty()) {
+                syncDao.insertSessionGroups(groups);
+            }
+
+            List<SessionExerciseEntity> exercises = new ArrayList<>();
+            List<SetLogEntity> setLogs = new ArrayList<>();
+            for (ExportedSessionExercise se : s.exercises()) {
+                if (!syncDao.exerciseExists(se.exerciseId())) {
+                    counts.skippedUnresolved++;
+                    continue;
+                }
+                SessionExerciseEntity see = new SessionExerciseEntity();
+                see.id = Ids.newId();
+                see.sessionId = s.id();
+                see.exerciseId = se.exerciseId();
+                see.groupId = se.groupId() == null ? null : groupIdMap.get(se.groupId());
+                see.position = se.position();
+                see.exerciseName = se.exerciseName();
+                see.trackingType = se.trackingType();
+                see.loadBasis = se.loadBasis();
+                see.implementCount = se.implementCount();
+                see.laterality = se.laterality();
+                see.sideMode = se.sideMode();
+                see.restSeconds = se.restSeconds();
+                see.permanentNotes = se.permanentNotes();
+                see.notes = se.notes();
+                see.techniqueId = se.techniqueCode() == null ? null : techniqueIdByCode.get(se.techniqueCode());
+                exercises.add(see);
+
+                Map<Integer, String> parentIdsBySetNumber = new HashMap<>();
+                Map<String, Integer> childCountsByParent = new HashMap<>();
+                int parentPos = 0;
+                for (ExportedSetLog sl : se.sets()) {
+                    if (sl.dropStage() == 0) {
+                        SetLogEntity sle = buildSetLogEntity(
+                                see.id, null, parentPos++, sl, techniqueIdByCode);
+                        parentIdsBySetNumber.put(sl.setNumber(), sle.id);
+                        setLogs.add(sle);
+                    }
+                }
+                for (ExportedSetLog sl : se.sets()) {
+                    if (sl.dropStage() > 0) {
+                        String parentId = parentIdsBySetNumber.get(sl.setNumber());
+                        if (parentId == null) {
+                            counts.skippedUnresolved++;
+                            continue;
+                        }
+                        int childPos = childCountsByParent.getOrDefault(parentId, 0);
+                        childCountsByParent.put(parentId, childPos + 1);
+                        setLogs.add(buildSetLogEntity(
+                                see.id, parentId, childPos, sl, techniqueIdByCode));
+                    }
+                }
+            }
+            if (!exercises.isEmpty()) {
+                syncDao.insertSessionExercises(exercises);
+            }
+            if (!setLogs.isEmpty()) {
+                syncDao.insertSetLogs(setLogs);
+            }
+            counts.sessionsImported++;
+        }
+    }
+
+    private static SetLogEntity buildSetLogEntity(
+            String sessionExerciseId,
+            @Nullable String parentSetId,
+            int position,
+            ExportedSetLog sl,
+            Map<String, String> techniqueIdByCode) {
+        SetLogEntity entity = new SetLogEntity();
+        entity.id = Ids.newId();
+        entity.sessionExerciseId = sessionExerciseId;
+        entity.parentSetId = parentSetId;
+        entity.position = position;
+        entity.techniqueId = sl.techniqueCode() == null ? null : techniqueIdByCode.get(sl.techniqueCode());
+        entity.plannedRepsMin = sl.plannedRepsMin();
+        entity.plannedRepsMax = sl.plannedRepsMax();
+        entity.plannedWeightGrams = sl.plannedWeightGrams();
+        entity.plannedDurationSeconds = sl.plannedDurationSeconds();
+        entity.plannedRestSeconds = sl.plannedRestSeconds();
+        entity.weightGrams = sl.weightGrams();
+        entity.reps = sl.reps();
+        entity.repsLeft = sl.repsLeft();
+        entity.repsRight = sl.repsRight();
+        entity.durationSeconds = sl.durationSeconds();
+        entity.status = sl.status();
+        entity.completedAt = sl.completedAtMs();
+        entity.notes = sl.notes();
+        return entity;
+    }
+
+    private static void importRoutineAdjustments(
+            SyncDao syncDao,
+            List<ExportedRoutine> routines,
+            ImportCounters counts) {
+        for (ExportedRoutine r : routines) {
+            if (!syncDao.routineExists(r.id())) {
+                continue;
+            }
+            for (ExportedRoutineAdjustment adj : r.adjustments()) {
+                if (syncDao.routineAdjustmentExists(adj.id())) {
+                    counts.skippedExisting++;
+                    continue;
+                }
+                RoutineAdjustmentEntity entity = new RoutineAdjustmentEntity();
+                entity.id = adj.id();
+                entity.routineId = r.id();
+                entity.kind = adj.kind();
+                entity.effectiveDate = adj.effectiveDate();
+                entity.days = adj.days();
+                entity.templateId = adj.templateId() != null && syncDao.templateExists(adj.templateId())
+                        ? adj.templateId()
+                        : null;
+                entity.sessionId = adj.sessionId() != null && syncDao.sessionExists(adj.sessionId())
+                        ? adj.sessionId()
+                        : null;
+                entity.createdAt = adj.createdAtMs();
+                entity.syncStatus = SyncStatus.PENDING;
+                syncDao.insertRoutineAdjustmentIfAbsent(entity);
+            }
+        }
+    }
+
+    private static void importBodyMeasurements(
+            SyncDao syncDao,
+            String userId,
+            long now,
+            List<ExportedBodyMeasurement> measurements,
+            Map<String, String> metricIdByCode,
+            ImportCounters counts) {
+        for (ExportedBodyMeasurement m : measurements) {
+            if (syncDao.bodyMeasurementExists(m.id())) {
+                counts.skippedExisting++;
+                continue;
+            }
+            BodyMeasurementEntity entity = new BodyMeasurementEntity();
+            entity.id = m.id();
+            entity.ownerUserId = userId;
+            entity.measuredAt = m.measuredAtMs();
+            entity.localDate = m.localDate();
+            entity.source = m.source();
+            entity.deviceName = m.deviceName();
+            entity.notes = m.notes();
+            entity.createdAt = m.measuredAtMs() > 0L ? m.measuredAtMs() : now;
+            entity.updatedAt = now;
+            entity.syncStatus = SyncStatus.PENDING;
+            entity.serverVersion = null;
+            syncDao.insertBodyMeasurement(entity);
+
+            List<BodyMetricValueEntity> values = new ArrayList<>();
+            for (ExportedBodyMetricValue v : m.values()) {
+                String metricId = metricIdByCode.get(v.metricCode());
+                if (metricId == null) {
+                    counts.skippedUnresolved++;
+                    continue;
+                }
+                BodyMetricValueEntity bmv = new BodyMetricValueEntity();
+                bmv.id = Ids.newId();
+                bmv.measurementId = m.id();
+                bmv.metricId = metricId;
+                bmv.value = v.value();
+                values.add(bmv);
+            }
+            if (!values.isEmpty()) {
+                syncDao.insertBodyMetricValues(values);
+            }
+            counts.bodyMeasurementsImported++;
+        }
+    }
+
+    private static void importGoals(
+            SyncDao syncDao,
+            String userId,
+            long now,
+            List<ExportedGoal> goals,
+            ImportCounters counts) {
+        boolean hasActiveGoal = syncDao.hasActiveGoal(userId);
+        for (ExportedGoal g : goals) {
+            if (syncDao.goalExists(g.id())) {
+                counts.skippedExisting++;
+                continue;
+            }
+            boolean active = g.isActive() && !hasActiveGoal;
+            if (active) {
+                hasActiveGoal = true;
+            }
+            GoalEntity entity = new GoalEntity();
+            entity.id = g.id();
+            entity.ownerUserId = userId;
+            entity.kind = g.kind();
+            entity.target = g.target();
+            entity.startsOn = g.startsOn();
+            entity.endsOn = g.endsOn();
+            entity.isActive = active;
+            entity.createdAt = now;
+            entity.updatedAt = now;
+            entity.syncStatus = SyncStatus.PENDING;
+            entity.serverVersion = null;
+            syncDao.insertGoal(entity);
+            counts.goalsImported++;
+        }
+    }
+
+    private static void importPersonalRecords(
+            SyncDao syncDao,
+            String userId,
+            List<ExportedPersonalRecord> records,
+            ImportCounters counts) {
+        for (ExportedPersonalRecord pr : records) {
+            if (syncDao.personalRecordExists(pr.id())) {
+                counts.skippedExisting++;
+                continue;
+            }
+            if (!syncDao.exerciseExists(pr.exerciseId()) || !syncDao.sessionExists(pr.sessionId())) {
+                counts.skippedUnresolved++;
+                continue;
+            }
+            PersonalRecordEntity entity = new PersonalRecordEntity();
+            entity.id = pr.id();
+            entity.ownerUserId = userId;
+            entity.exerciseId = pr.exerciseId();
+            entity.recordType = pr.recordType();
+            entity.value = pr.value();
+            entity.weightGrams = pr.weightGrams();
+            entity.reps = pr.reps();
+            entity.loadBasis = pr.loadBasis();
+            entity.sessionId = pr.sessionId();
+            entity.setLogId = null;
+            entity.achievedAt = pr.achievedAtMs();
+            entity.isBaseline = pr.isBaseline();
+            entity.syncStatus = SyncStatus.PENDING;
+            syncDao.insertPersonalRecordIfAbsent(entity);
+            counts.personalRecordsImported++;
+        }
+    }
+
+    private static void importAchievements(
+            SyncDao syncDao,
+            AchievementDao achievementDao,
+            String userId,
+            List<ExportedAchievement> achievements,
+            ImportCounters counts) {
+        Map<String, AchievementDefinitionEntity> defByCode = new HashMap<>();
+        for (AchievementDefinitionEntity def : achievementDao.findActiveDefinitions()) {
+            defByCode.put(def.code, def);
+        }
+        Map<String, String> tierIdByDefAndLevel = new HashMap<>();
+        for (AchievementTierEntity tier : achievementDao.findAllTiers()) {
+            tierIdByDefAndLevel.put(tier.definitionId + ":" + tier.level, tier.id);
+        }
+        Set<String> alreadyUnlocked = new HashSet<>();
+        for (UserAchievementEntity existing : achievementDao.findUnlockedForUser(userId)) {
+            alreadyUnlocked.add(existing.definitionId + ":" + existing.tierId);
+        }
+
+        for (ExportedAchievement a : achievements) {
+            AchievementDefinitionEntity def = defByCode.get(a.definitionCode());
+            if (def == null) {
+                counts.skippedUnresolved++;
+                continue;
+            }
+            String tierId = tierIdByDefAndLevel.get(def.id + ":" + a.tierLevel());
+            if (tierId == null) {
+                counts.skippedUnresolved++;
+                continue;
+            }
+            String pairKey = def.id + ":" + tierId;
+            if (!alreadyUnlocked.add(pairKey)) {
+                counts.skippedExisting++;
+                continue;
+            }
+            UserAchievementEntity entity = new UserAchievementEntity();
+            entity.id = Ids.newId();
+            entity.ownerUserId = userId;
+            entity.definitionId = def.id;
+            entity.tierId = tierId;
+            entity.unlockedAt = a.unlockedAtMs();
+            entity.sessionId = a.sessionId() != null && syncDao.sessionExists(a.sessionId())
+                    ? a.sessionId()
+                    : null;
+            entity.syncStatus = SyncStatus.PENDING;
+            syncDao.insertUserAchievementIfAbsent(entity);
+            counts.achievementsImported++;
+        }
+    }
+
+    private static void importSettings(
+            SyncDao syncDao,
+            String userId,
+            List<ExportedSetting> settings,
+            ImportCounters counts) {
+        for (ExportedSetting s : settings) {
+            if (s.value() == null) {
+                continue;
+            }
+            if (syncDao.findUserSetting(userId, s.key()) != null) {
+                counts.skippedExisting++;
+                continue;
+            }
+            syncDao.upsertUserSetting(new UserSettingEntity(userId, s.key(), s.value(), s.updatedAtMs()));
+            counts.settingsImported++;
+        }
+    }
+
+    private static final class ImportCounters {
+        int templatesImported;
+        int sessionsImported;
+        int bodyMeasurementsImported;
+        int customExercisesImported;
+        int routinesImported;
+        int goalsImported;
+        int personalRecordsImported;
+        int achievementsImported;
+        int settingsImported;
+        int skippedExisting;
+        int skippedUnresolved;
+
+        BackupImportReport toReport() {
+            return new BackupImportReport(
+                    templatesImported,
+                    sessionsImported,
+                    bodyMeasurementsImported,
+                    customExercisesImported,
+                    routinesImported,
+                    goalsImported,
+                    personalRecordsImported,
+                    achievementsImported,
+                    settingsImported,
+                    skippedExisting,
+                    skippedUnresolved);
         }
     }
 }

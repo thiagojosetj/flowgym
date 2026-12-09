@@ -20,6 +20,7 @@ import org.robolectric.shadows.ShadowActivity;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.Arrays;
 import java.util.Collections;
 
 import io.github.thiagojosetj.gym.AppContainer;
@@ -42,6 +43,7 @@ import static androidx.test.espresso.Espresso.onView;
 import static androidx.test.espresso.action.ViewActions.click;
 import static androidx.test.espresso.action.ViewActions.scrollTo;
 import static androidx.test.espresso.assertion.ViewAssertions.matches;
+import static androidx.test.espresso.matcher.RootMatchers.isDialog;
 import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
 import static androidx.test.espresso.matcher.ViewMatchers.withContentDescription;
 import static androidx.test.espresso.matcher.ViewMatchers.withId;
@@ -131,6 +133,133 @@ public class DataExportFlowTest {
             assertTrue(writtenCsv.contains("Push Dia A"));
             assertTrue(writtenCsv.contains(",80000,80,kg,10,"));
         }
+    }
+
+    @Test
+    public void importJsonBackupShowsPreviewAndCancelingWritesNothing() throws Exception {
+        TestGymApplication app = ApplicationProvider.getApplicationContext();
+        AppContainer container = app.container();
+        String userId = container.database.metadataDao().get(AppMetadataEntity.KEY_CURRENT_USER_ID);
+        SyncDao syncDao = container.database.syncDao();
+
+        File backupFile = tempFolder.newFile("backup-cancel.json");
+        Files.writeString(backupFile.toPath(), sampleBackupJson("sess-cancel", "Treino Cancelado"), StandardCharsets.UTF_8);
+
+        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+            onView(withContentDescription(R.string.action_settings)).perform(click());
+            onView(withId(R.id.btn_import_json)).perform(scrollTo(), click());
+
+            scenario.onActivity(activity -> {
+                ShadowActivity shadow = Shadows.shadowOf(activity);
+                ShadowActivity.IntentForResult started = shadow.getNextStartedActivityForResult();
+                assertNotNull(started);
+                assertEquals(Intent.ACTION_OPEN_DOCUMENT, started.intent.getAction());
+                assertTrue(Arrays.asList(started.intent.getStringArrayExtra(Intent.EXTRA_MIME_TYPES))
+                        .contains("application/json"));
+                shadow.receiveResult(
+                        started.intent,
+                        Activity.RESULT_OK,
+                        new Intent().setData(Uri.fromFile(backupFile)));
+            });
+
+            onView(withText(R.string.settings_import_preview_title)).inRoot(isDialog())
+                    .check(matches(isDisplayed()));
+            onView(withText(android.R.string.cancel)).inRoot(isDialog()).perform(click());
+
+            assertEquals(null, syncDao.findSessionAny("sess-cancel", userId));
+        }
+    }
+
+    @Test
+    public void importJsonBackupConfirmsPreviewRestoresDataAndShowsFeedback() throws Exception {
+        TestGymApplication app = ApplicationProvider.getApplicationContext();
+        AppContainer container = app.container();
+        String userId = container.database.metadataDao().get(AppMetadataEntity.KEY_CURRENT_USER_ID);
+        SyncDao syncDao = container.database.syncDao();
+
+        File backupFile = tempFolder.newFile("backup-confirm.json");
+        Files.writeString(backupFile.toPath(), sampleBackupJson("sess-restored", "Push Restaurado"), StandardCharsets.UTF_8);
+
+        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+            onView(withContentDescription(R.string.action_settings)).perform(click());
+            onView(withId(R.id.btn_import_json)).perform(scrollTo(), click());
+
+            scenario.onActivity(activity -> {
+                ShadowActivity shadow = Shadows.shadowOf(activity);
+                ShadowActivity.IntentForResult started = shadow.getNextStartedActivityForResult();
+                assertNotNull(started);
+                shadow.receiveResult(
+                        started.intent,
+                        Activity.RESULT_OK,
+                        new Intent().setData(Uri.fromFile(backupFile)));
+            });
+
+            onView(withText(R.string.settings_import_confirm_action)).inRoot(isDialog()).perform(click());
+
+            onView(withText(containsString("Restauração concluída"))).check(matches(isDisplayed()));
+            WorkoutSessionEntity restored = syncDao.findSessionAny("sess-restored", userId);
+            assertNotNull(restored);
+            assertEquals("Push Restaurado", restored.name);
+        }
+    }
+
+    @Test
+    public void importJsonBackupShowsErrorForInvalidJson() throws Exception {
+        File corruptFile = tempFolder.newFile("corrupt.json");
+        Files.writeString(corruptFile.toPath(), "{not-valid-json", StandardCharsets.UTF_8);
+
+        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+            onView(withContentDescription(R.string.action_settings)).perform(click());
+            onView(withId(R.id.btn_import_json)).perform(scrollTo(), click());
+
+            scenario.onActivity(activity -> {
+                ShadowActivity shadow = Shadows.shadowOf(activity);
+                ShadowActivity.IntentForResult started = shadow.getNextStartedActivityForResult();
+                assertNotNull(started);
+                shadow.receiveResult(
+                        started.intent,
+                        Activity.RESULT_OK,
+                        new Intent().setData(Uri.fromFile(corruptFile)));
+            });
+
+            onView(withText(R.string.settings_import_error_invalid)).check(matches(isDisplayed()));
+        }
+    }
+
+    private static String sampleBackupJson(String sessionId, String sessionName) {
+        return "{\n"
+                + "  \"schemaVersion\": 1,\n"
+                + "  \"exportedAtEpochMs\": 2000,\n"
+                + "  \"exportedOnLocalDate\": \"2026-09-21\",\n"
+                + "  \"displayWeightUnit\": \"KILOGRAM\",\n"
+                + "  \"displayName\": null,\n"
+                + "  \"settings\": [],\n"
+                + "  \"customExercises\": [],\n"
+                + "  \"templates\": [],\n"
+                + "  \"completedSessions\": [\n"
+                + "    {\n"
+                + "      \"id\": \"" + sessionId + "\",\n"
+                + "      \"templateId\": null,\n"
+                + "      \"name\": \"" + sessionName + "\",\n"
+                + "      \"localDate\": \"2026-09-21\",\n"
+                + "      \"timeZone\": \"America/Sao_Paulo\",\n"
+                + "      \"startedAtMs\": 1000,\n"
+                + "      \"endedAtMs\": 2000,\n"
+                + "      \"totalPausedMs\": 0,\n"
+                + "      \"rating\": null,\n"
+                + "      \"notes\": null,\n"
+                + "      \"routineId\": null,\n"
+                + "      \"routineDate\": null,\n"
+                + "      \"groups\": [],\n"
+                + "      \"exercises\": []\n"
+                + "    }\n"
+                + "  ],\n"
+                + "  \"bodyMeasurements\": [],\n"
+                + "  \"personalRecords\": [],\n"
+                + "  \"routines\": [],\n"
+                + "  \"goals\": [],\n"
+                + "  \"achievements\": []\n"
+                + "}";
     }
 
     private static void seedCompletedSession(AppContainer container, String userId) {

@@ -1079,4 +1079,19 @@
     <string name="settings_export_csv_success">CSV history saved (%s).</string>
     <string name="settings_export_csv_empty_success">CSV history saved (header only; no completed sessions yet).</string>
     <string name="settings_export_error">Could not save the export file.</string>
+    <string name="settings_import_json">Import backup (JSON)</string>
+    <string name="settings_import_preview_title">Restore JSON backup</string>
+    <string name="settings_import_preview_message">Backup from %1$s:\n• Workouts: %2$d\n• Completed sessions: %3$d\n• Body measurements: %4$d\n• Routines: %5$d\n• Custom exercises: %6$d\n\nOnly new records will be added; existing local data with the same ID will not be overwritten.</string>
+    <string name="settings_import_confirm_action">Restore</string>
+    <plurals name="settings_import_count">
+        <item quantity="one">%d record restored</item>
+        <item quantity="other">%d records restored</item>
+    </plurals>
+    <string name="settings_import_success">Restore completed: %s.</string>
+    <string name="settings_import_none_new">No new records added (existing local items: %d).</string>
+    <string name="settings_import_empty">The backup file contains no records to restore.</string>
+    <string name="settings_import_error_too_large">Backup file is too large to restore.</string>
+    <string name="settings_import_error_unsupported">Unsupported backup file version.</string>
+    <string name="settings_import_error_invalid">Invalid or corrupted JSON backup file.</string>
+    <string name="settings_import_error_generic">Could not restore the backup.</string>
 </resources>

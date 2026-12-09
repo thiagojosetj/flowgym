@@ -56,6 +56,7 @@ são respondidos aqui quando mudam ou confirmam uma decisão.
 | 0048 | Prontidão operacional do backend: Docker multi-stage, `/s/{code}` HTML, `assetlinks.json` e rate limit em memória | Aceita (parcialmente substituída pela ADR-0049) |
 | 0049 | Proxy confiável no rate limiter, remoção do domínio não possuído `flowgym.app` e endurecimento do `compose.yaml` | Aceita |
 | 0050 | Exportação offline-first de dados do usuário em JSON e CSV via Storage Access Framework | Aceita |
+| 0051 | Restauração offline-first de backup JSON via SAF com prévia e mesclagem não-destrutiva | Aceita |
 
 ---
 
@@ -841,6 +842,33 @@ PostgreSQL versionado pelo Flyway (**V2**).
 - O usuário pode exportar seus dados a qualquer momento, 100% offline.
 - Os arquivos exportados saem em texto claro; por isso a tela exibe o aviso explícito antes dos botões.
 - Restauração/importação de backup JSON completo fica como evolução futura separada (exigiria reconciliação de UUIDs/catálogo).
+- **Alternativas descartadas:**
+  - **Adicionar Gson/Moshi + OpenCSV:** aumentaria o APK e traria regras de reflexão no R8 para um formato fechado cujo código em Java puro tem ~350 linhas testáveis sem Android.
+  - **Gravar em `Downloads` com permissão de armazenamento:** exigiria permissões sensíveis e tratamento diferente por API level.
+
+---
+
+### ADR-0051 — Restauração offline-first de backup JSON via Storage Access Framework com mesclagem não-destrutiva
+**Contexto:** a ADR-0050 entregou a exportação legível em JSON, mas exportar sem oferecer restauração deixava o ciclo de portabilidade incompleto para trocas de aparelho sem conta no servidor ou recuperações locais após desinstalação. Fazer isso sem migração de banco (Room mantido em **v9**), sem bibliotecas extras de JSON e sem sobrescrever treinos ou configurações já criados no aparelho exigia regras explícitas de parsing e conciliação.
+**Decisão:**
+1. **Parser estrito em `:domain` (`UserDataJsonParser`, `BackupParseException`, `BackupImportReport`, compatível com API 28+):**
+   - Implementa leitura *recursive-descent* RFC 8259 sem dependências externas, com limite explícito de tamanho (`16 MiB` UTF-8), profundidade máxima de aninhamento (`32`), verificação obrigatória de `schemaVersion == 1`, rejeição de tokens extras ou enums inválidos e reconstrução integral do `UserDataExport` (inclusive escapes Unicode e cadeias de drop-set).
+2. **Inspeção prévia + mesclagem transacional não-destrutiva em `ExportRepository` (Room v9):**
+   - `inspectJsonBackup` valida e sumariza o arquivo em memória antes de qualquer escrita em disco.
+   - `SettingsFragment` (`ActivityResultContracts.OpenDocument`) exibe um diálogo de prévia com a data e as contagens de treinos/sessões/medições/rotinas/exercícios, exigindo confirmação explícita do usuário antes de chamar `importJsonBackup`.
+   - `importBackupSync` executa em **única transação** (`runInTransaction`) na conta local ativa:
+     - **Nunca sobrescreve** registros locais com o mesmo ID (`skippedExisting` contabilizado).
+     - Mantém a rotina ativa e a meta ativa atuais se já existirem localmente (`isActive = false` para as importadas), evitando duas rotinas ou metas ativas simultâneas.
+     - Reconstitui a hierarquia pai/filho de drop-sets (`set_log.parent_set_id`) usando `setNumber` + `dropStage`.
+     - Semente definições corporais (`BodyMetricDefinitionEntity.allBundled()`) sob demanda antes de vincular valores de bioimpedância e contabiliza códigos de catálogo desconhecidos ou referências ausentes em `skippedUnresolved` sem abortar o restante do backup válido.
+     - Marca todos os itens importados como `SyncStatus.PENDING` para participarem normalmente de um sync futuro se o usuário vier a entrar em uma conta.
+**Por quê:**
+- **Mesclagem não-destrutiva por padrão** é segura mesmo se o usuário importar o próprio backup duas vezes ou importar após já ter começado novos treinos no aparelho destino.
+- **Prévia obrigatória em duas etapas (`inspect` → diálogo → `import`)** cumpre a regra de transparência do projeto: nada modifica o banco antes de a pessoa confirmar o que será mesclado.
+- **Parser puro no `:domain`** evita acoplar a leitura a `org.json` no `:domain` ou adicionar Gson/Jackson ao `:app`, permanecendo coberto por `DomainApiCompatibilityTest`.
+**Consequências:**
+- O backup JSON passa a fechar o ciclo completo de portabilidade offline sem conta no servidor e sem alterar o esquema do Room (v9).
+- Como não há sobrescrita automática, caso o usuário queira substituir uma preferência local existente (ex.: `weight_unit`), ela deve ser ajustada manualmente em Configurações.
 **Alternativas descartadas:**
-- **Adicionar Gson/Moshi + OpenCSV:** aumentaria o APK e traria regras de reflexão no R8 para um formato fechado cujo código em Java puro tem ~350 linhas testáveis sem Android.
-- **Gravar em `Downloads` com permissão de armazenamento:** exigiria permissões sensíveis e tratamento diferente por API level.
+- **Sobrescrever (`REPLACE`) tudo no import:** arriscaria apagar alterações locais recentes ou quebrar chaves estrangeiras entre sessões e templates editados no destino.
+- **Usar `org.json` diretamente no `:app` sem camada no `:domain`:** impediria testar o parser e os limites de schema/profundidade na JVM pura do `:domain`.

@@ -16,6 +16,7 @@ import io.github.thiagojosetj.gym.data.repository.AccountRepository.MergeChoice;
 import io.github.thiagojosetj.gym.data.repository.ExportRepository;
 import io.github.thiagojosetj.gym.data.repository.SettingsRepository;
 import io.github.thiagojosetj.gym.data.sync.SyncEngine;
+import io.github.thiagojosetj.gym.domain.export.BackupImportReport;
 import io.github.thiagojosetj.gym.domain.export.UserDataExport;
 import io.github.thiagojosetj.gym.domain.model.WeightUnit;
 import io.github.thiagojosetj.gym.domain.settings.AppSettings;
@@ -216,6 +217,29 @@ public final class SettingsViewModel extends ViewModel {
         exportRepository.exportCsv(
                 opener,
                 summary -> feedback.setValue(new Event<>(successFormatter.apply(summary))),
+                err -> feedback.setValue(new Event<>(errorMessage)));
+    }
+
+    public void inspectJsonBackup(
+            ExportRepository.InputStreamOpener opener,
+            Consumer<UserDataExport> onReady,
+            Consumer<Throwable> onError) {
+        if (exportRepository == null) {
+            return;
+        }
+        exportRepository.inspectJsonBackup(opener, onReady, onError);
+    }
+
+    public void importJsonBackup(
+            UserDataExport backup,
+            java.util.function.Function<BackupImportReport, String> successFormatter,
+            String errorMessage) {
+        if (exportRepository == null) {
+            return;
+        }
+        exportRepository.importJsonBackup(
+                backup,
+                report -> feedback.setValue(new Event<>(successFormatter.apply(report))),
                 err -> feedback.setValue(new Event<>(errorMessage)));
     }
 

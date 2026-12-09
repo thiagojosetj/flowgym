@@ -1185,4 +1185,20 @@
     <string name="settings_export_csv_success">Histórico CSV salvo (%s).</string>
     <string name="settings_export_csv_empty_success">Histórico CSV salvo (apenas cabeçalho; nenhuma sessão concluída ainda).</string>
     <string name="settings_export_error">Não foi possível salvar o arquivo de exportação.</string>
+    <string name="settings_import_json">Importar backup (JSON)</string>
+    <string name="settings_import_preview_title">Restaurar backup JSON</string>
+    <string name="settings_import_preview_message">Backup de %1$s:\n• Treinos: %2$d\n• Sessões concluídas: %3$d\n• Medidas corporais: %4$d\n• Rotinas: %5$d\n• Exercícios personalizados: %6$d\n\nApenas registros novos serão adicionados; seus dados atuais com o mesmo ID não serão sobrescritos.</string>
+    <string name="settings_import_confirm_action">Restaurar</string>
+    <plurals name="settings_import_count">
+        <item quantity="one">%d registro restaurado</item>
+        <item quantity="many">%d de registros restaurados</item>
+        <item quantity="other">%d registros restaurados</item>
+    </plurals>
+    <string name="settings_import_success">Restauração concluída: %s.</string>
+    <string name="settings_import_none_new">Nenhum registro novo adicionado (itens já existentes: %d).</string>
+    <string name="settings_import_empty">O arquivo de backup não contém registros para restaurar.</string>
+    <string name="settings_import_error_too_large">Arquivo de backup muito grande para restaurar.</string>
+    <string name="settings_import_error_unsupported">Versão do arquivo de backup não suportada.</string>
+    <string name="settings_import_error_invalid">Arquivo de backup JSON inválido ou corrompido.</string>
+    <string name="settings_import_error_generic">Não foi possível restaurar o backup.</string>
 </resources>

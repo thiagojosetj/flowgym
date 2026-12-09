@@ -968,6 +968,18 @@ pendente sem marcar ✅) ou de decisão do dono sobre futuras evoluções:
      especificador `%d` → `%s` matam `StringResourcesParityTest`.
    - ⬜ **Validar no aparelho (Localização em inglês — 360 dp):** conferir truncamento, quebra de linha
      e leitura real de strings em inglês no aparelho com largura estreita (Robolectric mede 1 px/caractere).
+6. ✅ **Restauração offline-first de backup JSON (ADR-0051, 09/12/2026):**
+   - Parser estrito RFC 8259 no `:domain` ([`UserDataJsonParser`](../android-app/domain/src/main/java/io/github/thiagojosetj/gym/domain/export/UserDataJsonParser.java),
+     [`BackupParseException`](../android-app/domain/src/main/java/io/github/thiagojosetj/gym/domain/export/BackupParseException.java),
+     [`BackupImportReport`](../android-app/domain/src/main/java/io/github/thiagojosetj/gym/domain/export/BackupImportReport.java), API 28+ verificada por `DomainApiCompatibilityTest`),
+     `inspectJsonBackup` + `importBackupSync` transacional e não-destrutivo em `ExportRepository` (Room **v9**),
+     e botão **"Importar backup (JSON)"** (`OpenDocument`) com prévia e confirmação em `SettingsFragment`.
+   - **Mutação (5/5 mortas):** desativação da validação `schemaVersion` (`UserDataJsonParser`), quebra de
+     vínculo `parent_set_id` de drop-sets, remoção de guarda `sessionExists` para duplicatas, remoção da
+     não-sobrescrita de rotina ativa (`ExportRepository`) e bypass do diálogo de prévia (`SettingsFragment`).
+     Coberto por `UserDataJsonParserTest`, `BackupImportRepositoryTest` e `DataExportFlowTest`.
+   - ⬜ **Validar no aparelho (Restauração JSON via SAF):** seleção real do `.json` pelo seletor
+     nativo do sistema (`OpenDocument`), leitura da prévia e restauração no SQLite real da API 37.
 
 Quem for continuar o projeto começa por [`HANDOVER.md`](HANDOVER.md), depois do
 [`AGENTS.md`](../AGENTS.md).

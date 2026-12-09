@@ -751,6 +751,11 @@ formatos legíveis:
 - **Histórico de séries (CSV):** uma linha por série/etapa de drop-set das sessões concluídas,
   preservando gramas exatos (`weight_g`) ao lado da exibição na unidade configurada (`kg`/`lb`), com
   neutralização de fórmulas em planilhas.
+- **Restauração de backup completo (JSON, ADR-0051):** o usuário pode selecionar um arquivo
+  `.json` exportado para inspeção prévia (exibindo data e contagens antes de qualquer escrita) e,
+  ao confirmar, mesclar os registros novos de forma não-destrutiva na conta local ativa — sem
+  sobrescrever dados já existentes com o mesmo ID nem destituir rotina ou meta já ativa no
+  aparelho, e preservando hierarquia de drop-sets e medições de bioimpedância.
 - A tela exibe aviso explícito de que os arquivos gerados não são criptografados.
 
 ## 17. Acessibilidade (desde o início)

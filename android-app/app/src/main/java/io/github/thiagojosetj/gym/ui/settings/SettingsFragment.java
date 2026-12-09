@@ -39,6 +39,9 @@ import io.github.thiagojosetj.gym.data.repository.AccountRepository.AccountUiSta
 import io.github.thiagojosetj.gym.data.repository.AccountRepository.MergeChoice;
 import io.github.thiagojosetj.gym.databinding.DialogAccountAuthBinding;
 import io.github.thiagojosetj.gym.databinding.FragmentSettingsBinding;
+import io.github.thiagojosetj.gym.domain.export.BackupImportReport;
+import io.github.thiagojosetj.gym.domain.export.BackupParseException;
+import io.github.thiagojosetj.gym.domain.export.UserDataExport;
 import io.github.thiagojosetj.gym.domain.export.UserDataExport.Summary;
 import io.github.thiagojosetj.gym.domain.model.WeightUnit;
 import io.github.thiagojosetj.gym.domain.settings.AppSettings;
@@ -67,6 +70,10 @@ public class SettingsFragment extends Fragment {
     private final ActivityResultLauncher<String> exportCsvLauncher = registerForActivityResult(
             new ActivityResultContracts.CreateDocument("text/csv"),
             this::onCsvDestinationPicked);
+
+    private final ActivityResultLauncher<String[]> importJsonLauncher = registerForActivityResult(
+            new ActivityResultContracts.OpenDocument(),
+            this::onJsonBackupPicked);
 
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
@@ -428,6 +435,8 @@ public class SettingsFragment extends Fragment {
                 exportJsonLauncher.launch(viewModel.suggestedJsonFilename()));
         binding.btnExportCsv.setOnClickListener(v ->
                 exportCsvLauncher.launch(viewModel.suggestedCsvFilename()));
+        binding.btnImportJson.setOnClickListener(v ->
+                importJsonLauncher.launch(new String[]{"application/json", "*/*"}));
     }
 
     private void onJsonDestinationPicked(@Nullable Uri uri) {
@@ -476,6 +485,73 @@ public class SettingsFragment extends Fragment {
         String countText = getResources().getQuantityString(
                 R.plurals.settings_export_sessions_count, sessions, sessions);
         return getString(R.string.settings_export_csv_success, countText);
+    }
+
+    private void onJsonBackupPicked(@Nullable Uri uri) {
+        if (uri == null || !isAdded()) {
+            return;
+        }
+        ContentResolver resolver = requireContext().getContentResolver();
+        viewModel.inspectJsonBackup(
+                () -> resolver.openInputStream(uri),
+                this::showImportPreviewDialog,
+                err -> showSnackbar(formatImportError(err)));
+    }
+
+    private void showImportPreviewDialog(UserDataExport backup) {
+        if (!isAdded()) {
+            return;
+        }
+        Summary summary = backup.summary();
+        String message = getString(
+                R.string.settings_import_preview_message,
+                backup.exportedOnLocalDate(),
+                summary.templatesCount(),
+                summary.completedSessionsCount(),
+                summary.bodyMeasurementsCount(),
+                summary.routinesCount(),
+                summary.customExercisesCount());
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.settings_import_preview_title)
+                .setMessage(message)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.settings_import_confirm_action, (d, w) ->
+                        viewModel.importJsonBackup(
+                                backup,
+                                this::formatImportFeedback,
+                                getString(R.string.settings_import_error_generic)))
+                .show();
+    }
+
+    private String formatImportFeedback(BackupImportReport report) {
+        if (!isAdded()) {
+            return "";
+        }
+        int imported = report.totalImported();
+        if (imported == 0) {
+            if (report.skippedExisting() > 0) {
+                return getString(R.string.settings_import_none_new, report.skippedExisting());
+            }
+            return getString(R.string.settings_import_empty);
+        }
+        String countText = getResources().getQuantityString(
+                R.plurals.settings_import_count, imported, imported);
+        return getString(R.string.settings_import_success, countText);
+    }
+
+    private String formatImportError(Throwable err) {
+        if (!isAdded()) {
+            return "";
+        }
+        if (err instanceof BackupParseException parseEx) {
+            return switch (parseEx.reason()) {
+                case FILE_TOO_LARGE -> getString(R.string.settings_import_error_too_large);
+                case UNSUPPORTED_SCHEMA -> getString(R.string.settings_import_error_unsupported);
+                case INVALID_JSON, MISSING_REQUIRED_FIELD, INVALID_VALUE ->
+                        getString(R.string.settings_import_error_invalid);
+            };
+        }
+        return getString(R.string.settings_import_error_generic);
     }
 
     private void showSnackbar(String message) {
