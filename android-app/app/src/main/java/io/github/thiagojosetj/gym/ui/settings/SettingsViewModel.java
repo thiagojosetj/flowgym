@@ -194,6 +194,10 @@ public final class SettingsViewModel extends ViewModel {
         return exportRepository == null ? "flowgym-historico.csv" : exportRepository.suggestedCsvFilename();
     }
 
+    public String suggestedBodyCsvFilename() {
+        return exportRepository == null ? "flowgym-medidas.csv" : exportRepository.suggestedBodyCsvFilename();
+    }
+
     public void exportJson(
             ExportRepository.OutputStreamOpener opener,
             java.util.function.Function<UserDataExport.Summary, String> successFormatter,
@@ -215,6 +219,19 @@ public final class SettingsViewModel extends ViewModel {
             return;
         }
         exportRepository.exportCsv(
+                opener,
+                summary -> feedback.setValue(new Event<>(successFormatter.apply(summary))),
+                err -> feedback.setValue(new Event<>(errorMessage)));
+    }
+
+    public void exportBodyMeasurementsCsv(
+            ExportRepository.OutputStreamOpener opener,
+            java.util.function.Function<UserDataExport.Summary, String> successFormatter,
+            String errorMessage) {
+        if (exportRepository == null) {
+            return;
+        }
+        exportRepository.exportBodyMeasurementsCsv(
                 opener,
                 summary -> feedback.setValue(new Event<>(successFormatter.apply(summary))),
                 err -> feedback.setValue(new Event<>(errorMessage)));

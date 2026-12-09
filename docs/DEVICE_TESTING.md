@@ -210,7 +210,8 @@ adb logcat | grep -iE "flowgym|ActiveWorkoutService|ForegroundService|WorkManage
 1. Em **Configurações → Seus dados**, confirme que o aviso sobre arquivos sem criptografia está visível.
 2. Toque em **Exportar backup completo (JSON)**, escolha um destino no seletor de arquivos do sistema e confirme o salvamento e o `Snackbar` de feedback (abra o `.json` e confira seções e ausência de tokens).
 3. Toque em **Exportar histórico de séries (CSV)**, salve o arquivo e confira abertura limpa em editor/planilha (`weight_g` + unidade configurada).
-4. Toque em **Importar backup (JSON)**, selecione o `.json` salvo pelo `OpenDocument`, confira a data e contagens na janela de prévia, confirme **Restaurar** e verifique o `Snackbar` e os dados restaurados sem duplicação.
+4. Toque em **Exportar medidas corporais (CSV)**, salve o arquivo e confira células vazias em métricas não registradas e valores de bioimpedância na unidade configurada.
+5. Toque em **Importar backup (JSON)**, selecione o `.json` salvo pelo `OpenDocument`, confira a data e contagens na janela de prévia, confirme **Restaurar** e verifique o `Snackbar` e os dados restaurados sem duplicação.
 
 ---
 

@@ -751,6 +751,9 @@ formatos legíveis:
 - **Histórico de séries (CSV):** uma linha por série/etapa de drop-set das sessões concluídas,
   preservando gramas exatos (`weight_g`) ao lado da exibição na unidade configurada (`kg`/`lb`), com
   neutralização de fórmulas em planilhas.
+- **Medidas corporais e bioimpedância (CSV):** uma linha por medição não excluída (mantendo células
+  vazias `""` quando a métrica opcional não foi medida — nunca `0`), com gramas exatos e coluna
+  na unidade configurada (`kg`/`lb`).
 - **Restauração de backup completo (JSON, ADR-0051):** o usuário pode selecionar um arquivo
   `.json` exportado para inspeção prévia (exibindo data e contagens antes de qualquer escrita) e,
   ao confirmar, mesclar os registros novos de forma não-destrutiva na conta local ativa — sem

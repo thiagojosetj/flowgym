@@ -167,6 +167,17 @@ public class ExportRepositoryTest {
         assertFalse(csv.contains("Sessão Ativa"));
         assertFalse(csv.contains("Sessão Descartada"));
         assertFalse(csv.contains("Sessão B"));
+
+        ByteArrayOutputStream bodyCsvOut = new ByteArrayOutputStream();
+        AtomicReference<Summary> bodyCsvSummary = new AtomicReference<>();
+        AtomicReference<Throwable> bodyCsvErr = new AtomicReference<>();
+        container.export.exportBodyMeasurementsCsv(() -> bodyCsvOut, bodyCsvSummary::set, bodyCsvErr::set);
+        assertNull(bodyCsvErr.get());
+        assertEquals(1, bodyCsvSummary.get().bodyMeasurementsCount());
+        String bodyCsv = bodyCsvOut.toString(StandardCharsets.UTF_8);
+        assertTrue(bodyCsv.contains("bm-a,2026-09-21,1000,MANUAL,,80500,177.47,lb,"));
+        assertFalse(bodyCsv.contains("bm-a-del"));
+        assertFalse(bodyCsv.contains("bm-b"));
     }
 
     private static void insertCustomExercise(

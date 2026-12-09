@@ -1,7 +1,6 @@
 package io.github.thiagojosetj.gym.domain.export;
 
 import java.util.List;
-import java.util.Locale;
 
 import io.github.thiagojosetj.gym.domain.export.UserDataExport.ExportedSession;
 import io.github.thiagojosetj.gym.domain.export.UserDataExport.ExportedSessionExercise;
@@ -49,114 +48,47 @@ public final class WorkoutHistoryCsvExporter {
             ExportedSessionExercise exercise,
             ExportedSetLog set,
             WeightUnit unit) {
-        appendText(sb, session.localDate());
+        CsvCells.appendText(sb, session.localDate());
         sb.append(',');
-        appendText(sb, session.timeZone());
+        CsvCells.appendText(sb, session.timeZone());
         sb.append(',');
-        appendText(sb, session.name());
+        CsvCells.appendText(sb, session.name());
         sb.append(',');
-        appendText(sb, exercise.exerciseName());
+        CsvCells.appendText(sb, exercise.exerciseName());
         sb.append(',');
-        appendText(sb, enumName(exercise.trackingType()));
+        CsvCells.appendText(sb, CsvCells.enumName(exercise.trackingType()));
         sb.append(',');
-        appendText(sb, enumName(exercise.loadBasis()));
+        CsvCells.appendText(sb, CsvCells.enumName(exercise.loadBasis()));
         sb.append(',');
         sb.append(exercise.implementCount());
         sb.append(',');
-        appendText(sb, enumName(exercise.sideMode()));
+        CsvCells.appendText(sb, CsvCells.enumName(exercise.sideMode()));
         sb.append(',');
         sb.append(set.setNumber());
         sb.append(',');
         sb.append(set.dropStage());
         sb.append(',');
-        appendText(sb, set.techniqueCode());
+        CsvCells.appendText(sb, set.techniqueCode());
         sb.append(',');
         sb.append(set.isWarmup());
         sb.append(',');
-        appendNullableNumber(sb, set.weightGrams());
+        CsvCells.appendNullableNumber(sb, set.weightGrams());
         sb.append(',');
-        appendDisplayWeight(sb, set.weightGrams(), unit);
+        CsvCells.appendDisplayWeight(sb, set.weightGrams(), unit);
         sb.append(',');
-        appendText(sb, set.weightGrams() == null ? "" : unit.symbol());
+        CsvCells.appendText(sb, set.weightGrams() == null ? "" : unit.symbol());
         sb.append(',');
-        appendNullableNumber(sb, set.reps());
+        CsvCells.appendNullableNumber(sb, set.reps());
         sb.append(',');
-        appendNullableNumber(sb, set.repsLeft());
+        CsvCells.appendNullableNumber(sb, set.repsLeft());
         sb.append(',');
-        appendNullableNumber(sb, set.repsRight());
+        CsvCells.appendNullableNumber(sb, set.repsRight());
         sb.append(',');
-        appendNullableNumber(sb, set.durationSeconds());
+        CsvCells.appendNullableNumber(sb, set.durationSeconds());
         sb.append(',');
-        appendText(sb, enumName(set.status()));
+        CsvCells.appendText(sb, CsvCells.enumName(set.status()));
         sb.append(',');
-        appendText(sb, set.notes());
+        CsvCells.appendText(sb, set.notes());
         sb.append("\r\n");
-    }
-
-    private static void appendDisplayWeight(StringBuilder sb, Long grams, WeightUnit unit) {
-        if (grams == null) {
-            return;
-        }
-        double converted = unit.fromGrams(grams);
-        String formatted = String.format(Locale.ROOT, "%.2f", converted);
-        if (formatted.indexOf('.') >= 0) {
-            int end = formatted.length();
-            while (end > 0 && formatted.charAt(end - 1) == '0') {
-                end--;
-            }
-            if (end > 0 && formatted.charAt(end - 1) == '.') {
-                end--;
-            }
-            formatted = formatted.substring(0, end);
-        }
-        sb.append(formatted);
-    }
-
-    private static void appendNullableNumber(StringBuilder sb, Number value) {
-        if (value != null) {
-            sb.append(value);
-        }
-    }
-
-    private static void appendText(StringBuilder sb, String raw) {
-        if (raw == null || raw.isEmpty()) {
-            return;
-        }
-        String safe = neutralizeFormula(raw);
-        boolean needsQuotes = false;
-        for (int i = 0; i < safe.length(); i++) {
-            char ch = safe.charAt(i);
-            if (ch == ',' || ch == '"' || ch == '\n' || ch == '\r') {
-                needsQuotes = true;
-                break;
-            }
-        }
-        if (!needsQuotes) {
-            sb.append(safe);
-            return;
-        }
-        sb.append('"');
-        for (int i = 0; i < safe.length(); i++) {
-            char ch = safe.charAt(i);
-            if (ch == '"') {
-                sb.append("\"\"");
-            } else {
-                sb.append(ch);
-            }
-        }
-        sb.append('"');
-    }
-
-    private static String neutralizeFormula(String value) {
-        char first = value.charAt(0);
-        if (first == '=' || first == '+' || first == '-' || first == '@'
-                || first == '\t' || first == '\r') {
-            return "'" + value;
-        }
-        return value;
-    }
-
-    private static String enumName(Enum<?> value) {
-        return value == null ? "" : value.name();
     }
 }

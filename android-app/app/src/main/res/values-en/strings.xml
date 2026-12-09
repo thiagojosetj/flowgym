@@ -1070,14 +1070,21 @@
     <string name="settings_export_privacy_notice">Exported files contain your workout history, personal records, and body measurements without encryption. Store them safely.</string>
     <string name="settings_export_json">Export full backup (JSON)</string>
     <string name="settings_export_csv">Export set history (CSV)</string>
+    <string name="settings_export_body_csv">Export body measurements (CSV)</string>
     <plurals name="settings_export_sessions_count">
         <item quantity="one">%d completed session</item>
         <item quantity="other">%d completed sessions</item>
+    </plurals>
+    <plurals name="settings_export_measurements_count">
+        <item quantity="one">%d measurement</item>
+        <item quantity="other">%d measurements</item>
     </plurals>
     <string name="settings_export_json_success">JSON backup saved (%s).</string>
     <string name="settings_export_json_empty_success">JSON backup saved (no completed sessions yet).</string>
     <string name="settings_export_csv_success">CSV history saved (%s).</string>
     <string name="settings_export_csv_empty_success">CSV history saved (header only; no completed sessions yet).</string>
+    <string name="settings_export_body_csv_success">Body measurements saved (%s).</string>
+    <string name="settings_export_body_csv_empty_success">Body measurements saved (header only; no measurements yet).</string>
     <string name="settings_export_error">Could not save the export file.</string>
     <string name="settings_import_json">Import backup (JSON)</string>
     <string name="settings_import_preview_title">Restore JSON backup</string>

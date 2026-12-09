@@ -71,6 +71,10 @@ public class SettingsFragment extends Fragment {
             new ActivityResultContracts.CreateDocument("text/csv"),
             this::onCsvDestinationPicked);
 
+    private final ActivityResultLauncher<String> exportBodyCsvLauncher = registerForActivityResult(
+            new ActivityResultContracts.CreateDocument("text/csv"),
+            this::onBodyCsvDestinationPicked);
+
     private final ActivityResultLauncher<String[]> importJsonLauncher = registerForActivityResult(
             new ActivityResultContracts.OpenDocument(),
             this::onJsonBackupPicked);
@@ -435,6 +439,8 @@ public class SettingsFragment extends Fragment {
                 exportJsonLauncher.launch(viewModel.suggestedJsonFilename()));
         binding.btnExportCsv.setOnClickListener(v ->
                 exportCsvLauncher.launch(viewModel.suggestedCsvFilename()));
+        binding.btnExportBodyCsv.setOnClickListener(v ->
+                exportBodyCsvLauncher.launch(viewModel.suggestedBodyCsvFilename()));
         binding.btnImportJson.setOnClickListener(v ->
                 importJsonLauncher.launch(new String[]{"application/json", "*/*"}));
     }
@@ -458,6 +464,17 @@ public class SettingsFragment extends Fragment {
         viewModel.exportCsv(
                 () -> resolver.openOutputStream(uri),
                 this::formatCsvExportFeedback,
+                getString(R.string.settings_export_error));
+    }
+
+    private void onBodyCsvDestinationPicked(@Nullable Uri uri) {
+        if (uri == null || !isAdded()) {
+            return;
+        }
+        ContentResolver resolver = requireContext().getContentResolver();
+        viewModel.exportBodyMeasurementsCsv(
+                () -> resolver.openOutputStream(uri),
+                this::formatBodyCsvExportFeedback,
                 getString(R.string.settings_export_error));
     }
 
@@ -485,6 +502,19 @@ public class SettingsFragment extends Fragment {
         String countText = getResources().getQuantityString(
                 R.plurals.settings_export_sessions_count, sessions, sessions);
         return getString(R.string.settings_export_csv_success, countText);
+    }
+
+    private String formatBodyCsvExportFeedback(Summary summary) {
+        if (!isAdded()) {
+            return "";
+        }
+        int count = summary.bodyMeasurementsCount();
+        if (count == 0) {
+            return getString(R.string.settings_export_body_csv_empty_success);
+        }
+        String countText = getResources().getQuantityString(
+                R.plurals.settings_export_measurements_count, count, count);
+        return getString(R.string.settings_export_body_csv_success, countText);
     }
 
     private void onJsonBackupPicked(@Nullable Uri uri) {

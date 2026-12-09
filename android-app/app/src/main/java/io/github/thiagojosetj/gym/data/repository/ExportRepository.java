@@ -58,6 +58,7 @@ import io.github.thiagojosetj.gym.data.local.entity.WorkoutSessionEntity;
 import io.github.thiagojosetj.gym.data.local.entity.WorkoutTemplateEntity;
 import io.github.thiagojosetj.gym.domain.export.BackupImportReport;
 import io.github.thiagojosetj.gym.domain.export.BackupParseException;
+import io.github.thiagojosetj.gym.domain.export.BodyMeasurementCsvExporter;
 import io.github.thiagojosetj.gym.domain.export.ExportFilename;
 import io.github.thiagojosetj.gym.domain.export.UserDataExport;
 import io.github.thiagojosetj.gym.domain.export.UserDataExport.ExportedAchievement;
@@ -135,6 +136,10 @@ public final class ExportRepository {
         return ExportFilename.csvHistory(Today.of(clock, zone.get()));
     }
 
+    public String suggestedBodyCsvFilename() {
+        return ExportFilename.csvBodyMeasurements(Today.of(clock, zone.get()));
+    }
+
     public void exportJson(
             OutputStreamOpener opener,
             Consumer<Summary> onSuccess,
@@ -155,6 +160,19 @@ public final class ExportRepository {
             UserDataExport snapshot = buildExportSync();
             String csv = WorkoutHistoryCsvExporter.toCsv(
                     snapshot.completedSessions(), snapshot.displayWeightUnit());
+            writeUtf8(opener, csv);
+            return snapshot.summary();
+        }, onSuccess, onError);
+    }
+
+    public void exportBodyMeasurementsCsv(
+            OutputStreamOpener opener,
+            Consumer<Summary> onSuccess,
+            Consumer<Throwable> onError) {
+        executors.runOnDisk(() -> {
+            UserDataExport snapshot = buildExportSync();
+            String csv = BodyMeasurementCsvExporter.toCsv(
+                    snapshot.bodyMeasurements(), snapshot.displayWeightUnit());
             writeUtf8(opener, csv);
             return snapshot.summary();
         }, onSuccess, onError);

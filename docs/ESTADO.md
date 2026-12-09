@@ -12,12 +12,12 @@
 
 ## Atualizado em
 
-**09/12/2026** · por: Coordenador · **Restauração offline-first de backup JSON (ADR-0051, 5/5 mutações mortas):**
-- **Domínio (`domain.export`, API 28+):** `UserDataJsonParser` (*recursive-descent* RFC 8259 sem dependências, limite de `16 MiB` UTF-8, profundidade máxima `32`, validação de `schemaVersion == 1`), `BackupParseException` e `BackupImportReport`.
-- **Android (Room mantido em v9):** `ExportRepository.inspectJsonBackup` + `importBackupSync` transacional e não-destrutivo (reconstitui drop-sets `parent_set_id`, preserva rotina/meta ativa local, semente definições de bioimpedância sob demanda, contabiliza duplicatas e códigos desconhecidos), novas consultas read-only em `SyncDao`, botão **"Importar backup (JSON)"** (`OpenDocument`) com diálogo de prévia e confirmação em `SettingsFragment` (`pt-BR` e `en`).
-- **Testes e mutações (5/5 mortas):** `UserDataJsonParserTest`, `BackupImportRepositoryTest` e `DataExportFlowTest` (cheque `schemaVersion`, vínculo `parent_set_id` em drop-sets, guarda `sessionExists`, não-sobrescrita de rotina ativa e diálogo de prévia).
+**09/12/2026** · por: Coordenador · **Exportação CSV de medidas corporais e bioimpedância (`BodyMeasurementCsvExporter`, 3/3 mutações mortas):**
+- **Domínio (`domain.export`, API 28+):** extração de `CsvCells` (sem duplicação com `WorkoutHistoryCsvExporter`), `BodyMeasurementCsvExporter` (RFC 4180 com métricas ausentes sempre em branco — nunca `0` —, gramas exatos + unidade configurada `kg`/`lb` e neutralização de fórmulas) e `ExportFilename.csvBodyMeasurements` (`flowgym-medidas-YYYY-MM-DD.csv`).
+- **Android (`AppContainer.export`, Room mantido em v9):** `ExportRepository.exportBodyMeasurementsCsv`, `SettingsViewModel.exportBodyMeasurementsCsv`, botão **"Exportar medidas corporais (CSV)"** (`CreateDocument("text/csv")`) em `SettingsFragment`, com traduções pt-BR e inglês sem avisos de lint.
+- **Testes e mutações (3/3 mortas):** `BodyMeasurementCsvExporterTest`, `ExportRepositoryTest` e `DataExportFlowTest` (emissão de `0` em métrica ausente, remoção de neutralização de fórmula e ignorar `WeightUnit.POUND`).
 
-*(Entregas anteriores de **09/12/2026**: Exportação JSON/CSV — `2e90416`, Localização `values-en` — `dbcbd93`, Proxy/config backend — `cf0a7ae`, `MigrationOnDeviceTest` `v1..v8 → v9` — `65bda4a`, Alinhamento de docs — `0fe5bc6`. Fechamento de `REVISAO_PENDENTE.md` em **07/12/2026**: `af29e4a`..`9b7c462`.)*
+*(Entregas anteriores de **09/12/2026**: Exportação JSON/CSV — `2e90416`, Localização `values-en` — `dbcbd93`, Proxy/config backend — `cf0a7ae`, `MigrationOnDeviceTest` `v1..v8 → v9` — `65bda4a`, Alinhamento de docs — `0fe5bc6`, Restauração JSON ADR-0051 — `0732879`. Fechamento de `REVISAO_PENDENTE.md` em **07/12/2026**: `af29e4a`..`9b7c462`.)*
 
 ## Resumo pronto para atualizar o Jira
 
@@ -29,7 +29,8 @@
 | **Frente 3a (anterior) — Testes de proxy confiável e config operacional (Backend)** | **Concluído** | `TrustedProxyRateLimitIntegrationTest` (Spring Security + XFF *right-to-left*) e `OperationalConfigTest` (`compose.yaml` sem `5432:5432` + `Dockerfile` non-root); 2/2 mutações mortas | `cf0a7ae` |
 | **Frente 3b (anterior) — `MigrationOnDeviceTest` completo (`v1..v8 → v9`)** | **Em validação (aparelho físico)** | Adicionado `v3 → v9` e sementes reais em `v4..v8` (**8** testes de migração / **10** `androidTest`); `:app:assembleDebugAndroidTest` compilado, aguardando Galaxy S24+ | `65bda4a` |
 | **Frente 4 (anterior) — Alinhamento de docs e revisão ADR-0028** | **Concluído** | `AGENTS.md` §5, `HANDOVER.md`, `DATABASE.md`, `ARCHITECTURE.md` e `ESTADO.md` alinhados | `0fe5bc6` |
-| **Restauração offline-first de backup JSON (`ADR-0051`)** | **Concluído** | `UserDataJsonParser` (RFC 8259), `ExportRepository.importBackupSync` (Room **v9**), prévia SAF (`OpenDocument`) + confirmação não-destrutiva; 5/5 mutações mortas | *(este commit)* |
+| **Restauração offline-first de backup JSON (`ADR-0051`)** | **Concluído** | `UserDataJsonParser` (RFC 8259), `ExportRepository.importBackupSync` (Room **v9**), prévia SAF (`OpenDocument`) + confirmação não-destrutiva; 5/5 mutações mortas | `0732879` |
+| **Exportação CSV de medidas corporais e bioimpedância** | **Concluído** | `BodyMeasurementCsvExporter` (`CsvCells` compartilhado), células vazias em métricas ausentes, gramas + `kg`/`lb`, botão em `SettingsFragment` (`pt-BR`/`en`); 3/3 mutações mortas | *(este commit)* |
 | **Validação física no Galaxy S24+ + Keystore Release** | **A fazer (dono / aparelho)** | Backup WAL 3 arquivos, `connectedDebugAndroidTest` (**10/10**), migrações **v5→v9**, primeiro boot APK release (R8), checklist `DEVICE_TESTING.md` §4.1–§4.11 e keystore/secrets CI (`DEVICE_SETUP.md`) | — |
 
 ## Onde estamos
@@ -39,7 +40,7 @@
 | **Branch** | `claude/determined-mccarthy-u3ttk4`, **à frente de `main` (`575d9d3`)** com v5..v9, Fase 8 (`backend/` V1), **Fase 9 — Sync** (V2), **Fase 10 — Compartilhamento** (V3), correções da revisão de 05/12/2026 e entregas offline-first de 09/12/2026 |
 | **PR** | **nenhum aberto.** O [#1](https://github.com/thiagojosetj/flowgym/pull/1) foi mesclado em 29/11/2026 (`d50e3fd`) e o [#2](https://github.com/thiagojosetj/flowgym/pull/2) em 30/11/2026 (`575d9d3`) — ambos **merge commit**, para preservar os corpos dos commits |
 | **`main`** | carrega o projeto inteiro até a v4, inclusive `AGENTS.md` e os docs. Trabalhe na branch; **nunca empurre para a `main`** |
-| **Portão Android** | **796 testes JVM** (**483** `:app` em 66 arquivos + **313** `:domain` em 49 arquivos), **0 falhas**, **0 erros**, **0 ignorados**, lint com **zero achados bloqueantes** no `lint-results-debug.xml` (apenas 3 avisos `AndroidGradlePluginVersion`, a régua do `AGENTS.md` §3), `assembleRelease` OK (`4.682.470 bytes`), `assembleDebugAndroidTest` OK (**10** testes instrumentados) |
+| **Portão Android** | **799 testes JVM** (**484** `:app` em 66 arquivos + **315** `:domain` em 50 arquivos), **0 falhas**, **0 erros**, **0 ignorados**, lint com **zero achados bloqueantes** no `lint-results-debug.xml` (apenas 3 avisos `AndroidGradlePluginVersion`, a régua do `AGENTS.md` §3), `assembleRelease` OK (`4.686.538 bytes`), `assembleDebugAndroidTest` OK (**10** testes instrumentados) |
 | **Portão Backend** | `cd backend && ./mvnw clean verify`: **61 testes** (unitários + PostgreSQL 17 via Testcontainers + `OpenApiContractTest` + proxy confiável + configuração operacional), **0 falhas**, **0 erros**, **0 ignorados**, zero avisos de compilação/depreciação, jar Spring Boot empacotado |
 | **Banco Android / Backend** | Android versão **9** (`9.json`) · Backend PostgreSQL Flyway **V3** |
 | **Último ADR** | **ADR-0051** (Restauração offline-first de backup JSON via Storage Access Framework com mesclagem não-destrutiva) |

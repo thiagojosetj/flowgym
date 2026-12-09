@@ -980,6 +980,17 @@ pendente sem marcar ✅) ou de decisão do dono sobre futuras evoluções:
      Coberto por `UserDataJsonParserTest`, `BackupImportRepositoryTest` e `DataExportFlowTest`.
    - ⬜ **Validar no aparelho (Restauração JSON via SAF):** seleção real do `.json` pelo seletor
      nativo do sistema (`OpenDocument`), leitura da prévia e restauração no SQLite real da API 37.
+7. ✅ **Exportação CSV de medidas corporais e bioimpedância (`BodyMeasurementCsvExporter`, 09/12/2026):**
+   - Extração de formatação compartilhada RFC 4180 em `CsvCells` + [`BodyMeasurementCsvExporter`](../android-app/domain/src/main/java/io/github/thiagojosetj/gym/domain/export/BodyMeasurementCsvExporter.java)
+     e `ExportFilename.csvBodyMeasurements` no `:domain` (API 28+ verificada por `DomainApiCompatibilityTest`).
+     Métricas ausentes ficam sempre em branco (`""`, nunca `0`), mantendo gramas exatos + unidade configurada
+     (`kg`/`lb`) e neutralização de fórmulas.
+   - Conectado em `ExportRepository`, `SettingsViewModel` e botão **"Exportar medidas corporais (CSV)"** em
+     `SettingsFragment` (`CreateDocument("text/csv")`), com strings e plurais em `pt-BR` e `en`.
+   - **Mutação (3/3 mortas):** emitir `0` em métrica ausente, remover neutralização de fórmulas CSV e
+     ignorar `WeightUnit.POUND` matam `BodyMeasurementCsvExporterTest`.
+   - ⬜ **Validar no aparelho (Exportação CSV de medidas corporais):** salvar via `CreateDocument`
+     na API 37 e validar leitura de bioimpedância em planilha.
 
 Quem for continuar o projeto começa por [`HANDOVER.md`](HANDOVER.md), depois do
 [`AGENTS.md`](../AGENTS.md).

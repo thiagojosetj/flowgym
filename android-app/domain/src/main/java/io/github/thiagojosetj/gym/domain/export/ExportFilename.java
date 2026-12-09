@@ -23,4 +23,11 @@ public final class ExportFilename {
         }
         return "flowgym-historico-" + exportedOn + ".csv";
     }
+
+    public static String csvBodyMeasurements(LocalDate exportedOn) {
+        if (exportedOn == null) {
+            throw new IllegalArgumentException("exportedOn must not be null");
+        }
+        return "flowgym-medidas-" + exportedOn + ".csv";
+    }
 }

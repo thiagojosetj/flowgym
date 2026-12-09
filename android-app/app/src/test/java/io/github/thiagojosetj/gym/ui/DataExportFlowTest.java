@@ -27,6 +27,9 @@ import io.github.thiagojosetj.gym.AppContainer;
 import io.github.thiagojosetj.gym.R;
 import io.github.thiagojosetj.gym.data.local.dao.SyncDao;
 import io.github.thiagojosetj.gym.data.local.entity.AppMetadataEntity;
+import io.github.thiagojosetj.gym.data.local.entity.BodyMeasurementEntity;
+import io.github.thiagojosetj.gym.data.local.entity.BodyMetricDefinitionEntity;
+import io.github.thiagojosetj.gym.data.local.entity.BodyMetricValueEntity;
 import io.github.thiagojosetj.gym.data.local.entity.SessionExerciseEntity;
 import io.github.thiagojosetj.gym.data.local.entity.SetLogEntity;
 import io.github.thiagojosetj.gym.data.local.entity.SyncStatus;
@@ -132,6 +135,58 @@ public class DataExportFlowTest {
             assertTrue(writtenCsv.contains("local_date,time_zone,session_name,"));
             assertTrue(writtenCsv.contains("Push Dia A"));
             assertTrue(writtenCsv.contains(",80000,80,kg,10,"));
+        }
+    }
+
+    @Test
+    public void exportsBodyMeasurementsCsvViaDocumentPicker() throws Exception {
+        TestGymApplication app = ApplicationProvider.getApplicationContext();
+        AppContainer container = app.container();
+        String userId = container.database.metadataDao().get(AppMetadataEntity.KEY_CURRENT_USER_ID);
+        SyncDao syncDao = container.database.syncDao();
+
+        BodyMeasurementEntity bm = new BodyMeasurementEntity();
+        bm.id = "bm-flow-1";
+        bm.ownerUserId = userId;
+        bm.measuredAt = 4000L;
+        bm.localDate = "2026-09-21";
+        bm.source = "MANUAL";
+        bm.createdAt = 4000L;
+        bm.updatedAt = 4000L;
+        bm.syncStatus = SyncStatus.PENDING;
+        syncDao.insertBodyMeasurement(bm);
+
+        BodyMetricValueEntity weight = new BodyMetricValueEntity();
+        weight.id = "bmv-flow-1";
+        weight.measurementId = bm.id;
+        weight.metricId = BodyMetricDefinitionEntity.BODY_WEIGHT_ID;
+        weight.value = 78_250.0;
+        syncDao.insertBodyMetricValues(Collections.singletonList(weight));
+
+        File bodyCsvFile = tempFolder.newFile("body.csv");
+
+        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+            onView(withContentDescription(R.string.action_settings)).perform(click());
+            onView(withId(R.id.btn_export_body_csv)).perform(scrollTo(), click());
+
+            scenario.onActivity(activity -> {
+                ShadowActivity shadow = Shadows.shadowOf(activity);
+                ShadowActivity.IntentForResult started = shadow.getNextStartedActivityForResult();
+                assertNotNull(started);
+                assertEquals(Intent.ACTION_CREATE_DOCUMENT, started.intent.getAction());
+                assertEquals("text/csv", started.intent.getType());
+                assertEquals("flowgym-medidas-2026-09-21.csv",
+                        started.intent.getStringExtra(Intent.EXTRA_TITLE));
+                shadow.receiveResult(
+                        started.intent,
+                        Activity.RESULT_OK,
+                        new Intent().setData(Uri.fromFile(bodyCsvFile)));
+            });
+
+            onView(withText(containsString("Medidas corporais salvas"))).check(matches(isDisplayed()));
+            String writtenCsv = Files.readString(bodyCsvFile.toPath(), StandardCharsets.UTF_8);
+            assertTrue(writtenCsv.contains("measurement_id,local_date,measured_at_epoch_ms,"));
+            assertTrue(writtenCsv.contains("bm-flow-1,2026-09-21,4000,MANUAL,,78250,78.25,kg,"));
         }
     }
 
