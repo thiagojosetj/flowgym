@@ -49,6 +49,7 @@ flowgym:
     max-batch-size: ${SYNC_MAX_BATCH_SIZE:500}
     default-pull-limit: ${SYNC_DEFAULT_PULL_LIMIT:500}
     max-pull-limit: ${SYNC_MAX_PULL_LIMIT:500}
+    max-payload-bytes: ${SYNC_MAX_PAYLOAD_BYTES:262144}
   sharing:
     public-base-url: ${SHARING_PUBLIC_BASE_URL}
     max-expiration-days: ${SHARING_MAX_EXPIRATION_DAYS:365}

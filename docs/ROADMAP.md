@@ -991,6 +991,13 @@ pendente sem marcar ✅) ou de decisão do dono sobre futuras evoluções:
      ignorar `WeightUnit.POUND` matam `BodyMeasurementCsvExporterTest`.
    - ⬜ **Validar no aparelho (Exportação CSV de medidas corporais):** salvar via `CreateDocument`
      na API 37 e validar leitura de bioimpedância em planilha.
+8. ✅ **Endurecimento de payloads de sync no backend (`SyncProperties.maxPayloadBytes`, 09/12/2026):**
+   - `SyncProperties` exige `maxPayloadBytes >= 1024` (padrão `262144` bytes via `SYNC_MAX_PAYLOAD_BYTES` em
+     `application.yml` e `compose.yaml`); `SyncService.applyPushItem` rejeita payloads que não sejam
+     objetos JSON (`400 INVALID_SYNC_PAYLOAD`) e payloads acima do limite em bytes UTF-8 (`413 PAYLOAD_TOO_LARGE`
+     via `HttpStatus.CONTENT_TOO_LARGE`, sem avisos de depreciação).
+   - **Mutação (2/2 mortas):** desativar validação `isObject()` e desativar checagem de tamanho UTF-8 matam
+     `SyncPayloadHardeningIntegrationTest`.
 
 Quem for continuar o projeto começa por [`HANDOVER.md`](HANDOVER.md), depois do
 [`AGENTS.md`](../AGENTS.md).

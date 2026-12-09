@@ -22,6 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -194,6 +195,12 @@ public class SyncService {
                     "INVALID_BASE_VERSION",
                     "baseVersion must be >= 1 when present.");
         }
+        if (item.payload() == null || !item.payload().isObject()) {
+            throw new DomainException(
+                    HttpStatus.BAD_REQUEST,
+                    "INVALID_SYNC_PAYLOAD",
+                    "Sync payload must be a JSON object.");
+        }
         if (type == SyncEntityType.WORKOUT_SESSION && !item.deleted()) {
             String sessionStatus = item.payload().path("status").asString("");
             if ("ACTIVE".equalsIgnoreCase(sessionStatus)) {
@@ -205,6 +212,12 @@ public class SyncService {
         }
 
         String payloadJson = objectMapper.writeValueAsString(item.payload());
+        if (payloadJson.getBytes(StandardCharsets.UTF_8).length > properties.maxPayloadBytes()) {
+            throw new DomainException(
+                    HttpStatus.CONTENT_TOO_LARGE,
+                    "PAYLOAD_TOO_LARGE",
+                    "Sync payload exceeds max size of " + properties.maxPayloadBytes() + " bytes.");
+        }
         Instant now = clock.instant();
 
         if (type.isAppendOnly()) {

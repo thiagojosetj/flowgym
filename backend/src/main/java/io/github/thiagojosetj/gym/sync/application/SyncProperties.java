@@ -9,7 +9,8 @@ public record SyncProperties(
         Duration tombstoneRetention,
         int maxBatchSize,
         int defaultPullLimit,
-        int maxPullLimit
+        int maxPullLimit,
+        int maxPayloadBytes
 ) {
 
     public SyncProperties {
@@ -21,6 +22,9 @@ public record SyncProperties(
         }
         if (defaultPullLimit < 1 || maxPullLimit < defaultPullLimit) {
             throw new IllegalArgumentException("Invalid flowgym.sync pull limits.");
+        }
+        if (maxPayloadBytes < 1024) {
+            throw new IllegalArgumentException("flowgym.sync.max-payload-bytes must be >= 1024.");
         }
     }
 }
