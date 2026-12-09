@@ -1,0 +1,1082 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:locale="en">
+
+    <!-- Navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_templates">Workouts</string>
+    <string name="nav_library">Exercises</string>
+    <string name="nav_history">History</string>
+    <string name="nav_progress">Progress</string>
+    <string name="title_exercise_detail">Exercise</string>
+    <string name="title_exercise_new">New exercise</string>
+    <string name="title_exercise_edit">Edit exercise</string>
+    <string name="title_template_new">New workout</string>
+    <string name="title_template_edit">Edit workout</string>
+    <string name="title_select_exercises">Add exercises</string>
+    <string name="title_settings">Settings</string>
+
+    <!-- Common actions -->
+    <string name="action_save">Save</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_apply">Apply</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_settings">Settings</string>
+    <string name="action_clear_search">Clear search</string>
+
+    <!-- Home -->
+    <string name="home_greeting">Ready to train?</string>
+    <string name="home_next_workout_title">Next workout</string>
+    <string name="home_next_workout_empty">No active routine. Set up a fixed weekly routine or a day cycle to plan your workouts.</string>
+    <string name="home_templates_title">My workouts</string>
+    <plurals name="home_templates_count">
+        <item quantity="one">%d workout created</item>
+        <item quantity="other">%d workouts created</item>
+    </plurals>
+    <string name="home_templates_empty">You haven\'t created any workouts yet.</string>
+    <string name="home_action_templates">View my workouts</string>
+    <string name="home_action_create">Create workout</string>
+    <string name="home_library_title">Exercise library</string>
+    <string name="home_library_body">Browse exercises by muscle group, subgroup, and equipment.</string>
+    <string name="home_action_library">Browse exercises</string>
+
+    <!-- Templates list -->
+    <string name="templates_new">New workout</string>
+    <string name="templates_empty_title">No workouts yet</string>
+    <string name="templates_empty_body">Create workouts like \"Push A\" or \"Legs\" and reuse them whenever you train.</string>
+    <plurals name="template_exercise_count">
+        <item quantity="one">%d exercise</item>
+        <item quantity="other">%d exercises</item>
+    </plurals>
+    <plurals name="template_set_count">
+        <item quantity="one">%d set</item>
+        <item quantity="other">%d sets</item>
+    </plurals>
+    <string name="template_summary_line">%1$s · %2$s</string>
+    <string name="template_action_edit">Edit</string>
+    <string name="template_action_duplicate">Duplicate</string>
+    <string name="template_action_delete">Delete</string>
+    <string name="template_more_options">More options for %s</string>
+    <string name="template_copy_suffix">" (copy)"</string>
+    <string name="template_duplicated">Workout duplicated</string>
+    <string name="template_deleted">Workout deleted</string>
+    <string name="template_delete_title">Delete workout?</string>
+    <string name="template_delete_message">\"%s\" will be removed from your list. Past sessions stay in your history.</string>
+    <string name="template_action_archive">Archive</string>
+    <string name="template_action_unarchive">Unarchive</string>
+    <string name="template_archived">Workout archived</string>
+    <string name="template_unarchived">Workout restored to My workouts</string>
+    <string name="action_undo">Undo</string>
+    <plurals name="templates_archived_menu">
+        <item quantity="one">%d archived</item>
+        <item quantity="other">%d archived</item>
+    </plurals>
+    <string name="templates_active_menu">Active</string>
+    <string name="templates_archived_banner">Archived · hidden from My workouts until you unarchive</string>
+    <string name="templates_archived_empty_title">Nothing archived</string>
+    <string name="templates_archived_empty_body">Archived workouts leave My workouts without losing exercises, sets, or history.</string>
+    <string name="template_operation_failed">Could not complete the action. Please try again.</string>
+
+    <!-- Library -->
+    <string name="library_search_hint">Search exercises</string>
+    <string name="library_filter_equipment">Equipment</string>
+    <string name="library_filter_equipment_selected">Equipment (%d)</string>
+    <string name="library_filter_all_groups">All</string>
+    <string name="library_filter_whole_group">Whole group</string>
+    <string name="library_role_title">Match muscle as</string>
+    <string name="library_role_primary">Primary</string>
+    <string name="library_role_secondary">Secondary</string>
+    <string name="library_role_any">Primary or secondary</string>
+    <string name="library_clear_filters">Clear filters</string>
+    <plurals name="library_result_count">
+        <item quantity="one">%d exercise</item>
+        <item quantity="other">%d exercises</item>
+    </plurals>
+    <string name="library_empty">No exercises match these filters.</string>
+    <string name="library_result_none">No exercises</string>
+    <string name="library_equipment_dialog_title">Filter by equipment</string>
+    <string name="library_select_hint">Tap to select. Selection order sets the workout order.</string>
+    <plurals name="library_add_selected">
+        <item quantity="one">Add %d exercise</item>
+        <item quantity="other">Add %d exercises</item>
+    </plurals>
+    <string name="library_open_details">View details for %s</string>
+    <string name="library_selected_state">Selected</string>
+    <string name="library_not_selected_state">Not selected</string>
+    <string name="library_new_exercise">New exercise</string>
+
+    <!-- Exercise detail -->
+    <string name="detail_primary_muscle">Primary muscle</string>
+    <string name="detail_secondary_muscles">Secondary muscles</string>
+    <string name="detail_equipment">Equipment</string>
+    <string name="detail_how_to">How to perform</string>
+    <string name="detail_tips">Tips</string>
+    <string name="detail_common_mistakes">Common mistakes</string>
+    <string name="detail_notes">Notes</string>
+    <string name="detail_logging">How to log</string>
+    <string name="detail_logging_total">Log the total load: barbell with plates, or the weight selected on the machine.</string>
+    <string name="detail_logging_per_implement">Log the weight of each implement. E.g. two 12 kg dumbbells = 12 kg per dumbbell.</string>
+    <string name="detail_logging_bodyweight">Bodyweight: log added load (+) or assistance (−). Empty = bodyweight only.</string>
+    <string name="detail_logging_unilateral">Unilateral exercise: reps are counted per side, and you can log each side separately.</string>
+    <string name="detail_logging_duration">Logged by duration for each set.</string>
+    <string name="detail_logging_reps_only">Logged by repetitions only.</string>
+    <string name="detail_not_found">Exercise not found.</string>
+    <string name="detail_custom_badge">Custom</string>
+    <string name="detail_step">%1$d. %2$s</string>
+    <string name="exercise_action_edit">Edit</string>
+    <string name="exercise_delete_title">Delete exercise?</string>
+    <string name="exercise_delete_message">\"%s\" will be removed from your library. Existing workouts and past sessions stay intact.</string>
+    <string name="exercise_delete_failed">Could not delete the exercise. Please try again.</string>
+
+    <!-- Custom exercise editor -->
+    <string name="exercise_editor_name_hint">Exercise name</string>
+    <string name="exercise_editor_aliases_hint">Search aliases (optional)</string>
+    <string name="exercise_editor_aliases_helper">Other names used in the gym. Helps search find it.</string>
+    <string name="exercise_editor_section_muscles">Muscles</string>
+    <string name="exercise_editor_primary_muscles">Primary muscles</string>
+    <string name="exercise_editor_primary_helper">The first one chosen is highlighted in the library.</string>
+    <string name="exercise_editor_pick_primary">Choose primary muscles</string>
+    <string name="exercise_editor_secondary_muscles">Secondary muscles (optional)</string>
+    <string name="exercise_editor_pick_secondary">Choose secondary muscles</string>
+    <string name="exercise_editor_section_equipment">Equipment (optional)</string>
+    <string name="exercise_editor_pick_equipment">Choose equipment</string>
+    <string name="exercise_editor_none_selected">None selected</string>
+    <string name="exercise_editor_section_logging">How to log</string>
+    <string name="exercise_editor_tracking_label">Tracking type</string>
+    <string name="exercise_tracking_weight_reps">Weight and reps</string>
+    <string name="exercise_tracking_bodyweight_reps">Bodyweight (with added load or assistance)</string>
+    <string name="exercise_tracking_reps_only">Reps only</string>
+    <string name="exercise_tracking_duration">Time (duration)</string>
+    <string name="exercise_tracking_weight_duration">Weight and time</string>
+    <string name="exercise_editor_load_basis_label">Load basis</string>
+    <string name="exercise_load_basis_total">Total load (barbell, machine, or cable)</string>
+    <string name="exercise_load_basis_per_implement">Per implement (weight of each dumbbell or kettlebell)</string>
+    <string name="exercise_editor_implement_count_label">Simultaneous implements</string>
+    <string name="exercise_implement_count_two">2 implements (e.g. two dumbbells)</string>
+    <string name="exercise_implement_count_one">1 implement (e.g. one-arm row)</string>
+    <string name="exercise_editor_implement_helper">In a set you log each dumbbell\'s weight; volume multiplies by the implement count.</string>
+    <string name="exercise_editor_laterality_label">Laterality</string>
+    <string name="exercise_laterality_bilateral">Bilateral (both sides together)</string>
+    <string name="exercise_laterality_unilateral">Unilateral (one side at a time — allows L and R)</string>
+    <string name="exercise_editor_section_details">Details (optional)</string>
+    <string name="exercise_editor_description_hint">Description (optional)</string>
+    <string name="exercise_editor_instructions_hint">How to perform (optional)</string>
+    <string name="exercise_editor_instructions_helper">Write one step per line.</string>
+    <string name="exercise_editor_tips_hint">Tips (optional)</string>
+    <string name="exercise_editor_mistakes_hint">Common mistakes (optional)</string>
+    <string name="exercise_editor_notes_hint">Notes (optional)</string>
+    <string name="exercise_editor_error_name_blank">Give the exercise a name</string>
+    <string name="exercise_editor_error_no_primary">Choose at least one primary muscle</string>
+    <plurals name="exercise_editor_error_too_many_primary">
+        <item quantity="one">Choose at most %d primary muscle</item>
+        <item quantity="other">Choose at most %d primary muscles</item>
+    </plurals>
+    <plurals name="exercise_editor_error_too_many_secondary">
+        <item quantity="one">Choose at most %d secondary muscle</item>
+        <item quantity="other">Choose at most %d secondary muscles</item>
+    </plurals>
+    <plurals name="exercise_editor_error_too_many_equipment">
+        <item quantity="one">Choose at most %d equipment item</item>
+        <item quantity="other">Choose at most %d equipment items</item>
+    </plurals>
+    <string name="exercise_editor_error_load">Could not open this exercise for editing.</string>
+    <string name="exercise_editor_error_save">Could not save the exercise. Please try again.</string>
+
+    <!-- Template editor -->
+    <string name="editor_name_hint">Workout name</string>
+    <string name="editor_description_hint">Description (optional)</string>
+    <string name="editor_notes_hint">Workout notes (optional)</string>
+    <string name="editor_notes_helper">Saved on the workout and shown every time you run it.</string>
+    <string name="editor_section_exercises">Exercises</string>
+    <string name="editor_add_exercises">Add exercises</string>
+    <string name="editor_empty_exercises">Add exercises from the library. Each starts with 3 sets × 12 reps, and you can adjust everything.</string>
+    <string name="editor_discard_title">Discard changes?</string>
+    <string name="editor_discard_message">Unsaved changes will be lost.</string>
+    <string name="editor_discard">Discard</string>
+    <string name="editor_keep_editing">Keep editing</string>
+    <string name="editor_error_name_blank">Give the workout a name</string>
+    <plurals name="editor_error_name_too_long">
+        <item quantity="one">Use at most %d character</item>
+        <item quantity="other">Use at most %d characters</item>
+    </plurals>
+    <string name="editor_error_text_too_long">Text is too long</string>
+    <string name="editor_error_no_exercises">Add at least one exercise</string>
+    <plurals name="editor_error_too_many">
+        <item quantity="one">Maximum %d exercise per workout</item>
+        <item quantity="other">Maximum %d exercises per workout</item>
+    </plurals>
+    <string name="editor_error_save">Could not save. Please try again.</string>
+    <string name="editor_error_load">Could not open this workout.</string>
+    <string name="editor_exercise_options">Options for %s</string>
+    <string name="editor_edit_plan">Edit sets</string>
+    <string name="editor_move_up">Move up</string>
+    <string name="editor_moved">%1$s moved to position %2$d</string>
+    <string name="editor_move_down">Move down</string>
+    <string name="editor_remove">Remove from workout</string>
+    <string name="editor_group_with">Group with…</string>
+    <string name="editor_ungroup">Ungroup</string>
+    <string name="editor_group_intro">%s joins the group. Select at least one more exercise.</string>
+    <string name="editor_group_candidate_unsaved">%s (save workout first)</string>
+    <string name="editor_group_rest">Rest after each round (s)</string>
+    <string name="editor_group_rest_helper">Starts once every exercise in the group finishes its set. 0 = no automatic rest.</string>
+    <string name="editor_group_saved_now">Groups are saved immediately without waiting for the workout Save button.</string>
+    <string name="editor_group_confirm">Group</string>
+    <string name="editor_group_technique">Group method</string>
+    <string name="editor_group_technique_none">None (grouped only)</string>
+    <string name="editor_group_technique_title">Group method</string>
+    <string name="editor_group_technique_explain">What is this method</string>
+    <string name="editor_group_edit">Edit group…</string>
+    <string name="editor_group_edit_title">Edit group %s</string>
+    <string name="editor_group_edit_intro">Changes method and rest. Exercises and group letter stay fixed: to add or remove one, ungroup and group again.</string>
+    <string name="editor_group_edit_confirm">Save group</string>
+    <string name="editor_group_updated">Group updated</string>
+    <string name="editor_group_technique_spoken">%1$s, group %2$s method</string>
+    <plurals name="editor_group_error_too_small">
+        <item quantity="one">A group needs at least %d exercise</item>
+        <item quantity="other">A group needs at least %d exercises</item>
+    </plurals>
+    <string name="editor_group_error_unsaved">Save the workout before grouping newly added exercises.</string>
+    <string name="editor_grouped">Exercises grouped</string>
+    <string name="editor_ungrouped">Exercises ungrouped</string>
+    <string name="editor_group_exercise_name">%1$s%2$d %3$s</string>
+    <string name="editor_group_exercise_description">Group %1$s, exercise %2$d: %3$s</string>
+
+    <!-- Plan summary -->
+    <plurals name="plan_sets">
+        <item quantity="one">%d set</item>
+        <item quantity="other">%d sets</item>
+    </plurals>
+    <string name="plan_sets_reps">%1$s × %2$s reps</string>
+    <string name="plan_sets_duration">%1$s × %2$s</string>
+    <string name="plan_mixed">%s (varied values)</string>
+    <string name="plan_rest">rest %s</string>
+    <string name="plan_no_rest">no automatic rest</string>
+    <string name="plan_bodyweight">bodyweight</string>
+    <string name="plan_bodyweight_plus">bodyweight + %s</string>
+    <string name="plan_bodyweight_assisted">bodyweight − %s (assisted)</string>
+    <string name="plan_per_side">each side logged separately</string>
+    <string name="plan_group_rest">rest %s after round</string>
+
+    <!-- Loads -->
+    <string name="weight_value">%1$s %2$s</string>
+    <string name="load_per_dumbbell">%s per dumbbell</string>
+    <string name="load_per_kettlebell">%s per kettlebell</string>
+    <string name="load_per_cable">%s per cable</string>
+    <string name="load_per_implement">%s each</string>
+    <string name="duration_seconds">%d s</string>
+    <string name="duration_minutes_seconds">%1$d:%2$02d min</string>
+
+    <!-- Plan editing sheet -->
+    <string name="plan_sheet_sets_title">Sets</string>
+    <string name="plan_sheet_copy_first">Copy 1st set to all</string>
+    <string name="plan_sheet_add_set">Add set</string>
+    <string name="plan_sheet_remove_set">Remove set %d</string>
+    <string name="plan_sheet_set_number">%d</string>
+    <string name="plan_sheet_reps_hint">Reps</string>
+    <string name="plan_sheet_reps_range_hint" tools:ignore="TypographyDashes">Reps (e.g. 8 or 8-10)</string>
+    <string name="plan_sheet_duration_hint">Time (s)</string>
+    <string name="plan_sheet_technique_none">—</string>
+    <string name="plan_sheet_technique_of_set">Technique for set %d</string>
+    <string name="plan_sheet_technique_explain">What is %s</string>
+    <string name="technique_picker_title">Set technique</string>
+    <string name="technique_none_option">Normal set (no technique)</string>
+    <string name="technique_explain_title">%1$s · %2$s</string>
+    <string name="technique_understood">Got it</string>
+    <string name="plan_error_reps_format" tools:ignore="TypographyDashes">Use 8 or 8-10</string>
+    <string name="plan_error_no_sets">Keep at least one set</string>
+    <string name="plan_error_too_many_sets">Maximum sets per exercise: %d</string>
+    <string name="plan_error_technique_invalid">Technique unavailable</string>
+    <string name="plan_error_technique_unavailable">Could not load techniques right now. Close and reopen the workout to try again.</string>
+    <string name="plan_sheet_weight_bodyweight">Extra load or assistance (optional)</string>
+    <string name="plan_sheet_bodyweight_helper">Leave empty to use bodyweight only.</string>
+    <string name="plan_sheet_bodyweight_added">Added load (+)</string>
+    <string name="plan_sheet_bodyweight_assisted">Assistance (−)</string>
+    <string name="plan_sheet_rest">Rest after each set (s)</string>
+    <string name="plan_sheet_rest_helper">0 = no automatic rest timer.</string>
+    <string name="plan_sheet_rest_grouped">In this group, the group rest timer runs after each round.</string>
+    <string name="plan_sheet_side_mode">Side logging</string>
+    <string name="plan_sheet_side_combined">Same value for both sides</string>
+    <string name="plan_sheet_side_per_side">Each side separately</string>
+    <string name="plan_sheet_notes">Exercise note</string>
+    <string name="plan_sheet_notes_helper">Permanent on this workout. E.g. Bench on pin 3.</string>
+    <string name="plan_error_number">Invalid number</string>
+    <string name="plan_error_rest_range">Between 0 and %d s</string>
+    <string name="plan_error_weight">Invalid weight</string>
+    <string name="plan_error_duration_range">Between 1 and %d s</string>
+    <string name="plan_error_notes_long">Text is too long</string>
+
+    <!-- Active workout -->
+    <string name="session_start">Start workout</string>
+    <string name="session_title">Active workout</string>
+    <string name="session_resume_banner_title">You have a workout in progress</string>
+    <string name="session_resume_banner_action">Resume</string>
+    <string name="session_already_active">You already have a workout in progress. Finish it before starting another.</string>
+    <string name="session_start_failed">Could not start the workout. Please try again.</string>
+    <string name="session_action_failed">Could not save right now. Please try again.</string>
+    <string name="session_elapsed_label">Workout time</string>
+    <string name="session_paused_label">Paused</string>
+    <string name="session_pause">Pause</string>
+    <string name="session_resume">Resume</string>
+    <string name="session_finish">Finish</string>
+    <plurals name="session_progress">
+        <item quantity="one">%1$d of %2$d set</item>
+        <item quantity="other">%1$d of %2$d sets</item>
+    </plurals>
+    <string name="session_set_number">%d</string>
+    <string name="session_set_warmup_badge">WU</string>
+    <string name="session_planned">Planned: %s</string>
+    <string name="session_previous">Previous: %s</string>
+    <string name="session_weight_hint">Weight</string>
+    <string name="session_weight_hint_per_implement">%s/dumbbell</string>
+    <string name="session_reps_hint">reps</string>
+    <string name="session_reps_left_hint">L</string>
+    <string name="session_reps_right_hint">R</string>
+    <string name="session_reps_left_description">Left side repetitions</string>
+    <string name="session_reps_right_description">Right side repetitions</string>
+    <string name="session_per_side_incomplete">Fill in both sides to complete the set.</string>
+    <string name="session_duration_hint">sec</string>
+    <string name="session_confirm_set">Set %d: mark as done</string>
+    <string name="session_undo_set">Set %d: undo</string>
+    <string name="session_set_done">done</string>
+    <string name="session_set_done_hint">Uncheck to edit values</string>
+    <string name="session_add_set">Add set</string>
+    <string name="session_remove_set">Remove set %d</string>
+    <string name="session_technique_of_set">Technique for set %d</string>
+    <string name="session_segment_label">Drop %d</string>
+    <string name="session_add_segment_of_set">Add drop stage to set %d</string>
+    <string name="session_remove_segment">Remove stage %1$d of set %2$d</string>
+    <string name="session_confirm_segment">Stage %1$d of set %2$d: mark as done</string>
+    <string name="session_undo_segment">Stage %1$d of set %2$d: undo</string>
+    <string name="session_collapse">Collapse %s</string>
+    <string name="session_expand">Expand %s</string>
+    <string name="session_exercise_progress">%1$d/%2$d</string>
+    <string name="session_reps_value">%s reps</string>
+    <string name="session_reps_per_side">L %1$s / R %2$s</string>
+    <string name="session_duration_value">%d s</string>
+    <string name="session_weight_value">%1$s %2$s</string>
+    <string name="session_weight_per_implement_value">%1$s %2$s/dumbbell</string>
+    <string name="session_rest_title">Rest</string>
+    <string name="session_rest_minus">−15 s</string>
+    <string name="session_rest_plus_15">+15 s</string>
+    <string name="session_rest_plus_30">+30 s</string>
+    <string name="session_rest_skip">Skip</string>
+    <string name="session_rest_over">Rest finished</string>
+    <string name="session_rest_spoken">Rest: %s</string>
+    <string name="session_notification_channel">Active workout</string>
+    <string name="session_notification_channel_description">Shows workout elapsed time and rest countdown while you train.</string>
+    <string name="session_notification_open">Open</string>
+
+    <!-- Finish -->
+    <string name="finish_title">Finish workout?</string>
+    <string name="finish_nothing_recorded">No sets were logged. You can go back and log sets, or discard the workout.</string>
+    <plurals name="finish_will_complete">
+        <item quantity="one">%d filled set will be marked as done.</item>
+        <item quantity="other">%d filled sets will be marked as done.</item>
+    </plurals>
+    <plurals name="finish_will_skip_partial">
+        <item quantity="one">%d set is partially filled and will stay incomplete (its values remain saved).</item>
+        <item quantity="other">%d sets are partially filled and will stay incomplete (their values remain saved).</item>
+    </plurals>
+    <plurals name="finish_segments_resolved">
+        <item quantity="one">%d drop-set stage will also be resolved.</item>
+        <item quantity="other">%d drop-set stages will also be resolved.</item>
+    </plurals>
+    <plurals name="finish_will_skip_empty">
+        <item quantity="one">%d empty set will be marked incomplete.</item>
+        <item quantity="other">%d empty sets will be marked incomplete.</item>
+    </plurals>
+    <plurals name="finish_already_done">
+        <item quantity="one">%d logged set goes into history.</item>
+        <item quantity="other">%d logged sets go into history.</item>
+    </plurals>
+    <string name="finish_confirm">Finish</string>
+    <string name="finish_back">Back</string>
+    <string name="finish_discard">Discard workout</string>
+    <string name="finish_discard_title">Discard this workout?</string>
+    <string name="finish_discard_message">The workout leaves your list and will not be saved to history. Logged sets will be lost.</string>
+    <string name="finish_failed">Could not finish right now. Please try again.</string>
+    <string name="summary_title">Workout completed</string>
+    <string name="summary_duration">Duration: %1$s (effective %2$s)</string>
+    <string name="summary_sets">Sets completed: %1$d · reps: %2$d</string>
+    <string name="summary_volume">Volume: %s</string>
+    <plurals name="summary_outside_volume">
+        <item quantity="one">%d set excluded from volume</item>
+        <item quantity="other">%d sets excluded from volume</item>
+    </plurals>
+    <string name="summary_rating_question">How was the workout?</string>
+    <string name="summary_rating_optional">Optional. Tap again to clear.</string>
+    <string name="summary_rating_1">1</string>
+    <string name="summary_rating_2">2</string>
+    <string name="summary_rating_3">3</string>
+    <string name="summary_rating_4">4</string>
+    <string name="summary_rating_5">5</string>
+    <string name="summary_rating_spoken">Rate %1$d of %2$d</string>
+    <string name="summary_close">Close</string>
+
+    <!-- History -->
+    <string name="history_empty_title">No workouts in history</string>
+    <string name="history_empty_body">When you finish a workout, it appears here with duration, exercises, and sets.</string>
+    <string name="calendar_previous_month">Previous month</string>
+    <string name="calendar_next_month">Next month</string>
+    <plurals name="calendar_trained_days">
+        <item quantity="one">%d training day this month</item>
+        <item quantity="other">%d training days this month</item>
+    </plurals>
+    <string name="calendar_day_trained">%s · trained</string>
+    <string name="calendar_day_free">%s · rest day</string>
+    <string name="history_filtered_by_day">Showing %s</string>
+    <string name="history_show_all_days">Show all</string>
+    <string name="history_empty_day">No sessions on this day.</string>
+    <string name="history_session_options">Session options</string>
+    <string name="history_session_options_of">Options for \"%s\"</string>
+    <string name="history_delete_action">Delete from history</string>
+    <string name="history_delete_title">Delete this session?</string>
+    <string name="history_delete_message">\"%s\" leaves your history and stops counting in your stats. The workout template stays in the Workouts tab.</string>
+    <string name="history_delete_failed">Could not delete. Please try again.</string>
+    <string name="history_day_today">Today</string>
+    <string name="history_day_yesterday">Yesterday</string>
+    <string name="history_detail_title">Session</string>
+    <string name="history_session_date">%1$s · %2$s</string>
+    <string name="history_open_session">Open session on %1$s</string>
+    <string name="history_effective_time">%s effective</string>
+    <string name="history_time_under_tension">Time under tension: %s</string>
+    <string name="history_no_volume">No load volume in this session</string>
+    <string name="history_exercises_title">Exercises</string>
+    <string name="history_exercise_no_volume">No load volume</string>
+    <string name="history_set_planned">Planned: %s</string>
+    <string name="history_set_skipped">Not done</string>
+    <string name="history_set_no_value">—</string>
+    <string name="history_rating_failed">Could not save rating.</string>
+    <string name="history_note_label">Notes</string>
+    <string name="history_note_hint">How it felt, what hurt, what to change next time…</string>
+    <string name="history_note_failed">Could not save note.</string>
+
+    <!-- Progress -->
+    <string name="progress_week">Week</string>
+    <string name="progress_month">Month</string>
+    <string name="progress_custom">Range</string>
+    <string name="progress_custom_title">Choose both dates</string>
+    <string name="progress_previous_period">Previous period</string>
+    <string name="progress_next_period">Next period</string>
+    <string name="progress_range">%1$s – %2$s</string>
+    <plurals name="progress_sessions">
+        <item quantity="one">%d workout</item>
+        <item quantity="other">%d workouts</item>
+    </plurals>
+    <string name="progress_sets">Sets completed: %1$d · reps: %2$d</string>
+    <plurals name="progress_warm_ups">
+        <item quantity="one">Of those, %d was a warm-up</item>
+        <item quantity="other">Of those, %d were warm-ups</item>
+    </plurals>
+    <string name="progress_volume">Load volume: %s</string>
+    <string name="progress_no_volume">No load volume in this period</string>
+    <string name="progress_effective_time">Effective time: %s</string>
+    <string name="progress_chart_title">Period chart</string>
+    <string name="progress_measure_volume">Volume</string>
+    <string name="progress_measure_sets">Sets</string>
+    <string name="progress_measure_reps">Reps</string>
+    <string name="progress_chart_volume">Load volume per workout</string>
+    <string name="progress_chart_sets">Sets per workout</string>
+    <string name="progress_chart_reps">Reps per workout</string>
+    <string name="progress_chart_reading">%1$s · %2$s</string>
+    <string name="progress_chart_needs_two">A chart needs at least two workouts in the period. With only one there is no trend to show.</string>
+    <string name="progress_chart_no_volume">No workout in this period had load volume (§9). Check sets and reps instead.</string>
+    <plurals name="progress_chart_spoken">
+        <item quantity="one">%1$s. %2$d workout, on %3$s. Value %5$s.</item>
+        <item quantity="other">%1$s. %2$d workouts, from %3$s to %4$s. From lowest, %5$s, to highest, %6$s.</item>
+    </plurals>
+    <string name="progress_muscles_title">Sets per muscle group</string>
+    <string name="progress_muscles_note">Warm-ups are excluded. One set counts for every muscle the exercise trains, so these numbers do not add up to total sets: each shows how much work that muscle received.</string>
+    <plurals name="progress_muscle_primary">
+        <item quantity="one">%d set as primary</item>
+        <item quantity="other">%d sets as primary</item>
+    </plurals>
+    <plurals name="progress_muscle_secondary">
+        <item quantity="one">%d set as secondary</item>
+        <item quantity="other">%d sets as secondary</item>
+    </plurals>
+    <string name="progress_muscle_spoken">%1$s: %2$s</string>
+    <string name="progress_empty_period">No workouts in this period.</string>
+    <string name="progress_empty_title">Nothing to measure yet</string>
+    <string name="progress_empty_body">Finish a workout and this screen will show your weekly totals and sets per muscle group.</string>
+    <string name="history_load_failed">Could not open this session.</string>
+
+    <!-- Comparison with previous session -->
+    <string name="history_comparison_title">Comparison with previous session</string>
+    <string name="history_comparison_by_exercise">Exercise by exercise</string>
+    <plurals name="history_comparison_show_sets">
+        <item quantity="one">View %d set</item>
+        <item quantity="other">View %d sets</item>
+    </plurals>
+    <string name="history_comparison_hide_sets">Hide sets</string>
+    <string name="history_comparison_added">Only in this session: %s</string>
+    <string name="history_comparison_dropped">In previous session only: %s</string>
+    <string name="history_comparison_set_number">Set %d</string>
+    <string name="history_comparison_set_spoken">%1$s: previously %2$s, now %3$s. %4$s</string>
+    <string name="history_comparison_set_absent">none</string>
+    <string name="history_comparison_no_change_to_show">no load change to show</string>
+    <string name="history_comparison_subtitle">Previous: %s</string>
+    <string name="history_comparison_none">First time doing this workout: no previous session to compare.</string>
+    <string name="history_comparison_volume">Volume</string>
+    <string name="history_comparison_sets">Sets</string>
+    <string name="history_comparison_reps">Reps</string>
+    <string name="history_comparison_time">Effective time</string>
+    <string name="history_comparison_line">%1$s: %2$s (%3$s)</string>
+    <string name="history_comparison_up">↑</string>
+    <string name="history_comparison_down">↓</string>
+    <string name="history_comparison_same">=</string>
+    <string name="history_comparison_change_percent">%1$s %2$s · %3$s</string>
+    <string name="history_comparison_change_absolute">%1$s %2$s</string>
+    <string name="history_comparison_percent_value">%s%%</string>
+    <string name="history_comparison_unchanged">unchanged</string>
+    <string name="history_comparison_direction_up">increased</string>
+    <string name="history_comparison_direction_down">decreased</string>
+    <string name="history_comparison_direction_same">no change</string>
+
+    <!-- Settings -->
+    <string name="settings_workout">Workout</string>
+    <string name="settings_rest_default">Default rest (s)</string>
+    <string name="settings_rest_default_helper">Applied when adding an exercise to a workout. You can override rest per exercise.</string>
+    <string name="settings_rest_sound">Sound when rest finishes</string>
+    <string name="settings_rest_vibration">Vibrate when rest finishes</string>
+    <string name="settings_rest_alerts_helper">Applies to the rest timer during an active workout.</string>
+    <string name="settings_prefill_previous">Pre-fill from previous session</string>
+    <string name="settings_prefill_previous_helper">Suggests weight and reps from your last session in empty fields. Nothing counts until you confirm the set.</string>
+    <string name="settings_rest_invalid">Between 0 and %d s</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_theme_system">Follow system</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_units">Weight unit</string>
+    <string name="settings_unit_kg">Kilograms (kg)</string>
+    <string name="settings_unit_lb">Pounds (lb)</string>
+    <string name="settings_units_helper">Loads are stored in grams and displayed in the chosen unit.</string>
+    <string name="settings_about">About</string>
+    <string name="settings_version">Version %1$s (%2$d)</string>
+    <string name="settings_credits">Icons: Material Design (Google), Apache 2.0 license. Exercise texts: original content.</string>
+
+    <!-- Exercise progress -->
+    <string name="exercise_progress_title">Progress</string>
+    <string name="exercise_progress_open">View my progress</string>
+    <string name="exercise_progress_failed">Could not load progress for this exercise.</string>
+    <string name="exercise_progress_empty_title">You haven\'t done this exercise yet</string>
+    <string name="exercise_progress_empty_body">Once it appears in a finished workout, this screen shows session-by-session data and personal records.</string>
+    <plurals name="exercise_progress_sessions">
+        <item quantity="one">%d session</item>
+        <item quantity="other">%d sessions</item>
+    </plurals>
+    <string name="exercise_progress_span">%1$s · from %2$s to %3$s</string>
+    <string name="exercise_progress_span_single">%1$s · %2$s</string>
+
+    <string name="exercise_progress_records_title">Personal records</string>
+    <string name="exercise_progress_records_scope">Calculated across all history, regardless of the filter below. Warm-ups and incomplete sets are excluded.</string>
+    <string name="exercise_progress_record_max_load">Heaviest load</string>
+    <string name="exercise_progress_record_set_volume">Highest set volume</string>
+    <string name="exercise_progress_record_session_volume">Highest session volume</string>
+    <string name="exercise_progress_record_value">%1$s · %2$s</string>
+    <string name="exercise_progress_record_baseline">baseline</string>
+    <string name="exercise_progress_record_spoken">%1$s: %2$s</string>
+    <string name="exercise_progress_no_records">This exercise does not log external load, so there are no load or volume records. Session reps are shown below.</string>
+    <string name="exercise_progress_reps_title">Most reps by weight</string>
+    <plurals name="exercise_progress_reps">
+        <item quantity="one">%d rep</item>
+        <item quantity="other">%d reps</item>
+    </plurals>
+    <plurals name="exercise_progress_more_loads">
+        <item quantity="one">And %d more load outside this list.</item>
+        <item quantity="other">And %d more loads outside this list.</item>
+    </plurals>
+
+    <string name="exercise_progress_chart_title">Chart</string>
+    <string name="exercise_progress_measure_load">Load</string>
+    <string name="exercise_progress_measure_volume">Volume</string>
+    <string name="exercise_progress_measure_reps">Reps</string>
+    <string name="exercise_progress_chart_load">Heaviest load per session</string>
+    <string name="exercise_progress_chart_load_per_implement">Heaviest load per session, per dumbbell</string>
+    <string name="exercise_progress_chart_volume">Load volume per session</string>
+    <string name="exercise_progress_chart_reps">Reps per session</string>
+    <string name="exercise_progress_chart_reading">%1$s · %2$s</string>
+    <string name="exercise_progress_chart_reading_record">%1$s · %2$s · record</string>
+    <string name="exercise_progress_chart_halo">The ringed point is the session that holds the record for this metric.</string>
+    <string name="exercise_progress_chart_needs_two">A chart needs at least two sessions. With only one there is no trend to show.</string>
+    <string name="exercise_progress_chart_no_volume">This exercise has no load volume (§9), so there is no line to draw here. Check reps instead.</string>
+    <string name="exercise_progress_chart_no_load">This exercise does not log load. Check reps instead.</string>
+    <string name="exercise_progress_chart_mixed_basis">This exercise was logged with different load bases: per dumbbell in some sessions and total in others. Those numbers are not comparable, so no honest load line can be drawn. Volume and reps remain comparable.</string>
+    <plurals name="exercise_progress_chart_spoken">
+        <item quantity="one">%1$s. %2$d session, on %3$s. Value %5$s.</item>
+        <item quantity="other">%1$s. %2$d sessions, from %3$s to %4$s. From lowest, %5$s, to highest, %6$s.</item>
+    </plurals>
+    <string name="exercise_progress_sessions_title">Session by session</string>
+    <string name="exercise_progress_window_label">Recent sessions</string>
+    <string name="exercise_progress_window_all">All</string>
+    <plurals name="exercise_progress_window_last">
+        <item quantity="one">Last %d session</item>
+        <item quantity="other">Last %d sessions</item>
+    </plurals>
+    <string name="exercise_progress_window_all_spoken">All sessions</string>
+    <plurals name="exercise_progress_showing">
+        <item quantity="one">Showing %1$d of %2$d session.</item>
+        <item quantity="other">Showing the last %1$d of %2$d sessions.</item>
+    </plurals>
+    <string name="exercise_progress_point_sets">Sets: %1$d · reps: %2$d</string>
+    <string name="exercise_progress_point_max_load">Heaviest load: %s</string>
+    <string name="exercise_progress_point_volume">Volume: %s</string>
+    <string name="exercise_progress_point_no_load">No load logged</string>
+    <string name="exercise_progress_point_no_volume">No load volume</string>
+    <string name="exercise_progress_point_record">Record</string>
+    <string name="exercise_progress_point_spoken">%1$s. %2$s</string>
+
+    <!-- Body weight -->
+    <string name="body_weight_title">Body weight</string>
+    <string name="body_weight_add">Log weight</string>
+    <string name="body_weight_edit">Edit entry</string>
+    <string name="body_weight_empty_title">No body weight entries</string>
+    <string name="body_weight_empty_body">Log your weight over time to track the trend on the chart.</string>
+    <string name="body_weight_latest_title">Latest entry</string>
+    <string name="body_weight_baseline">First measurement</string>
+    <string name="body_weight_delta_up">↑ +%1$s since %2$s</string>
+    <string name="body_weight_delta_down">↓ −%1$s since %2$s</string>
+    <string name="body_weight_delta_same">= No change since %s</string>
+    <string name="body_weight_summary_scope">Showing the latest entry across all history, regardless of the filter below.</string>
+    <string name="body_weight_window_label">Recent entries</string>
+    <plurals name="body_weight_window_last">
+        <item quantity="one">Last %d entry</item>
+        <item quantity="other">Last %d entries</item>
+    </plurals>
+    <string name="body_weight_window_all_spoken">All entries</string>
+    <plurals name="body_weight_showing">
+        <item quantity="one">Showing %1$d of %2$d entry.</item>
+        <item quantity="other">Showing the last %1$d of %2$d entries.</item>
+    </plurals>
+    <string name="body_weight_chart_title">Chart</string>
+    <string name="body_weight_chart_caption">Body weight (%s)</string>
+    <string name="body_weight_chart_reading">%1$s · %2$s</string>
+    <string name="body_weight_chart_needs_two">A chart needs at least two entries in the selected range.</string>
+    <plurals name="body_weight_chart_spoken">
+        <item quantity="one">Body weight. %1$d entry, on %2$s. Value %4$s.</item>
+        <item quantity="other">Body weight. %1$d entries, from %2$s to %3$s. From lowest, %4$s, to highest, %5$s.</item>
+    </plurals>
+    <string name="body_weight_history_title">History</string>
+    <string name="body_weight_more_options">More options for entry on %s</string>
+    <string name="body_weight_action_edit">Edit</string>
+    <string name="body_weight_action_delete">Delete</string>
+    <string name="body_weight_delete_title">Delete entry?</string>
+    <string name="body_weight_delete_message">The entry of %1$s on %2$s will be removed from your history.</string>
+    <string name="body_weight_saved">Weight logged</string>
+    <string name="body_weight_updated">Entry updated</string>
+    <string name="body_weight_deleted">Entry deleted</string>
+    <string name="body_weight_operation_failed">Could not complete the action. Please try again.</string>
+    <string name="body_weight_sheet_weight">Weight</string>
+    <string name="body_weight_sheet_date">Date</string>
+    <string name="body_weight_sheet_notes">Notes (optional)</string>
+    <string name="body_weight_error_weight_required">Enter weight.</string>
+    <string name="body_weight_error_weight_invalid">Invalid number.</string>
+    <string name="body_weight_error_weight_range">Enter a weight between %1$s and %2$s.</string>
+    <string name="body_weight_error_notes_long">Character limit: %d.</string>
+
+    <!-- Personal record history -->
+    <string name="pr_badge">PR</string>
+    <string name="pr_baseline_badge">Baseline</string>
+    <string name="pr_type_max_reps_at_weight">Most reps at %s</string>
+    <string name="pr_type_est_1rm">Estimated 1RM</string>
+    <string name="summary_record_line">• %1$s — %2$s: %3$s</string>
+    <plurals name="summary_records_achieved">
+        <item quantity="one">%d new personal record (PR)</item>
+        <item quantity="other">%d new personal records (PR)</item>
+    </plurals>
+    <plurals name="summary_records_more">
+        <item quantity="one">And %d more record in this workout.</item>
+        <item quantity="other">And %d more records in this workout.</item>
+    </plurals>
+    <plurals name="history_records_title">
+        <item quantity="one">%d new personal record</item>
+        <item quantity="other">%d new personal records</item>
+    </plurals>
+    <string name="history_record_line">%1$s — %2$s: %3$s</string>
+    <string name="history_exercise_pr_spoken">New personal record on this exercise</string>
+    <string name="exercise_progress_pr_history_title">Record history</string>
+    <string name="exercise_progress_pr_history_subtitle">Every personal record milestone logged over time, regardless of the filter below.</string>
+    <string name="exercise_progress_pr_history_detail">%1$s · %2$s</string>
+    <string name="exercise_progress_pr_history_spoken_pr">%1$s: %2$s. Personal record.</string>
+    <string name="exercise_progress_pr_history_spoken_baseline">%1$s: %2$s. Baseline.</string>
+    <plurals name="exercise_progress_pr_history_show_all">
+        <item quantity="one">View %d entry</item>
+        <item quantity="other">View all %d entries</item>
+    </plurals>
+    <string name="exercise_progress_pr_history_show_less">Show less</string>
+
+    <!-- Routine reminders -->
+    <string name="routine_reminder_channel">Workout reminders</string>
+    <string name="routine_reminder_channel_description">Notifications for planned workouts in your routine</string>
+    <string name="routine_reminder_title">Today\'s workout: %1$s</string>
+    <string name="routine_reminder_body_scheduled">Scheduled for %1$s. Tap to open FlowGym.</string>
+    <string name="routine_reminder_body_default">Tap to open FlowGym and start your planned workout.</string>
+    <string name="routine_workout_fallback">Workout</string>
+
+    <!-- Routines, Next workout, Consistency vs Adherence, Goals -->
+    <string name="routine_list_title">Routines</string>
+    <string name="routine_editor_title">Routine</string>
+    <string name="routine_editor_new_title">New routine</string>
+    <string name="routine_editor_edit_title">Edit routine</string>
+
+    <string name="home_routine_manage">Manage routines</string>
+    <string name="home_routine_setup">Set up routine</string>
+    <string name="home_routine_kind_weekly">Fixed weekly</string>
+    <string name="home_routine_kind_cycle">%d-day cycle</string>
+    <string name="home_routine_meta">%1$s · %2$s</string>
+    <string name="home_routine_starts_on">Starts on %1$s (%2$s)</string>
+    <string name="home_routine_today_workout">Today: %1$s (pending)</string>
+    <string name="home_routine_today_completed">Today: %1$s (completed)</string>
+    <string name="home_routine_today_skipped">Today: %1$s (skipped)</string>
+    <string name="home_routine_today_rest">Today: planned rest</string>
+    <string name="home_routine_today_rescheduled">Today: rest (rescheduled)</string>
+    <string name="home_routine_next_today">Next: %1$s (today)</string>
+    <plurals name="home_routine_next_in_days">
+        <item quantity="one">In %1$d day · %2$s</item>
+        <item quantity="other">In %1$d days · %2$s</item>
+    </plurals>
+    <string name="home_routine_action_start">Start %1$s</string>
+    <string name="home_routine_action_advance">Pull forward</string>
+    <string name="home_routine_action_reschedule">Reschedule</string>
+    <string name="home_routine_action_skip">Skip today</string>
+    <string name="home_routine_action_different">Different workout</string>
+    <string name="home_routine_active_session_conflict">A workout is already in progress. Finish or discard it before starting another.</string>
+    <string name="home_routine_no_templates_for_different">Create at least one workout in My workouts to pick another.</string>
+    <string name="home_routine_reschedule_title">Shift schedule by how many days?</string>
+    <plurals name="home_routine_reschedule_days">
+        <item quantity="one">+%d day</item>
+        <item quantity="other">+%d days</item>
+    </plurals>
+    <string name="home_routine_different_pick_title">Choose another workout</string>
+    <string name="home_routine_different_mode_title">How to log %1$s?</string>
+    <string name="home_routine_different_substitute">Substitute today\'s planned workout</string>
+    <string name="home_routine_different_extra">Log as extra workout (keeps schedule)</string>
+    <string name="home_routine_preview_title">Schedule preview</string>
+    <string name="home_routine_preview_confirm">Apply change</string>
+    <string name="home_routine_preview_confirm_start">Confirm and start</string>
+    <string name="home_routine_preview_skip_note">Skipping breaks the adherence streak without shifting upcoming cycle days.</string>
+    <string name="home_routine_preview_no_change">No visible changes in the next 7 days.</string>
+    <string name="home_routine_preview_day_changed">%1$s: %2$s → %3$s</string>
+    <string name="home_routine_preview_day_same">%1$s: %2$s</string>
+    <string name="home_routine_slot_rest">Rest</string>
+    <string name="home_routine_slot_rescheduled">Rest (rescheduled)</string>
+    <string name="home_routine_slot_skipped">%1$s (skipped)</string>
+    <string name="home_routine_slot_completed">%1$s (completed)</string>
+    <string name="home_routine_slot_substituted">%1$s (substituted)</string>
+
+    <string name="home_metrics_title">Frequency</string>
+    <string name="home_consistency_title">Consistency</string>
+    <string name="home_consistency_empty">No completed workouts yet.</string>
+    <string name="home_consistency_summary">Current streak: %1$s · Best: %2$s · This week: %3$s</string>
+    <string name="home_adherence_title">Routine adherence</string>
+    <string name="home_adherence_undecided">No decided days in this routine yet. Percentages appear after your first completed workout, respected rest day, or miss.</string>
+    <string name="home_adherence_summary">%1$d%% on plan (%2$d%% on workouts) · Streak: %3$s</string>
+    <string name="home_adherence_breakdown">Done: %1$d · Rests kept: %2$d · Skipped: %3$d · Missed: %4$d</string>
+    <plurals name="home_adherence_extras">
+        <item quantity="one">%d extra workout</item>
+        <item quantity="other">%d extra workouts</item>
+    </plurals>
+    <plurals name="home_adherence_rescheduled">
+        <item quantity="one">%d rescheduled day</item>
+        <item quantity="other">%d rescheduled days</item>
+    </plurals>
+    <string name="home_adherence_optional_notes">%1$s · %2$s</string>
+    <plurals name="home_days_count">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
+    <plurals name="home_sessions_count">
+        <item quantity="one">%d workout</item>
+        <item quantity="other">%d workouts</item>
+    </plurals>
+    <plurals name="home_weeks_count">
+        <item quantity="one">%d week</item>
+        <item quantity="other">%d weeks</item>
+    </plurals>
+
+    <string name="home_goal_title">Weekly goal</string>
+    <string name="home_goal_empty">No weekly goal set.</string>
+    <string name="home_goal_set">Set goal</string>
+    <string name="home_goal_edit">Edit goal</string>
+    <string name="home_goal_clear">Remove</string>
+    <string name="home_goal_progress">Workouts this week: %1$d of %2$d</string>
+    <string name="home_goal_status_met">Goal met this week</string>
+    <string name="home_goal_status_in_progress">Week in progress</string>
+    <string name="home_goal_streak">Goal streak: %1$s (best: %2$s)</string>
+    <string name="home_goal_dialog_title">Weekly workouts goal</string>
+    <string name="home_goal_dialog_hint">Workouts per week</string>
+    <string name="home_goal_dialog_helper">Between 1 and 14 workouts per week</string>
+    <string name="home_goal_error_range">Enter a whole number between 1 and 14.</string>
+    <string name="home_goal_clear_title">Remove weekly goal?</string>
+    <string name="home_goal_clear_message">The current goal will be deactivated without deleting your workout history.</string>
+
+    <string name="routine_list_empty_title">No routines created</string>
+    <string name="routine_list_empty_body">Build a fixed weekly routine or a day cycle to organize your next workout and receive reminders.</string>
+    <string name="routine_list_create">Create routine</string>
+    <string name="routine_badge_active">Active</string>
+    <string name="routine_action_activate">Activate</string>
+    <string name="routine_action_deactivate">Deactivate</string>
+    <string name="routine_action_edit">Edit</string>
+    <string name="routine_action_delete">Delete</string>
+    <string name="routine_delete_title">Delete routine?</string>
+    <string name="routine_delete_message">Routine \"%1$s\" will be removed. Past sessions stay intact in history.</string>
+    <string name="routine_reminder_summary_on">Reminder at %1$s (%2$d min before)</string>
+    <string name="routine_reminder_summary_off">Reminder off</string>
+    <plurals name="routine_cycle_days_count">
+        <item quantity="one">%d-day cycle</item>
+        <item quantity="other">%d-day cycle</item>
+    </plurals>
+    <plurals name="routine_workout_days_count">
+        <item quantity="one">%d workout day</item>
+        <item quantity="other">%d workout days</item>
+    </plurals>
+    <string name="routine_summary_line">%1$s · %2$s · %3$s</string>
+
+    <string name="routine_editor_name_hint">Routine name</string>
+    <string name="routine_editor_kind_label">Schedule type</string>
+    <string name="routine_editor_kind_weekly">Fixed weekly</string>
+    <string name="routine_editor_kind_cycle">N-day cycle</string>
+    <string name="routine_editor_anchor_label">Anchor date: %1$s</string>
+    <string name="routine_editor_anchor_picker_title">Select anchor date</string>
+    <string name="routine_editor_slots_label">Routine days</string>
+    <string name="routine_editor_add_day">+ Cycle day</string>
+    <string name="routine_editor_remove_day">− Day</string>
+    <string name="routine_editor_day_number">Day %d</string>
+    <string name="routine_editor_slot_rest">Rest</string>
+    <string name="routine_editor_slot_pick_title">Choose workout for %1$s</string>
+    <string name="routine_editor_no_templates">Create workouts in the Workouts tab to link them here (only Rest is available for now).</string>
+    <string name="routine_editor_reminder_toggle">Enable reminder on workout days</string>
+    <string name="routine_editor_reminder_time_hint">Time (HH:mm)</string>
+    <string name="routine_editor_reminder_time_helper">Example: 07:30</string>
+    <string name="routine_editor_reminder_lead_hint">Lead time (minutes)</string>
+    <string name="routine_editor_reminder_lead_helper">Between 0 and 720 minutes</string>
+    <string name="routine_editor_active_toggle">Make this the active routine on Home</string>
+    <string name="routine_editor_save">Save routine</string>
+    <string name="routine_editor_error_name">Enter a name up to 80 characters.</string>
+    <string name="routine_editor_error_no_workout">Pick at least one workout day before saving.</string>
+    <string name="routine_editor_error_time">Enter a valid time in HH:mm format.</string>
+    <string name="routine_editor_error_lead">Enter a lead time between 0 and 720 minutes.</string>
+    <string name="routine_error_action_failed">Could not complete the operation.</string>
+
+    <string name="weekday_mon">Monday</string>
+    <string name="weekday_tue">Tuesday</string>
+    <string name="weekday_wed">Wednesday</string>
+    <string name="weekday_thu">Thursday</string>
+    <string name="weekday_fri">Friday</string>
+    <string name="weekday_sat">Saturday</string>
+    <string name="weekday_sun">Sunday</string>
+
+    <!-- Exercise techniques & Achievements -->
+    <string name="plan_sheet_exercise_technique_label">Exercise technique</string>
+    <string name="plan_sheet_exercise_technique_none">None (standard)</string>
+    <string name="session_exercise_technique_meta">%1$s · %2$s</string>
+
+    <string name="achievement_badge">ACHIEVEMENT</string>
+    <string name="summary_achievement_line">• %1$s — %2$s</string>
+    <plurals name="summary_achievements_unlocked">
+        <item quantity="one">%d achievement unlocked</item>
+        <item quantity="other">%d achievements unlocked</item>
+    </plurals>
+    <plurals name="summary_achievements_more">
+        <item quantity="one">And %d more achievement in this workout.</item>
+        <item quantity="other">And %d more achievements in this workout.</item>
+    </plurals>
+    <plurals name="history_achievements_title">
+        <item quantity="one">%d achievement unlocked</item>
+        <item quantity="other">%d achievements unlocked</item>
+    </plurals>
+    <string name="history_achievement_line">%1$s — %2$s</string>
+
+    <string name="achievements_title">Achievements</string>
+    <string name="achievements_summary_count">Medals unlocked: %1$d of %2$d</string>
+    <string name="achievements_category_all">All</string>
+    <string name="achievements_category_strength">Strength</string>
+    <string name="achievements_category_consistency">Consistency</string>
+    <string name="achievements_category_adherence">Adherence</string>
+    <string name="achievements_category_volume">Volume</string>
+    <string name="achievements_category_experience">Experience</string>
+    <string name="achievements_category_records">Records</string>
+    <string name="achievements_tier_locked">Locked</string>
+    <string name="achievements_completed">Platinum completed</string>
+    <string name="achievements_next_goal">Next (%1$s): %2$s / %3$s</string>
+    <string name="achievements_empty">No achievements found in this category.</string>
+
+    <!-- Estimated 1RM, Bioimpedance, Settings §16 -->
+    <string name="exercise_progress_est_1rm_value">%1$s (estimated · Epley, %2$s × %3$d) · %4$s</string>
+    <string name="exercise_progress_est_1rm_unavailable">Unavailable (only sets over 10 reps)</string>
+
+    <string name="body_bio_toggle">Bioimpedance (optional)</string>
+    <string name="body_bio_state_expanded">Expanded</string>
+    <string name="body_bio_state_collapsed">Collapsed</string>
+    <string name="body_bio_fat_pct">Body fat (%)</string>
+    <string name="body_bio_muscle_mass">Muscle mass</string>
+    <string name="body_bio_lean_mass">Lean mass</string>
+    <string name="body_bio_fat_mass">Fat mass</string>
+    <string name="body_bio_water_pct">Water (%)</string>
+    <string name="body_bio_visceral_fat">Visceral fat (level)</string>
+    <string name="body_bio_invalid_number">Invalid numeric value.</string>
+    <string name="body_bio_out_of_range">Enter a value between %1$s and %2$s.</string>
+    <string name="body_bio_item_pct">%1$s: %2$s%%</string>
+    <string name="body_bio_item_level">%1$s: %2$s</string>
+    <string name="body_bio_item_mass">%1$s: %2$s</string>
+
+    <string name="settings_ui_scale">Interface size</string>
+    <string name="settings_ui_scale_compact">Compact</string>
+    <string name="settings_ui_scale_default">Default</string>
+    <string name="settings_ui_scale_expanded">Expanded</string>
+    <string name="settings_post_set_advance">Advance focus after completing a set</string>
+    <string name="settings_post_set_advance_helper">Scrolls to the next pending set when confirmed.</string>
+    <string name="settings_routine_reminders_enabled">Routine reminder notifications</string>
+    <string name="settings_routine_reminders_helper">Controls scheduled reminders for workout days in the active routine.</string>
+
+    <!-- Account and sync -->
+    <string name="settings_account_section">Account and sync</string>
+    <string name="settings_account_offline">Offline mode (data saved on this device only)</string>
+    <string name="settings_account_signed_in">Signed in: %1$s</string>
+    <string name="settings_account_last_sync">Last sync: %1$s</string>
+    <string name="settings_account_never_synced">Not synced yet</string>
+    <string name="settings_account_sync_line">%1$s · %2$s</string>
+    <plurals name="settings_account_pending">
+        <item quantity="one">%d pending change</item>
+        <item quantity="other">%d pending changes</item>
+    </plurals>
+    <plurals name="settings_account_conflicts">
+        <item quantity="one">View %d sync conflict</item>
+        <item quantity="other">View %d sync conflicts</item>
+    </plurals>
+    <string name="settings_account_register">Create account</string>
+    <string name="settings_account_login">Sign in</string>
+    <string name="settings_account_google">Sign in with Google</string>
+    <string name="settings_account_sync_now">Sync now</string>
+    <string name="settings_account_syncing">Syncing…</string>
+    <string name="settings_account_logout">Sign out</string>
+    <string name="account_dialog_server">Server (HTTPS)</string>
+    <string name="account_dialog_email">Email</string>
+    <string name="account_dialog_password">Password (min. 8 characters)</string>
+    <string name="account_dialog_display_name">Name (optional)</string>
+    <string name="account_dialog_google_token">Google ID Token</string>
+    <string name="account_dialog_merge_title">You already have data on this device</string>
+    <string name="account_dialog_merge_message">Do you want to merge your local workouts and logs into this account, or keep them in a separate local profile?</string>
+    <string name="account_dialog_merge_confirm">Merge local data</string>
+    <string name="account_dialog_merge_separate">Keep separate profile</string>
+    <string name="account_dialog_logout_title">Sign out</string>
+    <string name="account_dialog_logout_message">Synced data stays on the server. What should happen to the data on this device?</string>
+    <string name="account_dialog_logout_wipe">Remove from this device</string>
+    <string name="account_dialog_logout_keep">Keep local copy</string>
+    <string name="account_dialog_conflicts_title">Sync conflicts</string>
+    <string name="account_dialog_conflicts_empty">No pending conflicts.</string>
+    <string name="account_dialog_conflict_resolve">Mark as resolved</string>
+    <string name="account_feedback_registered">Account created and synced.</string>
+    <string name="account_feedback_signed_in">Signed in and synced.</string>
+    <string name="account_feedback_synced">Sync complete.</string>
+    <string name="account_feedback_logged_out">Signed out.</string>
+    <string name="account_feedback_auth_expired">Session expired. Sign in again to sync.</string>
+    <string name="account_feedback_required_fields">Fill in the required fields.</string>
+
+    <!-- Sharing -->
+    <string name="share_action">Share</string>
+    <string name="share_import_menu">Import</string>
+    <string name="share_import_title">Import workout or routine</string>
+    <string name="share_publish_title">Share \"%s\"</string>
+    <string name="share_privacy_notice">Session history, personal records, body weight, and private data are never included.</string>
+    <string name="share_include_weights">Include planned weights</string>
+    <string name="share_include_notes">Include notes</string>
+    <string name="share_generate_button">Generate link and code</string>
+    <string name="share_generating">Generating link…</string>
+    <string name="share_code_label">Short code</string>
+    <string name="share_link_label">Shareable link</string>
+    <string name="share_qr_description">QR code to share %s</string>
+    <string name="share_copy_code">Copy code</string>
+    <string name="share_copy_link">Copy link</string>
+    <string name="share_send_intent">Send…</string>
+    <string name="share_send_chooser_title">Share workout or routine</string>
+    <string name="share_send_message">Check out \"%1$s\" on FlowGym: %2$s (code: %3$s)</string>
+    <string name="share_code_copied">Code copied.</string>
+    <string name="share_link_copied">Link copied.</string>
+    <string name="share_revoke_button">Revoke link</string>
+    <string name="share_revoke_confirm_title">Revoke share?</string>
+    <string name="share_revoke_confirm_message">Code %s will no longer open this workout for new imports. Anyone who already imported keeps their copy.</string>
+    <string name="share_revoked_feedback">Link revoked.</string>
+    <string name="share_error_auth_required">Sign in to an account in Settings to publish or revoke share links.</string>
+    <string name="share_error_offline">Cannot reach server. Try again when online.</string>
+    <string name="share_error_server">Could not complete the operation on the server.</string>
+    <string name="share_import_input_hint">Share code or link</string>
+    <string name="share_import_input_helper">E.g. ABCD-2345, flowgym://share/ABCD2345 or full link</string>
+    <string name="share_import_search_button">Look up</string>
+    <string name="share_import_loading">Loading preview…</string>
+    <string name="share_import_confirm_button">Import copy</string>
+    <string name="share_import_importing">Importing…</string>
+    <string name="share_import_kind_template">Workout</string>
+    <string name="share_import_kind_routine">Routine</string>
+    <string name="share_import_copy_notice">An independent copy will be created. Later edits by the author will not affect your copy.</string>
+    <string name="share_import_weights_included">Planned weights: included</string>
+    <string name="share_import_weights_omitted">Planned weights: not included</string>
+    <string name="share_import_notes_included">Notes: included</string>
+    <string name="share_import_notes_omitted">Notes: not included</string>
+    <plurals name="share_import_custom_exercises_notice">
+        <item quantity="one">%1$d new custom exercise will be added to your library: %2$s.</item>
+        <item quantity="other">%1$d new custom exercises will be added to your library: %2$s.</item>
+    </plurals>
+    <plurals name="share_import_routine_templates_count">
+        <item quantity="one">%d workout</item>
+        <item quantity="other">%d workouts</item>
+    </plurals>
+    <plurals name="share_import_routine_slots_count">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
+    <string name="share_import_routine_summary">%1$s · %2$s · %3$s</string>
+    <string name="share_import_error_invalid_code">Invalid code or link. Check the characters and try again.</string>
+    <string name="share_import_error_not_found">Share not found.</string>
+    <string name="share_import_error_revoked">This share was revoked by its author.</string>
+    <string name="share_import_error_expired">This share has expired.</string>
+    <string name="share_import_success_template">Workout \"%s\" imported as an independent copy.</string>
+    <string name="share_import_success_routine">Routine \"%s\" imported as an independent copy (inactive).</string>
+
+    <!-- My shared links -->
+    <string name="my_shares_title">My shared links</string>
+    <string name="my_shares_menu">My shared links</string>
+    <string name="my_shares_refresh">Refresh</string>
+    <string name="my_shares_loading">Loading your links…</string>
+    <string name="my_shares_retry">Try again</string>
+    <string name="my_shares_empty_title">No shared links</string>
+    <string name="my_shares_empty_body">When you share a workout or routine, the link will appear here to copy or revoke.</string>
+    <string name="my_shares_error_auth">Sign in to an account in Settings to view and manage your shared links.</string>
+    <string name="my_shares_status_active">Active</string>
+    <string name="my_shares_status_expired">Expired</string>
+    <string name="my_shares_status_revoked">Revoked</string>
+    <string name="my_shares_meta_line">%1$s · %2$s</string>
+    <string name="my_shares_privacy_line">%1$s · %2$s</string>
+    <string name="my_shares_created_date">Created on %s</string>
+    <string name="my_shares_expires_date">Created on %1$s · Expires on %2$s</string>
+    <string name="my_shares_expired_date">Created on %1$s · Expired on %2$s</string>
+    <string name="my_shares_revoked_date">Created on %1$s · Revoked on %2$s</string>
+    <plurals name="my_shares_total_count">
+        <item quantity="one">%d published link</item>
+        <item quantity="other">%d published links</item>
+    </plurals>
+    <plurals name="my_shares_active_count">
+        <item quantity="one">%d active</item>
+        <item quantity="other">%d active</item>
+    </plurals>
+    <plurals name="my_shares_inactive_count">
+        <item quantity="one">%d expired or revoked</item>
+        <item quantity="other">%d expired or revoked</item>
+    </plurals>
+    <string name="my_shares_summary_counts">%1$s (%2$s · %3$s)</string>
+
+    <!-- Data export -->
+    <string name="settings_data_section">Your data</string>
+    <string name="settings_export_privacy_notice">Exported files contain your workout history, personal records, and body measurements without encryption. Store them safely.</string>
+    <string name="settings_export_json">Export full backup (JSON)</string>
+    <string name="settings_export_csv">Export set history (CSV)</string>
+    <plurals name="settings_export_sessions_count">
+        <item quantity="one">%d completed session</item>
+        <item quantity="other">%d completed sessions</item>
+    </plurals>
+    <string name="settings_export_json_success">JSON backup saved (%s).</string>
+    <string name="settings_export_json_empty_success">JSON backup saved (no completed sessions yet).</string>
+    <string name="settings_export_csv_success">CSV history saved (%s).</string>
+    <string name="settings_export_csv_empty_success">CSV history saved (header only; no completed sessions yet).</string>
+    <string name="settings_export_error">Could not save the export file.</string>
+</resources>

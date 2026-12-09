@@ -228,3 +228,4 @@ adb logcat | grep -iE "flowgym|ActiveWorkoutService|ForegroundService|WorkManage
 - [ ] 4.8 Conta, mesclagem vs. perfil separado, logout seguro, `AndroidKeyStore`, `SyncWorker` (`NetworkType.CONNECTED`) e sync HTTPS entre dois aparelhos
 - [ ] 4.9 Compartilhamento (QR Code, deep link `flowgym://share` / HTTPS, `/s/{codigo}` no navegador, `Meus links compartilhados`, importação como cópia independente, revogação `410` e TalkBack/360 dp)
 - [ ] 4.10 Exportação offline (seletor SAF JSON/CSV em Configurações e leitura dos arquivos gerados)
+- [ ] 4.11 Idioma inglês (`en-rUS` a 360 dp: conferência visual de truncamento e quebra de linha nas 5 abas + Configurações)

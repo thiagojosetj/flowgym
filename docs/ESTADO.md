@@ -12,21 +12,20 @@
 
 ## Atualizado em
 
-**09/12/2026** · por: Coordenador · **Frente 1 — Exportação offline-first de dados (JSON + CSV, ADR-0050, 5/5 mutações mortas):**
-- **Domínio (`domain.export`, API 28+):** `UserDataExport` (esquema v1, cargas em gramas, sessões apenas `COMPLETED`, sem credenciais), `UserDataJsonExporter` (RFC 8259 sem dependências), `WorkoutHistoryCsvExporter` (RFC 4180 com conversão `kg`/`lb` exibida ao lado de `weight_g` exato e neutralização de fórmulas `=`, `+`, `-`, `@`, `\t`, `\r`) e `ExportFilename`.
-- **Android (Room mantido em v9):** `ExportRepository` (`AppContainer.export`) com leitura transacional única, novas queries read-only em `SyncDao` e `BodyMeasurementDao`, e seção **"Seus dados"** em `SettingsFragment` (`CreateDocument` SAF, sem permissões novas) com aviso explícito de que os arquivos não são criptografados.
-- **Testes e mutações (5/5 mortas):** `UserDataJsonExporterTest`, `WorkoutHistoryCsvExporterTest`, `ExportRepositoryTest` e `DataExportFlowTest`.
+**09/12/2026** · por: Coordenador · **Frente 2 — Localização completa em inglês (`values-en`, 2/2 mutações mortas):**
+- **Recursos (`values-en/strings.xml`):** tradução integral de `strings.xml` (`tools:locale="en"`, preservando `translatable="false"` fora da tradução e paridade de especificadores de formato), com **zero achados bloqueantes no lint** (`PluralsCandidate` resolvido sem `@SuppressLint`).
+- **Testes e mutações (2/2 mortas):** `StringResourcesParityTest` (chaves, especificadores `%s`/`%d` e pluralização `one`/`other` sincronizados com `values/strings.xml`) e `EnglishLocaleSmokeTest` (navegação nas 5 abas + Configurações em `en-rUS`). Remoção de chave e alteração de especificador `%d` → `%s` matam o teste.
 
-*(Entrega anterior de **07/12/2026**: fechamento integral de `REVISAO_PENDENTE.md` — 7/7 achados fechados, ADR-0049, 11/11 mutações mortas — `af29e4a`, `b9e36b7`, `2129ccd`, `f28494c`, `9b7c462`.)*
+*(Frente 1 anterior de **09/12/2026**: exportação offline-first JSON + CSV, ADR-0050, 5/5 mutações mortas — `2e90416`. Fechamento de `REVISAO_PENDENTE.md` em **07/12/2026**: `af29e4a`..`9b7c462`.)*
 
 ## Onde estamos
 
 | | |
 |---|---|
-| **Branch** | `claude/determined-mccarthy-u3ttk4`, **à frente de `main` (`575d9d3`)** com v5..v9, Fase 8 (`backend/` V1), **Fase 9 — Sync** (V2), **Fase 10 — Compartilhamento** (V3) e correções da revisão de 05/12/2026 |
+| **Branch** | `claude/determined-mccarthy-u3ttk4`, **à frente de `main` (`575d9d3`)** com v5..v9, Fase 8 (`backend/` V1), **Fase 9 — Sync** (V2), **Fase 10 — Compartilhamento** (V3), correções da revisão de 05/12/2026, exportação JSON/CSV e localização em inglês |
 | **PR** | **nenhum aberto.** O [#1](https://github.com/thiagojosetj/flowgym/pull/1) foi mesclado em 29/11/2026 (`d50e3fd`) e o [#2](https://github.com/thiagojosetj/flowgym/pull/2) em 30/11/2026 (`575d9d3`) — ambos **merge commit**, para preservar os corpos dos commits |
 | **`main`** | carrega o projeto inteiro até a v4, inclusive `AGENTS.md` e os docs. Trabalhe na branch; **nunca empurre para a `main`** |
-| **Portão Android** | **783 testes** (**475** `:app` + **308** `:domain`), **0 falhas**, **0 erros**, **0 ignorados**, lint com **zero achados bloqueantes** no `lint-results-debug.xml` (apenas 3 avisos `AndroidGradlePluginVersion`, a régua do `AGENTS.md` §3), `assembleRelease` OK (`4.609.894 bytes`) |
+| **Portão Android** | **785 testes** (**477** `:app` em 65 arquivos + **308** `:domain` em 48 arquivos), **0 falhas**, **0 erros**, **0 ignorados**, lint com **zero achados bloqueantes** no `lint-results-debug.xml` (apenas 3 avisos `AndroidGradlePluginVersion`, a régua do `AGENTS.md` §3), `assembleRelease` OK (`4.652.906 bytes`) |
 | **Portão Backend** | `cd backend && ./mvnw clean verify`: **57 testes** (unitários + PostgreSQL 17 via Testcontainers + `OpenApiContractTest`), **0 falhas**, **0 erros**, **0 ignorados**, zero avisos de compilação/depreciação, jar Spring Boot empacotado |
 | **Banco Android / Backend** | Android versão **9** (`9.json`) · Backend PostgreSQL Flyway **V3** |
 | **Último ADR** | **ADR-0050** (Exportação offline-first de dados do usuário em JSON e CSV via Storage Access Framework) |

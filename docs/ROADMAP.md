@@ -955,6 +955,18 @@ pendente sem marcar ✅) ou de decisão do dono sobre futuras evoluções:
      `ExportRepositoryTest` e `DataExportFlowTest`.
    - ⬜ **Validar no aparelho (Exportação JSON/CSV):** abertura real do seletor SAF (`CreateDocument`)
      na API 37 e inspeção dos arquivos `.json` e `.csv` gerados no aparelho.
+5. ✅ **Localização completa em inglês (`values-en`, 09/12/2026):**
+   - Tradução completa de `res/values/strings.xml` em [`values-en/strings.xml`](../android-app/app/src/main/res/values-en/strings.xml)
+     (`tools:locale="en"`), mantendo chaves `translatable="false"` exclusivas no recurso padrão,
+     respeitando especificadores posicional/numérico (`%1$s`, `%d`) e sem qualquer aviso do lint
+     (`PluralsCandidate`, `MissingTranslation`, `ExtraTranslation`, `StringFormatMatches`).
+   - Paridade estrutural garantida em [`StringResourcesParityTest`](../android-app/app/src/test/java/io/github/thiagojosetj/gym/StringResourcesParityTest.java)
+     e navegação ponta a ponta das 5 abas principais + Configurações em `en-rUS` coberta por
+     [`EnglishLocaleSmokeTest`](../android-app/app/src/test/java/io/github/thiagojosetj/gym/ui/EnglishLocaleSmokeTest.java).
+   - **Mutação (2/2 mortas):** remoção de chave traduzível em `values-en/strings.xml` e troca de
+     especificador `%d` → `%s` matam `StringResourcesParityTest`.
+   - ⬜ **Validar no aparelho (Localização em inglês — 360 dp):** conferir truncamento, quebra de linha
+     e leitura real de strings em inglês no aparelho com largura estreita (Robolectric mede 1 px/caractere).
 
 Quem for continuar o projeto começa por [`HANDOVER.md`](HANDOVER.md), depois do
 [`AGENTS.md`](../AGENTS.md).
