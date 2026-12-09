@@ -12,21 +12,21 @@
 
 ## Atualizado em
 
-**09/12/2026** · por: Coordenador · **Frente 2 — Localização completa em inglês (`values-en`, 2/2 mutações mortas):**
-- **Recursos (`values-en/strings.xml`):** tradução integral de `strings.xml` (`tools:locale="en"`, preservando `translatable="false"` fora da tradução e paridade de especificadores de formato), com **zero achados bloqueantes no lint** (`PluralsCandidate` resolvido sem `@SuppressLint`).
-- **Testes e mutações (2/2 mortas):** `StringResourcesParityTest` (chaves, especificadores `%s`/`%d` e pluralização `one`/`other` sincronizados com `values/strings.xml`) e `EnglishLocaleSmokeTest` (navegação nas 5 abas + Configurações em `en-rUS`). Remoção de chave e alteração de especificador `%d` → `%s` matam o teste.
+**09/12/2026** · por: Coordenador · **Frente 3a — Testes de endurecimento operacional no backend (2/2 mutações mortas):**
+- **Testes adicionados:** `TrustedProxyRateLimitIntegrationTest` (cadeia completa do Spring Security validando `flowgym.rate-limit.trusted-proxies` + caminhada *right-to-left* em `X-Forwarded-For` contra forjamento à esquerda e isolamento por cliente real) e `OperationalConfigTest` (guarda de `compose.yaml` sem porta `5432:5432` exposta, variáveis obrigatórias `:?`, `SWAGGER_UI_ENABLED:-false`, ausência de `flowgym.app`, e `Dockerfile` com `USER flowgym` + `HEALTHCHECK`).
+- **Mutações (2/2 mortas):** re-exposição de `5432:5432` no `compose.yaml` (`OperationalConfigTest`) e desativação de correspondência CIDR no `ClientIpResolver` (`TrustedProxyRateLimitIntegrationTest`).
 
-*(Frente 1 anterior de **09/12/2026**: exportação offline-first JSON + CSV, ADR-0050, 5/5 mutações mortas — `2e90416`. Fechamento de `REVISAO_PENDENTE.md` em **07/12/2026**: `af29e4a`..`9b7c462`.)*
+*(Frentes anteriores de **09/12/2026**: Frente 1 exportação JSON/CSV — `2e90416`, Frente 2 localização em inglês `values-en` — `dbcbd93`. Fechamento de `REVISAO_PENDENTE.md` em **07/12/2026**: `af29e4a`..`9b7c462`.)*
 
 ## Onde estamos
 
 | | |
 |---|---|
-| **Branch** | `claude/determined-mccarthy-u3ttk4`, **à frente de `main` (`575d9d3`)** com v5..v9, Fase 8 (`backend/` V1), **Fase 9 — Sync** (V2), **Fase 10 — Compartilhamento** (V3), correções da revisão de 05/12/2026, exportação JSON/CSV e localização em inglês |
+| **Branch** | `claude/determined-mccarthy-u3ttk4`, **à frente de `main` (`575d9d3`)** com v5..v9, Fase 8 (`backend/` V1), **Fase 9 — Sync** (V2), **Fase 10 — Compartilhamento** (V3), correções da revisão de 05/12/2026, exportação JSON/CSV, localização em inglês e testes de endurecimento operacional no backend |
 | **PR** | **nenhum aberto.** O [#1](https://github.com/thiagojosetj/flowgym/pull/1) foi mesclado em 29/11/2026 (`d50e3fd`) e o [#2](https://github.com/thiagojosetj/flowgym/pull/2) em 30/11/2026 (`575d9d3`) — ambos **merge commit**, para preservar os corpos dos commits |
 | **`main`** | carrega o projeto inteiro até a v4, inclusive `AGENTS.md` e os docs. Trabalhe na branch; **nunca empurre para a `main`** |
 | **Portão Android** | **785 testes** (**477** `:app` em 65 arquivos + **308** `:domain` em 48 arquivos), **0 falhas**, **0 erros**, **0 ignorados**, lint com **zero achados bloqueantes** no `lint-results-debug.xml` (apenas 3 avisos `AndroidGradlePluginVersion`, a régua do `AGENTS.md` §3), `assembleRelease` OK (`4.652.906 bytes`) |
-| **Portão Backend** | `cd backend && ./mvnw clean verify`: **57 testes** (unitários + PostgreSQL 17 via Testcontainers + `OpenApiContractTest`), **0 falhas**, **0 erros**, **0 ignorados**, zero avisos de compilação/depreciação, jar Spring Boot empacotado |
+| **Portão Backend** | `cd backend && ./mvnw clean verify`: **61 testes** (unitários + PostgreSQL 17 via Testcontainers + `OpenApiContractTest` + proxy confiável + configuração operacional), **0 falhas**, **0 erros**, **0 ignorados**, zero avisos de compilação/depreciação, jar Spring Boot empacotado |
 | **Banco Android / Backend** | Android versão **9** (`9.json`) · Backend PostgreSQL Flyway **V3** |
 | **Último ADR** | **ADR-0050** (Exportação offline-first de dados do usuário em JSON e CSV via Storage Access Framework) |
 | **Quem desenvolve** | o Coordenador e seu time (este arquivo). O **Claude** entrou como **revisor** (`CLAUDE.md`) |
