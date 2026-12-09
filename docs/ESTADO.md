@@ -12,15 +12,12 @@
 
 ## Atualizado em
 
-**07/12/2026** · por: Coordenador · **Fechamento integral de `REVISAO_PENDENTE.md` (revisão adversarial de 05/12/2026, 7/7 achados fechados, ADR-0049, 11/11 mutações mortas):**
-- **Item 2 (`af29e4a`):** árvore de diretórios do `AGENTS.md` atualizada para refletir `backend/` (Spring Boot 4.1, Maven, Flyway V3, Docker) e `api/` (`openapi.yaml`).
-- **Item 1 (`b9e36b7`, ADR-0049):** substituída a flag binária `RATE_LIMIT_TRUST_FORWARDED_FOR` por `ClientIpResolver` com `RATE_LIMIT_TRUSTED_PROXIES` (IPs literais/CIDRs IPv4 e IPv6, vazio por padrão) e caminhada direita-para-esquerda em `X-Forwarded-For` (*fail-closed* sem DNS). Novos testes (`ClientIpResolverTest` + `PublicEndpointRateLimitFilterTest`, **4/4 mutações mortas**).
-- **Item 3 (`2129ccd`):** portão documentado em dois comandos (Android Gradle + Backend Maven com ressalva de Docker/Testcontainers) em `AGENTS.md` §3, `CLAUDE.md` e `docs/COORDENACAO.md`.
-- **Item 4 (`f28494c`):** `MigrationTest` ampliado na JVM com 7 testes por degrau (`v2..v8 → v9`) semeando linhas reais em cada versão e validando sobrevivência e backfill de `sync_status` (**5/5 mutações mortas**; execução em aparelho físico para `v5..v9` continua pendente).
-- **Itens 5, 6 e 7 + ADR-0049:** `SHARING_PUBLIC_BASE_URL` passou a ser obrigatória sem fallback em `application.yml` e `compose.yaml` (`SharingPropertiesTest`), referências de produção a `flowgym.app` (domínio não possuído pelo dono) foram trocadas por domínios reservados RFC 2606 / `.local` (`https://flowgym.example`, `https://api.flowgym.local`), o `<intent-filter>` HTTPS foi removido de `AndroidManifest.xml` e registrado como pendência explícita no `docs/ROADMAP.md` (`autoVerify="true"` quando houver domínio próprio), e `backend/compose.yaml` deixou de publicar a porta `5432` passando a exigir `POSTGRES_PASSWORD` com `:?` (**2/2 mutações mortas**).
-- **Encerramento:** os 4 achados refutados foram registrados abaixo neste documento e `REVISAO_PENDENTE.md` foi removido do repositório.
+**09/12/2026** · por: Coordenador · **Frente 1 — Exportação offline-first de dados (JSON + CSV, ADR-0050, 5/5 mutações mortas):**
+- **Domínio (`domain.export`, API 28+):** `UserDataExport` (esquema v1, cargas em gramas, sessões apenas `COMPLETED`, sem credenciais), `UserDataJsonExporter` (RFC 8259 sem dependências), `WorkoutHistoryCsvExporter` (RFC 4180 com conversão `kg`/`lb` exibida ao lado de `weight_g` exato e neutralização de fórmulas `=`, `+`, `-`, `@`, `\t`, `\r`) e `ExportFilename`.
+- **Android (Room mantido em v9):** `ExportRepository` (`AppContainer.export`) com leitura transacional única, novas queries read-only em `SyncDao` e `BodyMeasurementDao`, e seção **"Seus dados"** em `SettingsFragment` (`CreateDocument` SAF, sem permissões novas) com aviso explícito de que os arquivos não são criptografados.
+- **Testes e mutações (5/5 mortas):** `UserDataJsonExporterTest`, `WorkoutHistoryCsvExporterTest`, `ExportRepositoryTest` e `DataExportFlowTest`.
 
-*(Entrega anterior de **02/12/2026**: Frentes 1–3 + revisão adversarial ADR-0028 + 15/15 mutações mortas — `550210b`, `cba374f`, `fe4c12e`.)*
+*(Entrega anterior de **07/12/2026**: fechamento integral de `REVISAO_PENDENTE.md` — 7/7 achados fechados, ADR-0049, 11/11 mutações mortas — `af29e4a`, `b9e36b7`, `2129ccd`, `f28494c`, `9b7c462`.)*
 
 ## Onde estamos
 
@@ -29,10 +26,10 @@
 | **Branch** | `claude/determined-mccarthy-u3ttk4`, **à frente de `main` (`575d9d3`)** com v5..v9, Fase 8 (`backend/` V1), **Fase 9 — Sync** (V2), **Fase 10 — Compartilhamento** (V3) e correções da revisão de 05/12/2026 |
 | **PR** | **nenhum aberto.** O [#1](https://github.com/thiagojosetj/flowgym/pull/1) foi mesclado em 29/11/2026 (`d50e3fd`) e o [#2](https://github.com/thiagojosetj/flowgym/pull/2) em 30/11/2026 (`575d9d3`) — ambos **merge commit**, para preservar os corpos dos commits |
 | **`main`** | carrega o projeto inteiro até a v4, inclusive `AGENTS.md` e os docs. Trabalhe na branch; **nunca empurre para a `main`** |
-| **Portão Android** | **776 testes** (**472** `:app` + **304** `:domain`), **0 falhas**, **0 erros**, **0 ignorados**, lint com **zero achados bloqueantes** no `lint-results-debug.xml` (apenas 3 avisos `AndroidGradlePluginVersion`, a régua do `AGENTS.md` §3), `assembleRelease` OK (`4.564.182 bytes`) |
+| **Portão Android** | **783 testes** (**475** `:app` + **308** `:domain`), **0 falhas**, **0 erros**, **0 ignorados**, lint com **zero achados bloqueantes** no `lint-results-debug.xml` (apenas 3 avisos `AndroidGradlePluginVersion`, a régua do `AGENTS.md` §3), `assembleRelease` OK (`4.609.894 bytes`) |
 | **Portão Backend** | `cd backend && ./mvnw clean verify`: **57 testes** (unitários + PostgreSQL 17 via Testcontainers + `OpenApiContractTest`), **0 falhas**, **0 erros**, **0 ignorados**, zero avisos de compilação/depreciação, jar Spring Boot empacotado |
 | **Banco Android / Backend** | Android versão **9** (`9.json`) · Backend PostgreSQL Flyway **V3** |
-| **Último ADR** | **ADR-0049** (Proxy confiável no rate limiter, remoção do domínio não possuído `flowgym.app` e endurecimento do `compose.yaml`) |
+| **Último ADR** | **ADR-0050** (Exportação offline-first de dados do usuário em JSON e CSV via Storage Access Framework) |
 | **Quem desenvolve** | o Coordenador e seu time (este arquivo). O **Claude** entrou como **revisor** (`CLAUDE.md`) |
 
 ## O que está pronto e provado
@@ -227,7 +224,7 @@ e `sync_status` em eventos append-only** entraram na **v9** em 01/12/2026; **Fly
 
 ## Decisões deste chat que ainda não estão em ADR
 
-Nenhuma. As decisões estruturais da revisão de 05/12/2026 foram registradas na **ADR-0049** (`docs/DECISIONS.md`), a partir das respostas do dono sobre `flowgym.app` (Item 6) e App Links (Item 5).
+Nenhuma. As decisões da exportação offline-first de dados foram registradas na **ADR-0050** (`docs/DECISIONS.md`).
 
 ## Achados refutados — revisão de 05/12/2026 (ADR-0028)
 

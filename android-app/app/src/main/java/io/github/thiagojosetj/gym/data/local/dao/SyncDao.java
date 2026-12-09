@@ -258,6 +258,19 @@ public abstract class SyncDao {
     @Nullable
     public abstract UserAchievementEntity findUserAchievementById(String id);
 
+    @Query("SELECT ra.* FROM routine_adjustment ra INNER JOIN routine r ON r.id = ra.routine_id"
+            + " WHERE r.owner_user_id = :ownerUserId AND r.deleted_at IS NULL"
+            + " ORDER BY ra.effective_date ASC, ra.created_at ASC, ra.id ASC")
+    public abstract List<RoutineAdjustmentEntity> findAllRoutineAdjustments(String ownerUserId);
+
+    @Query("SELECT * FROM personal_record WHERE owner_user_id = :ownerUserId"
+            + " ORDER BY achieved_at ASC, id ASC")
+    public abstract List<PersonalRecordEntity> findAllPersonalRecords(String ownerUserId);
+
+    @Query("SELECT * FROM user_achievement WHERE owner_user_id = :ownerUserId"
+            + " ORDER BY unlocked_at ASC, id ASC")
+    public abstract List<UserAchievementEntity> findAllUserAchievements(String ownerUserId);
+
     // ------------------------------------------------------------------ mutations for pull hydration
 
     @Insert(onConflict = OnConflictStrategy.ABORT)

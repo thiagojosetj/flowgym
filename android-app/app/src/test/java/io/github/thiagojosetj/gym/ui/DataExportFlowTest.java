@@ -1,0 +1,180 @@
+package io.github.thiagojosetj.gym.ui;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.net.Uri;
+
+import androidx.test.core.app.ActivityScenario;
+import androidx.test.core.app.ApplicationProvider;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+
+import org.json.JSONObject;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
+import org.junit.runner.RunWith;
+import org.robolectric.Shadows;
+import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowActivity;
+
+import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.Collections;
+
+import io.github.thiagojosetj.gym.AppContainer;
+import io.github.thiagojosetj.gym.R;
+import io.github.thiagojosetj.gym.data.local.dao.SyncDao;
+import io.github.thiagojosetj.gym.data.local.entity.AppMetadataEntity;
+import io.github.thiagojosetj.gym.data.local.entity.SessionExerciseEntity;
+import io.github.thiagojosetj.gym.data.local.entity.SetLogEntity;
+import io.github.thiagojosetj.gym.data.local.entity.SyncStatus;
+import io.github.thiagojosetj.gym.data.local.entity.WorkoutSessionEntity;
+import io.github.thiagojosetj.gym.domain.model.Laterality;
+import io.github.thiagojosetj.gym.domain.model.LoadBasis;
+import io.github.thiagojosetj.gym.domain.model.SideMode;
+import io.github.thiagojosetj.gym.domain.model.TrackingType;
+import io.github.thiagojosetj.gym.domain.session.SessionStatus;
+import io.github.thiagojosetj.gym.domain.session.SetStatus;
+import io.github.thiagojosetj.gym.testutil.TestGymApplication;
+
+import static androidx.test.espresso.Espresso.onView;
+import static androidx.test.espresso.action.ViewActions.click;
+import static androidx.test.espresso.action.ViewActions.scrollTo;
+import static androidx.test.espresso.assertion.ViewAssertions.matches;
+import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
+import static androidx.test.espresso.matcher.ViewMatchers.withContentDescription;
+import static androidx.test.espresso.matcher.ViewMatchers.withId;
+import static androidx.test.espresso.matcher.ViewMatchers.withText;
+import static org.hamcrest.Matchers.containsString;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
+
+@RunWith(AndroidJUnit4.class)
+@Config(application = TestGymApplication.class, qualifiers = "pt-rBR-w411dp-h891dp")
+public class DataExportFlowTest {
+
+    @Rule
+    public final TemporaryFolder tempFolder = new TemporaryFolder();
+
+    @Test
+    public void exportsJsonBackupViaDocumentPickerWithPrivacyNotice() throws Exception {
+        TestGymApplication app = ApplicationProvider.getApplicationContext();
+        AppContainer container = app.container();
+        String userId = container.database.metadataDao().get(AppMetadataEntity.KEY_CURRENT_USER_ID);
+        seedCompletedSession(container, userId);
+
+        File jsonFile = tempFolder.newFile("out.json");
+
+        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+            onView(withContentDescription(R.string.action_settings)).perform(click());
+
+            onView(withId(R.id.export_privacy_notice)).perform(scrollTo())
+                    .check(matches(isDisplayed()));
+            onView(withId(R.id.btn_export_json)).perform(scrollTo(), click());
+
+            scenario.onActivity(activity -> {
+                ShadowActivity shadow = Shadows.shadowOf(activity);
+                ShadowActivity.IntentForResult started = shadow.getNextStartedActivityForResult();
+                assertNotNull(started);
+                assertEquals(Intent.ACTION_CREATE_DOCUMENT, started.intent.getAction());
+                assertEquals("application/json", started.intent.getType());
+                assertEquals("flowgym-backup-2026-09-21.json",
+                        started.intent.getStringExtra(Intent.EXTRA_TITLE));
+                shadow.receiveResult(
+                        started.intent,
+                        Activity.RESULT_OK,
+                        new Intent().setData(Uri.fromFile(jsonFile)));
+            });
+
+            onView(withText(containsString("Backup JSON salvo"))).check(matches(isDisplayed()));
+            String writtenJson = Files.readString(jsonFile.toPath(), StandardCharsets.UTF_8);
+            JSONObject parsed = new JSONObject(writtenJson);
+            assertEquals(1, parsed.getInt("schemaVersion"));
+            assertEquals(1, parsed.getJSONArray("completedSessions").length());
+            assertEquals("Push Dia A",
+                    parsed.getJSONArray("completedSessions").getJSONObject(0).getString("name"));
+        }
+    }
+
+    @Test
+    public void exportsCsvHistoryViaDocumentPicker() throws Exception {
+        TestGymApplication app = ApplicationProvider.getApplicationContext();
+        AppContainer container = app.container();
+        String userId = container.database.metadataDao().get(AppMetadataEntity.KEY_CURRENT_USER_ID);
+        seedCompletedSession(container, userId);
+
+        File csvFile = tempFolder.newFile("out.csv");
+
+        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+            onView(withContentDescription(R.string.action_settings)).perform(click());
+
+            onView(withId(R.id.btn_export_csv)).perform(scrollTo(), click());
+            scenario.onActivity(activity -> {
+                ShadowActivity shadow = Shadows.shadowOf(activity);
+                ShadowActivity.IntentForResult started = shadow.getNextStartedActivityForResult();
+                assertNotNull(started);
+                assertEquals(Intent.ACTION_CREATE_DOCUMENT, started.intent.getAction());
+                assertEquals("text/csv", started.intent.getType());
+                assertEquals("flowgym-historico-2026-09-21.csv",
+                        started.intent.getStringExtra(Intent.EXTRA_TITLE));
+                shadow.receiveResult(
+                        started.intent,
+                        Activity.RESULT_OK,
+                        new Intent().setData(Uri.fromFile(csvFile)));
+            });
+
+            onView(withText(containsString("Histórico CSV salvo"))).check(matches(isDisplayed()));
+            String writtenCsv = Files.readString(csvFile.toPath(), StandardCharsets.UTF_8);
+            assertTrue(writtenCsv.contains("local_date,time_zone,session_name,"));
+            assertTrue(writtenCsv.contains("Push Dia A"));
+            assertTrue(writtenCsv.contains(",80000,80,kg,10,"));
+        }
+    }
+
+    private static void seedCompletedSession(AppContainer container, String userId) {
+        SyncDao syncDao = container.database.syncDao();
+        String exId = container.database.exerciseDao().findSystemExercisesWithCode().get(0).id;
+
+        WorkoutSessionEntity s = new WorkoutSessionEntity();
+        s.id = "s-exp-1";
+        s.ownerUserId = userId;
+        s.name = "Push Dia A";
+        s.status = SessionStatus.COMPLETED;
+        s.startedAt = 1000L;
+        s.endedAt = 2000L;
+        s.timeZone = "America/Sao_Paulo";
+        s.localDate = "2026-09-21";
+        s.totalPausedMs = 0L;
+        s.createdAt = 1000L;
+        s.updatedAt = 2000L;
+        s.syncStatus = SyncStatus.PENDING;
+        syncDao.insertSession(s);
+
+        SessionExerciseEntity se = new SessionExerciseEntity();
+        se.id = "se-exp-1";
+        se.sessionId = s.id;
+        se.exerciseId = exId;
+        se.position = 0;
+        se.exerciseName = "Supino reto com barra";
+        se.trackingType = TrackingType.WEIGHT_REPS;
+        se.loadBasis = LoadBasis.TOTAL;
+        se.implementCount = 1;
+        se.laterality = Laterality.BILATERAL;
+        se.sideMode = SideMode.COMBINED;
+        se.restSeconds = 90;
+        syncDao.insertSessionExercises(Collections.singletonList(se));
+
+        SetLogEntity sl = new SetLogEntity();
+        sl.id = "sl-exp-1";
+        sl.sessionExerciseId = se.id;
+        sl.position = 0;
+        sl.plannedRestSeconds = 90;
+        sl.weightGrams = 80_000L;
+        sl.reps = 10;
+        sl.status = SetStatus.COMPLETED;
+        sl.completedAt = 1500L;
+        syncDao.insertSetLogs(Collections.singletonList(sl));
+    }
+}

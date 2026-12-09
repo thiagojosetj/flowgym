@@ -1169,4 +1169,20 @@
         <item quantity="other">%d expirados ou revogados</item>
     </plurals>
     <string name="my_shares_summary_counts">%1$s (%2$s · %3$s)</string>
+
+    <!-- Exportação de dados (ADR-0050) -->
+    <string name="settings_data_section">Seus dados</string>
+    <string name="settings_export_privacy_notice">Os arquivos exportados contêm seu histórico de treinos, recordes e medições corporais sem criptografia. Guarde em local seguro.</string>
+    <string name="settings_export_json">Exportar backup completo (JSON)</string>
+    <string name="settings_export_csv">Exportar histórico de séries (CSV)</string>
+    <plurals name="settings_export_sessions_count">
+        <item quantity="one">%d sessão concluída</item>
+        <item quantity="many">%d de sessões concluídas</item>
+        <item quantity="other">%d sessões concluídas</item>
+    </plurals>
+    <string name="settings_export_json_success">Backup JSON salvo (%s).</string>
+    <string name="settings_export_json_empty_success">Backup JSON salvo (sem sessões concluídas ainda).</string>
+    <string name="settings_export_csv_success">Histórico CSV salvo (%s).</string>
+    <string name="settings_export_csv_empty_success">Histórico CSV salvo (apenas cabeçalho; nenhuma sessão concluída ainda).</string>
+    <string name="settings_export_error">Não foi possível salvar o arquivo de exportação.</string>
 </resources>

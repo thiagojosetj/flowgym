@@ -1,5 +1,7 @@
 package io.github.thiagojosetj.gym.ui.settings;
 
+import android.content.ContentResolver;
+import android.net.Uri;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -7,6 +9,8 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
@@ -35,6 +39,7 @@ import io.github.thiagojosetj.gym.data.repository.AccountRepository.AccountUiSta
 import io.github.thiagojosetj.gym.data.repository.AccountRepository.MergeChoice;
 import io.github.thiagojosetj.gym.databinding.DialogAccountAuthBinding;
 import io.github.thiagojosetj.gym.databinding.FragmentSettingsBinding;
+import io.github.thiagojosetj.gym.domain.export.UserDataExport.Summary;
 import io.github.thiagojosetj.gym.domain.model.WeightUnit;
 import io.github.thiagojosetj.gym.domain.settings.AppSettings;
 import io.github.thiagojosetj.gym.domain.template.TemplateRules;
@@ -55,6 +60,14 @@ public class SettingsFragment extends Fragment {
     /** True while fields are filled from the stored settings, so watchers don't write them back. */
     private boolean updatingViews;
 
+    private final ActivityResultLauncher<String> exportJsonLauncher = registerForActivityResult(
+            new ActivityResultContracts.CreateDocument("application/json"),
+            this::onJsonDestinationPicked);
+
+    private final ActivityResultLauncher<String> exportCsvLauncher = registerForActivityResult(
+            new ActivityResultContracts.CreateDocument("text/csv"),
+            this::onCsvDestinationPicked);
+
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
                              @Nullable Bundle savedInstanceState) {
@@ -66,13 +79,14 @@ public class SettingsFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         AppContainer app = ViewModelFactories.container(this);
         viewModel = new ViewModelProvider(this, ViewModelFactories.of(SettingsViewModel.class,
-                () -> new SettingsViewModel(app.settings, app.routineReminders, app.account)))
+                () -> new SettingsViewModel(app.settings, app.routineReminders, app.account, app.export)))
                 .get(SettingsViewModel.class);
 
         setUpTheme(app.uiPreferences);
         setUpUiScale(app.uiPreferences);
         setUpWorkoutSettings();
         setUpAccountSection();
+        setUpDataSection();
         // The code as well as the name. Side-loading the same name twice is normal during
         // development, and the code is the only part the phone itself compares when installing.
         binding.version.setText(getString(R.string.settings_version, BuildConfig.VERSION_NAME,
@@ -407,6 +421,61 @@ public class SettingsFragment extends Fragment {
                             }
                         }))
                 .show();
+    }
+
+    private void setUpDataSection() {
+        binding.btnExportJson.setOnClickListener(v ->
+                exportJsonLauncher.launch(viewModel.suggestedJsonFilename()));
+        binding.btnExportCsv.setOnClickListener(v ->
+                exportCsvLauncher.launch(viewModel.suggestedCsvFilename()));
+    }
+
+    private void onJsonDestinationPicked(@Nullable Uri uri) {
+        if (uri == null || !isAdded()) {
+            return;
+        }
+        ContentResolver resolver = requireContext().getContentResolver();
+        viewModel.exportJson(
+                () -> resolver.openOutputStream(uri),
+                this::formatJsonExportFeedback,
+                getString(R.string.settings_export_error));
+    }
+
+    private void onCsvDestinationPicked(@Nullable Uri uri) {
+        if (uri == null || !isAdded()) {
+            return;
+        }
+        ContentResolver resolver = requireContext().getContentResolver();
+        viewModel.exportCsv(
+                () -> resolver.openOutputStream(uri),
+                this::formatCsvExportFeedback,
+                getString(R.string.settings_export_error));
+    }
+
+    private String formatJsonExportFeedback(Summary summary) {
+        if (!isAdded()) {
+            return "";
+        }
+        int sessions = summary.completedSessionsCount();
+        if (sessions == 0) {
+            return getString(R.string.settings_export_json_empty_success);
+        }
+        String countText = getResources().getQuantityString(
+                R.plurals.settings_export_sessions_count, sessions, sessions);
+        return getString(R.string.settings_export_json_success, countText);
+    }
+
+    private String formatCsvExportFeedback(Summary summary) {
+        if (!isAdded()) {
+            return "";
+        }
+        int sessions = summary.completedSessionsCount();
+        if (sessions == 0) {
+            return getString(R.string.settings_export_csv_empty_success);
+        }
+        String countText = getResources().getQuantityString(
+                R.plurals.settings_export_sessions_count, sessions, sessions);
+        return getString(R.string.settings_export_csv_success, countText);
     }
 
     private void showSnackbar(String message) {

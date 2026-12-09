@@ -18,6 +18,7 @@ import io.github.thiagojosetj.gym.data.repository.AchievementRepository;
 import io.github.thiagojosetj.gym.data.repository.ActiveSessionRepository;
 import io.github.thiagojosetj.gym.data.repository.BodyMeasurementRepository;
 import io.github.thiagojosetj.gym.data.repository.ExerciseRepository;
+import io.github.thiagojosetj.gym.data.repository.ExportRepository;
 import io.github.thiagojosetj.gym.data.repository.GoalRepository;
 import io.github.thiagojosetj.gym.data.repository.HistoryRepository;
 import io.github.thiagojosetj.gym.data.repository.PersonalRecordRepository;
@@ -72,6 +73,7 @@ public final class AppContainer {
     public final RoutineRepository routines;
     public final GoalRepository goals;
     public final ShareRepository sharing;
+    public final ExportRepository export;
     private final CatalogSeeder catalogSeeder;
 
     /** Production wiring. */
@@ -160,6 +162,7 @@ public final class AppContainer {
         this.goals = new GoalRepository(database, users, executors, clock, ids);
         this.sharing = new ShareRepository(database, users, tokenStore, apiClient, syncScheduler,
                 executors, clock, () -> zone, ids);
+        this.export = new ExportRepository(database, users, executors, clock, () -> zone);
     }
 
     /**

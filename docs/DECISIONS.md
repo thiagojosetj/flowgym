@@ -55,6 +55,7 @@ são respondidos aqui quando mudam ou confirmam uma decisão.
 | 0047 | Compartilhamento imutável no backend V3, Room v9, deep links e QR puro sem biblioteca (Fase 10) | Aceita (parcialmente substituída pela ADR-0049) |
 | 0048 | Prontidão operacional do backend: Docker multi-stage, `/s/{code}` HTML, `assetlinks.json` e rate limit em memória | Aceita (parcialmente substituída pela ADR-0049) |
 | 0049 | Proxy confiável no rate limiter, remoção do domínio não possuído `flowgym.app` e endurecimento do `compose.yaml` | Aceita |
+| 0050 | Exportação offline-first de dados do usuário em JSON e CSV via Storage Access Framework | Aceita |
 
 ---
 
@@ -819,3 +820,27 @@ PostgreSQL versionado pelo Flyway (**V2**).
 - **Configurar `ForwardedHeaderFilter` do Spring com contagem fixa de saltos:** exige aceitar cabeçalhos `Forwarded` e reescreve URI/host globalmente em toda requisição MVC, com maior acoplamento do que isolar a resolução apenas no filtro de rate limit por lista explícita de CIDRs confiáveis.
 - **Definir `https://flowgym.example` como fallback silencioso em `application.yml`:** permitiria subir o servidor gerando links quebrados para `flowgym.example` em produção sem erro explícito de configuração.
 - **Manter `<intent-filter android:autoVerify="false">` apontando para `flowgym.app`:** registraria no manifesto do app um domínio pertencente a terceiros.
+
+---
+
+### ADR-0050 — Exportação offline-first de dados do usuário em JSON e CSV via Storage Access Framework
+**Contexto:** os dados de treino pertencem ao usuário (`PRODUCT_SPEC` §2) e precisam poder sair do aparelho em formato legível sem exigir conta no servidor, sem novas permissões de armazenamento (`WRITE_EXTERNAL_STORAGE`) e sem adicionar bibliotecas de JSON/CSV ao APK (`AGENTS.md` §2).
+**Decisão:**
+1. **Regras puras no `:domain` (`domain.export`, compatível com API 28+):**
+   - `UserDataExport` define um snapshot imutável (versão de esquema `1`) com preferências, exercícios personalizados, treinos salvos, sessões **apenas `COMPLETED`** e não excluídas (excluindo `ACTIVE` e `DISCARDED`), medições corporais/bioimpedância, recordes pessoais, rotinas com ajustes, metas e conquistas desbloqueadas — **nunca** incluindo tokens, senhas ou credenciais de `SecureTokenStore`.
+   - `UserDataJsonExporter` gera backup completo legível em JSON RFC 8259 sem dependências externas, mantendo cargas em gramas (`weightGrams`) e explicitando unidades (`grams`, `seconds`, `epoch_ms_utc`).
+   - `WorkoutHistoryCsvExporter` gera histórico de séries em CSV RFC 4180 preservando `weight_g` exato ao lado da exibição na unidade escolhida (`kg`/`lb`), numerando etapas de drop-set (`drop_stage`) e neutralizando prefixos de injeção de fórmula (`=`, `+`, `-`, `@`, `\t`, `\r`) com apóstrofo antes do escape.
+2. **Persistência e UI no `:app` (Room mantido na v9, sem migração):**
+   - `ExportRepository` (`AppContainer.export`) lê todas as tabelas do usuário atual dentro de uma **única** transação (`runInTransaction`) para garantir consistência pontual entre seções e executa serialização/escrita em `executors.diskIO()`.
+   - `SettingsFragment` expõe a seção **"Seus dados"** com aviso explícito de privacidade (arquivos exportados não são criptografados) e usa `ActivityResultContracts.CreateDocument` (`application/json` e `text/csv`), evitando permissões amplas de armazenamento.
+**Por quê:**
+- **Transação única no repositório** impede que uma escrita concorrente deixe a lista de sessões e a lista de recordes em instantes diferentes do banco.
+- **Serializadores próprios em Java puro** evitam dependências novas (como Gson/OpenCSV) e rodam testes rápidos em JVM pura sob `DomainApiCompatibilityTest`.
+- **Storage Access Framework (`CreateDocument`)** delega ao usuário exatamente onde salvar o arquivo (armazenamento local, Drive, etc.) com zero permissões novas no manifesto.
+**Consequências:**
+- O usuário pode exportar seus dados a qualquer momento, 100% offline.
+- Os arquivos exportados saem em texto claro; por isso a tela exibe o aviso explícito antes dos botões.
+- Restauração/importação de backup JSON completo fica como evolução futura separada (exigiria reconciliação de UUIDs/catálogo).
+**Alternativas descartadas:**
+- **Adicionar Gson/Moshi + OpenCSV:** aumentaria o APK e traria regras de reflexão no R8 para um formato fechado cujo código em Java puro tem ~350 linhas testáveis sem Android.
+- **Gravar em `Downloads` com permissão de armazenamento:** exigiria permissões sensíveis e tratamento diferente por API level.

@@ -741,6 +741,18 @@ resumo, detalhe da sessão, progresso por exercício, medições corporais e aba
 preferências da conta ficam em `user_setting` e vão sincronizar; tema e tamanho da interface ficam só
 no aparelho.
 
+**Exportação local dos dados (09/12/2026, ADR-0050):** na seção **"Seus dados"** de Configurações, o
+usuário pode exportar seus dados **100% offline** via seletor nativo do sistema (SAF) em dois
+formatos legíveis:
+- **Backup completo (JSON):** snapshot consistente de preferências, exercícios personalizados, treinos,
+  sessões **concluídas** (excluindo `ACTIVE` e `DISCARDED`), medições corporais/bioimpedância,
+  recordes pessoais, rotinas com ajustes, metas e conquistas (cargas sempre em gramas, nunca
+  incluindo tokens ou credenciais).
+- **Histórico de séries (CSV):** uma linha por série/etapa de drop-set das sessões concluídas,
+  preservando gramas exatos (`weight_g`) ao lado da exibição na unidade configurada (`kg`/`lb`), com
+  neutralização de fórmulas em planilhas.
+- A tela exibe aviso explícito de que os arquivos gerados não são criptografados.
+
 ## 17. Acessibilidade (desde o início)
 
 Contraste AA, `contentDescription` em ícones, alvos de toque ≥ 48 dp, fontes escaláveis (sp),

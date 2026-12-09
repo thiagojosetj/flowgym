@@ -13,8 +13,10 @@ import io.github.thiagojosetj.gym.data.local.entity.SyncConflictEntity;
 import io.github.thiagojosetj.gym.data.repository.AccountRepository;
 import io.github.thiagojosetj.gym.data.repository.AccountRepository.AccountUiState;
 import io.github.thiagojosetj.gym.data.repository.AccountRepository.MergeChoice;
+import io.github.thiagojosetj.gym.data.repository.ExportRepository;
 import io.github.thiagojosetj.gym.data.repository.SettingsRepository;
 import io.github.thiagojosetj.gym.data.sync.SyncEngine;
+import io.github.thiagojosetj.gym.domain.export.UserDataExport;
 import io.github.thiagojosetj.gym.domain.model.WeightUnit;
 import io.github.thiagojosetj.gym.domain.settings.AppSettings;
 import io.github.thiagojosetj.gym.service.RoutineReminderScheduler;
@@ -27,24 +29,34 @@ public final class SettingsViewModel extends ViewModel {
     private final RoutineReminderScheduler routineReminders;
     @Nullable
     private final AccountRepository accountRepository;
+    @Nullable
+    private final ExportRepository exportRepository;
     private final LiveData<AppSettings> settings;
     private final MutableLiveData<Event<String>> feedback = new MutableLiveData<>();
 
     public SettingsViewModel(SettingsRepository repository) {
-        this(repository, null, null);
+        this(repository, null, null, null);
     }
 
     public SettingsViewModel(SettingsRepository repository,
                              @Nullable RoutineReminderScheduler routineReminders) {
-        this(repository, routineReminders, null);
+        this(repository, routineReminders, null, null);
     }
 
     public SettingsViewModel(SettingsRepository repository,
                              @Nullable RoutineReminderScheduler routineReminders,
                              @Nullable AccountRepository accountRepository) {
+        this(repository, routineReminders, accountRepository, null);
+    }
+
+    public SettingsViewModel(SettingsRepository repository,
+                             @Nullable RoutineReminderScheduler routineReminders,
+                             @Nullable AccountRepository accountRepository,
+                             @Nullable ExportRepository exportRepository) {
         this.repository = repository;
         this.routineReminders = routineReminders;
         this.accountRepository = accountRepository;
+        this.exportRepository = exportRepository;
         this.settings = repository.observeSettings();
     }
 
@@ -171,6 +183,40 @@ public final class SettingsViewModel extends ViewModel {
         }
         accountRepository.resolveConflict(conflictId, onDone,
                 err -> feedback.setValue(new Event<>(messageOf(err))));
+    }
+
+    public String suggestedJsonFilename() {
+        return exportRepository == null ? "flowgym-backup.json" : exportRepository.suggestedJsonFilename();
+    }
+
+    public String suggestedCsvFilename() {
+        return exportRepository == null ? "flowgym-historico.csv" : exportRepository.suggestedCsvFilename();
+    }
+
+    public void exportJson(
+            ExportRepository.OutputStreamOpener opener,
+            java.util.function.Function<UserDataExport.Summary, String> successFormatter,
+            String errorMessage) {
+        if (exportRepository == null) {
+            return;
+        }
+        exportRepository.exportJson(
+                opener,
+                summary -> feedback.setValue(new Event<>(successFormatter.apply(summary))),
+                err -> feedback.setValue(new Event<>(errorMessage)));
+    }
+
+    public void exportCsv(
+            ExportRepository.OutputStreamOpener opener,
+            java.util.function.Function<UserDataExport.Summary, String> successFormatter,
+            String errorMessage) {
+        if (exportRepository == null) {
+            return;
+        }
+        exportRepository.exportCsv(
+                opener,
+                summary -> feedback.setValue(new Event<>(successFormatter.apply(summary))),
+                err -> feedback.setValue(new Event<>(errorMessage)));
     }
 
     private static String formatSyncFeedback(String prefix, SyncEngine.SyncResult result) {

@@ -42,6 +42,9 @@ public abstract class BodyMeasurementDao {
             + " ORDER BY m.local_date ASC, m.measured_at ASC, d.sort_order ASC")
     public abstract List<BodyMetricValueRow> findExtraMetricValuesForCurrentUser();
 
+    @Query("SELECT * FROM body_metric_definition ORDER BY sort_order ASC, code ASC")
+    public abstract List<BodyMetricDefinitionEntity> findAllDefinitions();
+
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     public abstract void insertDefinitionIfAbsent(BodyMetricDefinitionEntity definition);
 

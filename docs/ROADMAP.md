@@ -942,6 +942,19 @@ pendente sem marcar ✅) ou de decisão do dono sobre futuras evoluções:
      Conquistas, fluxos de conta/sync da Fase 9 e compartilhamento/QR/deep links da Fase 10).
 2. **Qualidade / hardening (02/12/2026):** ✅ `DomainApiCompatibilityTest` garante compatibilidade API 28+ em `:domain` (**3/3 mutações mortas**; falso positivo anterior sobre `TechniqueCatalog` corrigido) e avisos de compilação depreciada removidos do backend (`SharingIntegrationTest`).
 3. **Arte opcional dos 81 exercícios:** prompts prontos em [`EXERCISE_ART.md`](EXERCISE_ART.md).
+4. ✅ **Exportação legível dos dados do usuário (JSON + CSV, ADR-0050, 09/12/2026):**
+   - Pacote puro `:domain.export` (`UserDataExport`, `UserDataJsonExporter`, `WorkoutHistoryCsvExporter`,
+     `ExportFilename`, API 28+ verificada por `DomainApiCompatibilityTest`), `ExportRepository`
+     transacional mantendo Room **v9**, e seção **"Seus dados"** em `SettingsFragment` usando
+     `ActivityResultContracts.CreateDocument` (sem permissões novas) com aviso explícito de que o
+     arquivo não é criptografado.
+   - **Mutação (5/5 mortas):** remoção da neutralização de fórmula CSV (`WorkoutHistoryCsvExporter`),
+     omissão de filtro `deleted_at == null`, inclusão de sessões não concluídas (`ACTIVE`/`DISCARDED`),
+     omissão de isolamento por `owner_user_id` (`ExportRepository`) e troca de MIME type no seletor
+     (`SettingsFragment`). Testado em `UserDataJsonExporterTest`, `WorkoutHistoryCsvExporterTest`,
+     `ExportRepositoryTest` e `DataExportFlowTest`.
+   - ⬜ **Validar no aparelho (Exportação JSON/CSV):** abertura real do seletor SAF (`CreateDocument`)
+     na API 37 e inspeção dos arquivos `.json` e `.csv` gerados no aparelho.
 
 Quem for continuar o projeto começa por [`HANDOVER.md`](HANDOVER.md), depois do
 [`AGENTS.md`](../AGENTS.md).
