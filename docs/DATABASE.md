@@ -21,7 +21,7 @@ usam esses dados estão em [PRODUCT_SPEC.md](PRODUCT_SPEC.md); a sincronização
 `sync_status`: `PENDING` (alteração local ainda não enviada) ou `SYNCED`. Linhas do catálogo do
 sistema nascem `SYNCED` e nunca são enviadas.
 
-## 2. Esquema implementado — versão 3 (Fases 0–3)
+## 2. Esquema implementado — núcleo v3 + evoluções v4..v9 nas subseções (§2a–§2g)
 
 ```mermaid
 erDiagram
@@ -486,8 +486,7 @@ As sessões **já existem** (ver §2). Continuam planejados, e **não foram cria
 - `session_exercise_group` e `session_exercise.group_id` — entram com os grupos (supersérie), junto
   com `template_exercise_group`.
 - ✅ `workout_session.routine_id` e `.routine_date` entraram na **v7** (ver §2e).
-- Segmentos de drop-set/rest-pause: a coluna `set_log.parent_set_id` **existe**, e todas as consultas
-  filtram `parent_set_id IS NULL`; falta a interface para registrar as etapas.
+- Segmentos de drop-set/rest-pause: ✅ a coluna `set_log.parent_set_id` **existe** desde a v3, todas as consultas agregadas filtram `parent_set_id IS NULL` e o treino ativo já registra e persiste etapas via `ActiveWorkout` (`set_log.parent_set_id`).
 
 ### Fase 5 — recordes e peso corporal
 - ✅ `personal_record` entrou na **v6** (ver §2d).

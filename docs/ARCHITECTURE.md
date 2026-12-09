@@ -23,16 +23,15 @@ flowchart LR
     IOS["iOS Swift/SwiftUI (futuro)"] -- mesma API --> API
 ```
 
-- **Hoje:** só o app Android existe, 100% local, com uma identidade local de usuário.
-- **Depois:** o backend vira o ponto de encontro entre dispositivos; o banco local continua sendo a
-  fonte de verdade durante o uso (offline-first).
+- **Android (`android-app/`):** cliente 100% funcional offline-first, sendo o SQLite/Room a fonte da verdade durante o uso.
+- **Backend (`backend/`):** API REST Spring Boot 4.1 (PostgreSQL + Flyway V1–V3) implementada para autenticação JWT, sync incremental e compartilhamento público.
 
 ## 2. Estrutura do repositório (monorepo)
 
 ```
 /android-app   Projeto Gradle do Android (módulos :app e :domain)
-/backend       Spring Boot (Fase 8) — hoje contém apenas o plano
-/api           Contrato OpenAPI compartilhado por Android e iOS (Fase 8)
+/backend       Spring Boot 4.1 + Flyway V1–V3 (auth, sync e compartilhamento)
+/api           Contrato OpenAPI (openapi.yaml) validado pelo OpenApiContractTest
 /docs          Produto, arquitetura, banco, sync, roadmap e decisões
 README.md
 ```
@@ -72,7 +71,7 @@ android-app/
 
 - `:domain` **não pode** importar `android.*` — o compilador garante isso, porque o módulo é uma
   biblioteca Java pura. Assim, as regras críticas (volume, PR, cronômetros, rotina semanal/cíclica
-  em `domain.routine`, conquistas, validação de templates) são testadas na JVM em milissegundos e ficam documentadas
+  em `domain.routine`, exportação JSON/CSV em `domain.export`, conquistas, validação de templates) são testadas na JVM em milissegundos e ficam documentadas
   de forma independente da plataforma — o que facilita reimplementá-las no iOS e reaproveitar
   conceitos no backend.
 - `:app` depende de `:domain`. Nunca o contrário.
@@ -91,8 +90,8 @@ io.github.thiagojosetj.gym
 │   ├── prefs/                 `UiPreferences` (SharedPreferences) e `SecureTokenStore` (AES-256-GCM / AndroidKeyStore em `noBackupFilesDir`)
 │   ├── remote/                Cliente HTTPS nativo (`HttpTransport`, `UrlConnectionHttpTransport`, `ApiException`, `FlowGymApiClient`, `ShareJsonCodec`)
 │   ├── sync/                  Engine offline-first (`SyncEngine`, `SyncAggregateCodec`, regras puras em `:domain.sync`)
-│   └── repository/            Repositórios concretos para os ViewModels (incluindo `AccountRepository` e `ShareRepository`)
-├── ui/                        Uma pasta por funcionalidade: home/, library/, templates/ (+ editor/), session/, routines/, sharing/ (`QrCodeView`, `SharePublishSheet`, `ShareImportFragment`, `MySharesFragment`), settings/, common/
+│   └── repository/            Repositórios concretos para os ViewModels (incluindo `AccountRepository`, `ShareRepository` e `ExportRepository`)
+├── ui/                        Uma pasta por funcionalidade: home/, library/, templates/ (+ editor/), session/, routines/, sharing/ (`QrCodeView`, `SharePublishSheet`, `ShareImportFragment`, `MySharesFragment`), settings/, common/ (localização padrão `pt-rBR` + `values-en`)
 └── service/                   `ActiveWorkoutService` (`health`), `RoutineReminderScheduler`/`Worker` e `SyncScheduler`/`SyncWorker` (`WorkManager`)
 ```
 

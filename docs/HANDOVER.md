@@ -3,7 +3,7 @@
 Documento de passagem de bastão. Leia depois do [`AGENTS.md`](../AGENTS.md), que é o contrato; este
 aqui é o estado das coisas.
 
-**Última atualização:** 30/11/2026.
+**Última atualização:** 09/12/2026.
 
 ---
 
@@ -11,15 +11,16 @@ aqui é o estado das coisas.
 
 | | |
 |---|---|
-| **O que é** | App de musculação **offline-first**, Android, **Java** + Views/XML + Material 3 |
-| **Estado** | 🟡 Dá para treinar com ele. Fases 0–4 feitas, Fase 5 feita em tudo que não toca no banco, engine da Fase 6 pronta no `:domain`. **A migração v3 → v4 e o serviço de primeiro plano foram verificados em aparelho em 29/11/2026** |
-| **Branch de trabalho** | `claude/determined-mccarthy-u3ttk4`, **alinhada com a `main`** (`575d9d3`) depois do merge do PR #2 |
+| **O que é** | App de musculação **offline-first**, Android, **Java** + Views/XML + Material 3 + backend Spring Boot 4.1 |
+| **Estado** | 🟢 Fases 0–10 implementadas (biblioteca v3/81 exercícios, treinos, histórico, progresso, peso corporal, histórico de PRs, rotinas + WorkManager, conquistas, conta + sync HTTPS offline-first, compartilhamento QR/deep link, exportação offline JSON/CSV e localização completa `values-en`), **mas v5–v10+ ainda não foram exercitadas em aparelho físico** |
+| **Branch de trabalho** | `claude/determined-mccarthy-u3ttk4`, **à frente da `main`** (`575d9d3`) |
 | **PR** | **nenhum aberto.** O [#1](https://github.com/thiagojosetj/flowgym/pull/1) foi mesclado em 29/11/2026 (`d50e3fd`) e o [#2](https://github.com/thiagojosetj/flowgym/pull/2) em 30/11/2026 (`575d9d3`), ambos como **merge commit** para preservar os corpos dos commits |
-| **Portão** | **635 testes** (378 app + 257 domain), 0 falhas, 0 ignorados, lint só com o aviso de AGP, `assembleDebugAndroidTest` OK, `assembleRelease` OK |
-| **Banco** | versão **4** |
-| **Último ADR** | **ADR-0043** (engine pura da Fase 6 no `:domain`) |
-| **Bloqueio principal** | a **keystore de release e os 4 secrets** do GitHub, e o **primeiro `assembleRelease` aberto no aparelho** (R8). Só o dono faz — veja §5 |
-| **Quem desenvolve** | outra IA, a partir de [`PROMPT_PARA_A_PROXIMA_IA.md`](PROMPT_PARA_A_PROXIMA_IA.md). O Claude **revisa** (`CLAUDE.md`) |
+| **Portão Android** | **785 testes JVM** (`477` `:app` + `308` `:domain`), 0 falhas/ignorados, lint com **0 achados bloqueantes** no `lint-results-debug.xml` (apenas 3 avisos `AndroidGradlePluginVersion`), `assembleRelease` OK e `assembleDebugAndroidTest` OK (**10** testes instrumentados) |
+| **Portão Backend** | `cd backend && ./mvnw clean verify`: **61 testes** (PostgreSQL 17 via Testcontainers + `OpenApiContractTest` + proxy confiável + configuração operacional), 0 falhas/erros/ignorados |
+| **Banco** | Android Room **v9** (`9.json`) · Backend PostgreSQL Flyway **V3** |
+| **Último ADR** | **ADR-0050** (exportação offline-first JSON/CSV via Storage Access Framework) |
+| **Bloqueio principal** | Testes no **aparelho físico** (`DEVICE_TESTING.md`, migrações v5→v9 com dados reais), keystore de release / secrets do GitHub, e **primeiro `assembleRelease` aberto no aparelho** (R8). Só o dono faz — veja §5 |
+| **Quem desenvolve** | o Coordenador e seu time, a partir do [`AGENTS.md`](../AGENTS.md) e [`COORDENACAO.md`](COORDENACAO.md). O Claude **revisa** (`CLAUDE.md`) |
 | **Como é organizado** | um **Coordenador** fala com o dono e despacha os especialistas — [`COORDENACAO.md`](COORDENACAO.md) |
 | **Onde o chat anterior parou** | [`ESTADO.md`](ESTADO.md). Leia **sempre** ao assumir um chat novo |
 
@@ -107,13 +108,15 @@ no [`PRODUCT_SPEC.md`](PRODUCT_SPEC.md).
 
 | Fase | Estado | O que tem |
 |---|---|---|
-| 0 — Fundação | 🟡 | Projeto, Room v1, navegação, Material 3 claro/escuro, R8, CI |
-| 1 — Biblioteca | 🟡 | 81 exercícios (v3), 13 grupos / 38 subgrupos, busca sem acento + apelidos, filtros, detalhe, **filtro de subgrupo por imagem** (51 silhuetas geradas de uma fonte só) |
-| 2 — Templates | 🟡 | Criar/editar/duplicar/excluir, série a série, 12 técnicas, grupos (supersérie) |
-| 3 — Treino ativo | 🟡 | Tela única, registro imediato, cronômetro por timestamps, descanso, notificação, registro **por lado**, **drop-set** em etapas, supersérie com descanso de rodada, finalização honesta |
-| 4 — Histórico | ✅ em código | Lista, calendário do mês, detalhe só de snapshots, comparação série a série, excluir, avaliar 1–5, observação |
-| 5 — Progresso | 🟡 | **PRG-01/02/03/04 prontos.** Falta só o que precisa de banco novo |
-| 6+ | ⬜ | Rotinas, conquistas, backend, sync, compartilhamento, dados corporais |
+| 0 — Fundação | ✅ em JVM | Projeto, Room v9, navegação, Material 3 claro/escuro, R8, CI (Android + Backend), tradução completa `values-en` |
+| 1 — Biblioteca | ✅ em JVM | 81 exercícios (v3 autorais), 13 grupos / 38 subgrupos, exercícios personalizados (`LIB-06`), proteção `CatalogSeeder`, busca sem acento + apelidos, filtros, detalhe, **51 silhuetas SVG/vector** |
+| 2 — Templates | ✅ em JVM | Criar/editar/duplicar/arquivar/excluir, série a série, 12 técnicas (incl. `PIR`/`PIV` na v8), grupos (supersérie) |
+| 3 — Treino ativo | ✅ em JVM | Tela única, registro imediato, cronômetro por timestamps, descanso, notificação (`health` validado na v4), registro **por lado**, **drop-set** em etapas, supersérie com descanso de rodada, finalização honesta |
+| 4 — Histórico | ✅ em JVM | Lista, calendário do mês, detalhe só de snapshots, comparação série a série, excluir, avaliar 1–5, observação |
+| 5 — Progresso | ✅ em JVM | **PRG-01/02/03/04/05**, **Peso corporal** + **Bioimpedância** (v5), **Histórico de recordes `personal_record`** (v6), `1RM estimado` |
+| 6 — Rotinas & metas | ✅ em JVM | Rotina semanal fixa e cíclica (v7), ajustes *append-only* (`SHIFT`/`SKIP`/`SUBSTITUTE`) com prévia antes/depois, metas semanais, lembretes WorkManager |
+| 7 — Conquistas | ✅ em JVM | 36 medalhas progressivas (`achievement_definition`/`tier`/`user_achievement` v8), filtro por categoria |
+| 8–10 — Backend, Sync & Compartilhamento | ✅ em JVM + Testcontainers | Backend Spring Boot 4.1 (Flyway V1–V3 + OpenAPI), Conta + JWT/`AndroidKeyStore`, Sync incremental offline-first (v9 + V2), Compartilhamento QR/deep link/Web `/s/{codigo}`, rate limit com proxy confiável, Exportação JSON/CSV (ADR-0050) |
 
 ### Mapa rápido do código que você provavelmente vai tocar
 
@@ -143,49 +146,23 @@ android-app/app/.../
 
 ## 4. Por onde começar
 
-Em ordem. O primeiro item é do **dono**, não seu.
+Leia [`ESTADO.md`](ESTADO.md) e [`ROADMAP.md`](ROADMAP.md) antes de qualquer alteração.
 
-### 4.1 🟢 Desbloqueado: a migração v3 → v4 rodou em aparelho (29/11/2026)
+### 4.1 🟡 Estado do banco e bloqueio de aparelho (v4 validada → v5..v9 pendentes)
 
-Era o bloqueio principal deste documento desde a Fase 3. `MigrationOnDeviceTest` passou num
-**Galaxy S24+ (API 37)** com `runMigrationsAndValidate`, em SQLite real, e `ServiceOnDeviceTest`
-provou o serviço de primeiro plano `health` com notificação persistente.
+Em **29/11/2026**, `MigrationOnDeviceTest` (`v3 → v4`) e o foreground service `health` passaram no **Galaxy S24+ (API 37)**. Depois disso, o esquema evoluiu até **v9** (`v5` peso corporal, `v6` histórico de recordes, `v7` rotinas/metas, `v8` técnicas `PIR`/`PIV` + conquistas, `v9` tabelas de sync) e o backend recebeu **Flyway V1–V3**. Tudo isso está coberto por `MigrationTest` na JVM e compilado em `MigrationOnDeviceTest` (`v1..v8 → v9`), **mas v5–v9 ainda não rodaram num aparelho físico**. Por contrato (`AGENTS.md` §5), **não crie a v10** até o dono validar no aparelho com [`DEVICE_TESTING.md`](DEVICE_TESTING.md).
 
-Com isso **a versão 5 do banco está liberada** — ela empilha sobre uma v4 que já rodou com dados.
+### 4.2 O que está pronto vs. o que depende do dono
 
-> Uma ressalva honesta, que está também no `ROADMAP.md`: o teste constrói o banco v3 **pelo próprio
-> esquema do Room**, não a partir do banco que estava no aparelho do dono. Ele prova que a migração
-> v3 → v4 roda e valida em SQLite real; não prova que *aquele* banco específico migra sem perda. O
-> dono já tem o backup de 397 KB se algum dia a diferença importar.
+- **Código e testes automatizados:** Fases 0 a 10, exportação offline JSON/CSV (ADR-0050), localização `values-en` e endurecimento operacional do backend estão prontos e verdes nos portões Android + Backend.
+- **Depende do dono (sem automação possível):** execução completa de [`DEVICE_TESTING.md`](DEVICE_TESTING.md) no Galaxy S24+ (após backup WAL dos 3 arquivos), revisão de licenciamento antes de eventual inclusão de arte em [`EXERCISE_ART.md`](EXERCISE_ART.md), definição de domínio HTTPS próprio (`SHARING_PUBLIC_BASE_URL` / App Links) caso deseje links web em produção, e configuração da keystore de release no GitHub (`DEVICE_SETUP.md`).
 
-### 4.2 Agora que a v4 está provada: Fase 5, o resto
-
-| item | o que é | por que está parado |
-|---|---|---|
-| **PRG-05** | registro de peso corporal + gráfico | tabelas novas → migração **v5**, agora **liberada** |
-| **Histórico de recordes** (§10) | guardar **cada PR já batido**, não só o atual | tabela `personal_record` → migração **v5**, agora **liberada** |
-
-Nota importante sobre o segundo: os recordes de **hoje** já funcionam e são **derivados** do
-histórico, sem tabela nenhuma — é o que `ExercisePersonalRecords` faz. O que falta é só o
-**histórico** deles ("cada novo PR é um novo registro"), que é a única pergunta que o cálculo não
-consegue responder.
-
-### 4.3 Coisas que não precisam de aparelho nem de banco novo
-
-- **Fase 1**: ilustração do movimento por exercício (os 81 prompts já estão em
-  `docs/EXERCISE_ART.md`). Catálogo ampliado para v3 (81 exercícios) e **exercícios personalizados**
-  (LIB-06) já foram entregues em 29/11/2026 sem migração.
-- **Fase 2**: técnica do grupo, editar grupo depois de criado e **arquivar/desarquivar** já foram
-  feitos (27–28/11/2026). Sobra: técnicas de escopo **exercício** (pirâmides), e essa **precisa da
-  v5** — `template_exercise` não tem coluna de técnica, então PIR e PIV seguem sem uso.
-- **Fase 6 em diante**, se o dono quiser avançar em vez de fechar pendências.
-
-### 4.4 Uma pendência de produto registrada, não resolvida
+### 4.3 Uma pendência de produto registrada, não resolvida
 
 A §10 compara "a carga exata em gramas". Com isso, **12 kg por halter empata com uma barra de
-12 kg**, apesar de ser o dobro do trabalho. Está implementado como a §10 está escrita. Misturar
-bases no mesmo exercício é raro (normalmente são dois exercícios diferentes do catálogo), mas se
-for para mudar a regra, **muda na §10 primeiro** — e isso é decisão do dono.
+12 kg**, apesar de ser o dobro do trabalho. Conforme orientação do dono em 30/11/2026, está
+implementado como a §10 está escrita, preservando `load_basis` no snapshot (`personal_record`). Se
+no futuro for para mudar a regra, **muda na §10 primeiro** — e isso é decisão do dono.
 
 ---
 
@@ -193,10 +170,7 @@ for para mudar a regra, **muda na §10 primeiro** — e isso é decisão do dono
 
 Nenhum agente consegue estes. Não marque nenhum como feito.
 
-1. ~~Rodar `docs/DEVICE_TESTING.md` desde o passo 0 — em especial a migração v3 → v4 com dados
-   reais.~~ **Feito em 29/11/2026** no Galaxy S24+ (API 37), com backup de 397 KB antes. Três de
-   quatro testes passaram; o quarto (`DeviceSmokeTest`) segue vermelho e é **defeito do teste**, não
-   do app — veja o `ROADMAP.md`.
+1. ~~Rodar `docs/DEVICE_TESTING.md` desde o passo 0 — migração v3 → v4.~~ **Feito em 29/11/2026** no Galaxy S24+ (API 37). **Pendente agora:** rodar [`DEVICE_TESTING.md`](DEVICE_TESTING.md) para validar **v5 → v9**, `connectedDebugAndroidTest` (**10/10**), Fases 5–10, SAF JSON/CSV e `en-rUS` a 360 dp em aparelho físico.
 2. **Criar a keystore de release e os 4 secrets do GitHub** (`docs/DEVICE_SETUP.md`). Sem a chave,
    o CI não publica APK — e isso é o comportamento certo, porque o Android recusa instalar um APK
    sem assinatura.

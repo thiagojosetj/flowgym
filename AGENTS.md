@@ -166,20 +166,21 @@ UI (Fragment)  →  ViewModel  →  Repository  →  DAO (Room)  →  SQLite
 
 ## 5. Banco de dados
 
-Versão atual: **4**. Schemas exportados em `android-app/app/schemas/`.
+Versão atual: **9** (backend PostgreSQL em Flyway **V3**). Schemas exportados em `android-app/app/schemas/`.
 
 Qualquer mudança no esquema exige, no mesmo commit:
 
 1. `@Database(version = N+1)`;
 2. uma `Migration` **explícita** (nada de destrutivo);
 3. o `N+1.json` exportado;
-4. um **teste de migração** que vai de 1 até N+1 com `MigrationTestHelper`;
-5. atualizar **todos** os lugares que fixam a versão (já foram 5; confira, não adivinhe);
+4. um **teste de migração** que vai de 1 até N+1 com `MigrationTestHelper` (JVM em `MigrationTest` e instrumentado em `MigrationOnDeviceTest`);
+5. atualizar **todos** os lugares que fixam a versão (confira todos antes de editar);
 6. `docs/DATABASE.md` atualizado no mesmo passo.
 
-> ⚠️ **Hoje há um bloqueio real:** a migração **v3 → v4 ainda não foi verificada em aparelho com
-> dados reais**. Até o dono fazer isso, **não crie a v5.** Os dois itens que dependem dela estão
-> marcados no roadmap (peso corporal e o histórico de recordes).
+> ⚠️ **Bloqueio de aparelho físico:** a migração **v3 → v4** rodou em aparelho em 29/11/2026, mas
+> as migrações **v5 → v9** ainda não foram verificadas no SQLite real do aparelho com dados
+> reais (apenas na JVM em `MigrationTest`). Até validar em aparelho (`DEVICE_TESTING.md`), **não
+> crie a v10**.
 
 ---
 
