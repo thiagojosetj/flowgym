@@ -83,6 +83,32 @@ public final class BodyWeightHistory {
         return effective.applyTo(chronological);
     }
 
+    /**
+     * Metrics available for charting across the complete history: body weight first, followed by
+     * each bioimpedance metric that has at least one recorded value in enum order.
+     */
+    public List<BodyChartMetric> availableChartMetrics() {
+        if (chronological.isEmpty()) {
+            return Collections.emptyList();
+        }
+        List<BodyChartMetric> available = new ArrayList<>();
+        available.add(BodyChartMetric.BODY_WEIGHT);
+        for (BioimpedanceMetric metric : BioimpedanceMetric.values()) {
+            for (BodyWeightEntry entry : chronological) {
+                if (entry.bioimpedance().containsKey(metric)) {
+                    available.add(BodyChartMetric.fromBioimpedance(metric));
+                    break;
+                }
+            }
+        }
+        return Collections.unmodifiableList(available);
+    }
+
+    /** Builds a series for {@code metric} sliced to {@code window}, omitting missing values. */
+    public BodyMetricSeries chartSeries(BodyChartMetric metric, ProgressWindow window) {
+        return BodyMetricSeries.fromWindow(metric, windowEntries(window));
+    }
+
     /** At least two points are required to draw a trend line. */
     public boolean hasTrend(ProgressWindow window) {
         return windowEntries(window).size() >= 2;

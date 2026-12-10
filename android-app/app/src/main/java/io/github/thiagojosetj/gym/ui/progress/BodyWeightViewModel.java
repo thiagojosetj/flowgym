@@ -16,6 +16,8 @@ import io.github.thiagojosetj.gym.core.Event;
 import io.github.thiagojosetj.gym.data.repository.BodyMeasurementRepository;
 import io.github.thiagojosetj.gym.data.repository.SettingsRepository;
 import io.github.thiagojosetj.gym.domain.body.BioimpedanceMetric;
+import io.github.thiagojosetj.gym.domain.body.BodyChartMetric;
+import io.github.thiagojosetj.gym.domain.body.BodyMetricSeries;
 import io.github.thiagojosetj.gym.domain.body.BodyWeightEntry;
 import io.github.thiagojosetj.gym.domain.body.BodyWeightHistory;
 import io.github.thiagojosetj.gym.domain.model.WeightUnit;
@@ -24,8 +26,8 @@ import io.github.thiagojosetj.gym.domain.settings.AppSettings;
 import io.github.thiagojosetj.gym.ui.common.Today;
 
 /**
- * State of "Peso corporal" (PRODUCT_SPEC PRG-05): single observed state combining the complete
- * body weight history, active window filter and display weight unit.
+ * State of "Peso corporal" (PRODUCT_SPEC PRG-05 & §15): single observed state combining the
+ * complete body weight history, active window filter, selected chart metric, and display unit.
  */
 public final class BodyWeightViewModel extends ViewModel {
 
@@ -34,9 +36,12 @@ public final class BodyWeightViewModel extends ViewModel {
     }
 
     public record State(BodyWeightHistory history, ProgressWindow window,
-                        List<BodyWeightEntry> shown, WeightUnit weightUnit) {
+                        List<BodyWeightEntry> shown, WeightUnit weightUnit,
+                        List<BodyChartMetric> availableMetrics, BodyChartMetric selectedMetric,
+                        BodyMetricSeries chartSeries) {
         public State {
             weightUnit = weightUnit == null ? AppSettings.standard().weightUnit() : weightUnit;
+            selectedMetric = selectedMetric == null ? BodyChartMetric.BODY_WEIGHT : selectedMetric;
         }
     }
 
@@ -44,6 +49,8 @@ public final class BodyWeightViewModel extends ViewModel {
     private final Clock clock;
     private final ZoneId zone;
     private final MutableLiveData<ProgressWindow> window = new MutableLiveData<>(ProgressWindow.ALL);
+    private final MutableLiveData<BodyChartMetric> selectedMetric =
+            new MutableLiveData<>(BodyChartMetric.BODY_WEIGHT);
     private final MutableLiveData<Event<Message>> messages = new MutableLiveData<>();
     private final LiveData<State> state;
 
@@ -56,8 +63,9 @@ public final class BodyWeightViewModel extends ViewModel {
                 Transformations.map(settings.observeSettings(), AppSettings::weightUnit));
         this.state = Transformations.switchMap(repository.observeBodyWeightHistory(), history ->
                 Transformations.switchMap(window, activeWindow ->
-                        Transformations.map(unit, weightUnit ->
-                                toState(history, activeWindow, weightUnit))));
+                        Transformations.switchMap(selectedMetric, metric ->
+                                Transformations.map(unit, weightUnit ->
+                                        toState(history, activeWindow, metric, weightUnit)))));
     }
 
     public LiveData<State> state() {
@@ -71,6 +79,12 @@ public final class BodyWeightViewModel extends ViewModel {
     public void show(ProgressWindow next) {
         if (next != null && next != window.getValue()) {
             window.setValue(next);
+        }
+    }
+
+    public void selectMetric(BodyChartMetric metric) {
+        if (metric != null && metric != selectedMetric.getValue()) {
+            selectedMetric.setValue(metric);
         }
     }
 
@@ -126,7 +140,7 @@ public final class BodyWeightViewModel extends ViewModel {
     }
 
     private static State toState(BodyWeightHistory history, ProgressWindow requested,
-                                 WeightUnit weightUnit) {
+                                 BodyChartMetric requestedMetric, WeightUnit weightUnit) {
         BodyWeightHistory effectiveHistory = history == null ? BodyWeightHistory.empty() : history;
         ProgressWindow effectiveWindow = requested == null ? ProgressWindow.ALL : requested;
         // If deletions drop the total below a selected narrowing window, fall back to ALL so a
@@ -135,6 +149,17 @@ public final class BodyWeightViewModel extends ViewModel {
             effectiveWindow = ProgressWindow.ALL;
         }
         List<BodyWeightEntry> shown = effectiveHistory.windowEntries(effectiveWindow);
-        return new State(effectiveHistory, effectiveWindow, shown, weightUnit);
+        List<BodyChartMetric> availableMetrics = effectiveHistory.availableChartMetrics();
+        BodyChartMetric effectiveMetric = requestedMetric == null
+                ? BodyChartMetric.BODY_WEIGHT
+                : requestedMetric;
+        // If the last entry carrying the selected bioimpedance metric was deleted or cleared,
+        // fall back to body weight instead of holding onto a hidden metric.
+        if (!availableMetrics.contains(effectiveMetric)) {
+            effectiveMetric = BodyChartMetric.BODY_WEIGHT;
+        }
+        BodyMetricSeries chartSeries = effectiveHistory.chartSeries(effectiveMetric, effectiveWindow);
+        return new State(effectiveHistory, effectiveWindow, shown, weightUnit,
+                availableMetrics, effectiveMetric, chartSeries);
     }
 }

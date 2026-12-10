@@ -152,6 +152,75 @@
                 android:layout_height="wrap_content"
                 android:text="@string/body_weight_chart_title" />
 
+            <HorizontalScrollView
+                android:id="@+id/chart_metric_scroll"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="@dimen/space_s"
+                android:scrollbars="none"
+                android:visibility="gone"
+                tools:visibility="visible">
+
+                <com.google.android.material.chip.ChipGroup
+                    android:id="@+id/chart_metric_chips"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    app:checkedChip="@id/chip_metric_weight"
+                    app:selectionRequired="true"
+                    app:singleLine="true"
+                    app:singleSelection="true">
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_metric_weight"
+                        style="@style/Widget.Material3.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/body_weight_title" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_metric_body_fat"
+                        style="@style/Widget.Material3.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/body_bio_fat_pct" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_metric_muscle_mass"
+                        style="@style/Widget.Material3.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/body_bio_muscle_mass" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_metric_lean_mass"
+                        style="@style/Widget.Material3.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/body_bio_lean_mass" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_metric_fat_mass"
+                        style="@style/Widget.Material3.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/body_bio_fat_mass" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_metric_water"
+                        style="@style/Widget.Material3.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/body_bio_water_pct" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_metric_visceral_fat"
+                        style="@style/Widget.Material3.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/body_bio_visceral_fat" />
+                </com.google.android.material.chip.ChipGroup>
+            </HorizontalScrollView>
+
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/chart_card"
                 android:layout_width="match_parent"
@@ -184,6 +253,17 @@
                         android:layout_marginTop="@dimen/space_xs"
                         android:textAppearance="?attr/textAppearanceBodyMedium"
                         tools:text="21 set. · 79,5 kg" />
+
+                    <TextView
+                        android:id="@+id/chart_omitted_note"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_xs"
+                        android:textAppearance="?attr/textAppearanceBodySmall"
+                        android:textColor="?attr/colorOnSurfaceVariant"
+                        android:visibility="gone"
+                        tools:text="1 registro do período sem Gordura (%) não entrou no gráfico."
+                        tools:visibility="visible" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 

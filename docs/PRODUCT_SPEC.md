@@ -715,11 +715,17 @@ Medição com data/hora e métricas opcionais (peso, % gordura, massa gorda, mas
 magra, água, gordura visceral e outras). Valores ausentes são aceitos. Métricas são definidas como
 dados, pois cada equipamento de bioimpedância fornece um conjunto diferente.
 
-**Implementado (v5 + Fase 11, 30/11/2026):** modelo `body_metric_definition` + `body_measurement` +
+**Implementado (v5 + Fase 11, 30/11/2026; gráficos de bioimpedância em 10/12/2026):** modelo `body_metric_definition` + `body_measurement` +
 `body_metric_value` na versão 5 do banco (sem exigir nova migração), com entrada, edição, exclusão
 lógica e gráfico de **peso corporal** (`PRG-05`), além da seção retrátil opcional de
 **bioimpedância** (`% gordura`, `massa muscular`, `massa magra`, `massa gorda`, `% água` e
 `gordura visceral`) validada por `BioimpedanceRules` e com conversão `kg ↔ lb` nas métricas de massa.
+Quando existem registros de bioimpedância, a seção de gráfico de `BodyWeightFragment` exibe um seletor
+por métrica (uma métrica por vez, nunca dois eixos Y) apenas para métricas com valores gravados;
+registros do período que omitiram a métrica selecionada nunca viram zero e têm a contagem omitida
+anunciada explicitamente (`N registros do período sem … não entraram no gráfico`), preservando casas
+decimais de `0,1` em percentuais/nível e recaindo para peso corporal se a última medição da métrica for
+excluída.
 
 ## 16. Configurações
 

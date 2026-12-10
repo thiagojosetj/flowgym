@@ -29,6 +29,8 @@ import io.github.thiagojosetj.gym.R;
 import io.github.thiagojosetj.gym.databinding.FragmentBodyWeightBinding;
 import io.github.thiagojosetj.gym.databinding.ItemBodyWeightEntryBinding;
 import io.github.thiagojosetj.gym.domain.body.BioimpedanceMetric;
+import io.github.thiagojosetj.gym.domain.body.BodyChartMetric;
+import io.github.thiagojosetj.gym.domain.body.BodyMetricSeries;
 import io.github.thiagojosetj.gym.domain.body.BodyWeightDelta;
 import io.github.thiagojosetj.gym.domain.body.BodyWeightEntry;
 import io.github.thiagojosetj.gym.domain.body.BodyWeightHistory;
@@ -76,6 +78,12 @@ public class BodyWeightFragment extends Fragment {
             }
             viewModel.show(windowOf(checkedId));
         });
+        binding.chartMetricChips.setOnCheckedStateChangeListener((group, checkedIds) -> {
+            if (applyingState || checkedIds.isEmpty()) {
+                return;
+            }
+            viewModel.selectMetric(metricOfChip(checkedIds.get(0)));
+        });
         binding.chart.setOnPointSelectedListener(this::readOut);
 
         viewModel.state().observe(getViewLifecycleOwner(), this::render);
@@ -106,7 +114,8 @@ public class BodyWeightFragment extends Fragment {
         WeightUnit unit = state.weightUnit();
         renderSummary(history, state.shown().size(), unit);
         renderWindow(state.window(), history.size(), state.shown().size());
-        renderChart(state.shown(), unit);
+        renderChartMetrics(state.availableMetrics(), state.selectedMetric());
+        renderChart(state.chartSeries(), unit);
         renderEntries(state.shown(), unit);
     }
 
@@ -168,33 +177,71 @@ public class BodyWeightFragment extends Fragment {
         }
     }
 
-    private void renderChart(List<BodyWeightEntry> entries, WeightUnit unit) {
-        boolean hasTrend = entries.size() >= 2;
+    private void renderChartMetrics(List<BodyChartMetric> available, BodyChartMetric selected) {
+        boolean showStrip = available.size() > 1;
+        binding.chartMetricScroll.setVisibility(showStrip ? View.VISIBLE : View.GONE);
+        if (!showStrip) {
+            return;
+        }
+        applyingState = true;
+        for (BodyChartMetric metric : BodyChartMetric.values()) {
+            View chip = binding.getRoot().findViewById(chipIdOf(metric));
+            chip.setVisibility(available.contains(metric) ? View.VISIBLE : View.GONE);
+        }
+        binding.chartMetricChips.check(chipIdOf(selected));
+        applyingState = false;
+    }
+
+    private void renderChart(BodyMetricSeries series, WeightUnit unit) {
+        boolean hasTrend = series.hasTrend();
         binding.chartCard.setVisibility(hasTrend ? View.VISIBLE : View.GONE);
         binding.chartNote.setVisibility(hasTrend ? View.GONE : View.VISIBLE);
         if (!hasTrend) {
-            binding.chartNote.setText(R.string.body_weight_chart_needs_two);
+            binding.chartOmittedNote.setVisibility(View.GONE);
+            if (series.metric() == BodyChartMetric.BODY_WEIGHT) {
+                binding.chartNote.setText(R.string.body_weight_chart_needs_two);
+            } else if (series.isEmpty()) {
+                binding.chartNote.setText(getString(
+                        R.string.body_bio_chart_empty_in_window, metricLabel(series.metric())));
+            } else {
+                binding.chartNote.setText(getString(
+                        R.string.body_bio_chart_needs_two, metricLabel(series.metric())));
+            }
             return;
         }
-        List<SessionChartView.Point> plotted = new ArrayList<>(entries.size());
-        for (BodyWeightEntry entry : entries) {
+        List<BodyMetricSeries.Point> points = series.points();
+        List<SessionChartView.Point> plotted = new ArrayList<>(points.size());
+        for (BodyMetricSeries.Point point : points) {
             plotted.add(new SessionChartView.Point(
-                    entry.weightGrams(), shortDayOf(entry.localDate()), false));
+                    point.plotValue(), shortDayOf(point.localDate()), false));
         }
-        binding.chartCaption.setText(getString(R.string.body_weight_chart_caption, unit.symbol()));
-        binding.chart.setPoints(plotted, value -> loadText(value, unit));
-        binding.chart.setContentDescription(spokenChart(entries, unit));
+        binding.chartCaption.setText(chartCaption(series.metric(), unit));
+        binding.chart.setPoints(plotted, value -> formatPlotValue(series.metric(), value, unit));
+        binding.chart.setContentDescription(spokenChart(series, unit));
+        int omitted = series.omittedWithoutMetric();
+        if (omitted > 0) {
+            binding.chartOmittedNote.setVisibility(View.VISIBLE);
+            binding.chartOmittedNote.setText(getResources().getQuantityString(
+                    R.plurals.body_bio_chart_omitted, omitted, omitted, metricLabel(series.metric())));
+        } else {
+            binding.chartOmittedNote.setVisibility(View.GONE);
+        }
         readOut(binding.chart.selectedIndex());
     }
 
     private void readOut(int index) {
         BodyWeightViewModel.State state = viewModel.state().getValue();
-        if (state == null || index < 0 || index >= state.shown().size()) {
+        if (state == null || state.chartSeries() == null) {
             return;
         }
-        BodyWeightEntry entry = state.shown().get(index);
+        List<BodyMetricSeries.Point> points = state.chartSeries().points();
+        if (index < 0 || index >= points.size()) {
+            return;
+        }
+        BodyMetricSeries.Point point = points.get(index);
         binding.chartReading.setText(getString(R.string.body_weight_chart_reading,
-                shortDayOf(entry.localDate()), loadText(entry.weightGrams(), state.weightUnit())));
+                shortDayOf(point.localDate()),
+                formatPlotValue(state.chartSeries().metric(), point.plotValue(), state.weightUnit())));
     }
 
     private void renderEntries(List<BodyWeightEntry> entries, WeightUnit unit) {
@@ -299,15 +346,46 @@ public class BodyWeightFragment extends Fragment {
         }
     }
 
-    private String spokenChart(List<BodyWeightEntry> entries, WeightUnit unit) {
-        long min = BodyWeightHistory.minGrams(entries);
-        long max = BodyWeightHistory.maxGrams(entries);
-        return getResources().getQuantityString(R.plurals.body_weight_chart_spoken, entries.size(),
-                entries.size(),
-                spokenDayOf(entries.get(0).localDate()),
-                spokenDayOf(entries.get(entries.size() - 1).localDate()),
-                loadText(min, unit),
-                loadText(max, unit));
+    private String chartCaption(BodyChartMetric metric, WeightUnit unit) {
+        if (metric == BodyChartMetric.BODY_WEIGHT) {
+            return getString(R.string.body_weight_chart_caption, unit.symbol());
+        }
+        if (metric.isMassInGrams()) {
+            return getString(R.string.body_bio_chart_caption_mass, metricLabel(metric), unit.symbol());
+        }
+        return metricLabel(metric);
+    }
+
+    private String metricLabel(BodyChartMetric metric) {
+        if (metric == BodyChartMetric.BODY_WEIGHT) {
+            return getString(R.string.body_weight_title);
+        }
+        return getString(bioLabelRes(metric.bioimpedanceMetric()));
+    }
+
+    private String formatPlotValue(BodyChartMetric metric, long plotValue, WeightUnit unit) {
+        if (metric.isMassInGrams()) {
+            return loadText(plotValue, unit);
+        }
+        String formatted = NumberInput.formatDecimal(metric.fromPlotValue(plotValue), locale());
+        if (metric.isPercent()) {
+            return formatted + "%";
+        }
+        return formatted;
+    }
+
+    private String spokenChart(BodyMetricSeries series, WeightUnit unit) {
+        List<BodyMetricSeries.Point> points = series.points();
+        String firstDate = spokenDayOf(points.get(0).localDate());
+        String lastDate = spokenDayOf(points.get(points.size() - 1).localDate());
+        String minText = formatPlotValue(series.metric(), series.minPlotValue(), unit);
+        String maxText = formatPlotValue(series.metric(), series.maxPlotValue(), unit);
+        if (series.metric() == BodyChartMetric.BODY_WEIGHT) {
+            return getResources().getQuantityString(R.plurals.body_weight_chart_spoken, points.size(),
+                    points.size(), firstDate, lastDate, minText, maxText);
+        }
+        return getResources().getQuantityString(R.plurals.body_bio_chart_spoken, points.size(),
+                metricLabel(series.metric()), points.size(), firstDate, lastDate, minText, maxText);
     }
 
     private String loadText(long grams, WeightUnit unit) {
@@ -331,6 +409,40 @@ public class BodyWeightFragment extends Fragment {
 
     private Locale locale() {
         return getResources().getConfiguration().getLocales().get(0);
+    }
+
+    private static int chipIdOf(BodyChartMetric metric) {
+        return switch (metric) {
+            case BODY_WEIGHT -> R.id.chip_metric_weight;
+            case BODY_FAT_PERCENT -> R.id.chip_metric_body_fat;
+            case MUSCLE_MASS_GRAMS -> R.id.chip_metric_muscle_mass;
+            case LEAN_MASS_GRAMS -> R.id.chip_metric_lean_mass;
+            case FAT_MASS_GRAMS -> R.id.chip_metric_fat_mass;
+            case WATER_PERCENT -> R.id.chip_metric_water;
+            case VISCERAL_FAT -> R.id.chip_metric_visceral_fat;
+        };
+    }
+
+    private static BodyChartMetric metricOfChip(int chipId) {
+        if (chipId == R.id.chip_metric_body_fat) {
+            return BodyChartMetric.BODY_FAT_PERCENT;
+        }
+        if (chipId == R.id.chip_metric_muscle_mass) {
+            return BodyChartMetric.MUSCLE_MASS_GRAMS;
+        }
+        if (chipId == R.id.chip_metric_lean_mass) {
+            return BodyChartMetric.LEAN_MASS_GRAMS;
+        }
+        if (chipId == R.id.chip_metric_fat_mass) {
+            return BodyChartMetric.FAT_MASS_GRAMS;
+        }
+        if (chipId == R.id.chip_metric_water) {
+            return BodyChartMetric.WATER_PERCENT;
+        }
+        if (chipId == R.id.chip_metric_visceral_fat) {
+            return BodyChartMetric.VISCERAL_FAT;
+        }
+        return BodyChartMetric.BODY_WEIGHT;
     }
 
     private static int idOf(ProgressWindow window) {

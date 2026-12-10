@@ -156,6 +156,9 @@ adb logcat | grep -iE "flowgym|ActiveWorkoutService|ForegroundService|WorkManage
 3. Digite peso + gordura corporal fora da faixa (`95%`) e salve → erro visível no campo; corrija,
    preencha parte das 6 métricas, salve, edite e limpe métricas opcionais; troque `kg ↔ lb` nas
    Configurações e confirme a conversão das massas musculares/magra/gorda.
+4. Com ≥ 2 registros tendo uma métrica (e pelo menos 1 sem ela), alterne os chips acima do gráfico
+   em **Peso corporal**: confirme a escala em décimos (`%`/nível) ou `kg`/`lb`, a leitura do toque
+   no gráfico e o aviso explícito dos registros do período omitidos sem a métrica.
 
 ### 4.6 Rotinas, Metas, Lembretes (`WorkManager`) e Conquistas (Fases 6 e 7)
 1. Crie uma rotina **semanal** (`ROU-01`) e um **ciclo de N dias** (`ROU-02`) com lembrete daqui a
@@ -224,7 +227,7 @@ adb logcat | grep -iE "flowgym|ActiveWorkoutService|ForegroundService|WorkManage
 - [ ] 4.2 Catálogo v3, mapas anatômicos claro/escuro e exercícios personalizados (`LIB-06`)
 - [ ] 4.3 `PIR`/`PIV`, foco pós-série com teclado real, drop-set, supersérie, alerta tela apagada, `force-stop` e reboot
 - [ ] 4.4 Recordes (`PR` vs. `Linha de base`), `1RM estimado` (≤ 10 e > 10 reps) e recálculo na exclusão
-- [ ] 4.5 Peso corporal + Bioimpedância (`Recolhido`/`Expandido`, `kg ↔ lb`, edição/limpeza)
+- [ ] 4.5 Peso corporal + Bioimpedância (`Recolhido`/`Expandido`, `kg ↔ lb`, edição/limpeza e gráficos por métrica com aviso de omissão)
 - [ ] 4.6 Rotinas + prévia antes/depois + WorkManager real (chave por rotina e chave geral §16) + Conquistas (36 medalhas, Q5)
 - [ ] 4.7 TalkBack nas telas principais
 - [ ] 4.8 Conta, mesclagem vs. perfil separado, logout seguro, `AndroidKeyStore`, `SyncWorker` (`NetworkType.CONNECTED`) e sync HTTPS entre dois aparelhos

@@ -830,8 +830,9 @@ Conforme [`SYNC.md`](SYNC.md) e **ADR-0046**:
     `ActiveSessionViewModel`, remoção da guarda `postSetAdvanceFocus()` em `ActiveSessionFragment`,
     e omissão de `ViewCompat.setStateDescription` em `BodyWeightEntrySheet`.
 - ⬜ **Validar no aparelho (Bioimpedância):** formulário retrátil em `BodyWeightEntrySheet` com
-  teclado real, rolagem até os últimos campos e resumo em `BodyWeightFragment` a 360 dp com fonte
-  ampliada e TalkBack.
+  teclado real, rolagem até os últimos campos, faixa horizontal de chips de gráfico por métrica,
+  leitura de ponto selecionado/aviso de registros omitidos e resumo em `BodyWeightFragment` a 360 dp
+  com fonte ampliada e TalkBack.
 
 ## Pendências conhecidas (precisam de aparelho/emulador para validar)
 
@@ -998,6 +999,20 @@ pendente sem marcar ✅) ou de decisão do dono sobre futuras evoluções:
      via `HttpStatus.CONTENT_TOO_LARGE`, sem avisos de depreciação).
    - **Mutação (2/2 mortas):** desativar validação `isObject()` e desativar checagem de tamanho UTF-8 matam
      `SyncPayloadHardeningIntegrationTest`.
+9. ✅ **Gráficos de tendência de bioimpedância com omissão explícita (`domain.body` + `BodyWeightFragment`, 10/12/2026):**
+   - Modelos puros no `:domain` ([`BodyChartMetric`](../android-app/domain/src/main/java/io/github/thiagojosetj/gym/domain/body/BodyChartMetric.java)
+     com escala em décimos `×10` para `%`/nível visceral e gramas inteiras para massas, [`BodyMetricSeries`](../android-app/domain/src/main/java/io/github/thiagojosetj/gym/domain/body/BodyMetricSeries.java)
+     e helpers em `BodyWeightHistory`, API 28+ verificada por `DomainApiCompatibilityTest`), mantendo Room **v9**.
+   - Seletor horizontal de métricas em `BodyWeightFragment` / `BodyWeightViewModel` (exibido apenas
+     quando há bioimpedância registrada, uma métrica por gráfico, retorno automático para peso corporal
+     caso a última medição da métrica seja removida, conversão `kg`/`lb`, aviso explícito de registros
+     do período sem a métrica e textos honestos para 0 ou 1 ponto).
+   - **Mutação (6/6 mortas):** retornar `0L` para métrica ausente e omitir `× TENTHS_SCALE` em `BodyChartMetric`,
+     listar todas as métricas sempre em `BodyWeightHistory`, remover fallback em `BodyWeightViewModel`,
+     ocultar `chartOmittedNote` e ler `state.shown()` em `readOut` em `BodyWeightFragment` — todas matam
+     `BodyMetricSeriesTest` / `BioimpedanceChartFlowTest`.
+   - ⬜ **Validar no aparelho (Gráficos de bioimpedância):** rolagem horizontal dos chips de métrica,
+     contraste/leitura do eixo com décimos e aviso de registros omitidos a 360 dp com fonte ampliada e TalkBack.
 
 Quem for continuar o projeto começa por [`HANDOVER.md`](HANDOVER.md), depois do
 [`AGENTS.md`](../AGENTS.md).

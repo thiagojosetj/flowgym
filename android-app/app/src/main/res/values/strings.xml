@@ -1016,6 +1016,19 @@
     <string name="body_bio_item_pct">%1$s: %2$s%%</string>
     <string name="body_bio_item_level">%1$s: %2$s</string>
     <string name="body_bio_item_mass">%1$s: %2$s</string>
+    <string name="body_bio_chart_caption_mass">%1$s (%2$s)</string>
+    <string name="body_bio_chart_needs_two">O gráfico de %s precisa de pelo menos dois registros no período.</string>
+    <string name="body_bio_chart_empty_in_window">Nenhum registro de %s no período selecionado.</string>
+    <plurals name="body_bio_chart_omitted">
+        <item quantity="one">%1$d registro do período sem %2$s não entrou no gráfico.</item>
+        <item quantity="many">%1$d de registros do período sem %2$s não entraram no gráfico.</item>
+        <item quantity="other">%1$d registros do período sem %2$s não entraram no gráfico.</item>
+    </plurals>
+    <plurals name="body_bio_chart_spoken">
+        <item quantity="one">%1$s. %2$d registro, em %3$s. Valor %5$s.</item>
+        <item quantity="many">%1$s. %2$d de registros, de %3$s a %4$s. Do menor, %5$s, ao maior, %6$s.</item>
+        <item quantity="other">%1$s. %2$d registros, de %3$s a %4$s. Do menor, %5$s, ao maior, %6$s.</item>
+    </plurals>
 
     <string name="settings_ui_scale">Tamanho da interface</string>
     <string name="settings_ui_scale_compact">Compacto</string>

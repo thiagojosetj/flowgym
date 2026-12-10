@@ -919,6 +919,17 @@
     <string name="body_bio_item_pct">%1$s: %2$s%%</string>
     <string name="body_bio_item_level">%1$s: %2$s</string>
     <string name="body_bio_item_mass">%1$s: %2$s</string>
+    <string name="body_bio_chart_caption_mass">%1$s (%2$s)</string>
+    <string name="body_bio_chart_needs_two">The %s chart needs at least two entries in the selected range.</string>
+    <string name="body_bio_chart_empty_in_window">No %s entries in the selected range.</string>
+    <plurals name="body_bio_chart_omitted">
+        <item quantity="one">%1$d entry in this range without %2$s was not plotted.</item>
+        <item quantity="other">%1$d entries in this range without %2$s were not plotted.</item>
+    </plurals>
+    <plurals name="body_bio_chart_spoken">
+        <item quantity="one">%1$s. %2$d entry, on %3$s. Value %5$s.</item>
+        <item quantity="other">%1$s. %2$d entries, from %3$s to %4$s. From lowest, %5$s, to highest, %6$s.</item>
+    </plurals>
 
     <string name="settings_ui_scale">Interface size</string>
     <string name="settings_ui_scale_compact">Compact</string>
