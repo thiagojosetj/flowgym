@@ -1013,6 +1013,17 @@ pendente sem marcar ✅) ou de decisão do dono sobre futuras evoluções:
      `BodyMetricSeriesTest` / `BioimpedanceChartFlowTest`.
    - ⬜ **Validar no aparelho (Gráficos de bioimpedância):** rolagem horizontal dos chips de métrica,
      contraste/leitura do eixo com décimos e aviso de registros omitidos a 360 dp com fonte ampliada e TalkBack.
+10. ✅ **Endurecimento de snapshots e cota de compartilhamento no backend (`SharingProperties`, 10/12/2026):**
+    - `SharingProperties` agora exige `maxSnapshotBytes >= 1024` (padrão `262144` via `SHARING_MAX_SNAPSHOT_BYTES`)
+      e `maxActiveSharesPerUser >= 1` (padrão `100` via `SHARING_MAX_ACTIVE_SHARES_PER_USER`, expostos em
+      `application.yml`, `compose.yaml` e `.env.example`), mantendo Flyway em **V3**.
+    - `SharingService.createShare` rejeita snapshots serializados acima do limite em bytes UTF-8
+      (`413 SHARE_PAYLOAD_TOO_LARGE` via `HttpStatus.CONTENT_TOO_LARGE`) e aplica cota por usuário contando
+      apenas links ativos via `ShareLinkRepository.countActiveByOwnerUserId` (`revokedAt IS NULL` e
+      `expiresAt > now`, retornando `429 ACTIVE_SHARE_LIMIT_REACHED`).
+    - **Mutação (5/5 mortas):** desabilitar limite de bytes, usar `.length()` de chars em vez de bytes UTF-8,
+      desabilitar cota por usuário, contar links revogados e usar `>= :now` na borda de expiração matam
+      `SharingHardeningIntegrationTest`.
 
 Quem for continuar o projeto começa por [`HANDOVER.md`](HANDOVER.md), depois do
 [`AGENTS.md`](../AGENTS.md).

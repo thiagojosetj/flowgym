@@ -12,12 +12,21 @@ class SharingPropertiesTest {
 
     @Test
     void rejectsBlankPublicBaseUrlAndTrimsTrailingSlashes() {
-        SharingProperties trimmed = new SharingProperties("  https://flowgym.example///  ", 365);
+        SharingProperties trimmed = new SharingProperties(
+                "  https://flowgym.example///  ", 365, 262_144, 100);
         assertThat(trimmed.publicBaseUrl()).isEqualTo("https://flowgym.example");
 
-        assertThatThrownBy(() -> new SharingProperties("   ", 365))
+        assertThatThrownBy(() -> new SharingProperties("   ", 365, 262_144, 100))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new SharingProperties(null, 365))
+        assertThatThrownBy(() -> new SharingProperties(null, 365, 262_144, 100))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void rejectsOutOfBoundsSnapshotByteCapAndActiveShareQuota() {
+        assertThatThrownBy(() -> new SharingProperties("https://flowgym.example", 365, 1023, 100))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new SharingProperties("https://flowgym.example", 365, 262_144, 0))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
@@ -27,6 +36,8 @@ class SharingPropertiesTest {
                 new ClassPathResource("application.yml").getInputStream().readAllBytes(),
                 StandardCharsets.UTF_8);
         assertThat(yaml).contains("public-base-url: ${SHARING_PUBLIC_BASE_URL}");
+        assertThat(yaml).contains("SHARING_MAX_SNAPSHOT_BYTES");
+        assertThat(yaml).contains("SHARING_MAX_ACTIVE_SHARES_PER_USER");
         assertThat(yaml).doesNotContain("flowgym.app");
     }
 }

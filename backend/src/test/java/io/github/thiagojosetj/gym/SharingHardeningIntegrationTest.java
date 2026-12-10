@@ -1,0 +1,209 @@
+package io.github.thiagojosetj.gym;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+import tools.jackson.databind.ObjectMapper;
+
+import java.time.Duration;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/**
+ * Integration tests guarding server-side storage bounds on shared snapshots:
+ * <ul>
+ *     <li>Serialized JSONB snapshots exceeding {@code flowgym.sharing.max-snapshot-bytes} in UTF-8
+ *     bytes (even when character count is below the limit) fail with {@code 413 SHARE_PAYLOAD_TOO_LARGE}.</li>
+ *     <li>Per-user active share quota ({@code flowgym.sharing.max-active-shares-per-user}) isolates
+ *     accounts and excludes revoked or expired links at the exact boundary {@code expiresAt <= now}.</li>
+ * </ul>
+ */
+@TestPropertySource(properties = {
+        "flowgym.sharing.max-snapshot-bytes=2048",
+        "flowgym.sharing.max-active-shares-per-user=2"
+})
+class SharingHardeningIntegrationTest extends IntegrationTestSupport {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private ObjectMapper objectMapper;
+
+    @Test
+    void rejectsOversizedUtf8SnapshotWithHttp413WhileAcceptingWithinLimit() throws Exception {
+        String token = registerAndGetToken("share-size@flowgym.example");
+        String tplId = UUID.randomUUID().toString();
+
+        // 950 + 300 'ç' chars keeps serialized char count (~1,600) below 2,048 while UTF-8 bytes
+        // (~2,850) exceed 2,048 bytes, catching char-length vs UTF-8 byte-length bugs.
+        Map<String, Object> oversizedTemplate = sampleTemplate(
+                tplId,
+                "Treino Grande",
+                "ç".repeat(300),
+                "ç".repeat(950));
+        String oversizedBody = objectMapper.writeValueAsString(Map.of(
+                "kind", "WORKOUT_TEMPLATE",
+                "includeNotes", true,
+                "template", oversizedTemplate));
+
+        mockMvc.perform(post("/api/v1/shares")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(oversizedBody))
+                .andExpect(status().isContentTooLarge())
+                .andExpect(jsonPath("$.code").value("SHARE_PAYLOAD_TOO_LARGE"));
+
+        Map<String, Object> smallTemplate = sampleTemplate(tplId, "Treino Enxuto", "Curto", null);
+        String smallBody = objectMapper.writeValueAsString(Map.of(
+                "kind", "WORKOUT_TEMPLATE",
+                "template", smallTemplate));
+
+        mockMvc.perform(post("/api/v1/shares")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(smallBody))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.code").isNotEmpty());
+    }
+
+    @Test
+    void enforcesPerUserActiveShareQuotaAndFreesSlotsOnRevocationAndExpiration() throws Exception {
+        String tokenA = registerAndGetToken("quota-a@flowgym.example");
+        String tokenB = registerAndGetToken("quota-b@flowgym.example");
+
+        String nonExpiringId = createTemplateShare(tokenA, "Treino A1", null);
+        createTemplateShare(tokenA, "Treino A2", 1);
+
+        // 3rd active share for user A must be rejected with 429 ACTIVE_SHARE_LIMIT_REACHED.
+        mockMvc.perform(post("/api/v1/shares")
+                        .header("Authorization", "Bearer " + tokenA)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(shareBody("Treino A3", null)))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.code").value("ACTIVE_SHARE_LIMIT_REACHED"));
+
+        // Quota is isolated per owner: user B can still publish.
+        createTemplateShare(tokenB, "Treino B1", null);
+
+        // Revoking one active share frees a slot immediately for user A.
+        mockMvc.perform(delete("/api/v1/shares/" + nonExpiringId)
+                        .header("Authorization", "Bearer " + tokenA))
+                .andExpect(status().isNoContent());
+
+        createTemplateShare(tokenA, "Treino A4", null);
+
+        // User A again has 2 active shares (one expiring at +1d, one non-expiring).
+        mockMvc.perform(post("/api/v1/shares")
+                        .header("Authorization", "Bearer " + tokenA)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(shareBody("Treino A5", null)))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.code").value("ACTIVE_SHARE_LIMIT_REACHED"));
+
+        // Exact expiration boundary (expiresAt == now) also frees the slot.
+        testClock.advance(Duration.ofDays(1));
+        String freshTokenA = loginAndGetToken("quota-a@flowgym.example");
+        createTemplateShare(freshTokenA, "Treino A6", null);
+    }
+
+    private String loginAndGetToken(String email) throws Exception {
+        MvcResult result = mockMvc.perform(post("/api/v1/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "email", email,
+                                "password", "StrongPass!23"))))
+                .andExpect(status().isOk())
+                .andReturn();
+        return objectMapper.readTree(result.getResponse().getContentAsString())
+                .get("accessToken")
+                .asString();
+    }
+
+    private String createTemplateShare(String token, String name, Integer expiresInDays)
+            throws Exception {
+        MvcResult result = mockMvc.perform(post("/api/v1/shares")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(shareBody(name, expiresInDays)))
+                .andExpect(status().isCreated())
+                .andReturn();
+        return objectMapper.readTree(result.getResponse().getContentAsString())
+                .get("id")
+                .asString();
+    }
+
+    private String shareBody(String name, Integer expiresInDays) throws Exception {
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("kind", "WORKOUT_TEMPLATE");
+        if (expiresInDays != null) {
+            payload.put("expiresInDays", expiresInDays);
+        }
+        payload.put("template", sampleTemplate(
+                UUID.randomUUID().toString(), name, "Descrição curta", null));
+        return objectMapper.writeValueAsString(payload);
+    }
+
+    private String registerAndGetToken(String email) throws Exception {
+        MvcResult result = mockMvc.perform(post("/api/v1/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "email", email,
+                                "password", "StrongPass!23",
+                                "displayName", "Athlete"))))
+                .andExpect(status().isCreated())
+                .andReturn();
+        return objectMapper.readTree(result.getResponse().getContentAsString())
+                .get("accessToken")
+                .asString();
+    }
+
+    private static Map<String, Object> sampleTemplate(
+            String sourceTemplateId,
+            String name,
+            String description,
+            String templateNote) {
+        Map<String, Object> setMap = new LinkedHashMap<>();
+        setMap.put("position", 0);
+        setMap.put("targetRepsMin", 8);
+        setMap.put("targetRepsMax", 10);
+        setMap.put("restSeconds", 90);
+
+        Map<String, Object> exercise = new LinkedHashMap<>();
+        exercise.put("catalogCode", "barbell_bench_press");
+        exercise.put("name", "Supino reto com barra");
+        exercise.put("trackingType", "WEIGHT_REPS");
+        exercise.put("loadBasis", "TOTAL");
+        exercise.put("implementCount", 1);
+        exercise.put("laterality", "BILATERAL");
+        exercise.put("primaryMuscleCodes", List.of("chest.middle"));
+        exercise.put("secondaryMuscleCodes", List.of("triceps"));
+        exercise.put("equipmentCodes", List.of("barbell"));
+
+        Map<String, Object> tplExercise = new LinkedHashMap<>();
+        tplExercise.put("position", 0);
+        tplExercise.put("restSeconds", 90);
+        tplExercise.put("sideMode", "COMBINED");
+        tplExercise.put("exercise", exercise);
+        tplExercise.put("sets", List.of(setMap));
+
+        Map<String, Object> tpl = new LinkedHashMap<>();
+        tpl.put("sourceTemplateId", sourceTemplateId);
+        tpl.put("name", name);
+        tpl.put("description", description);
+        tpl.put("notes", templateNote);
+        tpl.put("groups", List.of());
+        tpl.put("exercises", List.of(tplExercise));
+        return tpl;
+    }
+}

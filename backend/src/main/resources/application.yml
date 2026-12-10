@@ -53,6 +53,8 @@ flowgym:
   sharing:
     public-base-url: ${SHARING_PUBLIC_BASE_URL}
     max-expiration-days: ${SHARING_MAX_EXPIRATION_DAYS:365}
+    max-snapshot-bytes: ${SHARING_MAX_SNAPSHOT_BYTES:262144}
+    max-active-shares-per-user: ${SHARING_MAX_ACTIVE_SHARES_PER_USER:100}
   app-links:
     android-package: ${APP_LINKS_ANDROID_PACKAGE:io.github.thiagojosetj.gym}
     android-sha256-fingerprints: ${APP_LINKS_ANDROID_SHA256_FINGERPRINTS:}

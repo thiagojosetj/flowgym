@@ -26,6 +26,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.ObjectMapper;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -100,6 +101,19 @@ public class SharingService {
         }
 
         String snapshotJson = objectMapper.writeValueAsString(sanitizedPayload);
+        if (snapshotJson.getBytes(StandardCharsets.UTF_8).length > properties.maxSnapshotBytes()) {
+            throw new DomainException(
+                    HttpStatus.CONTENT_TOO_LARGE,
+                    SharingErrorCode.SHARE_PAYLOAD_TOO_LARGE,
+                    "Shared snapshot exceeds max size of " + properties.maxSnapshotBytes() + " bytes.");
+        }
+        long activeShares = repository.countActiveByOwnerUserId(ownerUserId, now);
+        if (activeShares >= properties.maxActiveSharesPerUser()) {
+            throw new DomainException(
+                    HttpStatus.TOO_MANY_REQUESTS,
+                    SharingErrorCode.ACTIVE_SHARE_LIMIT_REACHED,
+                    "Active share limit of " + properties.maxActiveSharesPerUser() + " reached.");
+        }
         ShareLinkEntity saved = persistWithUniqueCode(
                 ownerUserId,
                 request.kind(),
