@@ -118,15 +118,16 @@ public class SyncService {
         long minValidCursor = retentionRepository.findById(ownerUserId)
                 .map(SyncUserRetentionEntity::getMinValidCursor)
                 .orElse(0L);
+        long highWater = Math.max(minValidCursor, changeLogRepository.findMaxSeqByOwnerUserId(ownerUserId));
 
-        if (cursor > 0 && cursor < minValidCursor) {
-            log.info("sync_pull_resync_required userId={} cursor={} minValidCursor={}",
-                    ownerUserId, cursor, minValidCursor);
+        if (cursor > 0 && (cursor < minValidCursor || cursor > highWater)) {
+            log.info("sync_pull_resync_required userId={} cursor={} minValidCursor={} highWater={}",
+                    ownerUserId, cursor, minValidCursor, highWater);
             return new PullResult(List.of(), 0L, false, true, false);
         }
 
         if (cursor == 0L) {
-            return buildFullSnapshot(ownerUserId, minValidCursor);
+            return buildFullSnapshot(ownerUserId, highWater);
         }
 
         List<ChangeLogEntity> entries = changeLogRepository.findByOwnerUserIdAndSeqGreaterThanOrderBySeqAsc(
@@ -163,7 +164,7 @@ public class SyncService {
         return new PullResult(changes, nextCursor, hasMore, false, false);
     }
 
-    private PullResult buildFullSnapshot(UUID ownerUserId, long minValidCursor) {
+    private PullResult buildFullSnapshot(UUID ownerUserId, long highWater) {
         List<SyncAggregateEntity> aggregates =
                 aggregateRepository.findByOwnerUserIdAndDeletedAtIsNullOrderByUpdatedAtAsc(ownerUserId);
         List<SyncEventEntity> events = eventRepository.findByOwnerUserIdOrderByCreatedAtAsc(ownerUserId);
@@ -174,10 +175,9 @@ public class SyncService {
         for (SyncEventEntity event : events) {
             records.add(toRecord(event));
         }
-        long maxSeq = Math.max(minValidCursor, changeLogRepository.findMaxSeqByOwnerUserId(ownerUserId));
         log.info("sync_pull_snapshot userId={} nextCursor={} count={}",
-                ownerUserId, maxSeq, records.size());
-        return new PullResult(records, maxSeq, false, false, true);
+                ownerUserId, highWater, records.size());
+        return new PullResult(records, highWater, false, false, true);
     }
 
     private PushItemResult applyPushItem(UUID ownerUserId, PushItemCommand item) {
@@ -202,7 +202,7 @@ public class SyncService {
                     "Sync payload must be a JSON object.");
         }
         if (type == SyncEntityType.WORKOUT_SESSION && !item.deleted()) {
-            String sessionStatus = item.payload().path("status").asString("");
+            String sessionStatus = item.payload().path("status").asString("").trim();
             if ("ACTIVE".equalsIgnoreCase(sessionStatus)) {
                 throw new DomainException(
                         HttpStatus.BAD_REQUEST,
@@ -221,7 +221,14 @@ public class SyncService {
         Instant now = clock.instant();
 
         if (type.isAppendOnly()) {
-            return applyAppendOnlyEvent(ownerUserId, type, id, item.updatedAt(), payloadJson, now);
+            if (item.deleted()) {
+                throw new DomainException(
+                        HttpStatus.BAD_REQUEST,
+                        "APPEND_ONLY_DELETE_NOT_ALLOWED",
+                        "Append-only events cannot be deleted.");
+            }
+            return applyAppendOnlyEvent(
+                    ownerUserId, type, id, item.updatedAt(), item.payload(), payloadJson, now);
         }
 
         SyncAggregateId key = new SyncAggregateId(ownerUserId, type.wireName(), id);
@@ -241,19 +248,30 @@ public class SyncService {
             SyncEntityType type,
             String id,
             Instant clientCreatedAt,
+            JsonNode incomingPayload,
             String payloadJson,
             Instant now) {
         SyncEventId key = new SyncEventId(ownerUserId, type.wireName(), id);
         SyncEventEntity existing = eventRepository.findById(key).orElse(null);
         if (existing != null) {
+            if (jsonEquals(existing.getPayload(), incomingPayload)) {
+                return new PushItemResult(
+                        type.wireName(),
+                        id,
+                        SyncPushStatus.ACCEPTED,
+                        1L,
+                        existing.getCreatedAt(),
+                        null,
+                        null);
+            }
             return new PushItemResult(
                     type.wireName(),
                     id,
-                    SyncPushStatus.ACCEPTED,
+                    SyncPushStatus.CONFLICT,
                     1L,
                     existing.getCreatedAt(),
-                    null,
-                    null);
+                    1L,
+                    toRecord(existing));
         }
         eventRepository.save(new SyncEventEntity(
                 ownerUserId,

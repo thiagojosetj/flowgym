@@ -1182,6 +1182,18 @@ pendente sem marcar ✅) ou de decisão do dono sobre futuras evoluções:
       `json.getString`, devolver `IOException` em `parseJsonOrThrow` e remover `IllegalArgumentException` /
       `DateTimeParseException` em `resolveShare` matam `SharedSetSnapshotTest`, `ShareJsonCodecTest`,
       `FlowGymApiClientTest` e `ShareRepositoryTest`.
+23. ✅ **Endurecimento do motor de sync no backend (`SyncService` + `SyncPushRequest`, 11/12/2026):**
+    - `SyncPushRequest` rejeita itens `null` dentro de `changes` (`@NotNull` nos elementos) com `400 VALIDATION_ERROR`
+      sem alterar o contrato OpenAPI nem o esquema Flyway (**V3**).
+    - `SyncService.applyPushItem` faz `.trim()` no status de sessões (`ACTIVE_SESSION_NOT_SYNCABLE`),
+      rejeita exclusões (`deleted=true`) em eventos *append-only* com `400 APPEND_ONLY_DELETE_NOT_ALLOWED`,
+      e `applyAppendOnlyEvent` garante imutabilidade devolvendo `CONFLICT` + `serverRecord` canônico quando
+      o mesmo UUID chega com payload distinto (mantendo idempotência `ACCEPTED` em retentativas exatas).
+    - `SyncService.pull` força `resyncRequired=true` quando `cursor > highWater` (`Math.max(minValidCursor, findMaxSeqByOwnerUserId)`),
+      recuperando clientes com cursor corrompido ou à frente do servidor.
+    - **Mutação (5/5 mortas):** remover `@NotNull` de elemento em `SyncPushRequest`, remover `.trim()`
+      de `sessionStatus`, aceitar `deleted=true` em *append-only*, pular `jsonEquals` em
+      `applyAppendOnlyEvent` e remover `cursor > highWater` em `pull` matam `SyncPayloadHardeningIntegrationTest`.
 
 Quem for continuar o projeto começa por [`HANDOVER.md`](HANDOVER.md), depois do
 [`AGENTS.md`](../AGENTS.md).

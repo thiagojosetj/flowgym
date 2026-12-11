@@ -5,12 +5,15 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -104,6 +107,146 @@ class SyncPayloadHardeningIntegrationTest extends IntegrationTestSupport {
                         .content(validBody))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.results[0].status").value("ACCEPTED"));
+    }
+
+    @Test
+    void rejectsNullPushItemAndWhitespacePaddedActiveSession() throws Exception {
+        String token = registerAndGetToken("push-guards@flowgym.example");
+        String sessionId = UUID.randomUUID().toString();
+
+        mockMvc.perform(post("/api/v1/sync/push")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"changes\":[null]}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+
+        String paddedActiveBody = objectMapper.writeValueAsString(Map.of(
+                "changes", List.of(Map.of(
+                        "type", "workout_session",
+                        "id", sessionId,
+                        "updatedAt", "2026-12-01T15:00:00Z",
+                        "deleted", false,
+                        "payload", Map.of("id", sessionId, "status", " ACTIVE ", "name", "Push A")))));
+
+        mockMvc.perform(post("/api/v1/sync/push")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(paddedActiveBody))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("ACTIVE_SESSION_NOT_SYNCABLE"));
+    }
+
+    @Test
+    void enforcesAppendOnlyImmutabilityAndRejectsAppendOnlyDeletion() throws Exception {
+        String token = registerAndGetToken("append-immut@flowgym.example");
+        String eventId = UUID.randomUUID().toString();
+
+        String deleteEventBody = objectMapper.writeValueAsString(Map.of(
+                "changes", List.of(Map.of(
+                        "type", "routine_adjustment",
+                        "id", eventId,
+                        "updatedAt", "2026-12-01T15:00:00Z",
+                        "deleted", true,
+                        "payload", Map.of("id", eventId, "kind", "SKIP")))));
+
+        mockMvc.perform(post("/api/v1/sync/push")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(deleteEventBody))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("APPEND_ONLY_DELETE_NOT_ALLOWED"));
+
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM sync_event WHERE entity_id = ?", Integer.class, eventId))
+                .isZero();
+
+        String createEventBody = objectMapper.writeValueAsString(Map.of(
+                "changes", List.of(Map.of(
+                        "type", "routine_adjustment",
+                        "id", eventId,
+                        "updatedAt", "2026-12-01T15:00:00Z",
+                        "deleted", false,
+                        "payload", Map.of("id", eventId, "kind", "SKIP")))));
+
+        mockMvc.perform(post("/api/v1/sync/push")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(createEventBody))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.results[0].status").value("ACCEPTED"))
+                .andExpect(jsonPath("$.results[0].serverVersion").value(1));
+
+        // Exact retry stays idempotent ACCEPTED
+        mockMvc.perform(post("/api/v1/sync/push")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(createEventBody))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.results[0].status").value("ACCEPTED"));
+
+        // Different payload for the same append-only event UUID returns CONFLICT with canonical serverRecord
+        String mutatedEventBody = objectMapper.writeValueAsString(Map.of(
+                "changes", List.of(Map.of(
+                        "type", "routine_adjustment",
+                        "id", eventId,
+                        "updatedAt", "2026-12-01T15:01:00Z",
+                        "deleted", false,
+                        "payload", Map.of("id", eventId, "kind", "SHIFT")))));
+
+        mockMvc.perform(post("/api/v1/sync/push")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(mutatedEventBody))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.results[0].status").value("CONFLICT"))
+                .andExpect(jsonPath("$.results[0].serverVersion").value(1))
+                .andExpect(jsonPath("$.results[0].previousServerVersion").value(1))
+                .andExpect(jsonPath("$.results[0].serverRecord.payload.kind").value("SKIP"));
+    }
+
+    @Test
+    void forcesResyncWhenPullCursorExceedsUserHighWaterMark() throws Exception {
+        String token = registerAndGetToken("future-cursor@flowgym.example");
+        String entityId = UUID.randomUUID().toString();
+
+        mockMvc.perform(post("/api/v1/sync/push")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "changes", List.of(Map.of(
+                                        "type", "workout_template",
+                                        "id", entityId,
+                                        "updatedAt", "2026-12-01T15:00:00Z",
+                                        "deleted", false,
+                                        "payload", Map.of("id", entityId, "name", "Baseline")))))))
+                .andExpect(status().isOk());
+
+        MvcResult snapshotResult = mockMvc.perform(get("/api/v1/sync/pull")
+                        .param("cursor", "0")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andReturn();
+        JsonNode snapshotJson = objectMapper.readTree(snapshotResult.getResponse().getContentAsString());
+        long validCursor = snapshotJson.get("nextCursor").asLong();
+        assertThat(validCursor).isPositive();
+
+        // Exact current high-water mark stays caught up without forcing resync
+        mockMvc.perform(get("/api/v1/sync/pull")
+                        .param("cursor", String.valueOf(validCursor))
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.resyncRequired").value(false))
+                .andExpect(jsonPath("$.changes").isEmpty());
+
+        // Corrupted / ahead-of-server cursor forces full resync
+        mockMvc.perform(get("/api/v1/sync/pull")
+                        .param("cursor", String.valueOf(validCursor + 500L))
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.resyncRequired").value(true))
+                .andExpect(jsonPath("$.nextCursor").value(0))
+                .andExpect(jsonPath("$.changes").isEmpty());
     }
 
     private String registerAndGetToken(String email) throws Exception {
