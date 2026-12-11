@@ -8,11 +8,14 @@ import org.json.JSONObject;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import io.github.thiagojosetj.gym.data.local.dao.SyncDao;
 import io.github.thiagojosetj.gym.data.local.entity.BodyMeasurementEntity;
+import io.github.thiagojosetj.gym.data.local.entity.BodyMetricDefinitionEntity;
 import io.github.thiagojosetj.gym.data.local.entity.BodyMetricValueEntity;
 import io.github.thiagojosetj.gym.data.local.entity.ExerciseEntity;
 import io.github.thiagojosetj.gym.data.local.entity.ExerciseEquipmentEntity;
@@ -624,8 +627,8 @@ public final class SyncAggregateCodec {
             boolean deleted,
             @Nullable JSONObject payload) throws JSONException {
         ExerciseEntity existing = dao.findExerciseAny(id);
-        if (existing != null && existing.ownerUserId == null) {
-            // Never overwrite a system catalog exercise from user sync stream (docs/SYNC.md §8).
+        if (existing != null && !ownerUserId.equals(existing.ownerUserId)) {
+            // Never overwrite a system catalog exercise or another account's exercise (docs/SYNC.md §8).
             return;
         }
         if (deleted) {
@@ -830,17 +833,24 @@ public final class SyncAggregateCodec {
         JSONArray slotsArr = payload.optJSONArray("slots");
         if (slotsArr != null && slotsArr.length() > 0) {
             List<RoutineSlotEntity> slots = new ArrayList<>(slotsArr.length());
+            Set<Integer> seenDayIndexes = new HashSet<>();
             for (int i = 0; i < slotsArr.length(); i++) {
                 JSONObject o = slotsArr.getJSONObject(i);
+                int dayIndex = o.getInt("dayIndex");
+                if (!seenDayIndexes.add(dayIndex)) {
+                    continue;
+                }
                 RoutineSlotEntity s = new RoutineSlotEntity();
                 s.id = o.getString("id");
                 s.routineId = id;
-                s.dayIndex = o.getInt("dayIndex");
+                s.dayIndex = dayIndex;
                 s.templateId = optNullableString(o, "templateId");
                 s.label = optNullableString(o, "label");
                 slots.add(s);
             }
-            dao.insertRoutineSlots(slots);
+            if (!slots.isEmpty()) {
+                dao.insertRoutineSlots(slots);
+            }
         }
     }
 
@@ -956,17 +966,27 @@ public final class SyncAggregateCodec {
 
         JSONArray valuesArr = payload.optJSONArray("values");
         if (valuesArr != null && valuesArr.length() > 0) {
+            for (BodyMetricDefinitionEntity def : BodyMetricDefinitionEntity.allBundled()) {
+                dao.insertBodyMetricDefinitionIfAbsent(def);
+            }
             List<BodyMetricValueEntity> values = new ArrayList<>(valuesArr.length());
+            Set<String> seenMetricIds = new HashSet<>();
             for (int i = 0; i < valuesArr.length(); i++) {
                 JSONObject o = valuesArr.getJSONObject(i);
+                String metricId = o.getString("metricId");
+                if (!seenMetricIds.add(metricId) || !dao.bodyMetricDefinitionExists(metricId)) {
+                    continue;
+                }
                 BodyMetricValueEntity v = new BodyMetricValueEntity();
                 v.id = o.getString("id");
                 v.measurementId = id;
-                v.metricId = o.getString("metricId");
+                v.metricId = metricId;
                 v.value = o.getDouble("value");
                 values.add(v);
             }
-            dao.insertBodyMetricValues(values);
+            if (!values.isEmpty()) {
+                dao.insertBodyMetricValues(values);
+            }
         }
     }
 
@@ -1096,9 +1116,12 @@ public final class SyncAggregateCodec {
         entity.kind = RoutineAdjustment.Kind.valueOf(payload.getString("kind"));
         entity.effectiveDate = payload.getString("effectiveDate");
         entity.days = payload.optInt("days", 0);
-        entity.templateId = optNullableString(payload, "templateId");
+        String templateId = optNullableString(payload, "templateId");
+        entity.templateId = (templateId != null && dao.templateOwnedBy(templateId, ownerUserId))
+                ? templateId : null;
         String sessionId = optNullableString(payload, "sessionId");
-        entity.sessionId = (sessionId != null && dao.sessionExists(sessionId)) ? sessionId : null;
+        entity.sessionId = (sessionId != null && dao.sessionOwnedBy(sessionId, ownerUserId))
+                ? sessionId : null;
         entity.createdAt = payload.getLong("createdAt");
         entity.syncStatus = SyncStatus.SYNCED;
         dao.insertRoutineAdjustmentIfAbsent(entity);
@@ -1130,7 +1153,7 @@ public final class SyncAggregateCodec {
         }
         String exerciseId = payload.getString("exerciseId");
         String sessionId = payload.getString("sessionId");
-        if (!dao.exerciseExists(exerciseId) || !dao.sessionExists(sessionId)) {
+        if (!dao.exerciseVisibleToUser(exerciseId, ownerUserId) || !dao.sessionOwnedBy(sessionId, ownerUserId)) {
             return;
         }
         PersonalRecordEntity entity = new PersonalRecordEntity();
@@ -1176,7 +1199,8 @@ public final class SyncAggregateCodec {
         entity.tierId = payload.getString("tierId");
         entity.unlockedAt = payload.getLong("unlockedAt");
         String sessionId = optNullableString(payload, "sessionId");
-        entity.sessionId = (sessionId != null && dao.sessionExists(sessionId)) ? sessionId : null;
+        entity.sessionId = (sessionId != null && dao.sessionOwnedBy(sessionId, ownerUserId))
+                ? sessionId : null;
         entity.syncStatus = SyncStatus.SYNCED;
         dao.insertUserAchievementIfAbsent(entity);
     }

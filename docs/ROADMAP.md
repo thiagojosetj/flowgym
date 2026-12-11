@@ -1109,6 +1109,21 @@ pendente sem marcar ✅) ou de decisão do dono sobre futuras evoluções:
       `413`, confundir `429 ACTIVE_SHARE_LIMIT_REACHED` com *rate limit*, omitir a mensagem de cota
       em `SharePublishSheet` e omitir `RATE_LIMITED` em `ShareImportFragment` matam
       `ShareRepositoryTest` e `ShareErrorMappingTest`.
+18. ✅ **Endurecimento da hidratação de sync no `SyncAggregateCodec` (11/12/2026):**
+    - `SyncAggregateCodec.applyCustomExerciseFromServer` passa a proteger exercícios customizados
+      de outros usuários locais além dos do catálogo (`!ownerUserId.equals(existing.ownerUserId)`),
+      mantendo Room em **v9** e Flyway em **V3**.
+    - `applyBodyMeasurementFromServer` garante definições empacotadas em aparelho limpo via
+      `SyncDao.insertBodyMetricDefinitionIfAbsent`, ignora métricas desconhecidas e deduplica
+      `metricId` por medição; `applyRoutineFromServer` deduplica `dayIndex` em `routine_slot`
+      antes dos índices `UNIQUE`.
+    - `applyRoutineAdjustmentFromServer`, `applyPersonalRecordFromServer` e
+      `applyUserAchievementFromServer` usam checagens por proprietário em `SyncDao` contra vínculos
+      cruzados entre contas locais.
+    - **Mutação (5/5 mortas):** permitir sobrescrever exercício de outro usuário, pular o seed de
+      definições empacotadas, desativar deduplicação/validação de métricas, permitir `dayIndex`
+      duplicado em rotinas e checar sessão sem escopo de dono em recordes matam
+      `SyncAggregateCodecTest`.
 
 Quem for continuar o projeto começa por [`HANDOVER.md`](HANDOVER.md), depois do
 [`AGENTS.md`](../AGENTS.md).

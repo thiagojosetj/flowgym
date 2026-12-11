@@ -12,6 +12,7 @@ import androidx.room.Update;
 import java.util.List;
 
 import io.github.thiagojosetj.gym.data.local.entity.BodyMeasurementEntity;
+import io.github.thiagojosetj.gym.data.local.entity.BodyMetricDefinitionEntity;
 import io.github.thiagojosetj.gym.data.local.entity.BodyMetricValueEntity;
 import io.github.thiagojosetj.gym.data.local.entity.ExerciseEntity;
 import io.github.thiagojosetj.gym.data.local.entity.ExerciseEquipmentEntity;
@@ -251,6 +252,12 @@ public abstract class SyncDao {
 
     @Query("SELECT * FROM body_metric_value WHERE measurement_id = :measurementId")
     public abstract List<BodyMetricValueEntity> findBodyMetricValues(String measurementId);
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    public abstract void insertBodyMetricDefinitionIfAbsent(BodyMetricDefinitionEntity definition);
+
+    @Query("SELECT EXISTS(SELECT 1 FROM body_metric_definition WHERE id = :metricId)")
+    public abstract boolean bodyMetricDefinitionExists(String metricId);
 
     @Query("SELECT * FROM goal WHERE owner_user_id = :ownerUserId AND sync_status = 'PENDING' ORDER BY updated_at ASC")
     public abstract List<GoalEntity> findPendingGoals(String ownerUserId);
