@@ -16,6 +16,7 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
 import java.io.BufferedReader;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
@@ -23,11 +24,13 @@ import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
 import io.github.thiagojosetj.gym.testutil.TestGymApplication;
@@ -145,6 +148,71 @@ public class FlowGymApiClientTest {
         }
     }
 
+    @Test
+    public void debugTransportRefusesCleartextHttpToNonLoopbackHost() {
+        UrlConnectionHttpTransport debugTransport = new UrlConnectionHttpTransport(true);
+        try {
+            debugTransport.execute(new HttpTransport.HttpRequest(
+                    "GET", "http://api.flowgym.example/api/v1/catalog", null, null));
+            fail("Expected IOException for non-loopback cleartext HTTP");
+        } catch (IOException expected) {
+            assertTrue(expected.getMessage().contains("non-loopback"));
+        }
+    }
+
+    @Test
+    public void rejectsOversizedHttpResponsesByContentLengthAndByStreamedBytes() throws Exception {
+        try {
+            new UrlConnectionHttpTransport(true, 1023);
+            fail("Expected IllegalArgumentException for maxResponseBytes < 1024");
+        } catch (IllegalArgumentException expected) {
+            assertTrue(expected.getMessage().contains("1024"));
+        }
+
+        String largeJson = "{\"pad\":\"" + "x".repeat(1200) + "\"}";
+        routes.put("/api/v1/oversized", (auth, body) -> new HttpTransport.HttpResponse(200, largeJson));
+
+        UrlConnectionHttpTransport bounded = new UrlConnectionHttpTransport(true, 1024);
+        try {
+            bounded.execute(new HttpTransport.HttpRequest(
+                    "GET", baseUrl + "/api/v1/oversized", null, null));
+            fail("Expected IOException for oversized HTTP response");
+        } catch (IOException expected) {
+            assertTrue(expected.getMessage().contains("exceeds max allowed size"));
+        }
+
+        assertEquals(1024, UrlConnectionHttpTransport.readUtf8Bounded(
+                new ByteArrayInputStream(new byte[1024]), 1024).length());
+        try {
+            UrlConnectionHttpTransport.readUtf8Bounded(
+                    new ByteArrayInputStream(new byte[1025]), 1024);
+            fail("Expected IOException when streamed response exceeds maxBytes");
+        } catch (IOException expected) {
+            assertTrue(expected.getMessage().contains("exceeds max allowed size"));
+        }
+    }
+
+    @Test
+    public void doesNotFollowHttpRedirectsAndNeverLeaksAuthorizationHeader() throws Exception {
+        AtomicBoolean targetHit = new AtomicBoolean(false);
+        routes.put("/api/v1/redirect", (auth, body) ->
+                new HttpTransport.HttpResponse(302, ""));
+        routes.put("/api/v1/redirect-target", (auth, body) -> {
+            targetHit.set(true);
+            return new HttpTransport.HttpResponse(200, "{\"ok\":true}");
+        });
+
+        UrlConnectionHttpTransport transport = new UrlConnectionHttpTransport(true);
+        HttpTransport.HttpResponse response = transport.execute(new HttpTransport.HttpRequest(
+                "GET",
+                baseUrl + "/api/v1/redirect",
+                Collections.singletonMap("Authorization", "Bearer secret-jwt"),
+                null));
+
+        assertEquals(302, response.statusCode);
+        assertFalse(targetHit.get());
+    }
+
     private void handleConnection(Socket socket) {
         try (Socket s = socket;
              BufferedReader reader = new BufferedReader(
@@ -193,7 +261,11 @@ public class FlowGymApiClientTest {
                     ? new HttpTransport.HttpResponse(404, "{}")
                     : handler.handle(authHeader, body);
             byte[] payload = resp.body.getBytes(StandardCharsets.UTF_8);
+            String locationHeader = resp.statusCode == 302
+                    ? "Location: " + baseUrl + "/api/v1/redirect-target\r\n"
+                    : "";
             String header = "HTTP/1.1 " + resp.statusCode + " OK\r\n"
+                    + locationHeader
                     + "Content-Type: application/json\r\n"
                     + "Content-Length: " + payload.length + "\r\n"
                     + "Connection: close\r\n\r\n";

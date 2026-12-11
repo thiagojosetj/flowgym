@@ -1050,6 +1050,15 @@ pendente sem marcar ✅) ou de decisão do dono sobre futuras evoluções:
     - **Mutação (4/4 mortas):** encolher `button_technique_info` para `40dp` e pôr `textSize="14dp"` em
       `item_plan_set.xml` matam `LayoutAccessibilityTest`; inserir `List.of(...)` e `text.isBlank()` em
       `NumberInput.java` matam `AppApiCompatibilityTest`.
+13. ✅ **Endurecimento do transporte HTTP Android (`UrlConnectionHttpTransport`, 11/12/2026):**
+    - Teto padrão de `8 MiB` (`DEFAULT_MAX_RESPONSE_BYTES`, mínimo `1024`) verificado em `Content-Length`
+      e por contagem real de bytes em `readUtf8Bounded` contra respostas truncadas/ilimitadas sem OOM;
+      HTTP em texto claro em debug restrito estritamente a hosts loopback (`127.0.0.1`, `localhost`,
+      `10.0.2.2`, `::1`, `[::1]`) via `isLoopbackHost`, e não-seguimento de redirecionamentos `302`
+      verificado para evitar vazamento de `Authorization` (`FlowGymApiClientTest`).
+    - **Mutação (5/5 mortas):** desabilitar `isLoopbackHost`, fazer `isLoopbackHost` retornar `true`,
+      desativar teto em `readUtf8Bounded`, ligar `setInstanceFollowRedirects(true)` e remover guarda
+      `maxResponseBytes < 1024` matam `FlowGymApiClientTest`.
 
 Quem for continuar o projeto começa por [`HANDOVER.md`](HANDOVER.md), depois do
 [`AGENTS.md`](../AGENTS.md).
