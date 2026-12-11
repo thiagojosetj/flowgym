@@ -37,6 +37,7 @@ public abstract class IntegrationTestSupport {
         registry.add("flowgym.auth.jwt-issuer", () -> "https://api.flowgym.test");
         registry.add("flowgym.auth.google-client-ids", () -> "test-google-client-id");
         registry.add("flowgym.sharing.public-base-url", () -> "https://flowgym.example");
+        registry.add("flowgym.maintenance.scheduling-enabled", () -> "false");
     }
 
     @Autowired

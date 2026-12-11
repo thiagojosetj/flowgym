@@ -19,6 +19,7 @@ class AuthPropertiesTest {
                 Duration.ofDays(30),
                 Duration.ofHours(24),
                 Duration.ofMinutes(30),
+                Duration.ofDays(7),
                 List.of()))
                 .isInstanceOf(IllegalArgumentException.class);
 
@@ -29,6 +30,18 @@ class AuthPropertiesTest {
                 Duration.ofDays(30),
                 Duration.ofHours(24),
                 Duration.ofMinutes(30),
+                Duration.ofDays(7),
+                List.of()))
+                .isInstanceOf(IllegalArgumentException.class);
+
+        assertThatThrownBy(() -> new AuthProperties(
+                "01234567890123456789012345678901",
+                "https://api.flowgym.local",
+                Duration.ofMinutes(15),
+                Duration.ofDays(30),
+                Duration.ofHours(24),
+                Duration.ofMinutes(30),
+                Duration.ZERO,
                 List.of()))
                 .isInstanceOf(IllegalArgumentException.class);
     }
@@ -42,6 +55,7 @@ class AuthPropertiesTest {
                 Duration.ofDays(30),
                 Duration.ofHours(24),
                 Duration.ofMinutes(30),
+                Duration.ofDays(7),
                 List.of(" client-a ", "", "client-a", "client-b"));
 
         assertThat(props.googleClientIds()).containsExactly("client-a", "client-b");

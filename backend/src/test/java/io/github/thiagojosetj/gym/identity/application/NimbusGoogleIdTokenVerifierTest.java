@@ -159,6 +159,7 @@ class NimbusGoogleIdTokenVerifierTest {
                 Duration.ofDays(30),
                 Duration.ofHours(24),
                 Duration.ofMinutes(30),
+                Duration.ofDays(7),
                 clientIds);
     }
 

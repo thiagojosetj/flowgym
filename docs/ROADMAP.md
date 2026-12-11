@@ -1024,6 +1024,18 @@ pendente sem marcar ✅) ou de decisão do dono sobre futuras evoluções:
     - **Mutação (5/5 mortas):** desabilitar limite de bytes, usar `.length()` de chars em vez de bytes UTF-8,
       desabilitar cota por usuário, contar links revogados e usar `>= :now` na borda de expiração matam
       `SharingHardeningIntegrationTest`.
+11. ✅ **Expurgo seguro de tokens expirados/usados e agendador de manutenção no backend (`AuthTokenPurgeService` + `MaintenanceScheduler`, 11/12/2026):**
+    - `AuthProperties.expiredTokenRetention` (`AUTH_EXPIRED_TOKEN_RETENTION_DAYS=7`) e
+      `AuthTokenPurgeService.purgeExpiredTokens()` removem `refresh_token`, `email_verification_token` e
+      `password_reset_token` expirados/consumidos além da janela de retenção sem Flyway novo (**V3**),
+      preservando sempre linhas de `refresh_token` cuja família ainda possui irmão ativo
+      (`NOT EXISTS (...)`) para nunca enfraquecer a detecção de reuso.
+    - `MaintenanceProperties`, `MaintenanceSchedulingConfig` (`@EnableScheduling` condicional) e
+      `MaintenanceScheduler` (`MAINTENANCE_SCHEDULING_ENABLED=true`, `MAINTENANCE_PURGE_CRON=0 0 3 * * *`
+      em UTC) executam diariamente `TombstonePurgeService.purgeExpiredTombstones()` + `AuthTokenPurgeService.purgeExpiredTokens()`.
+    - **Mutação (5/5 mortas):** desativar a guarda de irmão ativo na família (`NOT EXISTS`), inverter
+      `rt.expires_at < ?` para `>`, pular expurgo de `email_verification_token` ou `password_reset_token`
+      e zerar a janela de retenção (`cutoff = now`) matam `AuthTokenPurgeIntegrationTest`.
 
 Quem for continuar o projeto começa por [`HANDOVER.md`](HANDOVER.md), depois do
 [`AGENTS.md`](../AGENTS.md).

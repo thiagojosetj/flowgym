@@ -29,6 +29,7 @@ class JwtServiceTest {
                 Duration.ofDays(30),
                 Duration.ofHours(24),
                 Duration.ofMinutes(30),
+                Duration.ofDays(7),
                 List.of());
 
         SecurityConfig securityConfig = new SecurityConfig();

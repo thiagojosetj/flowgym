@@ -14,6 +14,7 @@ public record AuthProperties(
         Duration refreshTokenTtl,
         Duration emailVerificationTtl,
         Duration passwordResetTtl,
+        Duration expiredTokenRetention,
         List<String> googleClientIds
 ) {
 
@@ -31,6 +32,7 @@ public record AuthProperties(
         requirePositive(refreshTokenTtl, "flowgym.auth.refresh-token-ttl");
         requirePositive(emailVerificationTtl, "flowgym.auth.email-verification-ttl");
         requirePositive(passwordResetTtl, "flowgym.auth.password-reset-ttl");
+        requirePositive(expiredTokenRetention, "flowgym.auth.expired-token-retention");
         googleClientIds = googleClientIds == null
                 ? List.of()
                 : googleClientIds.stream()

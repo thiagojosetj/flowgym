@@ -43,6 +43,7 @@ flowgym:
     refresh-token-ttl: P${AUTH_REFRESH_TOKEN_TTL_DAYS:30}D
     email-verification-ttl: PT${AUTH_EMAIL_VERIFICATION_TTL_HOURS:24}H
     password-reset-ttl: PT${AUTH_PASSWORD_RESET_TTL_MINUTES:30}M
+    expired-token-retention: P${AUTH_EXPIRED_TOKEN_RETENTION_DAYS:7}D
     google-client-ids: ${AUTH_GOOGLE_CLIENT_IDS:}
   sync:
     tombstone-retention: P${SYNC_TOMBSTONE_RETENTION_DAYS:90}D
@@ -65,3 +66,6 @@ flowgym:
     auth-window: PT${RATE_LIMIT_AUTH_WINDOW_SECONDS:60}S
     public-share-max-requests: ${RATE_LIMIT_PUBLIC_SHARE_MAX_REQUESTS:60}
     public-share-window: PT${RATE_LIMIT_PUBLIC_SHARE_WINDOW_SECONDS:60}S
+  maintenance:
+    scheduling-enabled: ${MAINTENANCE_SCHEDULING_ENABLED:true}
+    purge-cron: ${MAINTENANCE_PURGE_CRON:0 0 3 * * *}
