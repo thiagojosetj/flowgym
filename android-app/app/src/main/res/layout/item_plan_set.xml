@@ -34,10 +34,10 @@
 
     <ImageButton
         android:id="@+id/button_technique_info"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
+        android:layout_width="@dimen/touch_target_min"
+        android:layout_height="@dimen/touch_target_min"
         android:background="?attr/selectableItemBackgroundBorderless"
-        android:padding="@dimen/space_s"
+        android:padding="@dimen/space_m"
         android:src="@drawable/ic_info"
         android:visibility="gone"
         app:tint="?attr/colorPrimary"
@@ -86,10 +86,10 @@
 
     <ImageButton
         android:id="@+id/button_remove_set"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
+        android:layout_width="@dimen/touch_target_min"
+        android:layout_height="@dimen/touch_target_min"
         android:background="?attr/selectableItemBackgroundBorderless"
-        android:padding="@dimen/space_s"
+        android:padding="@dimen/space_m"
         android:src="@drawable/ic_remove"
         app:tint="?attr/colorOnSurfaceVariant"
         tools:ignore="ContentDescription" />

@@ -197,7 +197,8 @@ camada de compatibilidade: é o caso mais severo possível.
   seletor com explicação `ⓘ` em `ExercisePlanSheet` e selo `PIR`/`PIV` no editor, treino ativo e
   detalhe histórico (`HIS-01`).
   - ⬜ **Validar no aparelho:** cabeçalho horizontal de técnica na `ExercisePlanSheet` com fonte
-    ampliada a 360 dp e exibição do selo `PIR`/`PIV` no detalhe da sessão.
+    ampliada a 360 dp, linha de série com alvos `48dp` (`button_technique_info`/`button_remove_set` em
+    `item_plan_set.xml`) e exibição do selo `PIR`/`PIV` no detalhe da sessão.
 - ✅ Exercícios personalizados do usuário (implementado em 29/11/2026 — ver Fase 1, LIB-06). Sem
   migração.
 
@@ -1036,6 +1037,19 @@ pendente sem marcar ✅) ou de decisão do dono sobre futuras evoluções:
     - **Mutação (5/5 mortas):** desativar a guarda de irmão ativo na família (`NOT EXISTS`), inverter
       `rt.expires_at < ?` para `>`, pular expurgo de `email_verification_token` ou `password_reset_token`
       e zerar a janela de retenção (`cutoff = now`) matam `AuthTokenPurgeIntegrationTest`.
+12. ✅ **Acessibilidade `48dp` em `item_plan_set.xml` + guardrails automatizados de layout e API 28+ no `:app` (11/12/2026):**
+    - Corrigidos `@id/button_technique_info` e `@id/button_remove_set` em `item_plan_set.xml` de `40dp`
+      para `@dimen/touch_target_min` (`48dp`, `PRODUCT_SPEC` §17), mantendo Room em **v9** e sem novas dependências.
+    - Criado [`LayoutAccessibilityTest`](../android-app/app/src/test/java/io/github/thiagojosetj/gym/LayoutAccessibilityTest.java)
+      barrando `textSize` fixo em `dp`/`px`, alvos de toque `< 48dp` e controles de imagem sem
+      `contentDescription` (ou `tools:ignore="ContentDescription"` para ligação em tempo de execução) em
+      todos os XMLs de layout.
+    - Criado [`AppApiCompatibilityTest`](../android-app/app/src/test/java/io/github/thiagojosetj/gym/AppApiCompatibilityTest.java)
+      estendendo ao `:app` a proteção automática contra chamadas Java 11+ / API 30–34 sem *core library
+      desugaring* (`AGENTS.md` §8.1).
+    - **Mutação (4/4 mortas):** encolher `button_technique_info` para `40dp` e pôr `textSize="14dp"` em
+      `item_plan_set.xml` matam `LayoutAccessibilityTest`; inserir `List.of(...)` e `text.isBlank()` em
+      `NumberInput.java` matam `AppApiCompatibilityTest`.
 
 Quem for continuar o projeto começa por [`HANDOVER.md`](HANDOVER.md), depois do
 [`AGENTS.md`](../AGENTS.md).
