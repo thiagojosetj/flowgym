@@ -15,6 +15,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -115,6 +116,86 @@ class SharingHardeningIntegrationTest extends IntegrationTestSupport {
         testClock.advance(Duration.ofDays(1));
         String freshTokenA = loginAndGetToken("quota-a@flowgym.example");
         createTemplateShare(freshTokenA, "Treino A6", null);
+    }
+
+    @Test
+    void filtersSharesBySourceIdEvenWithoutKindAndRejectsNullListElements() throws Exception {
+        String token = registerAndGetToken("share-filter-null@flowgym.example");
+        String sourceA = UUID.randomUUID().toString();
+        String sourceB = UUID.randomUUID().toString();
+
+        mockMvc.perform(post("/api/v1/shares")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "kind", "WORKOUT_TEMPLATE",
+                                "includePlannedWeights", true,
+                                "template", assistedTemplate(sourceA, "Assisted Pull-up", -20_000L)))))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.sourceId").value(sourceA));
+
+        mockMvc.perform(post("/api/v1/shares")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "kind", "WORKOUT_TEMPLATE",
+                                "template", sampleTemplate(sourceB, "Treino B", "Curto", null)))))
+                .andExpect(status().isCreated());
+
+        // Filtering by sourceId without kind must still return only sourceA
+        MvcResult filtered = mockMvc.perform(get("/api/v1/shares")
+                        .param("sourceId", sourceA)
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].sourceId").value(sourceA))
+                .andReturn();
+        String codeA = objectMapper.readTree(filtered.getResponse().getContentAsString())
+                .get(0).get("code").asString();
+
+        // Resolving assisted template preserves negative assistance weight
+        mockMvc.perform(get("/api/v1/shares/" + codeA))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.template.exercises[0].sets[0].targetWeightGrams").value(-20000));
+
+        // Null elements inside lists must yield 400 VALIDATION_ERROR, never 500 NPE
+        String nullExercises = "{\"kind\":\"WORKOUT_TEMPLATE\",\"template\":{\"name\":\"Bad\",\"exercises\":[null]}}";
+        mockMvc.perform(post("/api/v1/shares")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(nullExercises))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+
+        String validExerciseJson = objectMapper.writeValueAsString(
+                sampleTemplate(UUID.randomUUID().toString(), "Ok", null, null).get("exercises"));
+        String nullGroups = "{\"kind\":\"WORKOUT_TEMPLATE\",\"template\":{\"name\":\"Bad\",\"groups\":[null],\"exercises\":"
+                + validExerciseJson + "}}";
+        mockMvc.perform(post("/api/v1/shares")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(nullGroups))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+
+        String nullSets = "{\"kind\":\"WORKOUT_TEMPLATE\",\"template\":{\"name\":\"Bad\",\"exercises\":[{\"position\":0,\"restSeconds\":60,\"sideMode\":\"COMBINED\",\"exercise\":{\"name\":\"Supino\",\"trackingType\":\"WEIGHT_REPS\",\"loadBasis\":\"TOTAL\",\"implementCount\":1,\"laterality\":\"BILATERAL\"},\"sets\":[null]}]}}";
+        mockMvc.perform(post("/api/v1/shares")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(nullSets))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+    }
+
+    private static Map<String, Object> assistedTemplate(
+            String sourceTemplateId, String name, long targetWeightGrams) {
+        Map<String, Object> tpl = sampleTemplate(sourceTemplateId, name, "Assistida", null);
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> exercises = (List<Map<String, Object>>) tpl.get("exercises");
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> sets = (List<Map<String, Object>>) exercises.get(0).get("sets");
+        sets.get(0).put("targetWeightGrams", targetWeightGrams);
+        return tpl;
     }
 
     private String loginAndGetToken(String email) throws Exception {

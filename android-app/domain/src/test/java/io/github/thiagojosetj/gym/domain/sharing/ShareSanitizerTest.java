@@ -85,6 +85,20 @@ public class ShareSanitizerTest {
         assertNull(clean.templates().get(0).exercises().get(0).sets().get(0).targetWeightGrams());
     }
 
+    @Test
+    public void detectsAndStripsNegativeAssistancePlannedWeightsHonestly() {
+        SharedTemplateSnapshot assisted = sampleTemplate(-20_000L, null, null);
+        assertTrue(ShareSanitizer.hasAnyPlannedWeight(assisted));
+
+        SharedTemplateSnapshot kept = ShareSanitizer.sanitizeTemplate(assisted, true, false);
+        assertEquals(Long.valueOf(-20_000L), kept.exercises().get(0).sets().get(0).targetWeightGrams());
+        assertTrue(ShareSanitizer.hasAnyPlannedWeight(kept));
+
+        SharedTemplateSnapshot stripped = ShareSanitizer.sanitizeTemplate(assisted, false, false);
+        assertNull(stripped.exercises().get(0).sets().get(0).targetWeightGrams());
+        assertFalse(ShareSanitizer.hasAnyPlannedWeight(stripped));
+    }
+
     private static SharedTemplateSnapshot sampleTemplate(Long weightG, String tplNote, String exNote) {
         SharedExerciseSpec bench = new SharedExerciseSpec(
                 "barbell_bench_press",

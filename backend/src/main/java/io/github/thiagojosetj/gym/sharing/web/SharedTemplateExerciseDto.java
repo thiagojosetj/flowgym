@@ -18,6 +18,6 @@ public record SharedTemplateExerciseDto(
         @NotBlank @Size(max = 32) String sideMode,
         @Size(max = 16) String techniqueCode,
         @NotNull @Valid SharedExerciseDto exercise,
-        @NotEmpty @Size(max = 30) List<@Valid SharedSetDto> sets
+        @NotEmpty @Size(max = 30) List<@NotNull @Valid SharedSetDto> sets
 ) {
 }

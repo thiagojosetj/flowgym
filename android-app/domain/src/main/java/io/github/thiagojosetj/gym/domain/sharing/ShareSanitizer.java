@@ -62,7 +62,7 @@ public final class ShareSanitizer {
     public static boolean hasAnyPlannedWeight(SharedTemplateSnapshot template) {
         for (SharedTemplateExerciseSnapshot ex : template.exercises()) {
             for (SharedSetSnapshot set : ex.sets()) {
-                if (set.targetWeightGrams() != null && set.targetWeightGrams() > 0L) {
+                if (set.targetWeightGrams() != null && set.targetWeightGrams() != 0L) {
                     return true;
                 }
             }

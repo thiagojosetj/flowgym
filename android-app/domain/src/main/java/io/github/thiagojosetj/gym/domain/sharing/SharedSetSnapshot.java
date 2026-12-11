@@ -1,5 +1,7 @@
 package io.github.thiagojosetj.gym.domain.sharing;
 
+import io.github.thiagojosetj.gym.domain.model.Weight;
+
 /**
  * Planned set inside a shared template snapshot (PRODUCT_SPEC §14).
  */
@@ -25,8 +27,9 @@ public record SharedSetSnapshot(
         if (targetRepsMin != null && targetRepsMax != null && targetRepsMin > targetRepsMax) {
             throw new IllegalArgumentException("targetRepsMin must be <= targetRepsMax");
         }
-        if (targetWeightGrams != null && targetWeightGrams < 0L) {
-            throw new IllegalArgumentException("targetWeightGrams must be >= 0");
+        if (targetWeightGrams != null
+                && (targetWeightGrams < -Weight.MAX_ABS_GRAMS || targetWeightGrams > Weight.MAX_ABS_GRAMS)) {
+            throw new IllegalArgumentException("targetWeightGrams out of range");
         }
         if (targetDurationSeconds != null && targetDurationSeconds < 0) {
             throw new IllegalArgumentException("targetDurationSeconds must be >= 0");

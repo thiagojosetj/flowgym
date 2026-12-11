@@ -142,6 +142,9 @@ public class SharingService {
             if (kind != null) {
                 entities = entities.stream().filter(e -> e.getKind() == kind).toList();
             }
+            if (trimmedSourceId != null) {
+                entities = entities.stream().filter(e -> trimmedSourceId.equals(e.getSourceId())).toList();
+            }
         }
         return entities.stream().map(this::toSummary).toList();
     }
@@ -284,7 +287,7 @@ public class SharingService {
             if (!VALID_SIDE_MODES.contains(ex.sideMode())) {
                 throw invalidPayload("Invalid sideMode: " + ex.sideMode());
             }
-            if (ex.groupPosition() != null && ex.groupPosition() >= groups.size()) {
+            if (ex.groupPosition() != null && (ex.groupPosition() < 0 || ex.groupPosition() >= groups.size())) {
                 throw invalidPayload("Exercise groupPosition out of bounds.");
             }
             SharedExerciseDto cleanExercise = sanitizeExercise(ex.exercise());
@@ -374,7 +377,7 @@ public class SharingService {
                 throw invalidPayload("Routine slot dayIndex must be contiguous 0..N-1.");
             }
             if (slot.templateIndex() != null) {
-                if (slot.templateIndex() >= templates.size()) {
+                if (slot.templateIndex() < 0 || slot.templateIndex() >= templates.size()) {
                     throw invalidPayload("Routine slot templateIndex out of bounds.");
                 }
                 hasWorkout = true;

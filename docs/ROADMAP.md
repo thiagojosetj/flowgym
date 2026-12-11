@@ -1194,6 +1194,22 @@ pendente sem marcar ✅) ou de decisão do dono sobre futuras evoluções:
     - **Mutação (5/5 mortas):** remover `@NotNull` de elemento em `SyncPushRequest`, remover `.trim()`
       de `sessionStatus`, aceitar `deleted=true` em *append-only*, pular `jsonEquals` em
       `applyAppendOnlyEvent` e remover `cursor > highWater` em `pull` matam `SyncPayloadHardeningIntegrationTest`.
+24. ✅ **Honestidade de cargas assistidas no compartilhamento (`:domain`) + filtro `sourceId` e elementos `null` no backend (11/12/2026):**
+    - `SharedSetSnapshot` (`:domain`, API 28+) alinha os limites de `targetWeightGrams` a
+      `[-Weight.MAX_ABS_GRAMS, +Weight.MAX_ABS_GRAMS]` (`±1.000.000 g`), aceitando cargas negativas
+      de assistência corporal (`PRODUCT_SPEC` §6.4) e rejeitando valores fora de faixa, enquanto
+      `ShareSanitizer.hasAnyPlannedWeight` verifica `!= 0L` para não omitir pesos negativos na prévia
+      de importação.
+    - `SharingService.listMyShares` passa a aplicar `sourceId` também quando `kind == null`
+      (`GET /api/v1/shares?sourceId=...`), adiciona checagens `< 0` defensivas em `groupPosition` /
+      `templateIndex`, e os DTOs `SharedTemplateDto`, `SharedTemplateExerciseDto` e `SharedRoutineDto`
+      exigem `@NotNull` nos elementos das listas (rejeitando `null` com `400 VALIDATION_ERROR`, sem
+      alterar Flyway **V3**, Room **v9** nem o contrato OpenAPI).
+    - **Mutação (5/5 mortas):** rejeitar `< 0L` e remover `> Weight.MAX_ABS_GRAMS` em `SharedSetSnapshot`,
+      voltar `!= 0L` para `> 0L` em `ShareSanitizer.hasAnyPlannedWeight`, ignorar `sourceId` quando
+      `kind == null` em `SharingService.listMyShares`, e remover `@NotNull` em
+      `SharedTemplateDto.exercises` matam `SharedSetSnapshotTest`, `ShareSanitizerTest` e
+      `SharingHardeningIntegrationTest`.
 
 Quem for continuar o projeto começa por [`HANDOVER.md`](HANDOVER.md), depois do
 [`AGENTS.md`](../AGENTS.md).
