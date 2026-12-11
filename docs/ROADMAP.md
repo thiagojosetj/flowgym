@@ -1167,6 +1167,21 @@ pendente sem marcar ✅) ou de decisão do dono sobre futuras evoluções:
       `english=false` no `@ExceptionHandler` e fixar `english=false` na resposta HTML `429` do
       filtro matam `PublicLocaleResolverTest`, `PublicEndpointRateLimitFilterTest` e
       `PublicWebAndRateLimitIntegrationTest`.
+22. ✅ **Endurecimento de parsing remoto e validação de séries compartilhadas (`SharedSetSnapshot`, `ShareJsonCodec`, `FlowGymApiClient`, 11/12/2026):**
+    - `SharedSetSnapshot` (`:domain`, compatível com API 28+ verificado por
+      `DomainApiCompatibilityTest`) passa a validar métricas não negativas (`position`, `targetRepsMin`,
+      `targetRepsMax`, `targetWeightGrams`, `targetDurationSeconds`, `restSeconds`) e faixas
+      `targetRepsMin <= targetRepsMax` antes de qualquer planejamento ou persistência no Room (**v9**).
+    - `ShareJsonCodec.reqString` exige presença de texto real nos campos obrigatórios (`name`,
+      `label`, enums), evitando a conversão silenciosa de `JSONObject.NULL`/números em `"null"`.
+    - `FlowGymApiClient` converte JSON inválido, *timestamps* malformados, enums desconhecidos e
+      invariantes de domínio em respostas `2xx` para `ApiException(502, "INVALID_SERVER_RESPONSE")`
+      em vez de lançar exceções não tratadas ou reportar falsamente `IOException` / `ShareFailure.OFFLINE`.
+    - **Mutação (5/5 mortas):** desabilitar `targetRepsMin > targetRepsMax` e
+      `targetWeightGrams < 0L` em `SharedSetSnapshot`, relaxar `ShareJsonCodec.reqString` para
+      `json.getString`, devolver `IOException` em `parseJsonOrThrow` e remover `IllegalArgumentException` /
+      `DateTimeParseException` em `resolveShare` matam `SharedSetSnapshotTest`, `ShareJsonCodecTest`,
+      `FlowGymApiClientTest` e `ShareRepositoryTest`.
 
 Quem for continuar o projeto começa por [`HANDOVER.md`](HANDOVER.md), depois do
 [`AGENTS.md`](../AGENTS.md).

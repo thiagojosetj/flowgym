@@ -143,7 +143,7 @@ public final class ShareJsonCodec {
             for (int i = 0; i < groupsArr.length(); i++) {
                 JSONObject g = groupsArr.getJSONObject(i);
                 groups.add(new SharedGroupSnapshot(
-                        g.getString("label"),
+                        reqString(g, "label"),
                         optNullableString(g, "techniqueCode"),
                         g.optInt("restAfterRoundSeconds", 0),
                         g.optInt("position", i)));
@@ -172,7 +172,7 @@ public final class ShareJsonCodec {
                     optNullableInt(ex, "groupPosition"),
                     ex.optInt("restSeconds", 0),
                     optNullableString(ex, "notes"),
-                    SideMode.valueOf(ex.getString("sideMode")),
+                    SideMode.valueOf(reqString(ex, "sideMode")),
                     optNullableString(ex, "techniqueCode"),
                     decodeExercise(ex.getJSONObject("exercise")),
                     sets));
@@ -180,7 +180,7 @@ public final class ShareJsonCodec {
 
         return new SharedTemplateSnapshot(
                 optNullableString(json, "sourceTemplateId"),
-                json.getString("name"),
+                reqString(json, "name"),
                 optNullableString(json, "description"),
                 optNullableString(json, "notes"),
                 groups,
@@ -204,8 +204,8 @@ public final class ShareJsonCodec {
         }
         return new SharedRoutineSnapshot(
                 optNullableString(json, "sourceRoutineId"),
-                json.getString("name"),
-                RoutineKind.valueOf(json.getString("kind")),
+                reqString(json, "name"),
+                RoutineKind.valueOf(reqString(json, "kind")),
                 slots,
                 templates);
     }
@@ -231,11 +231,11 @@ public final class ShareJsonCodec {
     private static SharedExerciseSpec decodeExercise(JSONObject json) throws JSONException {
         return new SharedExerciseSpec(
                 optNullableString(json, "catalogCode"),
-                json.getString("name"),
-                TrackingType.valueOf(json.getString("trackingType")),
-                LoadBasis.valueOf(json.getString("loadBasis")),
+                reqString(json, "name"),
+                TrackingType.valueOf(reqString(json, "trackingType")),
+                LoadBasis.valueOf(reqString(json, "loadBasis")),
                 json.optInt("implementCount", 1),
-                Laterality.valueOf(json.getString("laterality")),
+                Laterality.valueOf(reqString(json, "laterality")),
                 decodeStringList(json.optJSONArray("primaryMuscleCodes")),
                 decodeStringList(json.optJSONArray("secondaryMuscleCodes")),
                 decodeStringList(json.optJSONArray("equipmentCodes")),
@@ -259,6 +259,17 @@ public final class ShareJsonCodec {
             }
         }
         return out;
+    }
+
+    private static String reqString(JSONObject json, String key) throws JSONException {
+        if (!json.has(key) || json.isNull(key)) {
+            throw new JSONException("Missing required string: " + key);
+        }
+        Object raw = json.get(key);
+        if (!(raw instanceof String)) {
+            throw new JSONException("Expected string for: " + key);
+        }
+        return (String) raw;
     }
 
     @Nullable

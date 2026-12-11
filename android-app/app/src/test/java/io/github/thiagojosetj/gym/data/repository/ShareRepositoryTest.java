@@ -610,4 +610,40 @@ public class ShareRepositoryTest {
         obj.put("user", user);
         return obj.toString();
     }
+
+    @Test
+    public void resolveShareMapsMalformedRemotePayloadsToServerErrorInsteadOfOffline() throws Exception {
+        String validJson = resolvedTemplateJson(
+                "ABCD2345",
+                snapshotWithCatalogAndCustom("orig-1", "Push Valid"),
+                false,
+                false);
+
+        transportRef.set(request -> new HttpResponse(200, "<html>not json</html>"));
+        assertFailure("ABCD2345", ShareFailure.SERVER_ERROR);
+
+        JSONObject badEnum = new JSONObject(validJson);
+        badEnum.put("kind", "BOGUS_KIND");
+        transportRef.set(request -> new HttpResponse(200, badEnum.toString()));
+        assertFailure("ABCD2345", ShareFailure.SERVER_ERROR);
+
+        JSONObject badTimestamp = new JSONObject(validJson);
+        badTimestamp.put("createdAt", "not-an-iso-timestamp");
+        transportRef.set(request -> new HttpResponse(200, badTimestamp.toString()));
+        assertFailure("ABCD2345", ShareFailure.SERVER_ERROR);
+
+        JSONObject nullTemplateName = new JSONObject(validJson);
+        nullTemplateName.getJSONObject("template").put("name", JSONObject.NULL);
+        transportRef.set(request -> new HttpResponse(200, nullTemplateName.toString()));
+        assertFailure("ABCD2345", ShareFailure.SERVER_ERROR);
+
+        JSONObject invertedReps = new JSONObject(validJson);
+        JSONObject badSet = invertedReps.getJSONObject("template")
+                .getJSONArray("exercises").getJSONObject(0)
+                .getJSONArray("sets").getJSONObject(0);
+        badSet.put("targetRepsMin", 12);
+        badSet.put("targetRepsMax", 8);
+        transportRef.set(request -> new HttpResponse(200, invertedReps.toString()));
+        assertFailure("ABCD2345", ShareFailure.SERVER_ERROR);
+    }
 }

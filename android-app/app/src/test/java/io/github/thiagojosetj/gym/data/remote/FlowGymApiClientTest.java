@@ -213,6 +213,61 @@ public class FlowGymApiClientTest {
         assertFalse(targetHit.get());
     }
 
+    @Test
+    public void convertsMalformedServerResponsesAndUnknownEnumsIntoServerApiException() throws Exception {
+        routes.put("/api/v1/catalog", (auth, body) ->
+                new HttpTransport.HttpResponse(200, "not-valid-json"));
+        routes.put("/api/v1/sync/pull", (auth, body) ->
+                new HttpTransport.HttpResponse(
+                        200,
+                        "{\"changes\":[{\"type\":\"workout_template\",\"id\":\"t-1\","
+                                + "\"serverVersion\":1,\"updatedAt\":\"not-an-instant\","
+                                + "\"deleted\":false,\"payload\":null}],"
+                                + "\"nextCursor\":1,\"hasMore\":false,"
+                                + "\"resyncRequired\":false,\"fullSnapshot\":false}"));
+        routes.put("/api/v1/shares/ABCD2345", (auth, body) ->
+                new HttpTransport.HttpResponse(
+                        200,
+                        "{\"kind\":\"UNKNOWN_KIND\",\"code\":\"ABCD2345\",\"title\":\"X\","
+                                + "\"includePlannedWeights\":false,\"includeNotes\":false,"
+                                + "\"createdAt\":\"2026-09-21T12:00:00Z\",\"expiresAt\":null,"
+                                + "\"template\":null,\"routine\":null}"));
+        routes.put("/api/v1/shares/BADRANGE", (auth, body) ->
+                new HttpTransport.HttpResponse(
+                        200,
+                        "{\"kind\":\"WORKOUT_TEMPLATE\",\"code\":\"BADRANGE\",\"title\":\"Bad\","
+                                + "\"includePlannedWeights\":false,\"includeNotes\":false,"
+                                + "\"createdAt\":\"2026-09-21T12:00:00Z\",\"expiresAt\":null,"
+                                + "\"routine\":null,\"template\":{\"name\":\"Bad\",\"exercises\":[{"
+                                + "\"position\":0,\"restSeconds\":60,\"sideMode\":\"COMBINED\","
+                                + "\"exercise\":{\"name\":\"Supino\",\"trackingType\":\"WEIGHT_REPS\","
+                                + "\"loadBasis\":\"TOTAL\",\"implementCount\":1,\"laterality\":\"BILATERAL\"},"
+                                + "\"sets\":[{\"position\":0,\"targetRepsMin\":12,\"targetRepsMax\":8}]}]}}"));
+
+        FlowGymApiClient client = new FlowGymApiClient(new UrlConnectionHttpTransport(true));
+
+        assertServerResponseError(() -> client.fetchCatalog(baseUrl, 0));
+        assertServerResponseError(() -> client.pull(baseUrl, "acc-1", 0L, 100));
+        assertServerResponseError(() -> client.resolveShare(baseUrl, null, "ABCD2345"));
+        assertServerResponseError(() -> client.resolveShare(baseUrl, null, "BADRANGE"));
+    }
+
+    @FunctionalInterface
+    private interface ApiCall {
+        void run() throws Exception;
+    }
+
+    private static void assertServerResponseError(ApiCall call) throws Exception {
+        try {
+            call.run();
+            fail("Expected ApiException(502, INVALID_SERVER_RESPONSE)");
+        } catch (ApiException expected) {
+            assertEquals(502, expected.statusCode);
+            assertEquals(ApiException.CODE_INVALID_SERVER_RESPONSE, expected.errorCode);
+            assertTrue(expected.isTransient());
+        }
+    }
+
     private void handleConnection(Socket socket) {
         try (Socket s = socket;
              BufferedReader reader = new BufferedReader(
