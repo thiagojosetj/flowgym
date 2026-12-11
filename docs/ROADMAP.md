@@ -1059,6 +1059,16 @@ pendente sem marcar ✅) ou de decisão do dono sobre futuras evoluções:
     - **Mutação (5/5 mortas):** desabilitar `isLoopbackHost`, fazer `isLoopbackHost` retornar `true`,
       desativar teto em `readUtf8Bounded`, ligar `setInstanceFollowRedirects(true)` e remover guarda
       `maxResponseBytes < 1024` matam `FlowGymApiClientTest`.
+14. ✅ **Endurecimento do loop de pull e integridade de snapshot no `SyncEngine` Android (11/12/2026):**
+    - `SyncEngine.syncNow()` passa a rejeitar ciclos repetidos de `resyncRequired=true` (retornando
+      `RETRY_TRANSIENT` em vez de sobrescrever o cursor com `0` ou retornar `SUCCESS` vazio),
+      recusar snapshots parciais (`fullSnapshot && hasMore`) antes de `reconcileSnapshotDeletions`,
+      barrar regressão/estagnação do cursor (`nextCursor < cursor` ou `hasMore && nextCursor <= cursor`),
+      e limitar o *pull* por ciclo (`DEFAULT_MAX_PULL_PAGES = 200`) preservando o cursor já persistido
+      para retomada segura pelo `WorkManager`, mantendo Room em **v9** e sem novas dependências.
+    - **Mutação (5/5 mortas):** permitir *resync* repetido, aceitar snapshot parcial com `hasMore=true`,
+      ignorar regressão de cursor sem `hasMore`, permitir cursor estagnado e remover o teto de
+      páginas matam `SyncEngineTest`.
 
 Quem for continuar o projeto começa por [`HANDOVER.md`](HANDOVER.md), depois do
 [`AGENTS.md`](../AGENTS.md).

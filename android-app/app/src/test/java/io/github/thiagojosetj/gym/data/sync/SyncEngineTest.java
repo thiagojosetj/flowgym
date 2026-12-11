@@ -462,12 +462,123 @@ public class SyncEngineTest {
                 database.syncDao().findExerciseAny("custom-ex-1"));
     }
 
+    @Test
+    public void abortsWithRetryWhenServerRepeatedlyRequiresFullResync() throws Exception {
+        insertTemplate("tpl-keep", "Manter", SyncStatus.SYNCED, 1L, 1000L);
+        seedCursor(10L);
+        List<Long> pullCursors = new ArrayList<>();
+
+        SyncEngine engine = engineFor(req -> {
+            if (req.url.contains("/api/v1/sync/pull")) {
+                pullCursors.add(extractCursor(req.url));
+                return new HttpResponse(200, "{\"changes\":[],\"nextCursor\":0,\"hasMore\":false,"
+                        + "\"resyncRequired\":true,\"fullSnapshot\":false}");
+            }
+            return new HttpResponse(200, "{\"version\":3,\"upToDate\":true,\"checksum\":\"x\",\"catalog\":null}");
+        });
+
+        SyncEngine.SyncResult res = engine.syncNow();
+        assertEquals(SyncEngine.Outcome.RETRY_TRANSIENT, res.outcome);
+        assertEquals(List.of(10L, 0L), pullCursors);
+        assertEquals(10L, database.syncDao().findState(SyncEngine.scopeFor(USER_ID)).cursor);
+        assertNotNull(database.syncDao().findTemplateAny("tpl-keep", USER_ID));
+    }
+
+    @Test
+    public void refusesPartialFullSnapshotToAvoidDeletingSyncedRecords() throws Exception {
+        insertTemplate("tpl-keep-snap", "Manter Snapshot", SyncStatus.SYNCED, 1L, 1000L);
+        AtomicInteger pullCalls = new AtomicInteger();
+
+        SyncEngine engine = engineFor(req -> {
+            if (req.url.contains("/api/v1/sync/pull")) {
+                pullCalls.incrementAndGet();
+                return new HttpResponse(200, "{\"changes\":[],\"nextCursor\":5,\"hasMore\":true,"
+                        + "\"resyncRequired\":false,\"fullSnapshot\":true}");
+            }
+            return new HttpResponse(200, "{\"version\":3,\"upToDate\":true,\"checksum\":\"x\",\"catalog\":null}");
+        });
+
+        SyncEngine.SyncResult res = engine.syncNow();
+        assertEquals(SyncEngine.Outcome.RETRY_TRANSIENT, res.outcome);
+        assertEquals(1, pullCalls.get());
+        assertNotNull("Partial snapshot must never trigger deletion reconciliation",
+                database.syncDao().findTemplateAny("tpl-keep-snap", USER_ID));
+    }
+
+    @Test
+    public void abortsWithRetryWhenPullCursorDoesNotAdvanceOrRegresses() throws Exception {
+        seedCursor(10L);
+        AtomicInteger stalledCalls = new AtomicInteger();
+
+        SyncEngine stalledEngine = engineFor(req -> {
+            if (req.url.contains("/api/v1/sync/pull")) {
+                stalledCalls.incrementAndGet();
+                return new HttpResponse(200, "{\"changes\":[],\"nextCursor\":10,\"hasMore\":true,"
+                        + "\"resyncRequired\":false,\"fullSnapshot\":false}");
+            }
+            return new HttpResponse(200, "{\"version\":3,\"upToDate\":true,\"checksum\":\"x\",\"catalog\":null}");
+        });
+
+        assertEquals(SyncEngine.Outcome.RETRY_TRANSIENT, stalledEngine.syncNow().outcome);
+        assertEquals(1, stalledCalls.get());
+        assertEquals(10L, database.syncDao().findState(SyncEngine.scopeFor(USER_ID)).cursor);
+
+        AtomicInteger regressedCalls = new AtomicInteger();
+        SyncEngine regressedEngine = engineFor(req -> {
+            if (req.url.contains("/api/v1/sync/pull")) {
+                regressedCalls.incrementAndGet();
+                return new HttpResponse(200, "{\"changes\":[],\"nextCursor\":4,\"hasMore\":false,"
+                        + "\"resyncRequired\":false,\"fullSnapshot\":false}");
+            }
+            return new HttpResponse(200, "{\"version\":3,\"upToDate\":true,\"checksum\":\"x\",\"catalog\":null}");
+        });
+
+        assertEquals(SyncEngine.Outcome.RETRY_TRANSIENT, regressedEngine.syncNow().outcome);
+        assertEquals(1, regressedCalls.get());
+        assertEquals(10L, database.syncDao().findState(SyncEngine.scopeFor(USER_ID)).cursor);
+    }
+
+    @Test
+    public void capsPullPagesPerCycleAndPersistsCursorProgress() throws Exception {
+        AtomicInteger pullCalls = new AtomicInteger();
+        List<Long> requestedCursors = new ArrayList<>();
+
+        SyncEngine engine = engineFor(req -> {
+            if (req.url.contains("/api/v1/sync/pull")) {
+                int page = pullCalls.incrementAndGet();
+                requestedCursors.add(extractCursor(req.url));
+                if (page > 5) {
+                    throw new AssertionError("Pull loop exceeded safety bound without stopping");
+                }
+                long nextCursor = page * 10L;
+                return new HttpResponse(200, "{\"changes\":[],\"nextCursor\":" + nextCursor
+                        + ",\"hasMore\":true,\"resyncRequired\":false,\"fullSnapshot\":false}");
+            }
+            return new HttpResponse(200, "{\"version\":3,\"upToDate\":true,\"checksum\":\"x\",\"catalog\":null}");
+        }, 3);
+
+        SyncEngine.SyncResult res = engine.syncNow();
+        assertEquals(SyncEngine.Outcome.RETRY_TRANSIENT, res.outcome);
+        assertEquals(3, pullCalls.get());
+        assertEquals(List.of(0L, 10L, 20L), requestedCursors);
+        assertEquals(30L, database.syncDao().findState(SyncEngine.scopeFor(USER_ID)).cursor);
+    }
+
+    @Test(expected = IllegalArgumentException.class)
+    public void rejectsNonPositiveMaxPullPages() {
+        engineFor(req -> new HttpResponse(200, "{}"), 0);
+    }
+
     @FunctionalInterface
     private interface JsonTransport {
         HttpResponse handle(HttpTransport.HttpRequest req) throws java.io.IOException, org.json.JSONException;
     }
 
     private SyncEngine engineFor(JsonTransport handler) {
+        return engineFor(handler, SyncEngine.DEFAULT_MAX_PULL_PAGES);
+    }
+
+    private SyncEngine engineFor(JsonTransport handler, int maxPullPages) {
         HttpTransport transport = req -> {
             try {
                 return handler.handle(req);
@@ -476,7 +587,23 @@ public class SyncEngineTest {
             }
         };
         return new SyncEngine(database, tokenStore, new FlowGymApiClient(transport),
-                catalogSeeder, clock, IdGenerator.UUID_V7);
+                catalogSeeder, clock, IdGenerator.UUID_V7, maxPullPages);
+    }
+
+    private void seedCursor(long cursor) {
+        SyncStateEntity state = new SyncStateEntity();
+        state.scope = SyncEngine.scopeFor(USER_ID);
+        state.cursor = cursor;
+        state.updatedAt = 1000L;
+        database.syncDao().upsertState(state);
+    }
+
+    private static long extractCursor(String url) {
+        int idx = url.indexOf("cursor=");
+        assertTrue("Expected cursor query param in " + url, idx >= 0);
+        String tail = url.substring(idx + "cursor=".length());
+        int amp = tail.indexOf('&');
+        return Long.parseLong(amp >= 0 ? tail.substring(0, amp) : tail);
     }
 
     private WorkoutTemplateEntity insertTemplate(String id, String name, SyncStatus syncStatus,

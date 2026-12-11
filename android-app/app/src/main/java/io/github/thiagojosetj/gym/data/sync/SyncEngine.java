@@ -58,6 +58,7 @@ public final class SyncEngine {
 
     private static final String TAG = "SyncEngine";
     private static final int MAX_BATCH = 500;
+    static final int DEFAULT_MAX_PULL_PAGES = 200;
 
     public enum Outcome {
         SUCCESS,
@@ -132,6 +133,7 @@ public final class SyncEngine {
     private final CatalogSeeder catalogSeeder;
     private final Clock clock;
     private final IdGenerator ids;
+    private final int maxPullPages;
     private final Object syncLock = new Object();
 
     public SyncEngine(
@@ -141,6 +143,20 @@ public final class SyncEngine {
             CatalogSeeder catalogSeeder,
             Clock clock,
             IdGenerator ids) {
+        this(database, tokenStore, apiClient, catalogSeeder, clock, ids, DEFAULT_MAX_PULL_PAGES);
+    }
+
+    SyncEngine(
+            AppDatabase database,
+            SecureTokenStore tokenStore,
+            FlowGymApiClient apiClient,
+            CatalogSeeder catalogSeeder,
+            Clock clock,
+            IdGenerator ids,
+            int maxPullPages) {
+        if (maxPullPages < 1) {
+            throw new IllegalArgumentException("maxPullPages must be >= 1");
+        }
         this.database = database;
         this.syncDao = database.syncDao();
         this.tokenStore = tokenStore;
@@ -148,6 +164,7 @@ public final class SyncEngine {
         this.catalogSeeder = catalogSeeder;
         this.clock = clock;
         this.ids = ids;
+        this.maxPullPages = maxPullPages;
     }
 
     /** Executes one full push-then-pull sync cycle synchronously on a worker thread. */
@@ -208,6 +225,7 @@ public final class SyncEngine {
                 SyncStateEntity state = syncDao.findState(scope);
                 long cursor = state == null ? 0L : state.cursor;
                 int totalPulled = 0;
+                int pullPages = 0;
                 boolean resyncRetried = false;
 
                 while (true) {
@@ -215,18 +233,38 @@ public final class SyncEngine {
                     session = pullCall.session;
                     PullResponse pull = pullCall.response;
 
-                    if (SyncConflictRules.requiresFullResync(pull.resyncRequired, cursor) && !resyncRetried) {
-                        cursor = 0L;
-                        resyncRetried = true;
-                        continue;
+                    if (pull.resyncRequired) {
+                        if (SyncConflictRules.requiresFullResync(true, cursor) && !resyncRetried) {
+                            cursor = 0L;
+                            resyncRetried = true;
+                            continue;
+                        }
+                        Log.w(TAG, "Server repeatedly required full resync; aborting cycle for retry");
+                        return SyncResult.retry("Server repeatedly required full resync");
+                    }
+
+                    if (pull.fullSnapshot && pull.hasMore) {
+                        Log.w(TAG, "Refusing incomplete full snapshot page with hasMore=true");
+                        return SyncResult.retry("Incomplete full snapshot page");
+                    }
+
+                    if (pull.nextCursor < cursor || (pull.hasMore && pull.nextCursor <= cursor)) {
+                        Log.w(TAG, "Pull cursor did not advance: cursor=" + cursor
+                                + " nextCursor=" + pull.nextCursor + " hasMore=" + pull.hasMore);
+                        return SyncResult.retry("Sync pull cursor did not advance");
                     }
 
                     int conflictsFromPull = applyPullResponse(currentUserId, session.deviceLabel, scope, pull);
                     totalPulled += pull.changes.size();
                     totalConflicts += conflictsFromPull;
                     cursor = pull.nextCursor;
+                    pullPages++;
                     if (!pull.hasMore) {
                         break;
+                    }
+                    if (pullPages >= maxPullPages) {
+                        Log.w(TAG, "Reached maxPullPages=" + maxPullPages + "; pausing pull for next cycle");
+                        return SyncResult.retry("Sync pull page limit reached");
                     }
                 }
 
