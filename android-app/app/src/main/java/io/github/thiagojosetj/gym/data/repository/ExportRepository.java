@@ -223,7 +223,7 @@ public final class ExportRepository {
             importRoutines(syncDao, userId, now, backup.routines(), counts);
             importCompletedSessions(syncDao, userId, now, backup.completedSessions(),
                     techniqueIdByCode, counts);
-            importRoutineAdjustments(syncDao, backup.routines(), counts);
+            importRoutineAdjustments(syncDao, userId, backup.routines(), counts);
             importBodyMeasurements(syncDao, userId, now, backup.bodyMeasurements(),
                     metricIdByCode, counts);
             importGoals(syncDao, userId, now, backup.goals(), counts);
@@ -881,7 +881,7 @@ public final class ExportRepository {
             List<TemplateExerciseEntity> exercises = new ArrayList<>();
             List<TemplateSetEntity> sets = new ArrayList<>();
             for (ExportedTemplateExercise te : tpl.exercises()) {
-                if (!syncDao.exerciseExists(te.exerciseId())) {
+                if (!syncDao.exerciseVisibleToUser(te.exerciseId(), userId)) {
                     counts.skippedUnresolved++;
                     continue;
                 }
@@ -954,12 +954,17 @@ public final class ExportRepository {
             syncDao.insertRoutine(entity);
 
             List<RoutineSlotEntity> slots = new ArrayList<>(r.slots().size());
+            Set<Integer> seenDayIndexes = new HashSet<>();
             for (ExportedRoutineSlot slot : r.slots()) {
+                if (!seenDayIndexes.add(slot.dayIndex())) {
+                    counts.skippedUnresolved++;
+                    continue;
+                }
                 RoutineSlotEntity se = new RoutineSlotEntity();
                 se.id = Ids.newId();
                 se.routineId = r.id();
                 se.dayIndex = slot.dayIndex();
-                se.templateId = slot.templateId() != null && syncDao.templateExists(slot.templateId())
+                se.templateId = slot.templateId() != null && syncDao.templateOwnedBy(slot.templateId(), userId)
                         ? slot.templateId()
                         : null;
                 se.label = slot.label();
@@ -987,10 +992,10 @@ public final class ExportRepository {
             WorkoutSessionEntity entity = new WorkoutSessionEntity();
             entity.id = s.id();
             entity.ownerUserId = userId;
-            entity.templateId = s.templateId() != null && syncDao.templateExists(s.templateId())
+            entity.templateId = s.templateId() != null && syncDao.templateOwnedBy(s.templateId(), userId)
                     ? s.templateId()
                     : null;
-            entity.routineId = s.routineId() != null && syncDao.routineExists(s.routineId())
+            entity.routineId = s.routineId() != null && syncDao.routineOwnedBy(s.routineId(), userId)
                     ? s.routineId()
                     : null;
             entity.routineDate = entity.routineId != null ? s.routineDate() : null;
@@ -1031,7 +1036,7 @@ public final class ExportRepository {
             List<SessionExerciseEntity> exercises = new ArrayList<>();
             List<SetLogEntity> setLogs = new ArrayList<>();
             for (ExportedSessionExercise se : s.exercises()) {
-                if (!syncDao.exerciseExists(se.exerciseId())) {
+                if (!syncDao.exerciseVisibleToUser(se.exerciseId(), userId)) {
                     counts.skippedUnresolved++;
                     continue;
                 }
@@ -1118,10 +1123,18 @@ public final class ExportRepository {
 
     private static void importRoutineAdjustments(
             SyncDao syncDao,
+            String userId,
             List<ExportedRoutine> routines,
             ImportCounters counts) {
         for (ExportedRoutine r : routines) {
-            if (!syncDao.routineExists(r.id())) {
+            if (!syncDao.routineOwnedBy(r.id(), userId)) {
+                for (ExportedRoutineAdjustment adj : r.adjustments()) {
+                    if (syncDao.routineAdjustmentExists(adj.id())) {
+                        counts.skippedExisting++;
+                    } else {
+                        counts.skippedUnresolved++;
+                    }
+                }
                 continue;
             }
             for (ExportedRoutineAdjustment adj : r.adjustments()) {
@@ -1135,10 +1148,10 @@ public final class ExportRepository {
                 entity.kind = adj.kind();
                 entity.effectiveDate = adj.effectiveDate();
                 entity.days = adj.days();
-                entity.templateId = adj.templateId() != null && syncDao.templateExists(adj.templateId())
+                entity.templateId = adj.templateId() != null && syncDao.templateOwnedBy(adj.templateId(), userId)
                         ? adj.templateId()
                         : null;
-                entity.sessionId = adj.sessionId() != null && syncDao.sessionExists(adj.sessionId())
+                entity.sessionId = adj.sessionId() != null && syncDao.sessionOwnedBy(adj.sessionId(), userId)
                         ? adj.sessionId()
                         : null;
                 entity.createdAt = adj.createdAtMs();
@@ -1175,9 +1188,10 @@ public final class ExportRepository {
             syncDao.insertBodyMeasurement(entity);
 
             List<BodyMetricValueEntity> values = new ArrayList<>();
+            Set<String> seenMetricIds = new HashSet<>();
             for (ExportedBodyMetricValue v : m.values()) {
                 String metricId = metricIdByCode.get(v.metricCode());
-                if (metricId == null) {
+                if (metricId == null || !seenMetricIds.add(metricId)) {
                     counts.skippedUnresolved++;
                     continue;
                 }
@@ -1238,7 +1252,8 @@ public final class ExportRepository {
                 counts.skippedExisting++;
                 continue;
             }
-            if (!syncDao.exerciseExists(pr.exerciseId()) || !syncDao.sessionExists(pr.sessionId())) {
+            if (!syncDao.exerciseVisibleToUser(pr.exerciseId(), userId)
+                    || !syncDao.sessionOwnedBy(pr.sessionId(), userId)) {
                 counts.skippedUnresolved++;
                 continue;
             }
@@ -1302,7 +1317,7 @@ public final class ExportRepository {
             entity.definitionId = def.id;
             entity.tierId = tierId;
             entity.unlockedAt = a.unlockedAtMs();
-            entity.sessionId = a.sessionId() != null && syncDao.sessionExists(a.sessionId())
+            entity.sessionId = a.sessionId() != null && syncDao.sessionOwnedBy(a.sessionId(), userId)
                     ? a.sessionId()
                     : null;
             entity.syncStatus = SyncStatus.PENDING;

@@ -16,6 +16,8 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import io.github.thiagojosetj.gym.AppContainer;
 import io.github.thiagojosetj.gym.data.local.dao.SyncDao;
+import io.github.thiagojosetj.gym.data.local.entity.AchievementDefinitionEntity;
+import io.github.thiagojosetj.gym.data.local.entity.AchievementTierEntity;
 import io.github.thiagojosetj.gym.data.local.entity.AppMetadataEntity;
 import io.github.thiagojosetj.gym.data.local.entity.BodyMeasurementEntity;
 import io.github.thiagojosetj.gym.data.local.entity.BodyMetricDefinitionEntity;
@@ -47,10 +49,15 @@ import io.github.thiagojosetj.gym.domain.export.UserDataExport.ExportedAchieveme
 import io.github.thiagojosetj.gym.domain.export.UserDataExport.ExportedBodyMeasurement;
 import io.github.thiagojosetj.gym.domain.export.UserDataExport.ExportedBodyMetricValue;
 import io.github.thiagojosetj.gym.domain.export.UserDataExport.ExportedGoal;
+import io.github.thiagojosetj.gym.domain.export.UserDataExport.ExportedPersonalRecord;
 import io.github.thiagojosetj.gym.domain.export.UserDataExport.ExportedRoutine;
+import io.github.thiagojosetj.gym.domain.export.UserDataExport.ExportedRoutineAdjustment;
+import io.github.thiagojosetj.gym.domain.export.UserDataExport.ExportedRoutineSlot;
 import io.github.thiagojosetj.gym.domain.export.UserDataExport.ExportedSession;
 import io.github.thiagojosetj.gym.domain.export.UserDataExport.ExportedSessionExercise;
 import io.github.thiagojosetj.gym.domain.export.UserDataExport.ExportedSetLog;
+import io.github.thiagojosetj.gym.domain.export.UserDataExport.ExportedTemplate;
+import io.github.thiagojosetj.gym.domain.export.UserDataExport.ExportedTemplateExercise;
 import io.github.thiagojosetj.gym.domain.export.UserDataJsonExporter;
 import io.github.thiagojosetj.gym.domain.model.Laterality;
 import io.github.thiagojosetj.gym.domain.model.LoadBasis;
@@ -281,6 +288,213 @@ public class BackupImportRepositoryTest {
 
         assertFalse(syncDao.findGoalAny("g-imported", userId).isActive);
         assertTrue(syncDao.findGoalAny("g-existing", userId).isActive);
+    }
+
+    @Test
+    public void deduplicatesRoutineSlotsAndBodyMetricValuesWithoutCrashing() {
+        TestGymApplication app = ApplicationProvider.getApplicationContext();
+        AppContainer container = app.container();
+        String userId = container.database.metadataDao().get(AppMetadataEntity.KEY_CURRENT_USER_ID);
+        SyncDao syncDao = container.database.syncDao();
+
+        UserDataExport incoming = new UserDataExport(
+                UserDataExport.SCHEMA_VERSION,
+                2000L,
+                "2026-09-21",
+                WeightUnit.KILOGRAM,
+                null,
+                Collections.emptyList(),
+                Collections.emptyList(),
+                Collections.emptyList(),
+                Collections.emptyList(),
+                Collections.singletonList(new ExportedBodyMeasurement(
+                        "bm-dup",
+                        "2026-09-21",
+                        2000L,
+                        "MANUAL",
+                        null,
+                        null,
+                        Arrays.asList(
+                                new ExportedBodyMetricValue("body_weight", "Peso corporal", "g", 80_000.0),
+                                new ExportedBodyMetricValue("body_weight", "Peso corporal", "g", 81_000.0)))),
+                Collections.emptyList(),
+                Collections.singletonList(new ExportedRoutine(
+                        "rout-dup",
+                        "Rotina Duplicada",
+                        RoutineKind.CYCLE,
+                        "2026-09-21",
+                        false,
+                        false,
+                        "07:00",
+                        15,
+                        Arrays.asList(
+                                new ExportedRoutineSlot(0, null, "Dia A"),
+                                new ExportedRoutineSlot(0, null, "Dia A Duplicado")),
+                        Collections.emptyList())),
+                Collections.emptyList(),
+                Collections.emptyList());
+
+        BackupImportReport report = container.export.importBackupSync(incoming);
+
+        assertEquals(1, report.routinesImported());
+        assertEquals(1, report.bodyMeasurementsImported());
+        assertEquals(2, report.skippedUnresolved());
+        assertEquals(1, syncDao.findRoutineSlots("rout-dup").size());
+        assertEquals("Dia A", syncDao.findRoutineSlots("rout-dup").get(0).label);
+        List<BodyMetricValueEntity> bmValues = syncDao.findBodyMetricValues("bm-dup");
+        assertEquals(1, bmValues.size());
+        assertEquals(80_000.0, bmValues.get(0).value, 0.001);
+        assertNotNull(syncDao.findRoutineAny("rout-dup", userId));
+    }
+
+    @Test
+    public void preventsCrossAccountForeignKeyContaminationWhenRestoringIntoSecondUser() {
+        TestGymApplication app = ApplicationProvider.getApplicationContext();
+        AppContainer container = app.container();
+        String userA = container.database.metadataDao().get(AppMetadataEntity.KEY_CURRENT_USER_ID);
+        SyncDao syncDao = container.database.syncDao();
+
+        seedRichUser(container, syncDao, userA);
+
+        // Create and activate a second local account while userA's rows remain in SQLite.
+        String userB = "user-second";
+        createUserAndSelect(container, userB);
+
+        AchievementDefinitionEntity def = container.database.achievementDao().findActiveDefinitions().get(0);
+        int tierLevel = 1;
+        for (AchievementTierEntity tier : container.database.achievementDao().findAllTiers()) {
+            if (def.id.equals(tier.definitionId)) {
+                tierLevel = tier.level;
+                break;
+            }
+        }
+
+        UserDataExport incomingForB = new UserDataExport(
+                UserDataExport.SCHEMA_VERSION,
+                4000L,
+                "2026-09-21",
+                WeightUnit.KILOGRAM,
+                null,
+                Collections.emptyList(),
+                Collections.emptyList(),
+                Collections.singletonList(new ExportedTemplate(
+                        "tpl-b",
+                        "Treino B",
+                        null,
+                        null,
+                        TemplateOrigin.CREATED,
+                        null,
+                        3000L,
+                        3000L,
+                        Collections.emptyList(),
+                        Collections.singletonList(new ExportedTemplateExercise(
+                                0, "ex-rich", "Rosca de A", null, 60, null,
+                                SideMode.COMBINED, null, Collections.emptyList())))),
+                Collections.singletonList(new ExportedSession(
+                        "sess-b",
+                        "tpl-rich",
+                        "Sessão B",
+                        "2026-09-21",
+                        "America/Sao_Paulo",
+                        3000L,
+                        4000L,
+                        0L,
+                        5,
+                        null,
+                        "rout-rich",
+                        "2026-09-21",
+                        Collections.emptyList(),
+                        Collections.singletonList(new ExportedSessionExercise(
+                                0,
+                                "ex-rich",
+                                "Rosca de A",
+                                null,
+                                TrackingType.WEIGHT_REPS,
+                                LoadBasis.TOTAL,
+                                1,
+                                Laterality.BILATERAL,
+                                SideMode.COMBINED,
+                                90,
+                                null,
+                                null,
+                                null,
+                                Collections.emptyList())))),
+                Collections.emptyList(),
+                Collections.singletonList(new ExportedPersonalRecord(
+                        "pr-cross",
+                        container.database.exerciseDao().findSystemExercisesWithCode().get(0).id,
+                        "Supino",
+                        PersonalRecordType.MAX_WEIGHT,
+                        100_000L,
+                        100_000L,
+                        5,
+                        LoadBasis.TOTAL,
+                        "sess-rich",
+                        4000L,
+                        true)),
+                Arrays.asList(
+                        new ExportedRoutine(
+                                "rout-b",
+                                "Rotina B",
+                                RoutineKind.CYCLE,
+                                "2026-09-21",
+                                false,
+                                false,
+                                "07:00",
+                                15,
+                                Collections.singletonList(new ExportedRoutineSlot(0, "tpl-rich", "Dia A")),
+                                Collections.emptyList()),
+                        new ExportedRoutine(
+                                "rout-rich",
+                                "Rotina de A",
+                                RoutineKind.CYCLE,
+                                "2026-09-21",
+                                false,
+                                false,
+                                "07:00",
+                                15,
+                                Collections.emptyList(),
+                                Collections.singletonList(new ExportedRoutineAdjustment(
+                                        "adj-cross",
+                                        RoutineAdjustment.Kind.SKIP,
+                                        "2026-09-22",
+                                        0,
+                                        null,
+                                        null,
+                                        4000L)))),
+                Collections.emptyList(),
+                Collections.singletonList(new ExportedAchievement(
+                        def.code, def.name, tierLevel, "Bronze", 4000L, "sess-rich")));
+
+        BackupImportReport report = container.export.importBackupSync(incomingForB);
+
+        assertEquals(1, report.templatesImported());
+        assertEquals(1, report.sessionsImported());
+        assertEquals(1, report.routinesImported());
+        assertEquals(0, report.personalRecordsImported());
+        assertEquals(1, report.achievementsImported());
+        // Cross-account refs rejected: template exercise (1) + session exercise (1) + PR (1) + adj-cross (1) = 4
+        assertEquals(4, report.skippedUnresolved());
+        assertEquals(1, report.skippedExisting()); // rout-rich itself already belongs to userA
+
+        assertTrue(syncDao.findTemplateExercises("tpl-b").isEmpty());
+        WorkoutSessionEntity importedSession = syncDao.findSessionAny("sess-b", userB);
+        assertNotNull(importedSession);
+        assertNull(importedSession.templateId);
+        assertNull(importedSession.routineId);
+        assertTrue(syncDao.findSessionExercises("sess-b").isEmpty());
+
+        List<RoutineSlotEntity> bSlots = syncDao.findRoutineSlots("rout-b");
+        assertEquals(1, bSlots.size());
+        assertNull(bSlots.get(0).templateId);
+
+        assertNull("Routine adjustments must never be injected into another user's routine",
+                syncDao.findRoutineAdjustmentById("adj-cross"));
+        assertFalse(syncDao.personalRecordExists("pr-cross"));
+
+        List<UserAchievementEntity> bAchievements = container.database.achievementDao().findUnlockedForUser(userB);
+        assertEquals(1, bAchievements.size());
+        assertNull(bAchievements.get(0).sessionId);
     }
 
     private static void createUserAndSelect(AppContainer container, String userId) {

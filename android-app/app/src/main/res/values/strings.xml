@@ -1218,6 +1218,14 @@
     <string name="settings_import_success">Restauração concluída: %s.</string>
     <string name="settings_import_none_new">Nenhum registro novo adicionado (itens já existentes: %d).</string>
     <string name="settings_import_empty">O arquivo de backup não contém registros para restaurar.</string>
+    <plurals name="settings_import_unresolved_count">
+        <item quantity="one">%d item ignorado por referência incompatível</item>
+        <item quantity="many">%d de itens ignorados por referência incompatível</item>
+        <item quantity="other">%d itens ignorados por referência incompatível</item>
+    </plurals>
+    <string name="settings_import_success_with_skipped">Restauração concluída: %1$s (%2$s).</string>
+    <string name="settings_import_none_new_with_unresolved">Nenhum registro novo adicionado (%s).</string>
+    <string name="settings_import_none_new_existing_and_unresolved">Nenhum registro novo adicionado (já existentes: %1$d; %2$s).</string>
     <string name="settings_import_error_too_large">Arquivo de backup muito grande para restaurar.</string>
     <string name="settings_import_error_unsupported">Versão do arquivo de backup não suportada.</string>
     <string name="settings_import_error_invalid">Arquivo de backup JSON inválido ou corrompido.</string>

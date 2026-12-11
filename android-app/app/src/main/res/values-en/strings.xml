@@ -1108,6 +1108,13 @@
     <string name="settings_import_success">Restore completed: %s.</string>
     <string name="settings_import_none_new">No new records added (existing local items: %d).</string>
     <string name="settings_import_empty">The backup file contains no records to restore.</string>
+    <plurals name="settings_import_unresolved_count">
+        <item quantity="one">%d item skipped due to unresolved reference</item>
+        <item quantity="other">%d items skipped due to unresolved references</item>
+    </plurals>
+    <string name="settings_import_success_with_skipped">Restore completed: %1$s (%2$s).</string>
+    <string name="settings_import_none_new_with_unresolved">No new records added (%s).</string>
+    <string name="settings_import_none_new_existing_and_unresolved">No new records added (existing local items: %1$d; %2$s).</string>
     <string name="settings_import_error_too_large">Backup file is too large to restore.</string>
     <string name="settings_import_error_unsupported">Unsupported backup file version.</string>
     <string name="settings_import_error_invalid">Invalid or corrupted JSON backup file.</string>

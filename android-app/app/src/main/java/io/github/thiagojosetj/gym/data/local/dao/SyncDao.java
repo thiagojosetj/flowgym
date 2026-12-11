@@ -208,6 +208,18 @@ public abstract class SyncDao {
     @Query("SELECT EXISTS(SELECT 1 FROM personal_record WHERE id = :recordId)")
     public abstract boolean personalRecordExists(String recordId);
 
+    @Query("SELECT EXISTS(SELECT 1 FROM exercise WHERE id = :exerciseId AND (owner_user_id IS NULL OR owner_user_id = :ownerUserId))")
+    public abstract boolean exerciseVisibleToUser(String exerciseId, String ownerUserId);
+
+    @Query("SELECT EXISTS(SELECT 1 FROM workout_template WHERE id = :templateId AND owner_user_id = :ownerUserId)")
+    public abstract boolean templateOwnedBy(String templateId, String ownerUserId);
+
+    @Query("SELECT EXISTS(SELECT 1 FROM routine WHERE id = :routineId AND owner_user_id = :ownerUserId)")
+    public abstract boolean routineOwnedBy(String routineId, String ownerUserId);
+
+    @Query("SELECT EXISTS(SELECT 1 FROM workout_session WHERE id = :sessionId AND owner_user_id = :ownerUserId)")
+    public abstract boolean sessionOwnedBy(String sessionId, String ownerUserId);
+
     @Query("SELECT EXISTS(SELECT 1 FROM routine WHERE owner_user_id = :ownerUserId AND deleted_at IS NULL AND is_active = 1)")
     public abstract boolean hasActiveRoutine(String ownerUserId);
 

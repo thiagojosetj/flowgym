@@ -557,16 +557,38 @@ public class SettingsFragment extends Fragment {
         if (!isAdded()) {
             return "";
         }
+        return formatImportFeedback(getResources(), report);
+    }
+
+    static String formatImportFeedback(android.content.res.Resources resources, BackupImportReport report) {
         int imported = report.totalImported();
+        int existing = report.skippedExisting();
+        int unresolved = report.skippedUnresolved();
         if (imported == 0) {
-            if (report.skippedExisting() > 0) {
-                return getString(R.string.settings_import_none_new, report.skippedExisting());
+            if (existing > 0 && unresolved > 0) {
+                String unresolvedText = resources.getQuantityString(
+                        R.plurals.settings_import_unresolved_count, unresolved, unresolved);
+                return resources.getString(
+                        R.string.settings_import_none_new_existing_and_unresolved, existing, unresolvedText);
             }
-            return getString(R.string.settings_import_empty);
+            if (existing > 0) {
+                return resources.getString(R.string.settings_import_none_new, existing);
+            }
+            if (unresolved > 0) {
+                String unresolvedText = resources.getQuantityString(
+                        R.plurals.settings_import_unresolved_count, unresolved, unresolved);
+                return resources.getString(R.string.settings_import_none_new_with_unresolved, unresolvedText);
+            }
+            return resources.getString(R.string.settings_import_empty);
         }
-        String countText = getResources().getQuantityString(
+        String countText = resources.getQuantityString(
                 R.plurals.settings_import_count, imported, imported);
-        return getString(R.string.settings_import_success, countText);
+        if (unresolved > 0) {
+            String unresolvedText = resources.getQuantityString(
+                    R.plurals.settings_import_unresolved_count, unresolved, unresolved);
+            return resources.getString(R.string.settings_import_success_with_skipped, countText, unresolvedText);
+        }
+        return resources.getString(R.string.settings_import_success, countText);
     }
 
     private String formatImportError(Throwable err) {

@@ -1069,6 +1069,21 @@ pendente sem marcar ✅) ou de decisão do dono sobre futuras evoluções:
     - **Mutação (5/5 mortas):** permitir *resync* repetido, aceitar snapshot parcial com `hasMore=true`,
       ignorar regressão de cursor sem `hasMore`, permitir cursor estagnado e remover o teto de
       páginas matam `SyncEngineTest`.
+15. ✅ **Endurecimento da restauração offline-first e feedback honesto de omissões (11/12/2026):**
+    - Adicionadas consultas somente-leitura com escopo de usuário em `SyncDao`
+      (`exerciseVisibleToUser`, `templateOwnedBy`, `routineOwnedBy`, `sessionOwnedBy`), mantendo
+      Room em **v9** e Flyway em **V3**.
+    - `ExportRepository.importBackupSync` passa a deduplicar `dayIndex` em `routine_slot` e `metricId`
+      em `body_metric_value` antes de inserir (evitando falhas `SQLiteConstraintException` nos índices
+      únicos e contabilizando em `skippedUnresolved`), e valida proprietário antes de vincular ou
+      inserir ajustes, treinos, sessões, recordes e conquistas entre contas locais.
+    - `SettingsFragment.formatImportFeedback` (`pt-BR` com formas CLDR `one`/`many`/`other` e `en`)
+      passa a exibir explicitamente os itens ignorados por referência incompatível
+      (`skippedUnresolved`, `AGENTS.md` §6).
+    - **Mutação (5/5 mortas):** permitir `dayIndex` duplicado em `routine_slot`, permitir `metricId`
+      duplicado em `body_metric_value`, aceitar ajuste em rotina de outro usuário, aceitar recorde
+      apontando para sessão de outro usuário e ocultar `skippedUnresolved` em `SettingsFragment`
+      matam `BackupImportRepositoryTest` e `SettingsImportFeedbackTest`.
 
 Quem for continuar o projeto começa por [`HANDOVER.md`](HANDOVER.md), depois do
 [`AGENTS.md`](../AGENTS.md).
