@@ -1084,6 +1084,20 @@ pendente sem marcar ✅) ou de decisão do dono sobre futuras evoluções:
       duplicado em `body_metric_value`, aceitar ajuste em rotina de outro usuário, aceitar recorde
       apontando para sessão de outro usuário e ocultar `skippedUnresolved` em `SettingsFragment`
       matam `BackupImportRepositoryTest` e `SettingsImportFeedbackTest`.
+16. ✅ **Mapeamento `4xx` no backend, cabeçalho global `Referrer-Policy` e validação de faixa em compartilhamentos (11/12/2026):**
+    - `ApiExceptionHandler` passa a mapear explicitamente `MethodArgumentTypeMismatchException`
+      (`400 INVALID_PARAMETER`), `MissingServletRequestParameterException` (`400 MISSING_PARAMETER`),
+      `HttpRequestMethodNotSupportedException` (`405 METHOD_NOT_ALLOWED`),
+      `HttpMediaTypeNotSupportedException` (`415 UNSUPPORTED_MEDIA_TYPE`),
+      `HttpMediaTypeNotAcceptableException` (`406 NOT_ACCEPTABLE`) e
+      `NoResourceFoundException` (`404 NOT_FOUND`) em vez de cair no handler genérico `500`.
+    - `SecurityConfig` passa a emitir `Referrer-Policy: no-referrer` globalmente em todas as
+      respostas da API, mantendo Flyway em **V3** e sem alterar contrato OpenAPI.
+    - `SharingService.sanitizeTemplate` rejeita faixas invertidas (`targetRepsMin > targetRepsMax`)
+      com `400 INVALID_SHARE_PAYLOAD`.
+    - **Mutação (5/5 mortas):** derrubar o mapeamento `400` de tipo de parâmetro, `405` e `415`
+      para `500`, trocar `ReferrerPolicy.NO_REFERRER` por `UNSAFE_URL` e desativar a checagem de
+      faixa invertida de repetições matam `WebHardeningIntegrationTest`.
 
 Quem for continuar o projeto começa por [`HANDOVER.md`](HANDOVER.md), depois do
 [`AGENTS.md`](../AGENTS.md).

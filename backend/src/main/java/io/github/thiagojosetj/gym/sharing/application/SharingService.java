@@ -290,6 +290,9 @@ public class SharingService {
             SharedExerciseDto cleanExercise = sanitizeExercise(ex.exercise());
             List<SharedSetDto> sets = new ArrayList<>(ex.sets().size());
             for (SharedSetDto s : ex.sets()) {
+                if (s.targetRepsMin() != null && s.targetRepsMax() != null && s.targetRepsMin() > s.targetRepsMax()) {
+                    throw invalidPayload("Set targetRepsMin must be <= targetRepsMax.");
+                }
                 sets.add(new SharedSetDto(
                         s.position(),
                         s.targetRepsMin(),
