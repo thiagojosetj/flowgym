@@ -226,6 +226,74 @@ public class UserDataJsonParserTest {
         assertEquals(Reason.FILE_TOO_LARGE, tooLarge.reason());
     }
 
+    @Test
+    public void rejectsMalformedIsoDatesInRootSessionBodyMeasurementRoutineAndGoal() {
+        assertInvalidValue("{\"schemaVersion\":1,\"exportedOnLocalDate\":\"2026-99-99\"}");
+
+        assertInvalidValue("{\"schemaVersion\":1,\"exportedOnLocalDate\":\"2026-09-21\","
+                + "\"completedSessions\":[{\"id\":\"s1\",\"name\":\"Push\",\"localDate\":\"21/09/2026\","
+                + "\"timeZone\":\"UTC\",\"startedAtMs\":1000}]}");
+
+        assertInvalidValue("{\"schemaVersion\":1,\"exportedOnLocalDate\":\"2026-09-21\","
+                + "\"bodyMeasurements\":[{\"id\":\"b1\",\"localDate\":\"not-a-date\","
+                + "\"measuredAtMs\":1000,\"source\":\"MANUAL\"}]}");
+
+        assertInvalidValue("{\"schemaVersion\":1,\"exportedOnLocalDate\":\"2026-09-21\","
+                + "\"routines\":[{\"id\":\"r1\",\"name\":\"Ciclo\",\"kind\":\"CYCLE\","
+                + "\"anchorDate\":\"2026-02-30\"}]}");
+
+        assertInvalidValue("{\"schemaVersion\":1,\"exportedOnLocalDate\":\"2026-09-21\","
+                + "\"goals\":[{\"id\":\"g1\",\"kind\":\"SESSIONS_PER_WEEK\",\"target\":4,"
+                + "\"startsOn\":\"2026-09-21\",\"endsOn\":\"2026-09-01\"}]}");
+    }
+
+    @Test
+    public void rejectsInvalidTimeZoneReminderTimeAndOutOfRangeValues() {
+        assertInvalidValue("{\"schemaVersion\":1,\"exportedOnLocalDate\":\"2026-09-21\","
+                + "\"completedSessions\":[{\"id\":\"s1\",\"name\":\"Push\",\"localDate\":\"2026-09-21\","
+                + "\"timeZone\":\"Mars/Phobos\",\"startedAtMs\":1000}]}");
+
+        assertInvalidValue("{\"schemaVersion\":1,\"exportedOnLocalDate\":\"2026-09-21\","
+                + "\"completedSessions\":[{\"id\":\"s1\",\"name\":\"Push\",\"localDate\":\"2026-09-21\","
+                + "\"timeZone\":\"UTC\",\"startedAtMs\":1000,\"rating\":0}]}");
+        assertInvalidValue("{\"schemaVersion\":1,\"exportedOnLocalDate\":\"2026-09-21\","
+                + "\"completedSessions\":[{\"id\":\"s1\",\"name\":\"Push\",\"localDate\":\"2026-09-21\","
+                + "\"timeZone\":\"UTC\",\"startedAtMs\":1000,\"rating\":6}]}");
+
+        assertInvalidValue("{\"schemaVersion\":1,\"exportedOnLocalDate\":\"2026-09-21\","
+                + "\"completedSessions\":[{\"id\":\"s1\",\"name\":\"Push\",\"localDate\":\"2026-09-21\","
+                + "\"timeZone\":\"UTC\",\"startedAtMs\":1000,\"totalPausedMs\":-1}]}");
+
+        assertInvalidValue("{\"schemaVersion\":1,\"exportedOnLocalDate\":\"2026-09-21\","
+                + "\"routines\":[{\"id\":\"r1\",\"name\":\"Ciclo\",\"kind\":\"CYCLE\","
+                + "\"anchorDate\":\"2026-09-21\",\"reminderTime\":\"25:00\"}]}");
+        assertInvalidValue("{\"schemaVersion\":1,\"exportedOnLocalDate\":\"2026-09-21\","
+                + "\"routines\":[{\"id\":\"r1\",\"name\":\"Ciclo\",\"kind\":\"CYCLE\","
+                + "\"anchorDate\":\"2026-09-21\",\"reminderTime\":\"7:30\"}]}");
+
+        assertInvalidValue("{\"schemaVersion\":1,\"exportedOnLocalDate\":\"2026-09-21\","
+                + "\"templates\":[{\"id\":\"t1\",\"name\":\"Push\",\"exercises\":[{\"exerciseId\":\"ex1\","
+                + "\"sets\":[{\"targetRepsMin\":12,\"targetRepsMax\":8}]}]}]}");
+
+        assertInvalidValue("{\"schemaVersion\":1,\"exportedOnLocalDate\":\"2026-09-21\","
+                + "\"customExercises\":[{\"id\":\"ex1\",\"name\":\"Rosca\",\"trackingType\":\"WEIGHT_REPS\","
+                + "\"loadBasis\":\"TOTAL\",\"implementCount\":0,\"laterality\":\"BILATERAL\"}]}");
+
+        assertInvalidValue("{\"schemaVersion\":1,\"exportedOnLocalDate\":\"2026-09-21\","
+                + "\"goals\":[{\"id\":\"g1\",\"kind\":\"SESSIONS_PER_WEEK\",\"target\":0,"
+                + "\"startsOn\":\"2026-09-21\"}]}");
+
+        assertInvalidValue("{\"schemaVersion\":1,\"exportedOnLocalDate\":\"2026-09-21\","
+                + "\"routines\":[{\"id\":\"r1\",\"name\":\"Ciclo\",\"kind\":\"CYCLE\","
+                + "\"anchorDate\":\"2026-09-21\",\"slots\":[{\"dayIndex\":-1}]}]}");
+    }
+
+    private static void assertInvalidValue(String json) {
+        BackupParseException ex = assertThrows(
+                BackupParseException.class, () -> UserDataJsonParser.parse(json));
+        assertEquals(Reason.INVALID_VALUE, ex.reason());
+    }
+
     private static <T> List<T> list(T item) {
         return Collections.singletonList(item);
     }

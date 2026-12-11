@@ -1140,6 +1140,17 @@ pendente sem marcar ✅) ou de decisão do dono sobre futuras evoluções:
     - **Mutação (5/5 mortas):** ignorar `hasActiveRoutine(toUserId)` ou `hasActiveGoal(toUserId)` na
       mesclagem, sobrescrever `KEY_LOCAL_USER_ID` com perfil remoto, pular `tokenStore.clear()` e
       pular `wipeUserData(...)` no *logout* sem cópia matam `AccountRepositoryTest`.
+20. ✅ **Validação semântica no parser de backup JSON (`UserDataJsonParser` `:domain`, 11/12/2026):**
+    - `UserDataJsonParser` (`:domain`, compatível com API 28+ verificado por
+      `DomainApiCompatibilityTest`) passa a validar datas ISO (`LocalDate.parse` em
+      `exportedOnLocalDate`, `localDate`, `routineDate`, `anchorDate`, `effectiveDate`, `startsOn`
+      e `endsOn` não anterior a `startsOn`), fuso `ZoneId.of`, horário `HH:mm` (`LocalTime.parse`),
+      avaliação `1..5`, duração de pausa não negativa, faixas `min <= max` de repetições, `dayIndex >= 0`
+      e `implementCount`/`target >= 1`, rejeitando corrupções com `Reason.INVALID_VALUE` antes de
+      gravar no Room (**v9**).
+    - **Mutação (5/5 mortas):** desativar `LocalDate.parse` em `reqIsoDate`, `ZoneId.of` em
+      `reqZoneId`, limites `1..5` em `optRating`, `LocalTime.parse` em `optHourMinute` e checagem
+      `endsOn < startsOn` em `readGoal` matam `UserDataJsonParserTest`.
 
 Quem for continuar o projeto começa por [`HANDOVER.md`](HANDOVER.md), depois do
 [`AGENTS.md`](../AGENTS.md).

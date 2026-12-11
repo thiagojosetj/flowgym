@@ -1,6 +1,11 @@
 package io.github.thiagojosetj.gym.domain.export;
 
 import java.nio.charset.StandardCharsets;
+import java.time.DateTimeException;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -75,7 +80,7 @@ public final class UserDataJsonParser {
         }
 
         long exportedAtEpochMs = optLongOrDefault(root, "exportedAtEpochMs", 0L);
-        String exportedOnLocalDate = reqNonEmptyString(root, "exportedOnLocalDate");
+        String exportedOnLocalDate = reqIsoDate(root, "exportedOnLocalDate");
         WeightUnit displayWeightUnit = optEnum(
                 root, "displayWeightUnit", WeightUnit.class, WeightUnit.KILOGRAM);
         String displayName = optString(root, "displayName");
@@ -135,7 +140,7 @@ public final class UserDataJsonParser {
                 optString(obj, "notes"),
                 reqEnum(obj, "trackingType", TrackingType.class),
                 reqEnum(obj, "loadBasis", LoadBasis.class),
-                reqInt(obj, "implementCount"),
+                reqPositiveInt(obj, "implementCount"),
                 reqEnum(obj, "laterality", Laterality.class),
                 readStringArray(obj, "primaryMuscleCodes"),
                 readStringArray(obj, "secondaryMuscleCodes"),
@@ -181,10 +186,13 @@ public final class UserDataJsonParser {
     }
 
     private static ExportedTemplateSet readTemplateSet(Map<String, Object> obj) {
+        Integer repsMin = optInt(obj, "targetRepsMin");
+        Integer repsMax = optInt(obj, "targetRepsMax");
+        validateRepRange(repsMin, repsMax, "targetRepsMin", "targetRepsMax");
         return new ExportedTemplateSet(
                 optIntOrDefault(obj, "position", 0),
-                optInt(obj, "targetRepsMin"),
-                optInt(obj, "targetRepsMax"),
+                repsMin,
+                repsMax,
                 optLong(obj, "targetWeightGrams"),
                 optInt(obj, "targetDurationSeconds"),
                 optInt(obj, "restSeconds"),
@@ -192,19 +200,24 @@ public final class UserDataJsonParser {
     }
 
     private static ExportedSession readSession(Map<String, Object> obj) {
+        long totalPausedMs = optLongOrDefault(obj, "totalPausedMs", 0L);
+        if (totalPausedMs < 0L) {
+            throw new BackupParseException(
+                    Reason.INVALID_VALUE, "Field 'totalPausedMs' must not be negative");
+        }
         return new ExportedSession(
                 reqNonEmptyString(obj, "id"),
                 optString(obj, "templateId"),
                 reqNonEmptyString(obj, "name"),
-                reqNonEmptyString(obj, "localDate"),
-                reqNonEmptyString(obj, "timeZone"),
+                reqIsoDate(obj, "localDate"),
+                reqZoneId(obj, "timeZone"),
                 reqLong(obj, "startedAtMs"),
                 optLong(obj, "endedAtMs"),
-                optLongOrDefault(obj, "totalPausedMs", 0L),
-                optInt(obj, "rating"),
+                totalPausedMs,
+                optRating(obj, "rating"),
                 optString(obj, "notes"),
                 optString(obj, "routineId"),
-                optString(obj, "routineDate"),
+                optIsoDate(obj, "routineDate"),
                 readArray(obj, "groups", UserDataJsonParser::readSessionGroup),
                 readArray(obj, "exercises", UserDataJsonParser::readSessionExercise));
     }
@@ -226,7 +239,7 @@ public final class UserDataJsonParser {
                 optString(obj, "groupId"),
                 reqEnum(obj, "trackingType", TrackingType.class),
                 reqEnum(obj, "loadBasis", LoadBasis.class),
-                reqInt(obj, "implementCount"),
+                reqPositiveInt(obj, "implementCount"),
                 reqEnum(obj, "laterality", Laterality.class),
                 optEnum(obj, "sideMode", SideMode.class, SideMode.COMBINED),
                 optIntOrDefault(obj, "restSeconds", 0),
@@ -237,13 +250,16 @@ public final class UserDataJsonParser {
     }
 
     private static ExportedSetLog readSetLog(Map<String, Object> obj) {
+        Integer plannedRepsMin = optInt(obj, "plannedRepsMin");
+        Integer plannedRepsMax = optInt(obj, "plannedRepsMax");
+        validateRepRange(plannedRepsMin, plannedRepsMax, "plannedRepsMin", "plannedRepsMax");
         return new ExportedSetLog(
                 optIntOrDefault(obj, "setNumber", 1),
                 optIntOrDefault(obj, "dropStage", 0),
                 optString(obj, "techniqueCode"),
                 optBoolean(obj, "isWarmup", false),
-                optInt(obj, "plannedRepsMin"),
-                optInt(obj, "plannedRepsMax"),
+                plannedRepsMin,
+                plannedRepsMax,
                 optLong(obj, "plannedWeightGrams"),
                 optInt(obj, "plannedDurationSeconds"),
                 optIntOrDefault(obj, "plannedRestSeconds", 0),
@@ -260,7 +276,7 @@ public final class UserDataJsonParser {
     private static ExportedBodyMeasurement readBodyMeasurement(Map<String, Object> obj) {
         return new ExportedBodyMeasurement(
                 reqNonEmptyString(obj, "id"),
-                reqNonEmptyString(obj, "localDate"),
+                reqIsoDate(obj, "localDate"),
                 reqLong(obj, "measuredAtMs"),
                 reqNonEmptyString(obj, "source"),
                 optString(obj, "deviceName"),
@@ -296,18 +312,23 @@ public final class UserDataJsonParser {
                 reqNonEmptyString(obj, "id"),
                 reqNonEmptyString(obj, "name"),
                 reqEnum(obj, "kind", RoutineKind.class),
-                reqNonEmptyString(obj, "anchorDate"),
+                reqIsoDate(obj, "anchorDate"),
                 optBoolean(obj, "isActive", false),
                 optBoolean(obj, "reminderEnabled", false),
-                optString(obj, "reminderTime"),
+                optHourMinute(obj, "reminderTime"),
                 optIntOrDefault(obj, "reminderLeadMinutes", 15),
                 readArray(obj, "slots", UserDataJsonParser::readRoutineSlot),
                 readArray(obj, "adjustments", UserDataJsonParser::readRoutineAdjustment));
     }
 
     private static ExportedRoutineSlot readRoutineSlot(Map<String, Object> obj) {
+        int dayIndex = optIntOrDefault(obj, "dayIndex", 0);
+        if (dayIndex < 0) {
+            throw new BackupParseException(
+                    Reason.INVALID_VALUE, "Field 'dayIndex' must be zero or positive");
+        }
         return new ExportedRoutineSlot(
-                optIntOrDefault(obj, "dayIndex", 0),
+                dayIndex,
                 optString(obj, "templateId"),
                 optString(obj, "label"));
     }
@@ -316,7 +337,7 @@ public final class UserDataJsonParser {
         return new ExportedRoutineAdjustment(
                 reqNonEmptyString(obj, "id"),
                 reqEnum(obj, "kind", RoutineAdjustment.Kind.class),
-                reqNonEmptyString(obj, "effectiveDate"),
+                reqIsoDate(obj, "effectiveDate"),
                 optIntOrDefault(obj, "days", 0),
                 optString(obj, "templateId"),
                 optString(obj, "sessionId"),
@@ -324,12 +345,19 @@ public final class UserDataJsonParser {
     }
 
     private static ExportedGoal readGoal(Map<String, Object> obj) {
+        String startsOn = reqIsoDate(obj, "startsOn");
+        String endsOn = optIsoDate(obj, "endsOn");
+        if (endsOn != null && LocalDate.parse(endsOn).isBefore(LocalDate.parse(startsOn))) {
+            throw new BackupParseException(
+                    Reason.INVALID_VALUE,
+                    "Field 'endsOn' must not precede 'startsOn'");
+        }
         return new ExportedGoal(
                 reqNonEmptyString(obj, "id"),
                 reqEnum(obj, "kind", GoalKind.class),
-                reqInt(obj, "target"),
-                reqNonEmptyString(obj, "startsOn"),
-                optString(obj, "endsOn"),
+                reqPositiveInt(obj, "target"),
+                startsOn,
+                endsOn,
                 optBoolean(obj, "isActive", false));
     }
 
@@ -520,6 +548,86 @@ public final class UserDataJsonParser {
             throw new BackupParseException(
                     Reason.INVALID_VALUE,
                     "Invalid " + type.getSimpleName() + " for '" + key + "': " + name);
+        }
+    }
+
+    private static String reqIsoDate(Map<String, Object> obj, String key) {
+        String raw = reqNonEmptyString(obj, key);
+        try {
+            LocalDate.parse(raw);
+            return raw;
+        } catch (DateTimeParseException e) {
+            throw new BackupParseException(
+                    Reason.INVALID_VALUE, "Invalid ISO date for '" + key + "': " + raw);
+        }
+    }
+
+    private static String optIsoDate(Map<String, Object> obj, String key) {
+        String raw = optString(obj, key);
+        if (raw == null) {
+            return null;
+        }
+        try {
+            LocalDate.parse(raw);
+            return raw;
+        } catch (DateTimeParseException e) {
+            throw new BackupParseException(
+                    Reason.INVALID_VALUE, "Invalid ISO date for '" + key + "': " + raw);
+        }
+    }
+
+    private static String reqZoneId(Map<String, Object> obj, String key) {
+        String raw = reqNonEmptyString(obj, key);
+        try {
+            ZoneId.of(raw);
+            return raw;
+        } catch (DateTimeException e) {
+            throw new BackupParseException(
+                    Reason.INVALID_VALUE, "Invalid time zone for '" + key + "': " + raw);
+        }
+    }
+
+    private static String optHourMinute(Map<String, Object> obj, String key) {
+        String raw = optString(obj, key);
+        if (raw == null) {
+            return null;
+        }
+        if (raw.length() != 5 || raw.charAt(2) != ':') {
+            throw new BackupParseException(
+                    Reason.INVALID_VALUE, "Invalid HH:mm time for '" + key + "': " + raw);
+        }
+        try {
+            LocalTime.parse(raw);
+            return raw;
+        } catch (DateTimeParseException e) {
+            throw new BackupParseException(
+                    Reason.INVALID_VALUE, "Invalid HH:mm time for '" + key + "': " + raw);
+        }
+    }
+
+    private static int reqPositiveInt(Map<String, Object> obj, String key) {
+        int val = reqInt(obj, key);
+        if (val < 1) {
+            throw new BackupParseException(
+                    Reason.INVALID_VALUE, "Field '" + key + "' must be >= 1");
+        }
+        return val;
+    }
+
+    private static Integer optRating(Map<String, Object> obj, String key) {
+        Integer val = optInt(obj, key);
+        if (val != null && (val < 1 || val > 5)) {
+            throw new BackupParseException(
+                    Reason.INVALID_VALUE, "Field '" + key + "' must be between 1 and 5");
+        }
+        return val;
+    }
+
+    private static void validateRepRange(Integer min, Integer max, String minKey, String maxKey) {
+        if (min != null && max != null && min > max) {
+            throw new BackupParseException(
+                    Reason.INVALID_VALUE,
+                    "Field '" + minKey + "' must be <= '" + maxKey + "'");
         }
     }
 
