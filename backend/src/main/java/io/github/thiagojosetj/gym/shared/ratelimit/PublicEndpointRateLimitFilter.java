@@ -2,10 +2,12 @@ package io.github.thiagojosetj.gym.shared.ratelimit;
 
 import io.github.thiagojosetj.gym.shared.ratelimit.PublicRateLimiter.Decision;
 import io.github.thiagojosetj.gym.shared.ratelimit.PublicRateLimiter.Scope;
+import io.github.thiagojosetj.gym.shared.web.PublicLocaleResolver;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -72,11 +74,21 @@ public class PublicEndpointRateLimitFilter extends OncePerRequestFilter {
             response.setHeader("X-Content-Type-Options", "nosniff");
             response.setHeader("Referrer-Policy", "no-referrer");
             response.setHeader("Cache-Control", "no-store");
-            response.getWriter().write(
-                    "<!DOCTYPE html><html lang=\"pt-BR\"><meta charset=\"UTF-8\">"
-                            + "<title>Muitas requisições — FlowGym</title>"
-                            + "<body><h1>Muitas requisições</h1>"
-                            + "<p>Aguarde alguns segundos antes de tentar novamente.</p></body></html>");
+            response.setHeader(HttpHeaders.VARY, HttpHeaders.ACCEPT_LANGUAGE);
+            boolean english = PublicLocaleResolver.prefersEnglish(request);
+            if (english) {
+                response.getWriter().write(
+                        "<!DOCTYPE html><html lang=\"en\"><meta charset=\"UTF-8\">"
+                                + "<title>Too many requests — FlowGym</title>"
+                                + "<body><h1>Too many requests</h1>"
+                                + "<p>Please wait a few seconds before trying again.</p></body></html>");
+            } else {
+                response.getWriter().write(
+                        "<!DOCTYPE html><html lang=\"pt-BR\"><meta charset=\"UTF-8\">"
+                                + "<title>Muitas requisições — FlowGym</title>"
+                                + "<body><h1>Muitas requisições</h1>"
+                                + "<p>Aguarde alguns segundos antes de tentar novamente.</p></body></html>");
+            }
         }
     }
 

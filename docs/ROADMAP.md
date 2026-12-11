@@ -1151,6 +1151,22 @@ pendente sem marcar ✅) ou de decisão do dono sobre futuras evoluções:
     - **Mutação (5/5 mortas):** desativar `LocalDate.parse` em `reqIsoDate`, `ZoneId.of` em
       `reqZoneId`, limites `1..5` em `optRating`, `LocalTime.parse` em `optHourMinute` e checagem
       `endsOn < startsOn` em `readGoal` matam `UserDataJsonParserTest`.
+21. ✅ **Negociação bilíngue `Accept-Language` (`pt-BR` / `en`) nas páginas HTML públicas de compartilhamento e 429 (11/12/2026):**
+    - Criado `PublicLocaleResolver` (`shared.web`) para avaliar `Accept-Language` ponderado via
+      `Locale.LanguageRange.parse`, ignorando faixas com peso `q <= 0`, respeitando a prioridade
+      entre `en*` e `pt*`, e retornando com segurança para `pt-BR` quando ausente, em outro idioma
+      ou malformado, mantendo Flyway em **V3**, Room em **v9** e sem alterar o contrato OpenAPI.
+    - `PublicSharePageController` (`/s/{code}` e erros HTML `404`/`410` revogado/expirado) e
+      `PublicEndpointRateLimitFilter` (fallback HTML `429` para `/s/*`) passam a responder em inglês
+      (`<html lang="en">`) ou português (`<html lang="pt-BR">`), com cabeçalho `Vary: Accept-Language`
+      e todos os cabeçalhos de segurança e escape XSS preservados (`HtmlUtils.htmlEscape`,
+      `Content-Security-Policy`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`,
+      `Cache-Control: no-store`).
+    - **Mutação (5/5 mortas):** ignorar `q=0` em `PublicLocaleResolver`, remover a checagem de
+      prioridade `pt`, omitir `Vary: Accept-Language` em `PublicSharePageController`, fixar
+      `english=false` no `@ExceptionHandler` e fixar `english=false` na resposta HTML `429` do
+      filtro matam `PublicLocaleResolverTest`, `PublicEndpointRateLimitFilterTest` e
+      `PublicWebAndRateLimitIntegrationTest`.
 
 Quem for continuar o projeto começa por [`HANDOVER.md`](HANDOVER.md), depois do
 [`AGENTS.md`](../AGENTS.md).

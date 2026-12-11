@@ -2,6 +2,7 @@ package io.github.thiagojosetj.gym;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -55,10 +56,12 @@ class PublicWebAndRateLimitIntegrationTest extends IntegrationTestSupport {
         mockMvc.perform(get("/s/" + tplCode))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Content-Type", containsString("text/html")))
+                .andExpect(header().string(HttpHeaders.VARY, containsString(HttpHeaders.ACCEPT_LANGUAGE)))
                 .andExpect(header().string("Content-Security-Policy", containsString("default-src 'none'")))
                 .andExpect(header().string("X-Content-Type-Options", "nosniff"))
                 .andExpect(header().string("Referrer-Policy", "no-referrer"))
                 .andExpect(header().string("Cache-Control", containsString("no-store")))
+                .andExpect(content().string(containsString("<html lang=\"pt-BR\">")))
                 .andExpect(content().string(containsString("Treino compartilhado")))
                 .andExpect(content().string(containsString("&lt;script&gt;alert(&#39;xss&#39;)&lt;/script&gt; Push A")))
                 .andExpect(content().string(not(containsString("<script>alert"))))
@@ -107,6 +110,97 @@ class PublicWebAndRateLimitIntegrationTest extends IntegrationTestSupport {
                 .andExpect(status().isGone())
                 .andExpect(header().string("Content-Type", containsString("text/html")))
                 .andExpect(content().string(containsString("expirado")));
+    }
+
+    @Test
+    void servesEnglishHtmlLandingAndErrorPagesWhenAcceptLanguagePrefersEnglish() throws Exception {
+        String authorToken = registerAndGetToken("landing-en-author@flowgym.app");
+
+        String xssTitle = "<script>alert('xss')</script> Upper En";
+        MvcResult tplRes = mockMvc.perform(post("/api/v1/shares")
+                        .header("Authorization", "Bearer " + authorToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "kind", "WORKOUT_TEMPLATE",
+                                "template", sampleTemplate(UUID.randomUUID().toString(), xssTitle)))))
+                .andExpect(status().isCreated())
+                .andReturn();
+        JsonNode tplSummary = objectMapper.readTree(tplRes.getResponse().getContentAsString());
+        String tplId = tplSummary.get("id").asString();
+        String tplCode = tplSummary.get("code").asString();
+
+        mockMvc.perform(get("/s/" + tplCode)
+                        .header(HttpHeaders.ACCEPT_LANGUAGE, "en-US,en;q=0.9"))
+                .andExpect(status().isOk())
+                .andExpect(header().string(HttpHeaders.VARY, containsString(HttpHeaders.ACCEPT_LANGUAGE)))
+                .andExpect(header().string("Content-Security-Policy", containsString("default-src 'none'")))
+                .andExpect(content().string(containsString("<html lang=\"en\">")))
+                .andExpect(content().string(containsString("Shared workout")))
+                .andExpect(content().string(containsString("Manual import code")))
+                .andExpect(content().string(containsString("Open in FlowGym")))
+                .andExpect(content().string(containsString("1 exercise &middot; 1 planned set.")))
+                .andExpect(content().string(containsString("Planned loads: not included &middot; Notes: not included.")))
+                .andExpect(content().string(containsString("&lt;script&gt;alert(&#39;xss&#39;)&lt;/script&gt; Upper En")))
+                .andExpect(content().string(not(containsString("<script>alert"))));
+
+        // Weighted fallback to English and explicit Portuguese priority / malformed header fallback
+        MvcResult routineRes = mockMvc.perform(post("/api/v1/shares")
+                        .header("Authorization", "Bearer " + authorToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "kind", "ROUTINE",
+                                "expiresInDays", 1,
+                                "routine", sampleRoutine("PPL Cycle")))))
+                .andExpect(status().isCreated())
+                .andReturn();
+        String routineCode = objectMapper.readTree(routineRes.getResponse().getContentAsString())
+                .get("code").asString();
+
+        mockMvc.perform(get("/s/" + routineCode)
+                        .header(HttpHeaders.ACCEPT_LANGUAGE, "fr-FR, en;q=0.8, pt-BR;q=0.4"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("<html lang=\"en\">")))
+                .andExpect(content().string(containsString("Shared routine")))
+                .andExpect(content().string(containsString("Cycle &middot; 1 workout across 2 days.")));
+
+        mockMvc.perform(get("/s/" + tplCode)
+                        .header(HttpHeaders.ACCEPT_LANGUAGE, "pt-BR,pt;q=0.9,en;q=0.5"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("<html lang=\"pt-BR\">")))
+                .andExpect(content().string(containsString("Treino compartilhado")));
+
+        mockMvc.perform(get("/s/" + tplCode)
+                        .header(HttpHeaders.ACCEPT_LANGUAGE, ";;;invalid"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("<html lang=\"pt-BR\">")))
+                .andExpect(content().string(containsString("Treino compartilhado")));
+
+        // 404, 410 revoked, and 410 expired error pages in English
+        mockMvc.perform(get("/s/NOTFOUND")
+                        .header(HttpHeaders.ACCEPT_LANGUAGE, "en"))
+                .andExpect(status().isNotFound())
+                .andExpect(header().string(HttpHeaders.VARY, containsString(HttpHeaders.ACCEPT_LANGUAGE)))
+                .andExpect(content().string(containsString("<html lang=\"en\">")))
+                .andExpect(content().string(containsString("Link not found")));
+
+        mockMvc.perform(delete("/api/v1/shares/" + tplId)
+                        .header("Authorization", "Bearer " + authorToken))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/s/" + tplCode)
+                        .header(HttpHeaders.ACCEPT_LANGUAGE, "en-GB"))
+                .andExpect(status().isGone())
+                .andExpect(header().string(HttpHeaders.VARY, containsString(HttpHeaders.ACCEPT_LANGUAGE)))
+                .andExpect(content().string(containsString("<html lang=\"en\">")))
+                .andExpect(content().string(containsString("Link revoked")));
+
+        testClock.advance(Duration.ofHours(25));
+        mockMvc.perform(get("/s/" + routineCode)
+                        .header(HttpHeaders.ACCEPT_LANGUAGE, "en-US"))
+                .andExpect(status().isGone())
+                .andExpect(header().string(HttpHeaders.VARY, containsString(HttpHeaders.ACCEPT_LANGUAGE)))
+                .andExpect(content().string(containsString("<html lang=\"en\">")))
+                .andExpect(content().string(containsString("Link expired")));
     }
 
     @Test

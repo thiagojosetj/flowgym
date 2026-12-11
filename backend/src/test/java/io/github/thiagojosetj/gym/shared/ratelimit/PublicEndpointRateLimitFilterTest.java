@@ -2,6 +2,7 @@ package io.github.thiagojosetj.gym.shared.ratelimit;
 
 import jakarta.servlet.ServletException;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpHeaders;
 import org.springframework.mock.web.MockFilterChain;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -56,6 +57,29 @@ class PublicEndpointRateLimitFilterTest {
         assertThat(performGetShare(filter, "172.18.0.2", "3.3.3.3, 198.51.100.55")).isEqualTo(429);
     }
 
+    @Test
+    void rateLimitedHtmlPageHonorsAcceptLanguageAndSetsVaryHeader() throws Exception {
+        PublicEndpointRateLimitFilter filter = filterWithTrustedProxies(List.of(), 1);
+
+        assertThat(performGetShare(filter, "198.51.100.77", null)).isEqualTo(200);
+
+        MockHttpServletResponse ptResponse = performGetShareResponse(filter, "198.51.100.77", null);
+        assertThat(ptResponse.getStatus()).isEqualTo(429);
+        assertThat(ptResponse.getHeader(HttpHeaders.VARY)).isEqualTo(HttpHeaders.ACCEPT_LANGUAGE);
+        assertThat(ptResponse.getHeader("Content-Security-Policy")).contains("default-src 'none'");
+        assertThat(ptResponse.getContentAsString())
+                .contains("<html lang=\"pt-BR\">")
+                .contains("Muitas requisições");
+
+        MockHttpServletResponse enResponse = performGetShareResponse(filter, "198.51.100.77", "en-US,en;q=0.9");
+        assertThat(enResponse.getStatus()).isEqualTo(429);
+        assertThat(enResponse.getHeader(HttpHeaders.VARY)).isEqualTo(HttpHeaders.ACCEPT_LANGUAGE);
+        assertThat(enResponse.getHeader("Content-Security-Policy")).contains("default-src 'none'");
+        assertThat(enResponse.getContentAsString())
+                .contains("<html lang=\"en\">")
+                .contains("Too many requests");
+    }
+
     private static PublicEndpointRateLimitFilter filterWithTrustedProxies(
             List<String> trustedProxies, int maxShareRequests) {
         RateLimitProperties props = new RateLimitProperties(
@@ -81,5 +105,19 @@ class PublicEndpointRateLimitFilterTest {
         MockFilterChain chain = new MockFilterChain();
         filter.doFilter(request, response, chain);
         return response.getStatus();
+    }
+
+    private static MockHttpServletResponse performGetShareResponse(
+            PublicEndpointRateLimitFilter filter, String remoteAddr, String acceptLanguage)
+            throws ServletException, IOException {
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/s/ABCD2345");
+        request.setRemoteAddr(remoteAddr);
+        if (acceptLanguage != null) {
+            request.addHeader(HttpHeaders.ACCEPT_LANGUAGE, acceptLanguage);
+        }
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        MockFilterChain chain = new MockFilterChain();
+        filter.doFilter(request, response, chain);
+        return response;
     }
 }
