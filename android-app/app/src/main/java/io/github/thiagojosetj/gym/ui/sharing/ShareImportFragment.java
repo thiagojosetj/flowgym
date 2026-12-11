@@ -203,19 +203,25 @@ public class ShareImportFragment extends Fragment {
     }
 
     private String mapError(ShareFailure failure) {
+        return mapError(getResources(), failure);
+    }
+
+    static String mapError(android.content.res.Resources resources, ShareFailure failure) {
         switch (failure) {
             case INVALID_CODE:
-                return getString(R.string.share_import_error_invalid_code);
+                return resources.getString(R.string.share_import_error_invalid_code);
             case NOT_FOUND:
-                return getString(R.string.share_import_error_not_found);
+                return resources.getString(R.string.share_import_error_not_found);
             case REVOKED:
-                return getString(R.string.share_import_error_revoked);
+                return resources.getString(R.string.share_import_error_revoked);
             case EXPIRED:
-                return getString(R.string.share_import_error_expired);
+                return resources.getString(R.string.share_import_error_expired);
+            case RATE_LIMITED:
+                return resources.getString(R.string.share_error_rate_limited);
             case OFFLINE:
-                return getString(R.string.share_error_offline);
+                return resources.getString(R.string.share_error_offline);
             default:
-                return getString(R.string.share_error_server);
+                return resources.getString(R.string.share_error_server);
         }
     }
 

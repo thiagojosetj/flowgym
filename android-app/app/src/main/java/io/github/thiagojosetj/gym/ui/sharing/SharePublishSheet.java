@@ -261,15 +261,28 @@ public class SharePublishSheet extends BottomSheetDialogFragment {
     }
 
     private String mapErrorMessage(Throwable error) {
+        return mapErrorMessage(getResources(), error);
+    }
+
+    static String mapErrorMessage(android.content.res.Resources resources, Throwable error) {
         if (error instanceof ShareException se) {
             if (se.failure == ShareFailure.AUTH_REQUIRED) {
-                return getString(R.string.share_error_auth_required);
+                return resources.getString(R.string.share_error_auth_required);
             }
             if (se.failure == ShareFailure.OFFLINE) {
-                return getString(R.string.share_error_offline);
+                return resources.getString(R.string.share_error_offline);
+            }
+            if (se.failure == ShareFailure.PAYLOAD_TOO_LARGE) {
+                return resources.getString(R.string.share_error_payload_too_large);
+            }
+            if (se.failure == ShareFailure.ACTIVE_LIMIT_REACHED) {
+                return resources.getString(R.string.share_error_active_limit_reached);
+            }
+            if (se.failure == ShareFailure.RATE_LIMITED) {
+                return resources.getString(R.string.share_error_rate_limited);
             }
         }
-        return getString(R.string.share_error_server);
+        return resources.getString(R.string.share_error_server);
     }
 
     private void dismissConfirmDialog() {

@@ -1112,6 +1112,9 @@
     <string name="share_error_auth_required">Entre em uma conta em Configurações para publicar ou revogar links compartilhados.</string>
     <string name="share_error_offline">Sem conexão com o servidor. Tente novamente quando estiver online.</string>
     <string name="share_error_server">Não foi possível concluir a operação no servidor.</string>
+    <string name="share_error_payload_too_large">Este treino ou rotina excede o limite de tamanho para compartilhamento.</string>
+    <string name="share_error_active_limit_reached">Limite de links ativos atingido. Revogue um link antigo em Meus links compartilhados para criar outro.</string>
+    <string name="share_error_rate_limited">Muitas requisições em sequência. Aguarde alguns segundos e tente novamente.</string>
     <string name="share_import_input_hint">Código ou link compartilhado</string>
     <string name="share_import_input_helper">Ex.: ABCD-2345, flowgym://share/ABCD2345 ou link completo</string>
     <string name="share_import_search_button">Buscar</string>

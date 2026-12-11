@@ -1011,6 +1011,9 @@
     <string name="share_error_auth_required">Sign in to an account in Settings to publish or revoke share links.</string>
     <string name="share_error_offline">Cannot reach server. Try again when online.</string>
     <string name="share_error_server">Could not complete the operation on the server.</string>
+    <string name="share_error_payload_too_large">This workout or routine exceeds the sharing size limit.</string>
+    <string name="share_error_active_limit_reached">Active share link limit reached. Revoke an old link in My shared links to create a new one.</string>
+    <string name="share_error_rate_limited">Too many requests in a row. Please wait a few seconds and try again.</string>
     <string name="share_import_input_hint">Share code or link</string>
     <string name="share_import_input_helper">E.g. ABCD-2345, flowgym://share/ABCD2345 or full link</string>
     <string name="share_import_search_button">Look up</string>

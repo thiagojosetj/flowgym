@@ -1098,6 +1098,17 @@ pendente sem marcar ✅) ou de decisão do dono sobre futuras evoluções:
     - **Mutação (5/5 mortas):** derrubar o mapeamento `400` de tipo de parâmetro, `405` e `415`
       para `500`, trocar `ReferrerPolicy.NO_REFERRER` por `UNSAFE_URL` e desativar a checagem de
       faixa invertida de repetições matam `WebHardeningIntegrationTest`.
+17. ✅ **Clareza de erros `413`/`429` e higiene de sessão expirada no compartilhamento Android (11/12/2026):**
+    - `ShareRepository.refreshSession` passa a limpar `SecureTokenStore` em `401`/`403` antes de
+      disparar `AUTH_REQUIRED` (evitando manter *refresh token* revogado no aparelho, alinhado ao
+      `SyncEngine`), mantendo Room em **v9** e sem novas dependências.
+    - `ShareFailure` ganha `PAYLOAD_TOO_LARGE`, `ACTIVE_LIMIT_REACHED` e `RATE_LIMITED` mapeados a
+      partir de `413 SHARE_PAYLOAD_TOO_LARGE` e `429` (`ACTIVE_SHARE_LIMIT_REACHED` vs. *rate limit*),
+      conectados a mensagens dedicadas em `pt-BR`/`en` em `SharePublishSheet` e `ShareImportFragment`.
+    - **Mutação (5/5 mortas):** pular `tokenStore.clear()` em `401`/`403`, desativar o mapeamento
+      `413`, confundir `429 ACTIVE_SHARE_LIMIT_REACHED` com *rate limit*, omitir a mensagem de cota
+      em `SharePublishSheet` e omitir `RATE_LIMITED` em `ShareImportFragment` matam
+      `ShareRepositoryTest` e `ShareErrorMappingTest`.
 
 Quem for continuar o projeto começa por [`HANDOVER.md`](HANDOVER.md), depois do
 [`AGENTS.md`](../AGENTS.md).

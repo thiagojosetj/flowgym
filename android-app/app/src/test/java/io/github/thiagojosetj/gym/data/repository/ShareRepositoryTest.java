@@ -369,6 +369,57 @@ public class ShareRepositoryTest {
         assertEquals("sh-active", onlyActive.get(0).id);
     }
 
+    @Test
+    public void clearsTokenStoreWhenRefreshFailsWith401Or403() {
+        signInAsCurrentUser();
+        transportRef.set(request -> {
+            if (request.url.endsWith("/api/v1/shares")) {
+                return new HttpResponse(401, "{\"code\":\"UNAUTHORIZED\"}");
+            }
+            if (request.url.endsWith("/api/v1/auth/refresh")) {
+                return new HttpResponse(401, "{\"code\":\"REFRESH_REVOKED\"}");
+            }
+            throw new AssertionError("Unexpected request: " + request.method + " " + request.url);
+        });
+
+        try {
+            container.sharing.listAllMySharesSync();
+            fail("Expected AUTH_REQUIRED");
+        } catch (ShareException ex) {
+            assertEquals(ShareFailure.AUTH_REQUIRED, ex.failure);
+        }
+        assertNull("Expired/revoked session must be cleared from tokenStore after 401 refresh failure",
+                tokenStore.load());
+    }
+
+    @Test
+    public void mapsPayloadTooLargeActiveLimitAndRateLimitedFailures() {
+        signInAsCurrentUser();
+        String tplId = insertLocalTemplate("Treino Pesado", 80_000L, null, null);
+
+        transportRef.set(request -> new HttpResponse(
+                413, "{\"code\":\"SHARE_PAYLOAD_TOO_LARGE\",\"detail\":\"Too big\"}"));
+        try {
+            container.sharing.publishTemplateSync(tplId, false, false, null);
+            fail("Expected PAYLOAD_TOO_LARGE");
+        } catch (ShareException ex) {
+            assertEquals(ShareFailure.PAYLOAD_TOO_LARGE, ex.failure);
+        }
+
+        transportRef.set(request -> new HttpResponse(
+                429, "{\"code\":\"ACTIVE_SHARE_LIMIT_REACHED\",\"detail\":\"Quota\"}"));
+        try {
+            container.sharing.publishTemplateSync(tplId, false, false, null);
+            fail("Expected ACTIVE_LIMIT_REACHED");
+        } catch (ShareException ex) {
+            assertEquals(ShareFailure.ACTIVE_LIMIT_REACHED, ex.failure);
+        }
+
+        transportRef.set(request -> new HttpResponse(
+                429, "{\"code\":\"RATE_LIMIT_EXCEEDED\",\"detail\":\"Throttle\"}"));
+        assertFailure("ABCD2345", ShareFailure.RATE_LIMITED);
+    }
+
     private void assertFailure(String rawInput, ShareFailure expected) {
         try {
             container.sharing.resolveShareSync(rawInput);

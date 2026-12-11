@@ -89,6 +89,9 @@ public final class ShareRepository {
         NOT_FOUND,
         REVOKED,
         EXPIRED,
+        PAYLOAD_TOO_LARGE,
+        ACTIVE_LIMIT_REACHED,
+        RATE_LIMITED,
         OFFLINE,
         LOCAL_ITEM_NOT_FOUND,
         SERVER_ERROR
@@ -764,6 +767,7 @@ public final class ShareRepository {
             return next;
         } catch (ApiException e) {
             if (e.statusCode == 401 || e.statusCode == 403) {
+                tokenStore.clear();
                 throw new ShareException(ShareFailure.AUTH_REQUIRED, "Session expired.", e);
             }
             throw e;
@@ -782,6 +786,15 @@ public final class ShareRepository {
                 return new ShareException(ShareFailure.REVOKED, e.getMessage(), e);
             }
             return new ShareException(ShareFailure.EXPIRED, e.getMessage(), e);
+        }
+        if (e.statusCode == 413 || "SHARE_PAYLOAD_TOO_LARGE".equals(e.errorCode)) {
+            return new ShareException(ShareFailure.PAYLOAD_TOO_LARGE, e.getMessage(), e);
+        }
+        if (e.statusCode == 429) {
+            if ("ACTIVE_SHARE_LIMIT_REACHED".equals(e.errorCode)) {
+                return new ShareException(ShareFailure.ACTIVE_LIMIT_REACHED, e.getMessage(), e);
+            }
+            return new ShareException(ShareFailure.RATE_LIMITED, e.getMessage(), e);
         }
         return new ShareException(ShareFailure.SERVER_ERROR, e.getMessage(), e);
     }
