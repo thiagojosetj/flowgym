@@ -1124,6 +1124,22 @@ pendente sem marcar ✅) ou de decisão do dono sobre futuras evoluções:
       definições empacotadas, desativar deduplicação/validação de métricas, permitir `dayIndex`
       duplicado em rotinas e checar sessão sem escopo de dono em recordes matam
       `SyncAggregateCodecTest`.
+19. ✅ **Endurecimento de mesclagem de contas e *logout* (`AccountRepository` + `SyncDao`, 11/12/2026):**
+    - `SyncDao.reassignAllData` passa a verificar `hasActiveRoutine(toUserId)` e
+      `hasActiveGoal(toUserId)` antes de reatribuir registros da conta local (`reassignRoutinesInactive`
+      e `reassignGoalsInactive`), evitando duplicidade de rotina/meta ativa ao entrar na nuvem
+      mantendo Room em **v9** e Flyway em **V3**.
+    - `AccountRepository` passa a persistir `SecureTokenStore` apenas depois do commit da
+      transação `activateAccountInDb` em `register`/`login`/`loginWithGoogle` (evitando token órfão) e
+      a gravar `KEY_LOCAL_USER_ID` somente quando `previousUserId` é realmente perfil local
+      (`prev != null && prev.isLocal`) para preservar o perfil offline em trocas entre contas
+      remotas.
+    - Criado [`AccountRepositoryTest`](../android-app/app/src/test/java/io/github/thiagojosetj/gym/data/repository/AccountRepositoryTest.java)
+      (**4** testes cobrindo mesclagem, separação de perfis, troca entre contas remotas, *logout*
+      com e sem cópia local e isolamento de conflitos).
+    - **Mutação (5/5 mortas):** ignorar `hasActiveRoutine(toUserId)` ou `hasActiveGoal(toUserId)` na
+      mesclagem, sobrescrever `KEY_LOCAL_USER_ID` com perfil remoto, pular `tokenStore.clear()` e
+      pular `wipeUserData(...)` no *logout* sem cópia matam `AccountRepositoryTest`.
 
 Quem for continuar o projeto começa por [`HANDOVER.md`](HANDOVER.md), depois do
 [`AGENTS.md`](../AGENTS.md).

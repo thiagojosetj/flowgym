@@ -523,6 +523,9 @@ public abstract class SyncDao {
     @Query("UPDATE routine SET owner_user_id = :toUserId, sync_status = 'PENDING', server_version = NULL WHERE owner_user_id = :fromUserId")
     public abstract void reassignRoutines(String fromUserId, String toUserId);
 
+    @Query("UPDATE routine SET owner_user_id = :toUserId, is_active = 0, sync_status = 'PENDING', server_version = NULL WHERE owner_user_id = :fromUserId")
+    public abstract void reassignRoutinesInactive(String fromUserId, String toUserId);
+
     @Query("UPDATE routine_adjustment SET sync_status = 'PENDING' WHERE routine_id IN (SELECT id FROM routine WHERE owner_user_id = :ownerUserId)")
     public abstract void markAdjustmentsPendingForUser(String ownerUserId);
 
@@ -531,6 +534,9 @@ public abstract class SyncDao {
 
     @Query("UPDATE goal SET owner_user_id = :toUserId, sync_status = 'PENDING', server_version = NULL WHERE owner_user_id = :fromUserId")
     public abstract void reassignGoals(String fromUserId, String toUserId);
+
+    @Query("UPDATE goal SET owner_user_id = :toUserId, is_active = 0, sync_status = 'PENDING', server_version = NULL WHERE owner_user_id = :fromUserId")
+    public abstract void reassignGoalsInactive(String fromUserId, String toUserId);
 
     @Query("UPDATE OR IGNORE user_setting SET owner_user_id = :toUserId, sync_status = 'PENDING' WHERE owner_user_id = :fromUserId")
     public abstract void reassignUserSettings(String fromUserId, String toUserId);
@@ -579,10 +585,18 @@ public abstract class SyncDao {
         reassignTemplates(fromUserId, toUserId);
         reassignSessions(fromUserId, toUserId);
         reassignExercises(fromUserId, toUserId);
-        reassignRoutines(fromUserId, toUserId);
+        if (hasActiveRoutine(toUserId)) {
+            reassignRoutinesInactive(fromUserId, toUserId);
+        } else {
+            reassignRoutines(fromUserId, toUserId);
+        }
         markAdjustmentsPendingForUser(toUserId);
         reassignBodyMeasurements(fromUserId, toUserId);
-        reassignGoals(fromUserId, toUserId);
+        if (hasActiveGoal(toUserId)) {
+            reassignGoalsInactive(fromUserId, toUserId);
+        } else {
+            reassignGoals(fromUserId, toUserId);
+        }
         reassignUserSettings(fromUserId, toUserId);
         deleteUserSettingsForUser(fromUserId);
         reassignPersonalRecords(fromUserId, toUserId);

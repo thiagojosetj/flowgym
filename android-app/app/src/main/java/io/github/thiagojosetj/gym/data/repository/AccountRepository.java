@@ -157,8 +157,8 @@ public final class AccountRepository {
             String label = deviceLabel();
             AuthPayload auth = apiClient.register(baseUrl, email, password, displayName, label);
             AuthSession session = toSession(auth, label, baseUrl);
-            tokenStore.save(session);
             database.runInTransaction(() -> activateAccountInDb(session, MergeChoice.MERGE_LOCAL_DATA));
+            tokenStore.save(session);
             syncScheduler.enqueueIfSignedIn();
             syncing.postValue(true);
             try {
@@ -182,8 +182,8 @@ public final class AccountRepository {
             String label = deviceLabel();
             AuthPayload auth = apiClient.login(baseUrl, email, password, label);
             AuthSession session = toSession(auth, label, baseUrl);
-            tokenStore.save(session);
             database.runInTransaction(() -> activateAccountInDb(session, mergeChoice));
+            tokenStore.save(session);
             syncScheduler.enqueueIfSignedIn();
             syncing.postValue(true);
             try {
@@ -206,8 +206,8 @@ public final class AccountRepository {
             String label = deviceLabel();
             AuthPayload auth = apiClient.loginWithGoogle(baseUrl, idToken, label);
             AuthSession session = toSession(auth, label, baseUrl);
-            tokenStore.save(session);
             database.runInTransaction(() -> activateAccountInDb(session, mergeChoice));
+            tokenStore.save(session);
             syncScheduler.enqueueIfSignedIn();
             syncing.postValue(true);
             try {
@@ -297,8 +297,11 @@ public final class AccountRepository {
                 }
                 database.metadataDao().delete(AppMetadataEntity.KEY_LOCAL_USER_ID);
             } else {
-                database.metadataDao().put(
-                        new AppMetadataEntity(AppMetadataEntity.KEY_LOCAL_USER_ID, previousUserId));
+                UserProfileEntity prev = database.userProfileDao().findById(previousUserId);
+                if (prev != null && prev.isLocal) {
+                    database.metadataDao().put(
+                            new AppMetadataEntity(AppMetadataEntity.KEY_LOCAL_USER_ID, previousUserId));
+                }
             }
         }
 
