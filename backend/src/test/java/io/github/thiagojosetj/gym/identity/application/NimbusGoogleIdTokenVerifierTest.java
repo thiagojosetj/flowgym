@@ -151,6 +151,70 @@ class NimbusGoogleIdTokenVerifierTest {
                 .satisfies(e -> assertThat(((DomainException) e).status()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE));
     }
 
+    @Test
+    void rejectsTokenMissingExpAndHandlesNonBooleanEmailVerifiedAndNonStringClaims()
+            throws Exception {
+        NimbusGoogleIdTokenVerifier verifier = new NimbusGoogleIdTokenVerifier(
+                propertiesWithGoogleClients(List.of("flowgym-android-client")),
+                jwksUri,
+                FIXED_CLOCK);
+
+        String missingExp = signCustomToken(new JWTClaimsSet.Builder()
+                .issuer("https://accounts.google.com")
+                .audience(List.of("flowgym-android-client"))
+                .subject("google-sub-no-exp")
+                .issueTime(Date.from(NOW.minusSeconds(10)))
+                .claim("email", "athlete@gmail.com")
+                .claim("email_verified", true)
+                .build());
+
+        assertThatThrownBy(() -> verifier.verify(missingExp))
+                .isInstanceOf(DomainException.class)
+                .extracting(e -> ((DomainException) e).code())
+                .isEqualTo("INVALID_GOOGLE_TOKEN");
+
+        String nonBooleanVerifiedAndNonStringName = signCustomToken(new JWTClaimsSet.Builder()
+                .issuer("https://accounts.google.com")
+                .audience(List.of("flowgym-android-client"))
+                .subject("google-sub-types")
+                .issueTime(Date.from(NOW.minusSeconds(10)))
+                .expirationTime(Date.from(NOW.plusSeconds(300)))
+                .claim("email", "athlete@gmail.com")
+                .claim("email_verified", "true")
+                .claim("name", List.of("Not", "String"))
+                .build());
+
+        GoogleIdentity typed = verifier.verify(nonBooleanVerifiedAndNonStringName);
+        assertThat(typed.emailVerified()).isFalse();
+        assertThat(typed.displayName()).isNull();
+
+        String nonStringEmail = signCustomToken(new JWTClaimsSet.Builder()
+                .issuer("https://accounts.google.com")
+                .audience(List.of("flowgym-android-client"))
+                .subject("google-sub-num-email")
+                .issueTime(Date.from(NOW.minusSeconds(10)))
+                .expirationTime(Date.from(NOW.plusSeconds(300)))
+                .claim("email", 12345)
+                .claim("email_verified", true)
+                .build());
+
+        assertThatThrownBy(() -> verifier.verify(nonStringEmail))
+                .isInstanceOf(DomainException.class)
+                .extracting(e -> ((DomainException) e).code())
+                .isEqualTo("INVALID_GOOGLE_TOKEN");
+    }
+
+    private static String signCustomToken(JWTClaimsSet claimsSet) throws Exception {
+        SignedJWT jwt = new SignedJWT(
+                new JWSHeader.Builder(JWSAlgorithm.RS256)
+                        .keyID(rsaKey.getKeyID())
+                        .type(JOSEObjectType.JWT)
+                        .build(),
+                claimsSet);
+        jwt.sign(new RSASSASigner(rsaKey.toPrivateKey()));
+        return jwt.serialize();
+    }
+
     private static AuthProperties propertiesWithGoogleClients(List<String> clientIds) {
         return new AuthProperties(
                 "01234567890123456789012345678901",

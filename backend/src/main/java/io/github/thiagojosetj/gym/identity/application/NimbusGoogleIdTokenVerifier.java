@@ -52,6 +52,10 @@ public class NimbusGoogleIdTokenVerifier implements GoogleIdTokenVerifier {
         JwtTimestampValidator timestampValidator = new JwtTimestampValidator(Duration.ofSeconds(60));
         timestampValidator.setClock(clock);
         OAuth2TokenValidator<Jwt> issuerAndAudienceValidator = jwt -> {
+            if (jwt.getExpiresAt() == null) {
+                return OAuth2TokenValidatorResult.failure(
+                        new OAuth2Error("invalid_token", "Google token missing exp claim", null));
+            }
             String issuer = jwt.getIssuer() != null
                     ? jwt.getIssuer().toString()
                     : jwt.getClaimAsString("iss");
@@ -84,13 +88,14 @@ public class NimbusGoogleIdTokenVerifier implements GoogleIdTokenVerifier {
             throw IdentityErrorCode.INVALID_GOOGLE_TOKEN.exception();
         }
         String subject = jwt.getSubject();
-        String email = jwt.getClaimAsString("email");
-        Boolean emailVerifiedClaim = jwt.getClaim("email_verified");
-        boolean emailVerified = Boolean.TRUE.equals(emailVerifiedClaim);
+        Object rawEmail = jwt.getClaims().get("email");
+        String email = rawEmail instanceof String s ? s : null;
+        boolean emailVerified = Boolean.TRUE.equals(jwt.getClaims().get("email_verified"));
         if (subject == null || subject.isBlank() || email == null || email.isBlank()) {
             throw IdentityErrorCode.INVALID_GOOGLE_TOKEN.exception();
         }
-        String displayName = jwt.getClaimAsString("name");
+        Object rawName = jwt.getClaims().get("name");
+        String displayName = rawName instanceof String s ? s : null;
         return new GoogleIdentity(subject, email, emailVerified, displayName);
     }
 }

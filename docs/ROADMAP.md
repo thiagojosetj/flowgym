@@ -1285,6 +1285,18 @@ pendente sem marcar ✅) ou de decisão do dono sobre futuras evoluções:
       remover o `try/catch` ou `gateway.cancel()` em `RoutineReminderScheduler.refreshSync`, e
       remover os catches em `RoutineRepository.readHomeDashboardSync` e `mapRoutinesSync` matam
       `RoutineMapperTest`, `RoutineReminderSchedulerTest` e `RoutineRepositoryTest`.
+30. ✅ **Resiliência em `BodyMeasurementRepository` e endurecimento OIDC no `NimbusGoogleIdTokenVerifier` (14/12/2026):**
+    - `BodyMeasurementRepository.toHistory` ignora linhas corrompidas (`localDate == null`/inválido,
+      `!Double.isFinite`, `<= 0` ou `> Weight.MAX_ABS_GRAMS`) preservando as medições válidas em
+      `observeBodyWeightHistory()` sem alterar Room (**v9**), e `updateBodyWeight` interrompe
+      imediatamente em `updatedHeader == 0` antes de tocar `body_metric_value`.
+    - `NimbusGoogleIdTokenVerifier.buildValidator` exige explicitamente o *claim* `exp` (`jwt.getExpiresAt() != null`),
+      e `verify` valida tipos de `email`, `name` e `email_verified` sem coerção nem `ClassCastException`
+      (Flyway **V3** / `api/openapi.yaml` preservados).
+    - **Mutação (5/5 mortas):** remover o `try/catch` de data/entrada ou a guarda
+      `grams > Weight.MAX_ABS_GRAMS` em `BodyMeasurementRepository.toHistory`, e remover a checagem de
+      `exp`, `instanceof String` em `email`, ou `Boolean.TRUE.equals(claims.get("email_verified"))` em
+      `NimbusGoogleIdTokenVerifier` matam `BodyMeasurementRepositoryTest` e `NimbusGoogleIdTokenVerifierTest`.
 
 Quem for continuar o projeto começa por [`HANDOVER.md`](HANDOVER.md), depois do
 [`AGENTS.md`](../AGENTS.md).

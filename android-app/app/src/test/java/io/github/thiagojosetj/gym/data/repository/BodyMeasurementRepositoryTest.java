@@ -239,6 +239,43 @@ public class BodyMeasurementRepositoryTest {
         assertEquals(80_200L, afterClear.latest().weightGrams());
     }
 
+    @Test
+    public void corruptRowsAreSkippedWithoutWipingValidBodyWeightHistory() throws Exception {
+        String validId = record(80_000L, LocalDate.of(2026, 9, 21), "valida");
+        String ownerId = app.users.requireCurrentUserId();
+        long now = clock.millis();
+
+        insertRawMeasurement(ownerId, "bad-date", "not-a-date", 79_000.0, now);
+        insertRawMeasurement(ownerId, "bad-zero", "2026-09-20", 0.0, now);
+        insertRawMeasurement(ownerId, "bad-over-max", "2026-09-19", 1_500_000.0, now);
+
+        BodyWeightHistory history = LiveDataTestUtil.getOrAwaitValue(
+                app.bodyMeasurements.observeBodyWeightHistory());
+        assertEquals(1, history.size());
+        assertEquals(validId, history.latest().id());
+        assertEquals(80_000L, history.latest().weight().grams());
+    }
+
+    private void insertRawMeasurement(String ownerId, String id, String localDate,
+                                      double weightValue, long now) {
+        BodyMeasurementEntity m = new BodyMeasurementEntity();
+        m.id = id;
+        m.ownerUserId = ownerId;
+        m.measuredAt = now;
+        m.localDate = localDate;
+        m.createdAt = now;
+        m.updatedAt = now;
+        m.syncStatus = SyncStatus.SYNCED;
+        database.bodyMeasurementDao().insertMeasurement(m);
+
+        BodyMetricValueEntity v = new BodyMetricValueEntity();
+        v.id = id + "-val";
+        v.measurementId = id;
+        v.metricId = BodyMetricDefinitionEntity.BODY_WEIGHT_ID;
+        v.value = weightValue;
+        database.bodyMeasurementDao().insertMetricValue(v);
+    }
+
     private String record(long grams, LocalDate date, String notes) {
         AtomicReference<String> id = new AtomicReference<>();
         app.bodyMeasurements.recordBodyWeight(grams, date, notes, id::set,

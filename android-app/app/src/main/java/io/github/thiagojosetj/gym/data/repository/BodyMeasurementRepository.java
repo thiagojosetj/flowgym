@@ -7,6 +7,7 @@ import androidx.lifecycle.Transformations;
 
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
@@ -29,6 +30,7 @@ import io.github.thiagojosetj.gym.domain.body.BioimpedanceRules;
 import io.github.thiagojosetj.gym.domain.body.BodyWeightEntry;
 import io.github.thiagojosetj.gym.domain.body.BodyWeightHistory;
 import io.github.thiagojosetj.gym.domain.body.BodyWeightRules;
+import io.github.thiagojosetj.gym.domain.model.Weight;
 import io.github.thiagojosetj.gym.domain.util.IdGenerator;
 
 /**
@@ -167,9 +169,13 @@ public final class BodyMeasurementRepository {
                 ensureDefinitions();
                 int updatedHeader = dao.updateMeasurement(
                         measurementId, isoDate, normalizedNotes, now, SyncStatus.PENDING);
+                if (updatedHeader == 0) {
+                    throw new IllegalStateException(
+                            new MeasurementNotFoundException(measurementId));
+                }
                 int updatedValue = dao.updateMetricValue(
                         measurementId, BodyMetricDefinitionEntity.BODY_WEIGHT_ID, (double) weightGrams);
-                if (updatedHeader == 0 || updatedValue == 0) {
+                if (updatedValue == 0) {
                     throw new IllegalStateException(
                             new MeasurementNotFoundException(measurementId));
                 }
@@ -257,14 +263,24 @@ public final class BodyMeasurementRepository {
         }
         List<BodyWeightEntry> entries = new ArrayList<>(rows.size());
         for (BodyWeightRow row : rows) {
+            if (row == null || row.localDate == null || !Double.isFinite(row.value)) {
+                continue;
+            }
             long grams = Math.round(row.value);
-            entries.add(new BodyWeightEntry(
-                    row.id,
-                    grams,
-                    LocalDate.parse(row.localDate),
-                    row.measuredAt,
-                    row.notes,
-                    bioByMeasurement.get(row.id)));
+            if (grams <= 0L || grams > Weight.MAX_ABS_GRAMS) {
+                continue;
+            }
+            try {
+                entries.add(new BodyWeightEntry(
+                        row.id,
+                        grams,
+                        LocalDate.parse(row.localDate),
+                        row.measuredAt,
+                        row.notes,
+                        bioByMeasurement.get(row.id)));
+            } catch (IllegalArgumentException | DateTimeParseException ignored) {
+                // Skip corrupt row rather than wiping the user's entire body-weight history.
+            }
         }
         return new BodyWeightHistory(entries);
     }
