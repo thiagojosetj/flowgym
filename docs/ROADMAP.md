@@ -1210,6 +1210,20 @@ pendente sem marcar ✅) ou de decisão do dono sobre futuras evoluções:
       `kind == null` em `SharingService.listMyShares`, e remover `@NotNull` em
       `SharedTemplateDto.exercises` matam `SharedSetSnapshotTest`, `ShareSanitizerTest` e
       `SharingHardeningIntegrationTest`.
+25. ✅ **Resiliência de exportação CSV (`:domain.export`) e configurações estritas (`SettingsRepository`, 14/12/2026):**
+    - `BodyMeasurementCsvExporter.gramsOrNull` e `CsvCells.appendTrimmedDecimal` (`:domain`, API 28+)
+      ignoram `Double.NaN` e `±Infinity` com célula em branco em vez de gravar `0` (o que inventaria
+      medição — `AGENTS.md` §6) ou `"NaN"`/`"Infinity"` literais.
+    - `CsvCells.neutralizeFormula` neutraliza também células iniciadas em `\n` e fórmulas precedidas
+      por espaços em branco (`"  =..."`, `"\n=..."`), protegendo planilhas no Excel/Sheets.
+    - `SettingsRepository.toSettings` usa `parseStrictBoolean` também para `KEY_REST_SOUND` e
+      `KEY_REST_VIBRATION` (fazendo linhas corrompidas voltarem ao padrão `true` em vez de desligar
+      alertas silenciosamente), e `setDefaultRestSeconds` valida `0..TemplateRules.MAX_REST_SECONDS`
+      antes de persistir no Room (**v9**).
+    - **Mutação (5/5 mortas):** remover `!Double.isFinite` em `gramsOrNull` e `appendTrimmedDecimal`,
+      remover a varredura de espaços antes da fórmula em `neutralizeFormula`, reverter `KEY_REST_SOUND`
+      para `Boolean.parseBoolean`, e remover a faixa em `setDefaultRestSeconds` matam
+      `BodyMeasurementCsvExporterTest`, `WorkoutHistoryCsvExporterTest` e `SettingsRepositoryTest`.
 
 Quem for continuar o projeto começa por [`HANDOVER.md`](HANDOVER.md), depois do
 [`AGENTS.md`](../AGENTS.md).

@@ -14,6 +14,7 @@ import io.github.thiagojosetj.gym.data.local.dao.UserSettingDao;
 import io.github.thiagojosetj.gym.data.local.entity.UserSettingEntity;
 import io.github.thiagojosetj.gym.domain.model.WeightUnit;
 import io.github.thiagojosetj.gym.domain.settings.AppSettings;
+import io.github.thiagojosetj.gym.domain.template.TemplateRules;
 
 /**
  * Account-level preferences stored as key/value rows (docs/DATABASE.md). Unknown or corrupt values
@@ -45,6 +46,9 @@ public final class SettingsRepository {
     }
 
     public void setDefaultRestSeconds(int seconds) {
+        if (seconds < 0 || seconds > TemplateRules.MAX_REST_SECONDS) {
+            throw new IllegalArgumentException("defaultRestSeconds out of range: " + seconds);
+        }
         put(UserSettingEntity.KEY_REST_DEFAULT_SECONDS, Integer.toString(seconds));
     }
 
@@ -90,14 +94,17 @@ public final class SettingsRepository {
     public static AppSettings toSettings(List<UserSettingEntity> rows) {
         AppSettings settings = AppSettings.standard();
         for (UserSettingEntity row : rows) {
+            if (row == null || row.key == null) {
+                continue;
+            }
             try {
                 switch (row.key) {
                     case UserSettingEntity.KEY_REST_DEFAULT_SECONDS ->
                             settings = settings.withDefaultRestSeconds(Integer.parseInt(row.value));
                     case UserSettingEntity.KEY_REST_SOUND ->
-                            settings = settings.withRestSoundEnabled(Boolean.parseBoolean(row.value));
+                            settings = settings.withRestSoundEnabled(parseStrictBoolean(row.value));
                     case UserSettingEntity.KEY_REST_VIBRATION ->
-                            settings = settings.withRestVibrationEnabled(Boolean.parseBoolean(row.value));
+                            settings = settings.withRestVibrationEnabled(parseStrictBoolean(row.value));
                     case UserSettingEntity.KEY_WEIGHT_UNIT ->
                             settings = settings.withWeightUnit(parseWeightUnit(row.value));
                     case UserSettingEntity.KEY_PREFILL_FROM_PREVIOUS ->

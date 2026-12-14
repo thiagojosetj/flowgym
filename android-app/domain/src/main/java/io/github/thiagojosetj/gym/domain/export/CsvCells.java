@@ -21,7 +21,7 @@ final class CsvCells {
     }
 
     static void appendTrimmedDecimal(StringBuilder sb, Double value) {
-        if (value == null) {
+        if (value == null || !Double.isFinite(value)) {
             return;
         }
         String formatted = String.format(Locale.ROOT, "%.2f", value);
@@ -76,8 +76,19 @@ final class CsvCells {
     private static String neutralizeFormula(String value) {
         char first = value.charAt(0);
         if (first == '=' || first == '+' || first == '-' || first == '@'
-                || first == '\t' || first == '\r') {
+                || first == '\t' || first == '\r' || first == '\n') {
             return "'" + value;
+        }
+        int idx = 0;
+        while (idx < value.length() && Character.isWhitespace(value.charAt(idx))) {
+            idx++;
+        }
+        if (idx < value.length()) {
+            char firstNonSpace = value.charAt(idx);
+            if (firstNonSpace == '=' || firstNonSpace == '+'
+                    || firstNonSpace == '-' || firstNonSpace == '@') {
+                return "'" + value;
+            }
         }
         return value;
     }

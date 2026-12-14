@@ -62,4 +62,25 @@ public class WorkoutHistoryCsvExporterTest {
                 + "weight_g,weight_display,weight_unit,reps,reps_left,reps_right,duration_s,"
                 + "status,notes\r\n", csv);
     }
+
+    @Test
+    public void neutralizesWhitespacePrefixedAndNewlineLeadingFormulasInWorkoutCsv() {
+        ExportedSession session = new ExportedSession(
+                "s-2", "tpl-2", "  +1+1",
+                "2026-09-21", "America/Sao_Paulo",
+                1000L, 4000L, 0L, null, null, null, null,
+                Collections.emptyList(),
+                Collections.singletonList(new ExportedSessionExercise(
+                        0, "ex-1", "Supino", null,
+                        TrackingType.WEIGHT_REPS, LoadBasis.TOTAL, 1,
+                        Laterality.BILATERAL, SideMode.COMBINED, 90, null, null, null,
+                        Collections.singletonList(new ExportedSetLog(
+                                1, 0, null, false, 8, 10, 20000L, null, 90,
+                                20000L, 10, null, null, null, SetStatus.COMPLETED, 2000L,
+                                "\n@SUM(A1)")))));
+
+        String csv = WorkoutHistoryCsvExporter.toCsv(Collections.singletonList(session), WeightUnit.KILOGRAM);
+        assertTrue(csv.contains("2026-09-21,America/Sao_Paulo,'  +1+1,Supino,"));
+        assertTrue(csv.contains(",COMPLETED,\"'\n@SUM(A1)\"\r\n"));
+    }
 }

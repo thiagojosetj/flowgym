@@ -93,6 +93,6 @@ public final class BodyMeasurementCsvExporter {
     }
 
     private static Long gramsOrNull(Double raw) {
-        return raw == null ? null : Math.round(raw);
+        return (raw == null || !Double.isFinite(raw)) ? null : Math.round(raw);
     }
 }

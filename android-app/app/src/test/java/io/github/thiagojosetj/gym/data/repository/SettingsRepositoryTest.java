@@ -3,6 +3,7 @@ package io.github.thiagojosetj.gym.data.repository;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -18,6 +19,7 @@ import io.github.thiagojosetj.gym.data.local.AppDatabase;
 import io.github.thiagojosetj.gym.data.local.entity.UserSettingEntity;
 import io.github.thiagojosetj.gym.domain.model.WeightUnit;
 import io.github.thiagojosetj.gym.domain.settings.AppSettings;
+import io.github.thiagojosetj.gym.domain.template.TemplateRules;
 import io.github.thiagojosetj.gym.testutil.LiveDataTestUtil;
 import io.github.thiagojosetj.gym.testutil.TestContainers;
 
@@ -85,6 +87,10 @@ public class SettingsRepositoryTest {
         database.userSettingDao().upsert(new UserSettingEntity(app.users.requireCurrentUserId(),
                 UserSettingEntity.KEY_PREFILL_FROM_PREVIOUS, "maybe", 0));
         database.userSettingDao().upsert(new UserSettingEntity(app.users.requireCurrentUserId(),
+                UserSettingEntity.KEY_REST_SOUND, "maybe", 0));
+        database.userSettingDao().upsert(new UserSettingEntity(app.users.requireCurrentUserId(),
+                UserSettingEntity.KEY_REST_VIBRATION, "invalid", 0));
+        database.userSettingDao().upsert(new UserSettingEntity(app.users.requireCurrentUserId(),
                 "setting_from_a_newer_version", "whatever", 0));
 
         AppSettings settings = SettingsRepository.toSettings(database.userSettingDao().findCurrentUser());
@@ -92,6 +98,30 @@ public class SettingsRepositoryTest {
         assertEquals(90, settings.defaultRestSeconds());
         assertEquals(WeightUnit.KILOGRAM, settings.weightUnit());
         assertTrue(settings.prefillFromPrevious());
+        assertTrue(settings.restSoundEnabled());
+        assertTrue(settings.restVibrationEnabled());
+    }
+
+    @Test
+    public void rejectsOutOfRangeDefaultRestSecondsWithoutOverwritingPersistedValue() throws Exception {
+        app.settings.setDefaultRestSeconds(120);
+
+        try {
+            app.settings.setDefaultRestSeconds(-1);
+            fail("Expected IllegalArgumentException for negative rest seconds");
+        } catch (IllegalArgumentException expected) {
+            // Expected domain guard.
+        }
+
+        try {
+            app.settings.setDefaultRestSeconds(TemplateRules.MAX_REST_SECONDS + 1);
+            fail("Expected IllegalArgumentException for excessive rest seconds");
+        } catch (IllegalArgumentException expected) {
+            // Expected domain guard.
+        }
+
+        AppSettings persisted = LiveDataTestUtil.getOrAwaitValue(app.settings.observeSettings());
+        assertEquals(120, persisted.defaultRestSeconds());
     }
 
     private String string(String sql) {

@@ -76,4 +76,33 @@ public class BodyMeasurementCsvExporterTest {
         assertEquals("flowgym-medidas-2026-09-21.csv",
                 ExportFilename.csvBodyMeasurements(LocalDate.of(2026, 9, 21)));
     }
+
+    @Test
+    public void omitsNonFiniteValuesInsteadOfWritingZeroOrNaNAndNeutralizesWhitespacePrefixedFormulas() {
+        ExportedBodyMeasurement weird = new ExportedBodyMeasurement(
+                "bm-weird",
+                "2026-09-21",
+                7000L,
+                "MANUAL",
+                "  =CMD|calc",
+                "\n=HYPERLINK(\"x\")",
+                Arrays.asList(
+                        new ExportedBodyMetricValue("body_weight", "Peso", "g", Double.NaN),
+                        new ExportedBodyMetricValue(
+                                BioimpedanceMetric.BODY_FAT_PERCENT.code(), "BF", "%", Double.POSITIVE_INFINITY),
+                        new ExportedBodyMetricValue(
+                                BioimpedanceMetric.MUSCLE_MASS_GRAMS.code(), "Musc", "g", Double.NEGATIVE_INFINITY),
+                        new ExportedBodyMetricValue(
+                                BioimpedanceMetric.WATER_PERCENT.code(), "Water", "%", Double.NaN)));
+
+        String csv = BodyMeasurementCsvExporter.toCsv(
+                Collections.singletonList(weird), WeightUnit.KILOGRAM);
+
+        String[] lines = csv.split("\r\n");
+        assertEquals(2, lines.length);
+        assertFalse(csv.contains("NaN"));
+        assertFalse(csv.contains("Infinity"));
+        assertFalse(lines[1].contains(",0,"));
+        assertTrue(lines[1].contains(",MANUAL,'  =CMD|calc,,,kg,,,,,,,,,,\"'\n=HYPERLINK(\"\"x\"\")\""));
+    }
 }
