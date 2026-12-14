@@ -14,6 +14,7 @@ import io.github.thiagojosetj.gym.data.repository.ShareRepository.ShareException
 import io.github.thiagojosetj.gym.data.repository.ShareRepository.ShareFailure;
 import io.github.thiagojosetj.gym.testutil.TestGymApplication;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 @RunWith(AndroidJUnit4.class)
@@ -56,5 +57,20 @@ public class ShareErrorMappingTest {
                 .contains("revogado"));
         assertTrue(ShareImportFragment.mapError(res, ShareFailure.EXPIRED)
                 .contains("expirou"));
+    }
+
+    @Test
+    public void mapsMySharesErrorsExplicitlyIncludingRateLimit() {
+        Context context = ApplicationProvider.getApplicationContext();
+        Resources res = context.getResources();
+
+        assertTrue(MySharesFragment.mapError(res, ShareFailure.RATE_LIMITED)
+                .contains("Muitas requisições em sequência"));
+        assertTrue(MySharesFragment.mapError(res, ShareFailure.AUTH_REQUIRED)
+                .contains("Entre em uma conta"));
+        assertTrue(MySharesFragment.mapError(res, ShareFailure.OFFLINE)
+                .contains("Sem conexão"));
+        assertEquals(res.getString(io.github.thiagojosetj.gym.R.string.share_error_server),
+                MySharesFragment.mapError(res, ShareFailure.SERVER_ERROR));
     }
 }

@@ -34,6 +34,8 @@ public final class SettingsViewModel extends ViewModel {
     private final ExportRepository exportRepository;
     private final LiveData<AppSettings> settings;
     private final MutableLiveData<Event<String>> feedback = new MutableLiveData<>();
+    private boolean accountBusy;
+    private boolean dataBusy;
 
     public SettingsViewModel(SettingsRepository repository) {
         this(repository, null, null, null);
@@ -116,40 +118,63 @@ public final class SettingsViewModel extends ViewModel {
 
     public void register(@Nullable String serverUrl, String email, String password,
                          @Nullable String displayName, String successMessage) {
-        if (accountRepository == null) {
+        if (accountRepository == null || accountBusy) {
             return;
         }
+        accountBusy = true;
         accountRepository.register(serverUrl, email, password, displayName,
-                result -> feedback.setValue(new Event<>(formatSyncFeedback(successMessage, result))),
-                err -> feedback.setValue(new Event<>(messageOf(err))));
+                result -> {
+                    accountBusy = false;
+                    feedback.setValue(new Event<>(formatSyncFeedback(successMessage, result)));
+                },
+                err -> {
+                    accountBusy = false;
+                    feedback.setValue(new Event<>(messageOf(err)));
+                });
     }
 
     public void login(@Nullable String serverUrl, String email, String password,
                       MergeChoice mergeChoice, String successMessage) {
-        if (accountRepository == null) {
+        if (accountRepository == null || accountBusy) {
             return;
         }
+        accountBusy = true;
         accountRepository.login(serverUrl, email, password, mergeChoice,
-                result -> feedback.setValue(new Event<>(formatSyncFeedback(successMessage, result))),
-                err -> feedback.setValue(new Event<>(messageOf(err))));
+                result -> {
+                    accountBusy = false;
+                    feedback.setValue(new Event<>(formatSyncFeedback(successMessage, result)));
+                },
+                err -> {
+                    accountBusy = false;
+                    feedback.setValue(new Event<>(messageOf(err)));
+                });
     }
 
     public void loginWithGoogle(@Nullable String serverUrl, String idToken,
                                 MergeChoice mergeChoice, String successMessage) {
-        if (accountRepository == null) {
+        if (accountRepository == null || accountBusy) {
             return;
         }
+        accountBusy = true;
         accountRepository.loginWithGoogle(serverUrl, idToken, mergeChoice,
-                result -> feedback.setValue(new Event<>(formatSyncFeedback(successMessage, result))),
-                err -> feedback.setValue(new Event<>(messageOf(err))));
+                result -> {
+                    accountBusy = false;
+                    feedback.setValue(new Event<>(formatSyncFeedback(successMessage, result)));
+                },
+                err -> {
+                    accountBusy = false;
+                    feedback.setValue(new Event<>(messageOf(err)));
+                });
     }
 
     public void syncNow(String successMessage, String authExpiredMessage) {
-        if (accountRepository == null) {
+        if (accountRepository == null || accountBusy) {
             return;
         }
+        accountBusy = true;
         accountRepository.syncNow(
                 result -> {
+                    accountBusy = false;
                     if (result.outcome == SyncEngine.Outcome.AUTH_EXPIRED) {
                         feedback.setValue(new Event<>(authExpiredMessage));
                     } else if (result.outcome == SyncEngine.Outcome.SUCCESS) {
@@ -158,16 +183,26 @@ public final class SettingsViewModel extends ViewModel {
                         feedback.setValue(new Event<>(result.message));
                     }
                 },
-                err -> feedback.setValue(new Event<>(messageOf(err))));
+                err -> {
+                    accountBusy = false;
+                    feedback.setValue(new Event<>(messageOf(err)));
+                });
     }
 
     public void logout(boolean keepLocalCopy, String successMessage) {
-        if (accountRepository == null) {
+        if (accountRepository == null || accountBusy) {
             return;
         }
+        accountBusy = true;
         accountRepository.logout(keepLocalCopy,
-                () -> feedback.setValue(new Event<>(successMessage)),
-                err -> feedback.setValue(new Event<>(messageOf(err))));
+                () -> {
+                    accountBusy = false;
+                    feedback.setValue(new Event<>(successMessage));
+                },
+                err -> {
+                    accountBusy = false;
+                    feedback.setValue(new Event<>(messageOf(err)));
+                });
     }
 
     public void loadUnresolvedConflicts(Consumer<List<SyncConflictEntity>> onResult) {
@@ -202,39 +237,60 @@ public final class SettingsViewModel extends ViewModel {
             ExportRepository.OutputStreamOpener opener,
             java.util.function.Function<UserDataExport.Summary, String> successFormatter,
             String errorMessage) {
-        if (exportRepository == null) {
+        if (exportRepository == null || dataBusy) {
             return;
         }
+        dataBusy = true;
         exportRepository.exportJson(
                 opener,
-                summary -> feedback.setValue(new Event<>(successFormatter.apply(summary))),
-                err -> feedback.setValue(new Event<>(errorMessage)));
+                summary -> {
+                    dataBusy = false;
+                    feedback.setValue(new Event<>(successFormatter.apply(summary)));
+                },
+                err -> {
+                    dataBusy = false;
+                    feedback.setValue(new Event<>(errorMessage));
+                });
     }
 
     public void exportCsv(
             ExportRepository.OutputStreamOpener opener,
             java.util.function.Function<UserDataExport.Summary, String> successFormatter,
             String errorMessage) {
-        if (exportRepository == null) {
+        if (exportRepository == null || dataBusy) {
             return;
         }
+        dataBusy = true;
         exportRepository.exportCsv(
                 opener,
-                summary -> feedback.setValue(new Event<>(successFormatter.apply(summary))),
-                err -> feedback.setValue(new Event<>(errorMessage)));
+                summary -> {
+                    dataBusy = false;
+                    feedback.setValue(new Event<>(successFormatter.apply(summary)));
+                },
+                err -> {
+                    dataBusy = false;
+                    feedback.setValue(new Event<>(errorMessage));
+                });
     }
 
     public void exportBodyMeasurementsCsv(
             ExportRepository.OutputStreamOpener opener,
             java.util.function.Function<UserDataExport.Summary, String> successFormatter,
             String errorMessage) {
-        if (exportRepository == null) {
+        if (exportRepository == null || dataBusy) {
             return;
         }
+        dataBusy = true;
         exportRepository.exportBodyMeasurementsCsv(
                 opener,
-                summary -> feedback.setValue(new Event<>(successFormatter.apply(summary))),
-                err -> feedback.setValue(new Event<>(errorMessage)));
+                summary -> {
+                    dataBusy = false;
+                    feedback.setValue(new Event<>(successFormatter.apply(summary)));
+                },
+                err -> {
+                    dataBusy = false;
+                    feedback.setValue(new Event<>(errorMessage));
+                });
     }
 
     public void inspectJsonBackup(
@@ -251,13 +307,20 @@ public final class SettingsViewModel extends ViewModel {
             UserDataExport backup,
             java.util.function.Function<BackupImportReport, String> successFormatter,
             String errorMessage) {
-        if (exportRepository == null) {
+        if (exportRepository == null || dataBusy) {
             return;
         }
+        dataBusy = true;
         exportRepository.importJsonBackup(
                 backup,
-                report -> feedback.setValue(new Event<>(successFormatter.apply(report))),
-                err -> feedback.setValue(new Event<>(errorMessage)));
+                report -> {
+                    dataBusy = false;
+                    feedback.setValue(new Event<>(successFormatter.apply(report)));
+                },
+                err -> {
+                    dataBusy = false;
+                    feedback.setValue(new Event<>(errorMessage));
+                });
     }
 
     private static String formatSyncFeedback(String prefix, SyncEngine.SyncResult result) {

@@ -63,6 +63,9 @@ public class MySharesViewModel extends ViewModel {
             new UiState(true, Collections.emptyList(), null, null, 0, 0));
     private final MutableLiveData<Event<String>> feedback = new MutableLiveData<>();
     private boolean initialized;
+    private long loadGeneration;
+    @Nullable
+    private String activeRevokingId;
 
     public MySharesViewModel(ShareRepository sharing, Clock clock) {
         this.sharing = sharing;
@@ -86,11 +89,15 @@ public class MySharesViewModel extends ViewModel {
 
     public void load() {
         initialized = true;
+        long token = ++loadGeneration;
         UiState current = currentState();
         state.setValue(new UiState(
-                true, current.items, null, null, current.activeCount, current.inactiveCount));
+                true, current.items, null, activeRevokingId, current.activeCount, current.inactiveCount));
 
         sharing.listAllMyShares(records -> {
+            if (token != loadGeneration) {
+                return;
+            }
             Instant now = clock.instant();
             List<ShareRow> rows = new ArrayList<>(records.size());
             int active = 0;
@@ -102,26 +109,33 @@ public class MySharesViewModel extends ViewModel {
                 } else {
                     inactive++;
                 }
-                rows.add(new ShareRow(record, status, false));
+                boolean revoking = activeRevokingId != null && Objects.equals(record.id, activeRevokingId);
+                rows.add(new ShareRow(record, status, revoking));
             }
-            state.setValue(new UiState(false, rows, null, null, active, inactive));
+            state.setValue(new UiState(false, rows, null, activeRevokingId, active, inactive));
         }, throwable -> {
+            if (token != loadGeneration) {
+                return;
+            }
             ShareFailure failure = (throwable instanceof ShareException se)
                     ? se.failure : ShareFailure.SERVER_ERROR;
-            state.setValue(new UiState(false, Collections.emptyList(), failure, null, 0, 0));
+            state.setValue(new UiState(false, Collections.emptyList(), failure, activeRevokingId, 0, 0));
         });
     }
 
     public void revoke(String shareId, String successMessage, String errorMessage) {
-        UiState current = currentState();
-        if (current.revokingId != null) {
+        if (activeRevokingId != null) {
             return;
         }
+        activeRevokingId = shareId;
+        UiState current = currentState();
         state.setValue(withRevoking(current, shareId));
         sharing.revokeShare(shareId, () -> {
+            activeRevokingId = null;
             feedback.setValue(new Event<>(successMessage));
             load();
         }, throwable -> {
+            activeRevokingId = null;
             state.setValue(withRevoking(currentState(), null));
             feedback.setValue(new Event<>(errorMessage));
         });

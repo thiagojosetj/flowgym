@@ -1398,6 +1398,25 @@ pendente sem marcar ✅) ou de decisão do dono sobre futuras evoluções:
       em `finish`, remover `saving || loading` ou `loadFailed` em `RoutineEditorViewModel.save`, e
       remover a faixa `MIN_RATING..MAX_RATING` ou a guarda de igualdade em `SessionDetailViewModel.rate`
       matam `ActiveSessionViewModelTest`, `RoutineEditorViewModelTest` e `SessionDetailViewModelTest`.
+37. ✅ **Guardas contra respostas obsoletas, reentrada concorrente e erro explícito `429` no compartilhamento e configurações (14/12/2026):**
+    - `ShareImportViewModel` passa a usar contador geracional (`lookupGeneration`) para descartar resultados
+      ou erros tardios de buscas antigas, bloqueia `lookup` enquanto `importing == true` e marca
+      `importCompleted` em sucesso impedindo duplicação da cópia local antes da navegação de retorno.
+    - `MySharesViewModel` adiciona contador geracional (`loadGeneration`) na listagem e separa
+      `activeRevokingId` do estado da lista, preservando o bloqueio visual e de reentrada durante
+      atualizações concorrentes sem limpar em falso quando `load()` dispara em paralelo.
+    - `MySharesFragment.mapError` passa a mapear explicitamente `ShareFailure.RATE_LIMITED` para
+      `share_error_rate_limited` em `pt-BR`/`en` (alinhado com `ShareImportFragment` e `SharePublishSheet`).
+    - `SettingsViewModel` guarda operações concorrentes de conta (`accountBusy` em `register`, `login`,
+      `loginWithGoogle`, `syncNow` e `logout`) e de dados (`dataBusy` em `exportJson`, `exportCsv`,
+      `exportBodyMeasurementsCsv` e `importJsonBackup`), liberando em sucesso e falha antes de emitir *feedback*.
+    - **Mutação (8/8 mortas):** ignorar `token != lookupGeneration` em `ShareImportViewModel.lookup`,
+      permitir `lookup` com `importing == true`, ignorar `importCompleted` em `confirmImport`, ignorar
+      `token != loadGeneration` em `MySharesViewModel.load`, zerar `revokingId` no estado de carregamento
+      de `MySharesViewModel.load`, omitir `ShareFailure.RATE_LIMITED` em `MySharesFragment.mapError`, e
+      remover `accountBusy`/`dataBusy` em `SettingsViewModel` matam `ShareImportViewModelTest`,
+      `MySharesViewModelTest`, `ShareErrorMappingTest` e `SettingsViewModelTest` (**886** testes JVM Android:
+      `327` `:domain` + `559` `:app`; Room **v9** / Flyway **V3**).
 
 Quem for continuar o projeto começa por [`HANDOVER.md`](HANDOVER.md), depois do
 [`AGENTS.md`](../AGENTS.md).

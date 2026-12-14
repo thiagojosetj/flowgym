@@ -181,13 +181,20 @@ public class MySharesFragment extends Fragment implements MySharesAdapter.Listen
     }
 
     private String mapError(ShareFailure failure) {
+        return mapError(getResources(), failure);
+    }
+
+    static String mapError(android.content.res.Resources resources, ShareFailure failure) {
         if (failure == ShareFailure.AUTH_REQUIRED) {
-            return getString(R.string.my_shares_error_auth);
+            return resources.getString(R.string.my_shares_error_auth);
+        }
+        if (failure == ShareFailure.RATE_LIMITED) {
+            return resources.getString(R.string.share_error_rate_limited);
         }
         if (failure == ShareFailure.OFFLINE) {
-            return getString(R.string.share_error_offline);
+            return resources.getString(R.string.share_error_offline);
         }
-        return getString(R.string.share_error_server);
+        return resources.getString(R.string.share_error_server);
     }
 
     private void dismissConfirmDialog() {

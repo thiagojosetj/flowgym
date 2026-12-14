@@ -37,6 +37,8 @@ public final class ShareImportViewModel extends ViewModel {
             new UiState(false, false, null, null));
     private final MutableLiveData<Event<ImportResult>> imported = new MutableLiveData<>();
     private boolean initialLookupTriggered;
+    private long lookupGeneration;
+    private boolean importCompleted;
 
     public ShareImportViewModel(ShareRepository repository) {
         this.repository = repository;
@@ -59,23 +61,42 @@ public final class ShareImportViewModel extends ViewModel {
     }
 
     public void lookup(String rawInput) {
+        UiState current = state.getValue();
+        if (current != null && current.importing) {
+            return;
+        }
+        importCompleted = false;
+        long token = ++lookupGeneration;
         state.setValue(new UiState(true, false, null, null));
         repository.resolveShare(
                 rawInput,
-                resolved -> state.setValue(new UiState(false, false, resolved, null)),
-                error -> state.setValue(new UiState(false, false, null, mapFailure(error))));
+                resolved -> {
+                    if (token != lookupGeneration) {
+                        return;
+                    }
+                    state.setValue(new UiState(false, false, resolved, null));
+                },
+                error -> {
+                    if (token != lookupGeneration) {
+                        return;
+                    }
+                    state.setValue(new UiState(false, false, null, mapFailure(error)));
+                });
     }
 
     public void confirmImport() {
         UiState current = state.getValue();
-        if (current == null || current.resolved == null || current.importing) {
+        if (current == null || current.resolved == null
+                || current.loading || current.importing || importCompleted) {
             return;
         }
+        lookupGeneration++;
         ResolvedShare target = current.resolved;
         state.setValue(new UiState(false, true, target, null));
         repository.importResolved(
                 target,
                 result -> {
+                    importCompleted = true;
                     state.setValue(new UiState(false, false, target, null));
                     imported.setValue(new Event<>(result));
                 },
