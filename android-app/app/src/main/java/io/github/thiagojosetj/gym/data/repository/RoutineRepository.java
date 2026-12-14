@@ -10,6 +10,7 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -414,34 +415,37 @@ public final class RoutineRepository {
                 templateNames.put(row.id, row.name);
             }
 
-            if (activeEntity == null) {
-                return new HomeDashboard(
-                        null,
-                        null,
-                        Collections.emptyList(),
-                        AdherenceMetrics.NONE,
-                        consistency,
-                        activeGoal,
-                        goalProgress,
-                        templateNames,
-                        today);
+            if (activeEntity != null) {
+                try {
+                    SavedRoutine saved = toSavedRoutine(activeEntity);
+                    List<RoutineAdjustment> adjustments = RoutineMapper.toAdjustments(
+                            dao.findAdjustments(activeEntity.id));
+                    NextWorkoutSummary nextWorkout = RoutineEngine.nextWorkout(
+                            saved.routine(), adjustments, sessions, today);
+                    List<PlannedDay> upcomingDays = RoutineEngine.schedule(
+                            saved.routine(), adjustments, sessions, today, today, today.plusDays(6));
+                    AdherenceMetrics adherence = AdherenceMetrics.of(
+                            saved.routine(), adjustments, sessions, today);
+
+                    return new HomeDashboard(
+                            saved,
+                            nextWorkout,
+                            upcomingDays,
+                            adherence,
+                            consistency,
+                            activeGoal,
+                            goalProgress,
+                            templateNames,
+                            today);
+                } catch (IllegalArgumentException | DateTimeParseException ignored) {
+                    // Corrupt active routine row must not erase valid consistency, goals, or templates.
+                }
             }
-
-            SavedRoutine saved = toSavedRoutine(activeEntity);
-            List<RoutineAdjustment> adjustments = RoutineMapper.toAdjustments(
-                    dao.findAdjustments(activeEntity.id));
-            NextWorkoutSummary nextWorkout = RoutineEngine.nextWorkout(
-                    saved.routine(), adjustments, sessions, today);
-            List<PlannedDay> upcomingDays = RoutineEngine.schedule(
-                    saved.routine(), adjustments, sessions, today, today, today.plusDays(6));
-            AdherenceMetrics adherence = AdherenceMetrics.of(
-                    saved.routine(), adjustments, sessions, today);
-
             return new HomeDashboard(
-                    saved,
-                    nextWorkout,
-                    upcomingDays,
-                    adherence,
+                    null,
+                    null,
+                    Collections.emptyList(),
+                    AdherenceMetrics.NONE,
                     consistency,
                     activeGoal,
                     goalProgress,
@@ -470,7 +474,11 @@ public final class RoutineRepository {
         return database.runInTransaction(() -> {
             List<SavedRoutine> result = new ArrayList<>(entities.size());
             for (RoutineEntity entity : entities) {
-                result.add(toSavedRoutine(entity));
+                try {
+                    result.add(toSavedRoutine(entity));
+                } catch (IllegalArgumentException | DateTimeParseException ignored) {
+                    // Skip corrupt routine row instead of hiding valid routines.
+                }
             }
             return Collections.unmodifiableList(result);
         });

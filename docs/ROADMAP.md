@@ -1272,6 +1272,19 @@ pendente sem marcar ✅) ou de decisão do dono sobre futuras evoluções:
       `status = 'COMPLETED'` de `softDeleteSession`, e remover o `try/catch` de
       `AchievementRepository.computeLongestAdherenceStreak` matam `HistoryRepositoryTest`,
       `TemplateRepositoryTest` e `AchievementRepositoryTest`.
+29. ✅ **Resiliência contra rotinas corrompidas em `RoutineReminderScheduler`, `RoutineRepository` e `RoutineMapper` (14/12/2026):**
+    - `RoutineMapper.toRoutine` valida `entity == null || entity.anchorDate == null` com
+      `IllegalArgumentException` (evitando `NullPointerException` não capturada antes de `LocalDate.parse`).
+    - `RoutineReminderScheduler.refreshSync` isola `IllegalArgumentException | DateTimeParseException`
+      cancelando lembretes obsoletos (`gateway.cancel()`) sem abortar transações de
+      `ActiveSessionRepository.finish`, `HistoryRepository.delete` ou `RoutineRepository.deleteRoutine` (Room **v9**).
+    - `RoutineRepository.readHomeDashboardSync` degrada com segurança apenas o bloco da rotina ativa
+      corrompida preservando `consistency`, `activeGoal`, `goalProgress` e `templateNames` na Home,
+      enquanto `mapRoutinesSync` pula linhas corrompidas sem ocultar rotinas válidas da lista.
+    - **Mutação (5/5 mortas):** remover a guarda `anchorDate == null` em `RoutineMapper.toRoutine`,
+      remover o `try/catch` ou `gateway.cancel()` em `RoutineReminderScheduler.refreshSync`, e
+      remover os catches em `RoutineRepository.readHomeDashboardSync` e `mapRoutinesSync` matam
+      `RoutineMapperTest`, `RoutineReminderSchedulerTest` e `RoutineRepositoryTest`.
 
 Quem for continuar o projeto começa por [`HANDOVER.md`](HANDOVER.md), depois do
 [`AGENTS.md`](../AGENTS.md).

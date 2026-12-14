@@ -33,6 +33,9 @@ public final class RoutineMapper {
     }
 
     public static Routine toRoutine(RoutineEntity entity, List<RoutineSlotEntity> slotEntities) {
+        if (entity == null || entity.anchorDate == null) {
+            throw new IllegalArgumentException("Routine entity or anchorDate is null");
+        }
         List<RoutineSlot> slots = new ArrayList<>(slotEntities == null ? 0 : slotEntities.size());
         if (slotEntities != null) {
             for (RoutineSlotEntity slot : slotEntities) {

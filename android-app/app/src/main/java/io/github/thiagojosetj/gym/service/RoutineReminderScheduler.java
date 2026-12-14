@@ -14,6 +14,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
@@ -136,14 +137,21 @@ public final class RoutineReminderScheduler {
             return;
         }
         RoutineReminderConfig config = RoutineMapper.toReminderConfig(active);
-        Routine routine = RoutineMapper.toRoutine(active, routineDao.findSlots(active.id));
-        List<RoutineAdjustment> adjustments = RoutineMapper.toAdjustments(
-                routineDao.findAdjustments(active.id));
-        List<RoutineSession> sessions = RoutineMapper.toSessions(
-                routineDao.findCompletedRoutineSessions());
+        Routine routine;
+        RoutineReminderPolicy.NextReminder next;
         LocalDateTime now = clock.instant().atZone(zone.get()).toLocalDateTime();
-        RoutineReminderPolicy.NextReminder next = RoutineReminderPolicy.nextReminder(
-                routine, adjustments, sessions, config, now);
+        try {
+            routine = RoutineMapper.toRoutine(active, routineDao.findSlots(active.id));
+            List<RoutineAdjustment> adjustments = RoutineMapper.toAdjustments(
+                    routineDao.findAdjustments(active.id));
+            List<RoutineSession> sessions = RoutineMapper.toSessions(
+                    routineDao.findCompletedRoutineSessions());
+            next = RoutineReminderPolicy.nextReminder(
+                    routine, adjustments, sessions, config, now);
+        } catch (IllegalArgumentException | DateTimeParseException ignored) {
+            gateway.cancel();
+            return;
+        }
         if (next == null) {
             gateway.cancel();
             return;

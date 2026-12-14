@@ -3,12 +3,14 @@ package io.github.thiagojosetj.gym.data.repository;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertThrows;
 
 import org.junit.Test;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 
 import io.github.thiagojosetj.gym.data.local.entity.GoalEntity;
@@ -106,5 +108,16 @@ public class RoutineMapperTest {
         assertEquals(1, adjustments.size());
         assertEquals("adj-valid-skip", adjustments.get(0).id());
         assertEquals(RoutineAdjustment.Kind.SKIP, adjustments.get(0).kind());
+    }
+
+    @Test
+    public void toRoutineRejectsNullAnchorDateWithIllegalArgumentException() {
+        RoutineEntity corrupt = new RoutineEntity();
+        corrupt.id = "r-null-date";
+        corrupt.name = "Sem data";
+        corrupt.anchorDate = null;
+
+        assertThrows(IllegalArgumentException.class,
+                () -> RoutineMapper.toRoutine(corrupt, Collections.emptyList()));
     }
 }

@@ -36,6 +36,7 @@ import io.github.thiagojosetj.gym.domain.library.ExerciseSummary;
 import io.github.thiagojosetj.gym.domain.model.RepRange;
 import io.github.thiagojosetj.gym.domain.model.Weight;
 import io.github.thiagojosetj.gym.domain.model.WeightUnit;
+import io.github.thiagojosetj.gym.domain.routine.AdherenceMetrics;
 import io.github.thiagojosetj.gym.domain.routine.PlannedDay;
 import io.github.thiagojosetj.gym.domain.routine.RoutineAdjustment;
 import io.github.thiagojosetj.gym.domain.routine.RoutineKind;
@@ -302,6 +303,66 @@ public class RoutineRepositoryTest {
         RoutineRepository.HomeDashboard otherDash = LiveDataTestUtil.getOrAwaitValue(
                 app.routines.observeHomeDashboard());
         assertNull(otherDash.activeRoutine());
+    }
+
+    @Test
+    public void corruptActiveRoutinePreservesHomeConsistencyGoalAndTemplates() throws Exception {
+        String pushId = createTemplate("Push Casa");
+        AtomicReference<String> sessionId = new AtomicReference<>();
+        app.activeSessions.startFromTemplate(pushId, sessionId::set, this::fail);
+        completeAndFinish(sessionId.get());
+
+        AtomicReference<String> goalId = new AtomicReference<>();
+        app.goals.saveWeeklyGoal(3, monday, null, goalId::set, this::fail);
+        assertNotNull(goalId.get());
+
+        RoutineEntity corrupt = new RoutineEntity();
+        corrupt.id = "corrupt-home-1";
+        corrupt.ownerUserId = app.users.requireCurrentUserId();
+        corrupt.name = "Corrompida";
+        corrupt.kind = RoutineKind.WEEKLY;
+        corrupt.anchorDate = "bad-date";
+        corrupt.isActive = true;
+        corrupt.createdAt = clock.millis();
+        corrupt.updatedAt = clock.millis();
+        database.routineDao().insertRoutine(corrupt);
+
+        RoutineRepository.HomeDashboard dash = LiveDataTestUtil.getOrAwaitValue(
+                app.routines.observeHomeDashboard());
+        assertNull(dash.activeRoutine());
+        assertNull(dash.nextWorkout());
+        assertEquals(AdherenceMetrics.NONE, dash.adherence());
+        assertEquals(1, dash.consistency().totalSessions());
+        assertNotNull(dash.activeGoal());
+        assertNotNull(dash.goalProgress());
+        assertEquals(1, dash.goalProgress().sessionsInCurrentWeek());
+        assertEquals(3, dash.goalProgress().targetSessionsPerWeek());
+        assertTrue(dash.templateNames().containsKey(pushId));
+    }
+
+    @Test
+    public void corruptRoutineInListIsSkippedWithoutHidingValidRoutines() throws Exception {
+        String pushId = createTemplate("Push Lista");
+        String pullId = createTemplate("Pull Lista");
+        String validId = saveRoutine(null, "Rotina Valida", RoutineKind.WEEKLY, monday,
+                weeklySlotsWithWorkouts(pushId, pullId),
+                new RoutineReminderConfig(false, LocalTime.of(7, 0), 0), false);
+
+        RoutineEntity corrupt = new RoutineEntity();
+        corrupt.id = "corrupt-list-1";
+        corrupt.ownerUserId = app.users.requireCurrentUserId();
+        corrupt.name = "Corrompida Lista";
+        corrupt.kind = RoutineKind.WEEKLY;
+        corrupt.anchorDate = "bad-date";
+        corrupt.isActive = false;
+        corrupt.createdAt = clock.millis();
+        corrupt.updatedAt = clock.millis();
+        database.routineDao().insertRoutine(corrupt);
+
+        List<RoutineRepository.SavedRoutine> list = LiveDataTestUtil.getOrAwaitValue(
+                app.routines.observeRoutines());
+        assertEquals(1, list.size());
+        assertEquals(validId, list.get(0).routine().id());
     }
 
     // ------------------------------------------------------------------ helpers

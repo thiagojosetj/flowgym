@@ -41,6 +41,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import io.github.thiagojosetj.gym.AppContainer;
 import io.github.thiagojosetj.gym.data.local.AppDatabase;
+import io.github.thiagojosetj.gym.data.local.entity.RoutineEntity;
 import io.github.thiagojosetj.gym.domain.library.ExerciseFilter;
 import io.github.thiagojosetj.gym.domain.library.ExerciseSummary;
 import io.github.thiagojosetj.gym.domain.model.RepRange;
@@ -277,6 +278,38 @@ public class RoutineReminderSchedulerTest {
         assertNotNull(nm);
         assertTrue("worker must suppress notification when global reminders switch is OFF",
                 Shadows.shadowOf(nm).getAllNotifications().isEmpty());
+    }
+
+    @Test
+    public void corruptActiveRoutineWithRemindersEnabledCancelsWorkAndDoesNotBlockFinishOrDelete()
+            throws Exception {
+        String pushId = createTemplate(app, "Push Corrompido");
+
+        RoutineEntity corrupt = new RoutineEntity();
+        corrupt.id = "corrupt-sched-1";
+        corrupt.ownerUserId = app.users.requireCurrentUserId();
+        corrupt.name = "Corrompida";
+        corrupt.kind = RoutineKind.WEEKLY;
+        corrupt.anchorDate = "bad-date";
+        corrupt.isActive = true;
+        corrupt.reminderEnabled = true;
+        corrupt.createdAt = clock.millis();
+        corrupt.updatedAt = clock.millis();
+        database.routineDao().insertRoutine(corrupt);
+
+        int cancelsBefore = gateway.cancelCount;
+        app.routineReminders.refreshSync();
+        assertEquals(0, gateway.scheduleCount);
+        assertEquals(cancelsBefore + 1, gateway.cancelCount);
+
+        AtomicReference<String> sessionId = new AtomicReference<>();
+        app.activeSessions.startFromTemplate(pushId, sessionId::set, this::fail);
+        assertNotNull(sessionId.get());
+        completeAndFinish(app, sessionId.get());
+
+        AtomicReference<Boolean> deleted = new AtomicReference<>();
+        app.history.delete(sessionId.get(), deleted::set, this::fail);
+        assertTrue(Boolean.TRUE.equals(deleted.get()));
     }
 
     // ------------------------------------------------------------------ helpers
