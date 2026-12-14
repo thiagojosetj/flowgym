@@ -1,5 +1,7 @@
 package io.github.thiagojosetj.gym.data.repository;
 
+import androidx.annotation.Nullable;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -37,7 +39,7 @@ final class TemplateMapper {
 
     static ExerciseGroup toGroup(TemplateGroupRow row) {
         return new ExerciseGroup(row.id, row.label, row.techniqueId, row.techniqueCode,
-                row.restAfterRoundSeconds, row.position);
+                Math.max(0, row.restAfterRoundSeconds), Math.max(0, row.position));
     }
 
     /**
@@ -93,13 +95,38 @@ final class TemplateMapper {
     }
 
     private static SetPlan toSetPlan(TemplateSetEntity s) {
-        RepRange reps = null;
-        if (s.targetRepsMin != null) {
-            int max = s.targetRepsMax != null ? s.targetRepsMax : s.targetRepsMin;
-            reps = RepRange.between(s.targetRepsMin, max);
+        return new SetPlan(
+                s.id,
+                repRange(s.targetRepsMin, s.targetRepsMax),
+                weight(s.targetWeightGrams),
+                s.targetDurationSeconds,
+                s.restSeconds,
+                s.techniqueId);
+    }
+
+    @Nullable
+    private static Weight weight(@Nullable Long grams) {
+        if (grams == null) {
+            return null;
         }
-        Weight weight = s.targetWeightGrams != null ? Weight.ofGrams(s.targetWeightGrams) : null;
-        return new SetPlan(s.id, reps, weight, s.targetDurationSeconds, s.restSeconds, s.techniqueId);
+        try {
+            return Weight.ofGrams(grams);
+        } catch (IllegalArgumentException ignored) {
+            return null; // a broken row must not stop the editor from opening
+        }
+    }
+
+    @Nullable
+    private static RepRange repRange(@Nullable Integer min, @Nullable Integer max) {
+        if (min == null && max == null) {
+            return null;
+        }
+        int low = min == null ? max : min;
+        int high = max == null ? low : max;
+        if (low < 1 || high > RepRange.MAX_REPS || high < low) {
+            return null; // a broken row must not stop the editor from opening
+        }
+        return RepRange.between(low, high);
     }
 
     /** Children of the aggregate with positions from the draft order. Pure: safe on any thread. */

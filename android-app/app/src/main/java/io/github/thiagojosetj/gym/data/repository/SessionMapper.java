@@ -88,8 +88,8 @@ final class SessionMapper {
                     row.groupLabel == null ? "" : row.groupLabel,
                     row.groupTechniqueId,
                     row.groupTechniqueCode,
-                    row.groupRestAfterRoundSeconds == null ? 0 : row.groupRestAfterRoundSeconds,
-                    row.groupPosition == null ? 0 : row.groupPosition));
+                    row.groupRestAfterRoundSeconds == null ? 0 : Math.max(0, row.groupRestAfterRoundSeconds),
+                    row.groupPosition == null ? 0 : Math.max(0, row.groupPosition)));
         }
         return groups;
     }
@@ -171,7 +171,7 @@ final class SessionMapper {
                     repRange(row.plannedRepsMin, row.plannedRepsMax),
                     weight(row.plannedWeightGrams),
                     row.plannedDurationSeconds,
-                    row.plannedRestSeconds == null ? 0 : row.plannedRestSeconds,
+                    row.plannedRestSeconds == null ? 0 : Math.max(0, row.plannedRestSeconds),
                     new SetValues(weight(row.weightGrams), row.reps, row.repsLeft, row.repsRight,
                             row.durationSeconds),
                     row.status == null ? SetStatus.PENDING : row.status,
@@ -246,7 +246,14 @@ final class SessionMapper {
 
     @Nullable
     private static Weight weight(@Nullable Long grams) {
-        return grams == null ? null : Weight.ofGrams(grams);
+        if (grams == null) {
+            return null;
+        }
+        try {
+            return Weight.ofGrams(grams);
+        } catch (IllegalArgumentException ignored) {
+            return null; // a broken row must not stop the screen from opening
+        }
     }
 
     @Nullable
@@ -256,7 +263,7 @@ final class SessionMapper {
         }
         int low = min == null ? max : min;
         int high = max == null ? low : max;
-        if (low < 1 || high < low) {
+        if (low < 1 || high > RepRange.MAX_REPS || high < low) {
             return null; // a broken row must not stop the screen from opening
         }
         return RepRange.between(low, high);

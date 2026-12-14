@@ -1238,6 +1238,24 @@ pendente sem marcar ✅) ou de decisão do dono sobre futuras evoluções:
       remover a guarda `reminderTime != null` ou o limite superior `MAX_REMINDER_LEAD_MINUTES` em
       `toReminderConfig`, e remover os catches de invariante em `toWeeklyGoal` e `toAdjustments` matam
       `ActiveSessionRepositoryTest` e `RoutineMapperTest`.
+27. ✅ **Resiliência de `SessionMapper`/`TemplateMapper` contra linhas corrompidas e paridade de carga no backend (14/12/2026):**
+    - `SessionMapper.weight` e `TemplateMapper.weight` tratam `IllegalArgumentException` de
+      `Weight.ofGrams` devolvendo `null` (em vez de travar o treino ativo, histórico, progresso,
+      recordes, conquistas ou editor de modelos quando uma linha em disco excede `±Weight.MAX_ABS_GRAMS`),
+      enquanto cargas negativas de assistência dentro da faixa (`±1.000.000 g`) seguem preservadas.
+    - `TemplateMapper.repRange` e `SessionMapper.repRange` alinham o mapeamento seguro de
+      `RepRange` (`1..RepRange.MAX_REPS` com `min <= max`, aceitando também `targetRepsMin == null`
+      com `targetRepsMax != null`), e ambos os mappers limitam descansos e posições negativas com
+      `Math.max(0, ...)` sem alterar Room (**v9**).
+    - `SharingService.sanitizeTemplate` no backend passa a rejeitar `targetWeightGrams` fora de
+      `[-1_000_000L, +1_000_000L]` com `400 INVALID_SHARE_PAYLOAD`, alinhando a validação do servidor
+      ao limite `Weight.MAX_ABS_GRAMS` do app Android sem alterar o contrato `api/openapi.yaml` nem
+      o esquema Flyway (**V3**).
+    - **Mutação (5/5 mortas):** remover `try/catch` em `SessionMapper.weight` e
+      `TemplateMapper.weight`, remover a guarda de faixa em `TemplateMapper.repRange`, ignorar
+      `targetRepsMax` quando `targetRepsMin == null`, e afrouxar `targetWeightGrams > 1_000_000L`
+      em `SharingService.sanitizeTemplate` matam `SessionAndTemplateMapperTest` e
+      `SharingHardeningIntegrationTest`.
 
 Quem for continuar o projeto começa por [`HANDOVER.md`](HANDOVER.md), depois do
 [`AGENTS.md`](../AGENTS.md).

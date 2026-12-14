@@ -45,6 +45,7 @@ public class SharingService {
 
     private static final Logger log = LoggerFactory.getLogger(SharingService.class);
     private static final int MAX_CODE_GENERATION_ATTEMPTS = 5;
+    private static final long MAX_SHARE_WEIGHT_GRAMS = 1_000_000L;
     private static final Set<String> VALID_TRACKING_TYPES = Set.of(
             "WEIGHT_REPS", "BODYWEIGHT_REPS", "REPS_ONLY", "DURATION", "WEIGHT_DURATION");
     private static final Set<String> VALID_LOAD_BASES = Set.of("TOTAL", "PER_IMPLEMENT");
@@ -295,6 +296,11 @@ public class SharingService {
             for (SharedSetDto s : ex.sets()) {
                 if (s.targetRepsMin() != null && s.targetRepsMax() != null && s.targetRepsMin() > s.targetRepsMax()) {
                     throw invalidPayload("Set targetRepsMin must be <= targetRepsMax.");
+                }
+                if (s.targetWeightGrams() != null
+                        && (s.targetWeightGrams() < -MAX_SHARE_WEIGHT_GRAMS
+                                || s.targetWeightGrams() > MAX_SHARE_WEIGHT_GRAMS)) {
+                    throw invalidPayload("Set targetWeightGrams must be within ±1,000,000 g.");
                 }
                 sets.add(new SharedSetDto(
                         s.position(),

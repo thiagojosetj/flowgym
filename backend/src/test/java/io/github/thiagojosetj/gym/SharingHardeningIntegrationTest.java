@@ -187,6 +187,37 @@ class SharingHardeningIntegrationTest extends IntegrationTestSupport {
                 .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
     }
 
+    @Test
+    void rejectsTargetWeightGramsExceedingAndroidDomainBoundWhileAcceptingBoundary() throws Exception {
+        String token = registerAndGetToken("share-weight-bound@flowgym.example");
+
+        mockMvc.perform(post("/api/v1/shares")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "kind", "WORKOUT_TEMPLATE",
+                                "includePlannedWeights", true,
+                                "template", assistedTemplate(
+                                        UUID.randomUUID().toString(),
+                                        "Acima de 1t",
+                                        1_000_001L)))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_SHARE_PAYLOAD"));
+
+        mockMvc.perform(post("/api/v1/shares")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "kind", "WORKOUT_TEMPLATE",
+                                "includePlannedWeights", true,
+                                "template", assistedTemplate(
+                                        UUID.randomUUID().toString(),
+                                        "Limite exato 1t",
+                                        1_000_000L)))))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.code").isNotEmpty());
+    }
+
     private static Map<String, Object> assistedTemplate(
             String sourceTemplateId, String name, long targetWeightGrams) {
         Map<String, Object> tpl = sampleTemplate(sourceTemplateId, name, "Assistida", null);
