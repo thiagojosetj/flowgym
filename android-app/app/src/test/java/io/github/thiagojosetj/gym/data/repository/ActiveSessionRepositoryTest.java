@@ -639,4 +639,35 @@ public class ActiveSessionRepositoryTest {
     private void fail(Throwable error) {
         throw new AssertionError(error);
     }
+
+    @Test
+    public void removingASetClearsRestTimerOwnedByOneOfItsDropSegments() throws Exception {
+        String templateId = createTemplate("Push A", "Supino reto com barra");
+        String sessionId = start(templateId);
+
+        ActiveSession initial = loadSession(sessionId);
+        SessionExercise exercise = initial.exercises().get(0);
+        String set0Id = exercise.sets().get(0).id();
+
+        AtomicReference<Boolean> segmentAdded = new AtomicReference<>(false);
+        app.activeSessions.addSegment(sessionId, set0Id, () -> segmentAdded.set(true), this::fail);
+        assertTrue(segmentAdded.get());
+
+        ActiveSession withSegment = loadSession(sessionId);
+        String segmentId = withSegment.exercises().get(0).sets().get(0).segments().get(0).id();
+
+        confirm(sessionId, set0Id, new SetValues(kg(60), 10, null, null, null));
+        confirm(sessionId, segmentId, new SetValues(kg(40), 8, null, null, null));
+
+        ActiveSession resting = loadSession(sessionId);
+        assertEquals(segmentId, resting.header().restSetLogId());
+        assertNotNull(resting.header().restEndsAt());
+
+        removeSet(sessionId, exercise.id(), set0Id);
+
+        ActiveSession afterRemove = loadSession(sessionId);
+        assertNull("Removing the parent set must clear rest owned by its drop segment",
+                afterRemove.header().restSetLogId());
+        assertNull(afterRemove.header().restEndsAt());
+    }
 }

@@ -40,7 +40,11 @@ public final class RoutineReminderWorker extends Worker {
     @NonNull
     @Override
     public Result doWork() {
-        AppContainer container = ((GymApplication) getApplicationContext()).container();
+        Context appContext = getApplicationContext();
+        if (!(appContext instanceof GymApplication gymApp)) {
+            return Result.failure();
+        }
+        AppContainer container = gymApp.container();
         String routineId = getInputData().getString(RoutineReminderScheduler.KEY_ROUTINE_ID);
         String workoutDateIso = getInputData().getString(RoutineReminderScheduler.KEY_WORKOUT_DATE);
         LocalDate targetDate = parseDate(workoutDateIso);
@@ -55,19 +59,23 @@ public final class RoutineReminderWorker extends Worker {
                 && targetDate != null) {
             LocalDate today = Today.of(container.clock, container.zone);
             if (targetDate.equals(today)) {
-                Routine routine = RoutineMapper.toRoutine(active, routineDao.findSlots(active.id));
-                List<RoutineAdjustment> adjustments = RoutineMapper.toAdjustments(
-                        routineDao.findAdjustments(active.id));
-                List<RoutineSession> sessions = RoutineMapper.toSessions(
-                        routineDao.findCompletedRoutineSessions());
-                PlannedDay todayPlan = RoutineEngine.dayAt(
-                        routine, adjustments, sessions, today, today);
-                if (todayPlan.isWorkoutDay() && todayPlan.status() == PlannedDay.DayStatus.PENDING) {
-                    RoutineReminderConfig config = RoutineMapper.toReminderConfig(active);
-                    String title = resolveTitle(container, todayPlan,
-                            getInputData().getString(RoutineReminderScheduler.KEY_SLOT_LABEL));
-                    RoutineReminderNotifications.show(
-                            getApplicationContext(), title, config.reminderTime());
+                try {
+                    Routine routine = RoutineMapper.toRoutine(active, routineDao.findSlots(active.id));
+                    List<RoutineAdjustment> adjustments = RoutineMapper.toAdjustments(
+                            routineDao.findAdjustments(active.id));
+                    List<RoutineSession> sessions = RoutineMapper.toSessions(
+                            routineDao.findCompletedRoutineSessions());
+                    PlannedDay todayPlan = RoutineEngine.dayAt(
+                            routine, adjustments, sessions, today, today);
+                    if (todayPlan.isWorkoutDay() && todayPlan.status() == PlannedDay.DayStatus.PENDING) {
+                        RoutineReminderConfig config = RoutineMapper.toReminderConfig(active);
+                        String title = resolveTitle(container, todayPlan,
+                                getInputData().getString(RoutineReminderScheduler.KEY_SLOT_LABEL));
+                        RoutineReminderNotifications.show(
+                                appContext, title, config.reminderTime());
+                    }
+                } catch (RuntimeException ignored) {
+                    // Do not trap WorkManager in a retry/crash loop on a corrupt routine row.
                 }
             }
         }

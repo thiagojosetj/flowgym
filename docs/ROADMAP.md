@@ -1224,6 +1224,20 @@ pendente sem marcar ✅) ou de decisão do dono sobre futuras evoluções:
       remover a varredura de espaços antes da fórmula em `neutralizeFormula`, reverter `KEY_REST_SOUND`
       para `Boolean.parseBoolean`, e remover a faixa em `setDefaultRestSeconds` matam
       `BodyMeasurementCsvExporterTest`, `WorkoutHistoryCsvExporterTest` e `SettingsRepositoryTest`.
+26. ✅ **Limpeza de descanso em *drop-set* (`ActiveSessionRepository`) e resiliência de `RoutineMapper`/`RoutineReminderWorker` (14/12/2026):**
+    - `ActiveSessionRepository.removeSet` passa a verificar antes do `DELETE` em cascata se o
+      descanso ativo (`restSetLogId`) pertence a um dos segmentos de *drop-set* da série removida
+      (`dao.findSegmentIds`), limpando o cronômetro de descanso em vez de deixá-lo órfão no Room (**v9**).
+    - `RoutineMapper` protege `toReminderConfig` contra `reminderTime == null` e limita
+      `reminderLeadMinutes` a `[0, RoutineRules.MAX_REMINDER_LEAD_MINUTES]`, faz `toWeeklyGoal`
+      retornar `null` em linhas corrompidas sem derrubar o painel da Home, e faz `toAdjustments`
+      pular ajustes inválidos mantendo os válidos.
+    - `RoutineReminderWorker.doWork` verifica `getApplicationContext() instanceof GymApplication` e
+      protege a avaliação de lembretes contra linhas corrompidas sem prender o WorkManager em *crash loop*.
+    - **Mutação (5/5 mortas):** remover a checagem de segmentos em `ActiveSessionRepository.removeSet`,
+      remover a guarda `reminderTime != null` ou o limite superior `MAX_REMINDER_LEAD_MINUTES` em
+      `toReminderConfig`, e remover os catches de invariante em `toWeeklyGoal` e `toAdjustments` matam
+      `ActiveSessionRepositoryTest` e `RoutineMapperTest`.
 
 Quem for continuar o projeto começa por [`HANDOVER.md`](HANDOVER.md), depois do
 [`AGENTS.md`](../AGENTS.md).

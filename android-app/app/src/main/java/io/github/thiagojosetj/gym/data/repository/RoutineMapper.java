@@ -17,6 +17,7 @@ import io.github.thiagojosetj.gym.data.local.row.RoutineSessionRow;
 import io.github.thiagojosetj.gym.domain.routine.Routine;
 import io.github.thiagojosetj.gym.domain.routine.RoutineAdjustment;
 import io.github.thiagojosetj.gym.domain.routine.RoutineReminderConfig;
+import io.github.thiagojosetj.gym.domain.routine.RoutineRules;
 import io.github.thiagojosetj.gym.domain.routine.RoutineSession;
 import io.github.thiagojosetj.gym.domain.routine.RoutineSlot;
 import io.github.thiagojosetj.gym.domain.routine.WeeklyGoal;
@@ -51,13 +52,16 @@ public final class RoutineMapper {
     }
 
     public static RoutineReminderConfig toReminderConfig(RoutineEntity entity) {
-        LocalTime time;
-        try {
-            time = LocalTime.parse(entity.reminderTime);
-        } catch (DateTimeParseException e) {
-            time = DEFAULT_REMINDER_TIME;
+        LocalTime time = DEFAULT_REMINDER_TIME;
+        if (entity.reminderTime != null) {
+            try {
+                time = LocalTime.parse(entity.reminderTime);
+            } catch (DateTimeParseException ignored) {
+                time = DEFAULT_REMINDER_TIME;
+            }
         }
-        int lead = Math.max(0, entity.reminderLeadMinutes);
+        int lead = Math.min(RoutineRules.MAX_REMINDER_LEAD_MINUTES,
+                Math.max(0, entity.reminderLeadMinutes));
         return new RoutineReminderConfig(entity.reminderEnabled, time, lead);
     }
 
@@ -67,18 +71,25 @@ public final class RoutineMapper {
         }
         List<RoutineAdjustment> result = new ArrayList<>(rows.size());
         for (RoutineAdjustmentEntity row : rows) {
+            if (row == null || row.kind == null) {
+                continue;
+            }
             LocalDate effectiveDate = parseDateOrNull(row.effectiveDate);
             if (effectiveDate == null) {
                 continue;
             }
-            result.add(new RoutineAdjustment(
-                    row.id,
-                    row.kind,
-                    effectiveDate,
-                    row.days,
-                    row.templateId,
-                    row.sessionId,
-                    row.createdAt));
+            try {
+                result.add(new RoutineAdjustment(
+                        row.id,
+                        row.kind,
+                        effectiveDate,
+                        row.days,
+                        row.templateId,
+                        row.sessionId,
+                        row.createdAt));
+            } catch (IllegalArgumentException ignored) {
+                // Skip corrupt persisted adjustment instead of crashing the schedule.
+            }
         }
         return Collections.unmodifiableList(result);
     }
@@ -110,11 +121,19 @@ public final class RoutineMapper {
         if (entity == null) {
             return null;
         }
-        return new WeeklyGoal(
-                entity.id,
-                entity.target,
-                LocalDate.parse(entity.startsOn),
-                parseDateOrNull(entity.endsOn));
+        LocalDate startsOn = parseDateOrNull(entity.startsOn);
+        if (startsOn == null) {
+            return null;
+        }
+        try {
+            return new WeeklyGoal(
+                    entity.id,
+                    entity.target,
+                    startsOn,
+                    parseDateOrNull(entity.endsOn));
+        } catch (IllegalArgumentException ignored) {
+            return null;
+        }
     }
 
     @Nullable

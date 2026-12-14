@@ -483,9 +483,12 @@ public final class ActiveSessionRepository {
             if (set == null || set.parentSetId != null) {
                 return;
             }
+            boolean restWasOnThisSet = setLogId.equals(session.restSetLogId)
+                    || (session.restSetLogId != null
+                        && dao.findSegmentIds(setLogId).contains(session.restSetLogId));
             dao.deleteSet(setLogId);
             dao.shiftSetsAfter(sessionExerciseId, set.position);
-            if (setLogId.equals(session.restSetLogId)) {
+            if (restWasOnThisSet) {
                 clearRest(session);
             }
         }, onDone, onError);
