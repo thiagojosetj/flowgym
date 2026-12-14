@@ -670,4 +670,67 @@ public class ActiveSessionRepositoryTest {
                 afterRemove.header().restSetLogId());
         assertNull(afterRemove.header().restEndsAt());
     }
+
+    @Test
+    public void activeSessionWritesCannotMutateSetsOrNotesOfFinishedOrDiscardedSessions()
+            throws Exception {
+        String templateId = createTemplate("Push Imutavel", "Supino reto com barra");
+        String finishedId = start(templateId);
+        ActiveSession finishedBefore = loadSession(finishedId);
+        String finishedExId = finishedBefore.exercises().get(0).id();
+        String finishedSet0 = finishedBefore.exercises().get(0).sets().get(0).id();
+        String finishedSet1 = finishedBefore.exercises().get(0).sets().get(1).id();
+        confirm(finishedId, finishedSet0, new SetValues(kg(40), 10, null, null, null));
+        finish(finishedId);
+
+        clock.advanceMinutes(10);
+        String discardedId = start(templateId);
+        String discardedSet0 = loadSession(discardedId).exercises().get(0).sets().get(0).id();
+        AtomicReference<Boolean> discarded = new AtomicReference<>(false);
+        app.activeSessions.discard(discardedId, () -> discarded.set(true), this::fail);
+        assertTrue(discarded.get());
+
+        clock.advanceMinutes(10);
+        String activeId = start(templateId);
+
+        // Late draft flush targeting the discarded session's PENDING set must be ignored in SQL.
+        app.activeSessions.saveTypedValues(discardedSet0, new SetValues(kg(99), 9, null, null, null));
+        LoggedSet discardedAfter = loadSession(discardedId).exercises().get(0).sets().get(0);
+        assertNull(discardedAfter.values().weight());
+        assertNull(discardedAfter.values().reps());
+
+        // Attempting writes through active session activeId using finished session's IDs must not touch finishedId.
+        AtomicReference<Boolean> unconfirmed = new AtomicReference<>(false);
+        app.activeSessions.unconfirmSet(activeId, finishedSet0, () -> unconfirmed.set(true), this::fail);
+        assertTrue(unconfirmed.get());
+
+        AtomicReference<Boolean> noteSetDone = new AtomicReference<>(false);
+        app.activeSessions.setSetNotes(activeId, finishedSet0, "alterado",
+                () -> noteSetDone.set(true), this::fail);
+        assertTrue(noteSetDone.get());
+
+        AtomicReference<Boolean> noteExDone = new AtomicReference<>(false);
+        app.activeSessions.setExerciseNotes(activeId, finishedExId, "alterado",
+                () -> noteExDone.set(true), this::fail);
+        assertTrue(noteExDone.get());
+
+        removeSet(activeId, finishedExId, finishedSet0);
+
+        AtomicReference<Throwable> crossConfirmError = new AtomicReference<>();
+        app.activeSessions.confirmSet(activeId, finishedSet1,
+                new SetValues(kg(99), 9, null, null, null),
+                () -> { }, crossConfirmError::set);
+        assertNotNull("confirmSet must reject a set belonging to another session", crossConfirmError.get());
+
+        ActiveSession finishedAfter = loadSession(finishedId);
+        assertEquals(1, finishedAfter.completedSets());
+        assertEquals(3, finishedAfter.exercises().get(0).sets().size());
+        LoggedSet intactSet0 = finishedAfter.exercises().get(0).sets().get(0);
+        assertEquals(SetStatus.COMPLETED, intactSet0.status());
+        assertEquals(kg(40), intactSet0.values().weight());
+        assertEquals(Integer.valueOf(10), intactSet0.values().reps());
+        assertNull(intactSet0.notes());
+        assertNull(finishedAfter.exercises().get(0).notes());
+        assertEquals(SetStatus.SKIPPED, finishedAfter.exercises().get(0).sets().get(1).status());
+    }
 }

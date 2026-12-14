@@ -13,7 +13,9 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2Error;
 import org.springframework.security.oauth2.core.OAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
@@ -33,6 +35,7 @@ import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
 import java.time.Clock;
+import java.util.UUID;
 
 @Configuration
 public class SecurityConfig {
@@ -56,9 +59,28 @@ public class SecurityConfig {
                 .build();
         JwtTimestampValidator timestampValidator = new JwtTimestampValidator();
         timestampValidator.setClock(clock);
+        OAuth2TokenValidator<Jwt> claimsValidator = jwt -> {
+            if (jwt.getExpiresAt() == null) {
+                return OAuth2TokenValidatorResult.failure(
+                        new OAuth2Error("invalid_token", "Access token missing exp claim", null));
+            }
+            String subject = jwt.getSubject();
+            if (subject == null || subject.isBlank()) {
+                return OAuth2TokenValidatorResult.failure(
+                        new OAuth2Error("invalid_token", "Access token missing sub claim", null));
+            }
+            try {
+                UUID.fromString(subject);
+            } catch (IllegalArgumentException ex) {
+                return OAuth2TokenValidatorResult.failure(
+                        new OAuth2Error("invalid_token", "Access token sub must be a UUID", null));
+            }
+            return OAuth2TokenValidatorResult.success();
+        };
         OAuth2TokenValidator<Jwt> validator = new DelegatingOAuth2TokenValidator<>(
                 timestampValidator,
-                new JwtIssuerValidator(properties.jwtIssuer()));
+                new JwtIssuerValidator(properties.jwtIssuer()),
+                claimsValidator);
         decoder.setJwtValidator(validator);
         return decoder;
     }

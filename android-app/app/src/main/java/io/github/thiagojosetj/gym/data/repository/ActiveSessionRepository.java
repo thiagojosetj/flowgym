@@ -410,11 +410,11 @@ public final class ActiveSessionRepository {
     public void confirmSet(String sessionId, String setLogId, SetValues values, Runnable onDone,
                            Consumer<Throwable> onError) {
         write(sessionId, (session, now) -> {
-            SetLogEntity set = dao.findSet(setLogId);
+            SetLogEntity set = dao.findSetInSession(sessionId, setLogId);
             if (set == null) {
                 throw new IllegalStateException("Set not found: " + setLogId);
             }
-            dao.completeSet(setLogId, grams(values), values.reps(), values.repsLeft(),
+            dao.completeSet(sessionId, setLogId, grams(values), values.reps(), values.repsLeft(),
                     values.repsRight(), values.durationSeconds(), now);
             startRest(session, set, now);
         }, onDone, onError);
@@ -423,11 +423,11 @@ public final class ActiveSessionRepository {
     /** Undoes a confirmation. The typed values stay; the rest of that set is cleared. */
     public void unconfirmSet(String sessionId, String setLogId, Runnable onDone, Consumer<Throwable> onError) {
         write(sessionId, (session, now) -> {
-            dao.uncompleteSet(setLogId);
+            dao.uncompleteSet(sessionId, setLogId);
             // The drops go back with their set: a drop is part of it (ADR-0037), and a drop left
             // marked as performed under a set that is not would count for nothing while the
             // database said it happened (found in review, 03/10/2026).
-            dao.uncompleteSegmentsOf(setLogId);
+            dao.uncompleteSegmentsOf(sessionId, setLogId);
             boolean restWasOnThisSet = setLogId.equals(session.restSetLogId)
                     || (session.restSetLogId != null
                         && dao.findSegmentIds(setLogId).contains(session.restSetLogId));
@@ -477,16 +477,17 @@ public final class ActiveSessionRepository {
             if (dao.countSets(sessionExerciseId) <= 1) {
                 return;
             }
-            SetLogEntity set = dao.findSet(setLogId);
+            SetLogEntity set = dao.findSetInSession(sessionId, setLogId);
             // A segment is removed with removeSegment. Getting here with one would shift the SETS
             // after its position, and that position only orders it among its own siblings.
-            if (set == null || set.parentSetId != null) {
+            if (set == null || set.parentSetId != null
+                    || !sessionExerciseId.equals(set.sessionExerciseId)) {
                 return;
             }
             boolean restWasOnThisSet = setLogId.equals(session.restSetLogId)
                     || (session.restSetLogId != null
                         && dao.findSegmentIds(setLogId).contains(session.restSetLogId));
-            dao.deleteSet(setLogId);
+            dao.deleteSet(sessionId, setLogId);
             dao.shiftSetsAfter(sessionExerciseId, set.position);
             if (restWasOnThisSet) {
                 clearRest(session);
@@ -516,7 +517,7 @@ public final class ActiveSessionRepository {
     public void addSegment(String sessionId, String setLogId, Runnable onDone,
                            Consumer<Throwable> onError) {
         write(sessionId, (session, now) -> {
-            SetLogEntity parent = dao.findSet(setLogId);
+            SetLogEntity parent = dao.findSetInSession(sessionId, setLogId);
             if (parent == null || parent.parentSetId != null) {
                 return; // unknown, or already a segment
             }
@@ -539,11 +540,11 @@ public final class ActiveSessionRepository {
     public void removeSegment(String sessionId, String setLogId, Runnable onDone,
                               Consumer<Throwable> onError) {
         write(sessionId, (session, now) -> {
-            SetLogEntity segment = dao.findSet(setLogId);
+            SetLogEntity segment = dao.findSetInSession(sessionId, setLogId);
             if (segment == null || segment.parentSetId == null) {
                 return; // unknown, or a set
             }
-            dao.deleteSet(setLogId);
+            dao.deleteSet(sessionId, setLogId);
             dao.shiftSegmentsAfter(segment.parentSetId, segment.position);
             // rest_set_log_id has no foreign key: whoever deletes a row it may point at clears it.
             if (setLogId.equals(session.restSetLogId)) {
@@ -554,17 +555,20 @@ public final class ActiveSessionRepository {
 
     public void setSetTechnique(String sessionId, String setLogId, @Nullable String techniqueId,
                                 Runnable onDone, Consumer<Throwable> onError) {
-        write(sessionId, (session, now) -> dao.updateSetTechnique(setLogId, techniqueId), onDone, onError);
+        write(sessionId, (session, now) -> dao.updateSetTechnique(sessionId, setLogId, techniqueId),
+                onDone, onError);
     }
 
     public void setSetNotes(String sessionId, String setLogId, @Nullable String notes, Runnable onDone,
                             Consumer<Throwable> onError) {
-        write(sessionId, (session, now) -> dao.updateSetNotes(setLogId, notes), onDone, onError);
+        write(sessionId, (session, now) -> dao.updateSetNotes(sessionId, setLogId, notes),
+                onDone, onError);
     }
 
     public void setExerciseNotes(String sessionId, String sessionExerciseId, @Nullable String notes,
                                  Runnable onDone, Consumer<Throwable> onError) {
-        write(sessionId, (session, now) -> dao.updateExerciseNotes(sessionExerciseId, notes), onDone, onError);
+        write(sessionId, (session, now) -> dao.updateExerciseNotes(sessionId, sessionExerciseId, notes),
+                onDone, onError);
     }
 
     // ------------------------------------------------------------------ rest

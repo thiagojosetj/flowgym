@@ -1,9 +1,15 @@
 package io.github.thiagojosetj.gym;
 
+import io.github.thiagojosetj.gym.identity.application.AuthProperties;
 import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
+import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jwt.JwsHeader;
+import org.springframework.security.oauth2.jwt.JwtClaimsSet;
+import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import tools.jackson.databind.ObjectMapper;
@@ -32,6 +38,12 @@ class WebHardeningIntegrationTest extends IntegrationTestSupport {
 
     @Autowired
     private ObjectMapper objectMapper;
+
+    @Autowired
+    private JwtEncoder jwtEncoder;
+
+    @Autowired
+    private AuthProperties authProperties;
 
     @Test
     void mapsMalformedClientRequestsToExact4xxProblemDetailsInsteadOf500() throws Exception {
@@ -118,6 +130,38 @@ class WebHardeningIntegrationTest extends IntegrationTestSupport {
                         .content(equalBody))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.code").isNotEmpty());
+    }
+
+    @Test
+    void rejectsAccessTokensMissingExpOrWithNonUuidSubjectWith401() throws Exception {
+        JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
+
+        String missingExpToken = jwtEncoder.encode(JwtEncoderParameters.from(
+                header,
+                JwtClaimsSet.builder()
+                        .issuer(authProperties.jwtIssuer())
+                        .subject(UUID.randomUUID().toString())
+                        .issuedAt(testClock.instant())
+                        .build()))
+                .getTokenValue();
+
+        mockMvc.perform(get("/api/v1/me")
+                        .header("Authorization", "Bearer " + missingExpToken))
+                .andExpect(status().isUnauthorized());
+
+        String nonUuidSubjectToken = jwtEncoder.encode(JwtEncoderParameters.from(
+                header,
+                JwtClaimsSet.builder()
+                        .issuer(authProperties.jwtIssuer())
+                        .subject("not-a-uuid")
+                        .issuedAt(testClock.instant())
+                        .expiresAt(testClock.instant().plusSeconds(300))
+                        .build()))
+                .getTokenValue();
+
+        mockMvc.perform(get("/api/v1/me")
+                        .header("Authorization", "Bearer " + nonUuidSubjectToken))
+                .andExpect(status().isUnauthorized());
     }
 
     private String registerAndGetToken(String email) throws Exception {

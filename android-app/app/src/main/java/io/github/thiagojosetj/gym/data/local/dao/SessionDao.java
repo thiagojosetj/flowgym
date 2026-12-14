@@ -213,9 +213,17 @@ public interface SessionDao {
             + " ORDER BY started_at DESC LIMIT 1")
     SessionPauseEntity findOpenPause(String sessionId);
 
+    String IN_SESSION_EXERCISE_SQL = "session_exercise_id IN ("
+            + "SELECT id FROM session_exercise WHERE session_id = :sessionId)";
+
     @Nullable
     @Query("SELECT * FROM set_log WHERE id = :setId")
     SetLogEntity findSet(String setId);
+
+    @Nullable
+    @Query("SELECT sl.* FROM set_log sl JOIN session_exercise se ON se.id = sl.session_exercise_id"
+            + " WHERE sl.id = :setId AND se.session_id = :sessionId")
+    SetLogEntity findSetInSession(String sessionId, String setId);
 
     /** The group a session exercise is in, or null when it stands alone. */
     @Nullable
@@ -372,8 +380,8 @@ public interface SessionDao {
     @Update
     void updateSet(SetLogEntity set);
 
-    @Query("DELETE FROM set_log WHERE id = :setId")
-    void deleteSet(String setId);
+    @Query("DELETE FROM set_log WHERE id = :setId AND " + IN_SESSION_EXERCISE_SQL)
+    void deleteSet(String sessionId, String setId);
 
     /** Closes the gap left by a removed set so positions stay 0..n-1. */
     @Query("UPDATE set_log SET position = position - 1 WHERE session_exercise_id = :sessionExerciseId"
@@ -390,27 +398,33 @@ public interface SessionDao {
     void shiftSegmentsAfter(String parentSetId, int removedPosition);
 
     /**
-     * Saves what the user typed without confirming it. The {@code status = 'PENDING'} clause is the
-     * guard that matters: a write that lands after the user confirmed the set is a no-op in SQL, not
-     * merely by luck of thread ordering.
+     * Saves what the user typed without confirming it. The {@code status = 'PENDING'} and active
+     * session clauses keep a late write from ever modifying a finished, discarded, or foreign
+     * session in SQL, not merely by luck of thread ordering.
      */
     @Query("UPDATE set_log SET weight_g = :weightGrams, reps = :reps, reps_left = :repsLeft,"
             + " reps_right = :repsRight, duration_s = :durationSeconds"
-            + " WHERE id = :setId AND status = 'PENDING'")
+            + " WHERE id = :setId AND status = 'PENDING'"
+            + " AND session_exercise_id IN ("
+            + "     SELECT se.id FROM session_exercise se"
+            + "     JOIN workout_session s ON s.id = se.session_id"
+            + "     WHERE s.status = 'ACTIVE' AND " + MINE_SQL + ")")
     int updateTypedValues(String setId, @Nullable Long weightGrams, @Nullable Integer reps,
                           @Nullable Integer repsLeft, @Nullable Integer repsRight,
                           @Nullable Integer durationSeconds);
 
     @Query("UPDATE set_log SET weight_g = :weightGrams, reps = :reps, reps_left = :repsLeft,"
             + " reps_right = :repsRight, duration_s = :durationSeconds, status = 'COMPLETED',"
-            + " completed_at = :completedAt WHERE id = :setId")
-    int completeSet(String setId, @Nullable Long weightGrams, @Nullable Integer reps,
-                    @Nullable Integer repsLeft, @Nullable Integer repsRight,
-                    @Nullable Integer durationSeconds, long completedAt);
+            + " completed_at = :completedAt WHERE id = :setId AND " + IN_SESSION_EXERCISE_SQL)
+    int completeSet(String sessionId, String setId, @Nullable Long weightGrams,
+                    @Nullable Integer reps, @Nullable Integer repsLeft,
+                    @Nullable Integer repsRight, @Nullable Integer durationSeconds,
+                    long completedAt);
 
     /** Undo: the values typed stay, the set goes back to "not performed". */
-    @Query("UPDATE set_log SET status = 'PENDING', completed_at = NULL WHERE id = :setId")
-    int uncompleteSet(String setId);
+    @Query("UPDATE set_log SET status = 'PENDING', completed_at = NULL WHERE id = :setId AND "
+            + IN_SESSION_EXERCISE_SQL)
+    int uncompleteSet(String sessionId, String setId);
 
     /**
      * Removes a finished session from the history. Soft: the row stays so the removal can be
@@ -455,8 +469,9 @@ public interface SessionDao {
      * total ignores them.
      */
     @Query("UPDATE set_log SET status = 'PENDING', completed_at = NULL"
-            + " WHERE parent_set_id = :parentSetId AND status = 'COMPLETED'")
-    int uncompleteSegmentsOf(String parentSetId);
+            + " WHERE parent_set_id = :parentSetId AND status = 'COMPLETED' AND "
+            + IN_SESSION_EXERCISE_SQL)
+    int uncompleteSegmentsOf(String sessionId, String parentSetId);
 
     /** Ids of the drops of a set, used to find out whether one of them owns the running rest. */
     @Query("SELECT id FROM set_log WHERE parent_set_id = :parentSetId")
@@ -469,11 +484,12 @@ public interface SessionDao {
     @Query("UPDATE set_log SET status = 'SKIPPED', completed_at = NULL WHERE id IN (:setIds)")
     int skipSets(List<String> setIds);
 
-    @Query("UPDATE set_log SET technique_id = :techniqueId WHERE id = :setId")
-    int updateSetTechnique(String setId, @Nullable String techniqueId);
+    @Query("UPDATE set_log SET technique_id = :techniqueId WHERE id = :setId AND "
+            + IN_SESSION_EXERCISE_SQL)
+    int updateSetTechnique(String sessionId, String setId, @Nullable String techniqueId);
 
-    @Query("UPDATE set_log SET notes = :notes WHERE id = :setId")
-    int updateSetNotes(String setId, @Nullable String notes);
+    @Query("UPDATE set_log SET notes = :notes WHERE id = :setId AND " + IN_SESSION_EXERCISE_SQL)
+    int updateSetNotes(String sessionId, String setId, @Nullable String notes);
 
     /** Sum of the pauses that already ended - what the cached total_paused_ms should be. */
     @Query("SELECT COALESCE(SUM(ended_at - started_at), 0) FROM session_pause"
@@ -486,6 +502,7 @@ public interface SessionDao {
     @Query("UPDATE session_pause SET ended_at = :endedAt WHERE session_id = :sessionId AND ended_at IS NULL")
     int closeOpenPauses(String sessionId, long endedAt);
 
-    @Query("UPDATE session_exercise SET notes = :notes WHERE id = :sessionExerciseId")
-    void updateExerciseNotes(String sessionExerciseId, @Nullable String notes);
+    @Query("UPDATE session_exercise SET notes = :notes"
+            + " WHERE id = :sessionExerciseId AND session_id = :sessionId")
+    void updateExerciseNotes(String sessionId, String sessionExerciseId, @Nullable String notes);
 }

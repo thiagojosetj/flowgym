@@ -1297,6 +1297,21 @@ pendente sem marcar ✅) ou de decisão do dono sobre futuras evoluções:
       `grams > Weight.MAX_ABS_GRAMS` em `BodyMeasurementRepository.toHistory`, e remover a checagem de
       `exp`, `instanceof String` em `email`, ou `Boolean.TRUE.equals(claims.get("email_verified"))` em
       `NimbusGoogleIdTokenVerifier` matam `BodyMeasurementRepositoryTest` e `NimbusGoogleIdTokenVerifierTest`.
+31. ✅ **Imutabilidade do histórico na camada SQL (`SessionDao`/`ActiveSessionRepository`) e validação JWT (`SecurityConfig`, 14/12/2026):**
+    - `SessionDao.updateTypedValues` restringe rascunhos digitados em SQL a séries `PENDING` de uma
+      sessão `ACTIVE` do usuário atual (`MINE_SQL`), impedindo gravações tardias em treinos
+      descartados, encerrados ou de outra conta (Room **v9**).
+    - `SessionDao` (`findSetInSession`, `deleteSet`, `completeSet`, `uncompleteSet`,
+      `uncompleteSegmentsOf`, `updateSetTechnique`, `updateSetNotes`, `updateExerciseNotes`) e
+      `ActiveSessionRepository` passam a exigir `session_id = :sessionId`, impedindo que escritas
+      via sessão ativa modifiquem séries ou notas de sessões históricas já encerradas (`AGENTS.md` §6).
+    - `SecurityConfig.jwtDecoder` exige `exp != null` e `sub` em formato UUID válido no *access token*
+      Bearer, devolvendo `401 Unauthorized` em vez de aceitar JWT sem expiração ou causar `500` em
+      controllers (`UUID.fromString`, Flyway **V3** / `api/openapi.yaml` intactos).
+    - **Mutação (6/6 mortas):** remover o escopo de sessão em `SessionDao.updateTypedValues`,
+      `uncompleteSet`, `updateSetNotes` ou `ActiveSessionRepository.confirmSet`, e remover `exp != null`
+      ou `UUID.fromString(subject)` em `SecurityConfig.jwtDecoder` matam `ActiveSessionRepositoryTest` e
+      `WebHardeningIntegrationTest`.
 
 Quem for continuar o projeto começa por [`HANDOVER.md`](HANDOVER.md), depois do
 [`AGENTS.md`](../AGENTS.md).
