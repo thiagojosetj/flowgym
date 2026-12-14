@@ -33,6 +33,7 @@ import io.github.thiagojosetj.gym.data.local.entity.SyncStatus;
 import io.github.thiagojosetj.gym.data.local.entity.TemplateExerciseEntity;
 import io.github.thiagojosetj.gym.data.local.entity.TemplateSetEntity;
 import io.github.thiagojosetj.gym.data.local.entity.WorkoutTemplateEntity;
+import io.github.thiagojosetj.gym.data.local.row.TemplateGroupRow;
 import io.github.thiagojosetj.gym.data.prefs.SecureTokenStore;
 import io.github.thiagojosetj.gym.data.prefs.SecureTokenStore.AuthSession;
 import io.github.thiagojosetj.gym.data.prefs.UiPreferences;
@@ -645,5 +646,110 @@ public class ShareRepositoryTest {
         badSet.put("targetRepsMax", 8);
         transportRef.set(request -> new HttpResponse(200, invertedReps.toString()));
         assertFailure("ABCD2345", ShareFailure.SERVER_ERROR);
+    }
+
+    @Test
+    public void importTemplateEnforcesTechniqueScopeAndIgnoresOtherUsersCustomTechniques()
+            throws Exception {
+        database.getOpenHelper().getWritableDatabase().execSQL(
+                "INSERT INTO training_technique (id, owner_user_id, code, name, scope,"
+                        + " counts_as_working_set, sort_order, is_active, created_at, updated_at)"
+                        + " VALUES ('tech-other-set', 'other-user', 'OTHSET', 'Custom Alheia',"
+                        + " 'SET', 1, 99, 1, 0, 0)");
+
+        SharedExerciseSpec catalogBench = new SharedExerciseSpec(
+                "barbell_bench_press",
+                "Supino reto com barra",
+                TrackingType.WEIGHT_REPS,
+                LoadBasis.TOTAL,
+                1,
+                Laterality.BILATERAL,
+                Collections.singletonList("chest.middle"),
+                Collections.emptyList(),
+                Collections.singletonList("barbell"),
+                null, null, null, null);
+        SharedTemplateSnapshot tpl = new SharedTemplateSnapshot(
+                "src-scope",
+                "Treino Escopo",
+                null,
+                null,
+                Arrays.asList(
+                        new SharedGroupSnapshot("A", "SS", 120, 0),
+                        new SharedGroupSnapshot("B", "AQ", 90, 1)),
+                Arrays.asList(
+                        new SharedTemplateExerciseSnapshot(
+                                0, 0, 90, null, SideMode.COMBINED, "PIR", catalogBench,
+                                Arrays.asList(
+                                        new SharedSetSnapshot(0, 8, 10, null, null, 90, "AQ"),
+                                        new SharedSetSnapshot(1, 8, 10, null, null, 90, "SS"),
+                                        new SharedSetSnapshot(2, 8, 10, null, null, 90, "OTHSET"))),
+                        new SharedTemplateExerciseSnapshot(
+                                1, 1, 90, null, SideMode.COMBINED, "AQ", catalogBench,
+                                Collections.singletonList(
+                                        new SharedSetSnapshot(0, 10, 10, null, null, 90, null)))));
+
+        String resolvedJson = resolvedTemplateJson("SCEP2345", tpl, false, false);
+        transportRef.set(request -> new HttpResponse(200, resolvedJson));
+
+        ResolvedShare resolved = container.sharing.resolveShareSync("SCEP2345");
+        ImportResult imported = container.sharing.importResolvedSync(resolved);
+
+        List<TemplateGroupRow> groups = database.templateDao().findGroups(imported.createdEntityId);
+        assertEquals(2, groups.size());
+        assertNotNull("Valid GROUP technique 'SS' must link", groups.get(0).techniqueId);
+        assertNull("SET technique 'AQ' must NOT link onto a group", groups.get(1).techniqueId);
+
+        List<TemplateExerciseEntity> exercises = database.templateDao()
+                .findExerciseEntities(imported.createdEntityId);
+        assertEquals(2, exercises.size());
+        assertNotNull("Valid EXERCISE technique 'PIR' must link", exercises.get(0).techniqueId);
+        assertNull("SET technique 'AQ' must NOT link onto an exercise",
+                exercises.get(1).techniqueId);
+
+        List<TemplateSetEntity> sets = database.templateDao().findSets(imported.createdEntityId);
+        assertEquals(4, sets.size());
+        assertNotNull("Valid SET technique 'AQ' must link", sets.get(0).techniqueId);
+        assertNull("GROUP technique 'SS' must NOT link onto a set", sets.get(1).techniqueId);
+        assertNull("Another user's custom technique 'OTHSET' must NOT link", sets.get(2).techniqueId);
+    }
+
+    @Test
+    public void publishTemplateSanitizesCorruptLocalSetBoundsInsteadOfCrashing() throws Exception {
+        String tplId = insertLocalTemplate("Push Corrompido", 70_000L, null, null);
+        String exRowId = database.templateDao().findExerciseEntities(tplId).get(0).id;
+        database.getOpenHelper().getWritableDatabase().execSQL(
+                "INSERT INTO template_set (id, template_exercise_id, position,"
+                        + " target_reps_min, target_reps_max, target_weight_g, rest_seconds)"
+                        + " VALUES ('corrupt-tpl-set', '" + exRowId + "', 1, 12, 8, 2000000, -10)");
+
+        signInAsCurrentUser();
+        String okSummary = shareSummaryJson(
+                "sh-clean", ShareKind.WORKOUT_TEMPLATE, tplId, "Push Corrompido",
+                "CLN23456", true, false, null);
+        AtomicReference<String> sentBody = new AtomicReference<>();
+        transportRef.set(request -> {
+            sentBody.set(request.jsonBody);
+            return new HttpResponse(201, okSummary);
+        });
+
+        ShareLinkRecord record = container.sharing.publishTemplateSync(tplId, true, false, null);
+        assertEquals("CLN23456", record.code);
+
+        JSONObject sent = new JSONObject(sentBody.get());
+        JSONArray sentSets = sent.getJSONObject("template")
+                .getJSONArray("exercises").getJSONObject(0)
+                .getJSONArray("sets");
+        assertEquals(2, sentSets.length());
+
+        JSONObject validSet = sentSets.getJSONObject(0);
+        assertEquals(70_000L, validSet.getLong("targetWeightGrams"));
+        assertEquals(8, validSet.getInt("targetRepsMin"));
+        assertEquals(10, validSet.getInt("targetRepsMax"));
+
+        JSONObject sanitizedSet = sentSets.getJSONObject(1);
+        assertTrue(sanitizedSet.isNull("targetWeightGrams"));
+        assertTrue(sanitizedSet.isNull("targetRepsMin"));
+        assertTrue(sanitizedSet.isNull("targetRepsMax"));
+        assertTrue(sanitizedSet.isNull("restSeconds"));
     }
 }

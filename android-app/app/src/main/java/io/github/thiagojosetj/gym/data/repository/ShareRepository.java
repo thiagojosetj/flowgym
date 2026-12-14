@@ -13,6 +13,7 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -52,6 +53,8 @@ import io.github.thiagojosetj.gym.data.remote.FlowGymApiClient.ResolvedShareReco
 import io.github.thiagojosetj.gym.data.remote.FlowGymApiClient.ShareLinkRecord;
 import io.github.thiagojosetj.gym.data.remote.ShareJsonCodec;
 import io.github.thiagojosetj.gym.domain.model.MuscleRole;
+import io.github.thiagojosetj.gym.domain.model.Weight;
+import io.github.thiagojosetj.gym.domain.technique.TechniqueScope;
 import io.github.thiagojosetj.gym.domain.sharing.ShareImportPlanner;
 import io.github.thiagojosetj.gym.domain.sharing.ShareImportPlanner.ImportPlan;
 import io.github.thiagojosetj.gym.domain.sharing.ShareImportPlanner.NewCustomExercisePlan;
@@ -253,7 +256,7 @@ public final class ShareRepository {
         if (entity == null) {
             throw new ShareException(ShareFailure.LOCAL_ITEM_NOT_FOUND, "Workout template not found.");
         }
-        Map<String, String> techniqueIdToCode = techniqueIdToCodeMap();
+        Map<String, String> techniqueIdToCode = techniqueIdToCodeMap(entity.ownerUserId);
         SharedTemplateSnapshot raw = buildTemplateSnapshot(entity, techniqueIdToCode);
         SharedTemplateSnapshot sanitized = ShareSanitizer.sanitizeTemplate(
                 raw, includePlannedWeights, includeNotes);
@@ -282,7 +285,7 @@ public final class ShareRepository {
         if (slotEntities.isEmpty()) {
             throw new ShareException(ShareFailure.LOCAL_ITEM_NOT_FOUND, "Routine has no slots.");
         }
-        Map<String, String> techniqueIdToCode = techniqueIdToCodeMap();
+        Map<String, String> techniqueIdToCode = techniqueIdToCodeMap(routine.ownerUserId);
         Map<String, Integer> templateIndexById = new LinkedHashMap<>();
         List<SharedTemplateSnapshot> templates = new ArrayList<>();
         List<SharedRoutineSlotSnapshot> slots = new ArrayList<>(slotEntities.size());
@@ -420,12 +423,8 @@ public final class ShareRepository {
             for (EquipmentEntity eq : catalogDao.findAllEquipment()) {
                 equipmentCodeToId.put(eq.code, eq.id);
             }
-            Map<String, String> techniqueCodeToId = new HashMap<>();
-            for (TrainingTechniqueEntity t : catalogDao.findAllTechniques()) {
-                if (t.isActive) {
-                    techniqueCodeToId.put(t.code, t.id);
-                }
-            }
+            Map<TechniqueScope, Map<String, String>> techniqueIdsByScope =
+                    techniqueIdsByScope(ownerId);
 
             ImportPlan plan;
             if (remote.kind == ShareKind.WORKOUT_TEMPLATE && remote.template != null) {
@@ -444,7 +443,7 @@ public final class ShareRepository {
             int nextSortOrder = templateDao.maxSortOrder(ownerId);
             for (PlannedTemplate plannedTemplate : plan.templates()) {
                 nextSortOrder++;
-                insertPlannedTemplate(ownerId, plannedTemplate, nextSortOrder, techniqueCodeToId, now);
+                insertPlannedTemplate(ownerId, plannedTemplate, nextSortOrder, techniqueIdsByScope, now);
             }
 
             String createdId;
@@ -480,7 +479,7 @@ public final class ShareRepository {
             groups.add(new SharedGroupSnapshot(
                     g.label,
                     g.techniqueCode,
-                    g.restAfterRoundSeconds,
+                    Math.max(0, g.restAfterRoundSeconds),
                     i));
         }
 
@@ -520,13 +519,32 @@ public final class ShareRepository {
             List<SharedSetSnapshot> sets = new ArrayList<>(setEntities.size());
             for (int j = 0; j < setEntities.size(); j++) {
                 TemplateSetEntity s = setEntities.get(j);
+                Long safeWeight = s.targetWeightGrams != null
+                        && s.targetWeightGrams >= -Weight.MAX_ABS_GRAMS
+                        && s.targetWeightGrams <= Weight.MAX_ABS_GRAMS
+                        ? s.targetWeightGrams
+                        : null;
+                Integer safeRepsMin = s.targetRepsMin;
+                Integer safeRepsMax = s.targetRepsMax;
+                if ((safeRepsMin != null && safeRepsMin < 0)
+                        || (safeRepsMax != null && safeRepsMax < 0)
+                        || (safeRepsMin != null && safeRepsMax != null && safeRepsMin > safeRepsMax)) {
+                    safeRepsMin = null;
+                    safeRepsMax = null;
+                }
+                Integer safeDuration = s.targetDurationSeconds != null && s.targetDurationSeconds >= 0
+                        ? s.targetDurationSeconds
+                        : null;
+                Integer safeRest = s.restSeconds != null && s.restSeconds >= 0
+                        ? s.restSeconds
+                        : null;
                 sets.add(new SharedSetSnapshot(
                         j,
-                        s.targetRepsMin,
-                        s.targetRepsMax,
-                        s.targetWeightGrams,
-                        s.targetDurationSeconds,
-                        s.restSeconds,
+                        safeRepsMin,
+                        safeRepsMax,
+                        safeWeight,
+                        safeDuration,
+                        safeRest,
                         s.techniqueId == null ? null : techniqueIdToCode.get(s.techniqueId)));
             }
             if (sets.isEmpty()) {
@@ -535,7 +553,7 @@ public final class ShareRepository {
             exercises.add(new SharedTemplateExerciseSnapshot(
                     i,
                     ex.groupId == null ? null : groupPosById.get(ex.groupId),
-                    ex.restSeconds,
+                    Math.max(0, ex.restSeconds),
                     ex.notes,
                     ex.sideMode,
                     ex.techniqueId == null ? null : techniqueIdToCode.get(ex.techniqueId),
@@ -623,7 +641,7 @@ public final class ShareRepository {
             String ownerId,
             PlannedTemplate planned,
             int sortOrder,
-            Map<String, String> techniqueCodeToId,
+            Map<TechniqueScope, Map<String, String>> techniqueIdsByScope,
             long now) {
         WorkoutTemplateEntity root = new WorkoutTemplateEntity();
         root.id = planned.newTemplateId();
@@ -647,7 +665,8 @@ public final class ShareRepository {
             ge.id = g.newGroupId();
             ge.templateId = root.id;
             ge.label = g.label();
-            ge.techniqueId = g.techniqueCode() == null ? null : techniqueCodeToId.get(g.techniqueCode());
+            ge.techniqueId = resolveTechniqueId(
+                    techniqueIdsByScope, TechniqueScope.GROUP, g.techniqueCode());
             ge.restAfterRoundSeconds = g.restAfterRoundSeconds();
             ge.position = g.position();
             groups.add(ge);
@@ -660,12 +679,17 @@ public final class ShareRepository {
             ee.id = ex.newTemplateExerciseId();
             ee.templateId = root.id;
             ee.exerciseId = ex.resolvedExerciseId();
-            ee.groupId = ex.groupPosition() == null ? null : groups.get(ex.groupPosition()).id;
+            ee.groupId = ex.groupPosition() != null
+                    && ex.groupPosition() >= 0
+                    && ex.groupPosition() < groups.size()
+                    ? groups.get(ex.groupPosition()).id
+                    : null;
             ee.position = ex.position();
             ee.restSeconds = ex.restSeconds();
             ee.notes = ex.notes();
             ee.sideMode = ex.sideMode();
-            ee.techniqueId = ex.techniqueCode() == null ? null : techniqueCodeToId.get(ex.techniqueCode());
+            ee.techniqueId = resolveTechniqueId(
+                    techniqueIdsByScope, TechniqueScope.EXERCISE, ex.techniqueCode());
             exercises.add(ee);
 
             for (PlannedSet s : ex.sets()) {
@@ -678,7 +702,8 @@ public final class ShareRepository {
                 se.targetWeightGrams = s.targetWeightGrams();
                 se.targetDurationSeconds = s.targetDurationSeconds();
                 se.restSeconds = s.restSeconds();
-                se.techniqueId = s.techniqueCode() == null ? null : techniqueCodeToId.get(s.techniqueCode());
+                se.techniqueId = resolveTechniqueId(
+                        techniqueIdsByScope, TechniqueScope.SET, s.techniqueCode());
                 sets.add(se);
             }
         }
@@ -718,12 +743,40 @@ public final class ShareRepository {
         routineDao.insertSlots(slots);
     }
 
-    private Map<String, String> techniqueIdToCodeMap() {
+    private Map<String, String> techniqueIdToCodeMap(String ownerId) {
         Map<String, String> map = new HashMap<>();
         for (TrainingTechniqueEntity t : catalogDao.findAllTechniques()) {
-            map.put(t.id, t.code);
+            if (t.isActive && (t.ownerUserId == null || ownerId.equals(t.ownerUserId))) {
+                map.put(t.id, t.code);
+            }
         }
         return map;
+    }
+
+    private Map<TechniqueScope, Map<String, String>> techniqueIdsByScope(String ownerId) {
+        Map<TechniqueScope, Map<String, String>> byScope = new EnumMap<>(TechniqueScope.class);
+        for (TrainingTechniqueEntity t : catalogDao.findAllTechniques()) {
+            if (!t.isActive || t.scope == null) {
+                continue;
+            }
+            if (t.ownerUserId != null && !ownerId.equals(t.ownerUserId)) {
+                continue;
+            }
+            byScope.computeIfAbsent(t.scope, k -> new HashMap<>()).put(t.code, t.id);
+        }
+        return byScope;
+    }
+
+    @Nullable
+    private static String resolveTechniqueId(
+            Map<TechniqueScope, Map<String, String>> byScope,
+            TechniqueScope scope,
+            @Nullable String code) {
+        if (code == null) {
+            return null;
+        }
+        Map<String, String> forScope = byScope.get(scope);
+        return forScope == null ? null : forScope.get(code);
     }
 
     @FunctionalInterface

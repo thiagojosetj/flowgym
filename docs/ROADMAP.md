@@ -1312,6 +1312,17 @@ pendente sem marcar ✅) ou de decisão do dono sobre futuras evoluções:
       `uncompleteSet`, `updateSetNotes` ou `ActiveSessionRepository.confirmSet`, e remover `exp != null`
       ou `UUID.fromString(subject)` em `SecurityConfig.jwtDecoder` matam `ActiveSessionRepositoryTest` e
       `WebHardeningIntegrationTest`.
+32. ✅ **Escopo e isolamento de técnicas + saneamento de publicação no `ShareRepository` (14/12/2026):**
+    - `ShareRepository.importResolvedSync` / `insertPlannedTemplate` indexam técnicas ativas por
+      `(TechniqueScope, code)` filtrando `ownerUserId == null || ownerUserId.equals(ownerId)`,
+      impedindo que técnicas de escopo trocado (`AQ` em grupo/exercício, `SS` em série) ou
+      customizadas de outro usuário local sejam vinculadas na importação (Room **v9**).
+    - `ShareRepository.buildTemplateSnapshot` e `techniqueIdToCodeMap(ownerId)` limitam descansos
+      negativos e omitem cargas fora de `±Weight.MAX_ABS_GRAMS`, faixas de reps invertidas/negativas e
+      durações/descansos negativos de séries locais corrompidas antes de publicar no backend.
+    - **Mutação (5/5 mortas):** resolver técnicas de grupo/exercício com escopo `SET`, técnicas de série
+      com escopo `GROUP`, remover o filtro de `ownerUserId` em `techniqueIdsByScope`, ou remover o
+      saneamento de carga/reps em `buildTemplateSnapshot` matam `ShareRepositoryTest`.
 
 Quem for continuar o projeto começa por [`HANDOVER.md`](HANDOVER.md), depois do
 [`AGENTS.md`](../AGENTS.md).
