@@ -227,9 +227,12 @@ public class AuthService {
                 now,
                 nextExpiresAt);
 
-        refreshTokenRepository.save(replacement);
-        existing.markRotated(nextId, now);
-        refreshTokenRepository.save(existing);
+        refreshTokenRepository.saveAndFlush(replacement);
+        int rotated = refreshTokenRepository.markRotatedIfActive(existing.getId(), nextId, now);
+        if (rotated == 0) {
+            revocationService.revokeFamily(existing.getFamilyId(), now);
+            throw IdentityErrorCode.REFRESH_TOKEN_REUSED.exception();
+        }
 
         AppUserEntity user = maybeUser.get();
         JwtService.IssuedAccessToken access = jwtService.issueAccessToken(user);
@@ -274,10 +277,12 @@ public class AuthService {
         if (token.isExpired(now)) {
             throw IdentityErrorCode.EMAIL_VERIFICATION_TOKEN_EXPIRED.exception();
         }
+        if (emailVerificationTokenRepository.markUsedIfUnused(token.getId(), now) == 0) {
+            throw IdentityErrorCode.EMAIL_VERIFICATION_TOKEN_INVALID.exception();
+        }
         AppUserEntity user = userRepository.findByIdAndDeletedAtIsNull(token.getUserId())
                 .orElseThrow(IdentityErrorCode.EMAIL_VERIFICATION_TOKEN_INVALID::exception);
 
-        token.markUsed(now);
         user.markEmailVerified(now);
     }
 
@@ -328,10 +333,11 @@ public class AuthService {
         if (token.isExpired(now)) {
             throw IdentityErrorCode.PASSWORD_RESET_TOKEN_EXPIRED.exception();
         }
+        if (passwordResetTokenRepository.markUsedIfUnused(token.getId(), now) == 0) {
+            throw IdentityErrorCode.PASSWORD_RESET_TOKEN_INVALID.exception();
+        }
         AppUserEntity user = userRepository.findByIdAndDeletedAtIsNull(token.getUserId())
                 .orElseThrow(IdentityErrorCode.PASSWORD_RESET_TOKEN_INVALID::exception);
-
-        token.markUsed(now);
 
         String encodedPassword = passwordEncoder.encode(newPassword);
         Optional<UserCredentialEntity> existingPassword = credentialRepository

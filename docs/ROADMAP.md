@@ -1364,6 +1364,24 @@ pendente sem marcar ✅) ou de decisão do dono sobre futuras evoluções:
       remover o teto `MAX_TOKEN_FILE_BYTES` em `SecureTokenStore.readAll` e remover a guarda
       `ciphertext.length < 4` em `SoftwareAesGcmCipherBox.decrypt` matam `SyncAggregateCodecTest`,
       `SyncEngineTest` e `SecureTokenStoreTest`.
+35. ✅ **Consumo atômico de tokens de autenticação (`backend`) e honestidade de nota/PRs (`android-app`, 14/12/2026):**
+    - `RefreshTokenRepository.markRotatedIfActive`, `EmailVerificationTokenRepository.markUsedIfUnused`
+      e `PasswordResetTokenRepository.markUsedIfUnused` aplicam `UPDATE ... WHERE ... IS NULL`
+      condicional em SQL dentro de `AuthService.refresh`, `verifyEmail` e `confirmPasswordReset`
+      (Flyway **V3** / `api/openapi.yaml` preservados). Em rotação concorrente de *refresh token*,
+      `saveAndFlush(replacement)` + `markRotatedIfActive(...) == 0` dispara
+      `revocationService.revokeFamily(...)` e `REFRESH_TOKEN_REUSED`, encerrando a família inteira em
+      PostgreSQL sem dupla emissão nem *deadlock*.
+    - `HistoryRepository.detailOf` saneia notas armazenadas fora da escala `1..5` (`MIN_RATING..MAX_RATING`)
+      para `null`, evitando renderizar avaliações inválidas de sessões históricas corrompidas.
+    - `PersonalRecordDao.countByExercise` passa a exigir `JOIN workout_session s` com
+      `s.owner_user_id = :ownerUserId AND s.deleted_at IS NULL AND s.status = 'COMPLETED'`, impedindo
+      que recordes órfãos de sessões excluídas masquem uma primeira ocorrência ou histórico limpo (Room **v9**).
+    - **Mutação (6/6 mortas):** ignorar `rotated == 0` ou omitir `revocationService.revokeFamily` em
+      `AuthService.refresh`, ignorar `markUsedIfUnused == 0` em `verifyEmail` ou `confirmPasswordReset`,
+      repassar `entity.rating` sem checar `MIN_RATING..MAX_RATING` em `HistoryRepository.detailOf` e
+      remover `s.deleted_at IS NULL` em `PersonalRecordDao.countByExercise` matam
+      `AuthServiceConcurrencyTest`, `HistoryRepositoryTest` e `PersonalRecordRepositoryTest`.
 
 Quem for continuar o projeto começa por [`HANDOVER.md`](HANDOVER.md), depois do
 [`AGENTS.md`](../AGENTS.md).

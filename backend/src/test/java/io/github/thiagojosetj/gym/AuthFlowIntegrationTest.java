@@ -1,7 +1,9 @@
 package io.github.thiagojosetj.gym;
 
+import io.github.thiagojosetj.gym.identity.application.AuthService;
 import io.github.thiagojosetj.gym.identity.domain.GoogleIdentity;
 import io.github.thiagojosetj.gym.identity.domain.TokenHasher;
+import io.github.thiagojosetj.gym.shared.domain.DomainException;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
@@ -11,8 +13,16 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -27,6 +37,9 @@ class AuthFlowIntegrationTest extends IntegrationTestSupport {
 
     @Autowired
     private ObjectMapper objectMapper;
+
+    @Autowired
+    private AuthService authService;
 
     @Test
     void registersUserHashesRefreshTokenInDatabaseAndReadsMe() throws Exception {
@@ -430,6 +443,95 @@ class AuthFlowIntegrationTest extends IntegrationTestSupport {
                         .content("{not-json"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("MALFORMED_REQUEST"));
+    }
+
+    @Test
+    void concurrentRefreshTokenReplayAllowsAtMostOneAndRevokesEntireFamily() throws Exception {
+        JsonNode initial = register("race-refresh@flowgym.app", "StrongPass123");
+        UUID userId = UUID.fromString(initial.get("user").get("id").asString());
+        String refreshToken = initial.get("refreshToken").asString();
+        testClock.advance(Duration.ofSeconds(1));
+
+        int threads = 4;
+        CyclicBarrier barrier = new CyclicBarrier(threads);
+        ExecutorService pool = Executors.newFixedThreadPool(threads);
+        try {
+            List<Callable<String>> tasks = new ArrayList<>();
+            for (int i = 0; i < threads; i++) {
+                tasks.add(() -> {
+                    barrier.await(5, TimeUnit.SECONDS);
+                    try {
+                        authService.refresh(refreshToken, "ConcurrentDevice");
+                        return "OK";
+                    } catch (DomainException ex) {
+                        return ex.code();
+                    }
+                });
+            }
+            List<Future<String>> futures = pool.invokeAll(tasks);
+            int successes = 0;
+            int reused = 0;
+            for (Future<String> future : futures) {
+                String outcome = future.get(10, TimeUnit.SECONDS);
+                if ("OK".equals(outcome)) {
+                    successes++;
+                } else if ("REFRESH_TOKEN_REUSED".equals(outcome)) {
+                    reused++;
+                }
+            }
+            assertThat(successes).isEqualTo(1);
+            assertThat(reused).isEqualTo(threads - 1);
+            Integer activeTokens = jdbcTemplate.queryForObject(
+                    "SELECT COUNT(*) FROM refresh_token WHERE user_id = ? AND revoked_at IS NULL",
+                    Integer.class,
+                    userId);
+            assertThat(activeTokens).isZero();
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    @Test
+    void concurrentPasswordResetConfirmAllowsOnlyOneConsumer() throws Exception {
+        JsonNode reg = register("race-reset@flowgym.app", "OldPassword123");
+        UUID userId = UUID.fromString(reg.get("user").get("id").asString());
+        authService.requestPasswordReset("race-reset@flowgym.app");
+        String resetToken = emailDispatcher.passwordResetTokenFor(userId);
+        assertThat(resetToken).isNotBlank();
+
+        int threads = 4;
+        CyclicBarrier barrier = new CyclicBarrier(threads);
+        ExecutorService pool = Executors.newFixedThreadPool(threads);
+        try {
+            List<Callable<String>> tasks = new ArrayList<>();
+            for (int i = 0; i < threads; i++) {
+                final int idx = i;
+                tasks.add(() -> {
+                    barrier.await(5, TimeUnit.SECONDS);
+                    try {
+                        authService.confirmPasswordReset(resetToken, "NewPass" + idx + "123");
+                        return "OK";
+                    } catch (DomainException ex) {
+                        return ex.code();
+                    }
+                });
+            }
+            List<Future<String>> futures = pool.invokeAll(tasks);
+            int successes = 0;
+            int invalid = 0;
+            for (Future<String> future : futures) {
+                String outcome = future.get(10, TimeUnit.SECONDS);
+                if ("OK".equals(outcome)) {
+                    successes++;
+                } else if ("PASSWORD_RESET_TOKEN_INVALID".equals(outcome)) {
+                    invalid++;
+                }
+            }
+            assertThat(successes).isEqualTo(1);
+            assertThat(invalid).isEqualTo(threads - 1);
+        } finally {
+            pool.shutdownNow();
+        }
     }
 
     private JsonNode register(String email, String password) throws Exception {

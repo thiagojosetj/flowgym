@@ -251,7 +251,11 @@ public final class HistoryRepository {
         }
         List<PersonalRecordEntry> achieved = personalRecords.findAchievedBySessionSync(sessionId);
         List<UnlockedBadge> unlocked = achievements.findUnlockedBySessionSync(sessionId);
-        return SessionDetail.of(session, entity.localDate, entity.timeZone, entity.rating,
+        Integer honestRating = (entity.rating != null
+                && entity.rating >= MIN_RATING && entity.rating <= MAX_RATING)
+                ? entity.rating
+                : null;
+        return SessionDetail.of(session, entity.localDate, entity.timeZone, honestRating,
                 previousSummary, previousExercises, previousStartedAt, previousTimeZone,
                 achieved, unlocked);
     }

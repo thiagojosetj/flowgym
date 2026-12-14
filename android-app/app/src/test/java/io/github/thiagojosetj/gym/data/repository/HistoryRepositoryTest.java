@@ -839,6 +839,21 @@ public class HistoryRepositoryTest {
                 LiveDataTestUtil.getOrAwaitValue(app.history.observeTrainedDates()).isEmpty());
     }
 
+    @Test
+    public void detailDropsCorruptOutOfRangeStoredRatingInsteadOfDisplayingInvalidScale()
+            throws Exception {
+        String sessionId = finishedSessionForRating();
+        database.getOpenHelper().getWritableDatabase().execSQL(
+                "UPDATE workout_session SET rating = 9 WHERE id = '" + sessionId + "'");
+        assertNull("rating fora da escala 1..5 nao pode ser exibido como nota valida",
+                loadDetail(sessionId).rating());
+
+        database.getOpenHelper().getWritableDatabase().execSQL(
+                "UPDATE workout_session SET rating = 0 WHERE id = '" + sessionId + "'");
+        assertNull("rating zero corrompido nao pode aparecer na escala 1..5",
+                loadDetail(sessionId).rating());
+    }
+
     private List<SessionHistoryEntry> history() throws Exception {
         return LiveDataTestUtil.getOrAwaitValue(app.history.observeHistory());
     }

@@ -57,8 +57,12 @@ public interface PersonalRecordDao {
             + " ORDER BY pr.achieved_at ASC, " + TYPE_ORDER_SQL + ", pr.weight_g DESC, pr.id ASC")
     List<PersonalRecordRow> findAllBySession(String sessionId);
 
-    @Query("SELECT COUNT(*) FROM personal_record WHERE owner_user_id = :ownerUserId"
-            + " AND exercise_id = :exerciseId")
+    @Query("SELECT COUNT(*) FROM personal_record pr"
+            + " JOIN workout_session s ON s.id = pr.session_id"
+            + " WHERE pr.owner_user_id = :ownerUserId"
+            + " AND pr.exercise_id = :exerciseId"
+            + " AND s.owner_user_id = :ownerUserId"
+            + " AND s.deleted_at IS NULL AND s.status = 'COMPLETED'")
     int countByExercise(String ownerUserId, String exerciseId);
 
     @Query("SELECT COUNT(*) FROM personal_record WHERE owner_user_id = :ownerUserId"

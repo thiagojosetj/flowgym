@@ -14,6 +14,11 @@ public interface EmailVerificationTokenRepository extends JpaRepository<EmailVer
     Optional<EmailVerificationTokenEntity> findByTokenHash(String tokenHash);
 
     @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("UPDATE EmailVerificationTokenEntity t SET t.usedAt = :now"
+            + " WHERE t.id = :id AND t.usedAt IS NULL")
+    int markUsedIfUnused(@Param("id") UUID id, @Param("now") Instant now);
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("UPDATE EmailVerificationTokenEntity t SET t.usedAt = :now WHERE t.userId = :userId AND t.usedAt IS NULL")
     int invalidateUnusedByUserId(@Param("userId") UUID userId, @Param("now") Instant now);
 }

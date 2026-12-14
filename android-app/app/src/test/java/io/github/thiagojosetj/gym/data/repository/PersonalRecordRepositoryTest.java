@@ -240,6 +240,19 @@ public class PersonalRecordRepositoryTest {
         assertTrue(historyOf(exerciseId).isEmpty());
     }
 
+    @Test
+    public void countByExerciseIgnoresPersonalRecordsBelongingToSoftDeletedSessions()
+            throws Exception {
+        String exerciseId = idOf(BENCH);
+        String userId = app.users.requireCurrentUserId();
+        SessionResult first = performWorkout(BENCH, 40d, 10);
+        assertEquals(4, database.personalRecordDao().countByExercise(userId, exerciseId));
+
+        database.getOpenHelper().getWritableDatabase().execSQL(
+                "UPDATE workout_session SET deleted_at = 999999 WHERE id = '" + first.sessionId() + "'");
+        assertEquals(0, database.personalRecordDao().countByExercise(userId, exerciseId));
+    }
+
     // ------------------------------------------------------------------ helpers
 
     private record SessionResult(String sessionId, SessionSummary summary) {
