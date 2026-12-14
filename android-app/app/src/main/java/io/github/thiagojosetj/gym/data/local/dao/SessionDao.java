@@ -420,7 +420,8 @@ public interface SessionDao {
      * @return 0 when the session does not exist, is not this user's, or was already removed
      */
     @Query("UPDATE workout_session SET deleted_at = :now, updated_at = :now,"
-            + " sync_status = 'PENDING' WHERE id = :sessionId AND deleted_at IS NULL")
+            + " sync_status = 'PENDING' WHERE id = :sessionId AND owner_user_id = "
+            + CURRENT_USER_ID_SQL + " AND deleted_at IS NULL AND status = 'COMPLETED'")
     int softDeleteSession(String sessionId, long now);
 
     /**
@@ -430,8 +431,8 @@ public interface SessionDao {
      * @return 0 when there was nothing to rate
      */
     @Query("UPDATE workout_session SET rating = :rating, updated_at = :now,"
-            + " sync_status = 'PENDING' WHERE id = :sessionId AND deleted_at IS NULL"
-            + " AND status = 'COMPLETED'")
+            + " sync_status = 'PENDING' WHERE id = :sessionId AND owner_user_id = "
+            + CURRENT_USER_ID_SQL + " AND deleted_at IS NULL AND status = 'COMPLETED'")
     int rateSession(String sessionId, Integer rating, long now);
 
     /**
@@ -443,8 +444,8 @@ public interface SessionDao {
      * @return 0 when there was nothing to write to
      */
     @Query("UPDATE workout_session SET notes = :notes, updated_at = :now,"
-            + " sync_status = 'PENDING' WHERE id = :sessionId AND deleted_at IS NULL"
-            + " AND status = 'COMPLETED'")
+            + " sync_status = 'PENDING' WHERE id = :sessionId AND owner_user_id = "
+            + CURRENT_USER_ID_SQL + " AND deleted_at IS NULL AND status = 'COMPLETED'")
     int noteSession(String sessionId, String notes, long now);
 
 

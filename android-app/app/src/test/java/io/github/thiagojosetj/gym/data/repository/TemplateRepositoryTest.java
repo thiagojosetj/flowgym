@@ -367,6 +367,27 @@ public class TemplateRepositoryTest {
         assertThrows(IllegalArgumentException.class, () -> templates.save(empty, id -> { }, e -> { }));
     }
 
+    @Test
+    public void archiveAndDeleteIgnoreAnotherUsersTemplate() throws Exception {
+        String otherId = save(newPushTemplate());
+        database.getOpenHelper().getWritableDatabase().execSQL(
+                "UPDATE workout_template SET owner_user_id = 'other-user' WHERE id = '"
+                        + otherId + "'");
+
+        archive(otherId, true);
+        boolean[] deletedDone = {false};
+        templates.delete(otherId, () -> deletedDone[0] = true, e -> { throw new AssertionError(e); });
+        assertTrue(deletedDone[0]);
+
+        try (Cursor row = database.getOpenHelper().getReadableDatabase().query(
+                "SELECT archived_at, deleted_at FROM workout_template WHERE id = '"
+                        + otherId + "'")) {
+            assertTrue(row.moveToFirst());
+            assertTrue("other user's archived_at must remain null", row.isNull(0));
+            assertTrue("other user's deleted_at must remain null", row.isNull(1));
+        }
+    }
+
     // ------------------------------------------------------------------ helpers
 
     private TemplateDraft newPushTemplate() throws Exception {

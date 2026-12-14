@@ -252,7 +252,7 @@ public abstract class TemplateDao {
 
     /** Logical delete (tombstone for sync). Sessions are never touched. */
     @Query("UPDATE workout_template SET deleted_at = :now, updated_at = :now, sync_status = 'PENDING'"
-            + " WHERE id = :id AND deleted_at IS NULL")
+            + " WHERE id = :id AND owner_user_id = " + CURRENT_USER_ID_SQL + " AND deleted_at IS NULL")
     public abstract int softDelete(String id, long now);
 
     /**
@@ -263,7 +263,8 @@ public abstract class TemplateDao {
      * sessions already trained from it - the history keeps its own snapshots (ADR-0036).
      */
     @Query("UPDATE workout_template SET archived_at = :archivedAt, updated_at = :now,"
-            + " sync_status = 'PENDING' WHERE id = :id AND deleted_at IS NULL")
+            + " sync_status = 'PENDING' WHERE id = :id AND owner_user_id = " + CURRENT_USER_ID_SQL
+            + " AND deleted_at IS NULL")
     public abstract int setArchived(String id, Long archivedAt, long now);
 
     @Insert
@@ -316,6 +317,6 @@ public abstract class TemplateDao {
 
     /** Children travel with their root (docs/SYNC.md section 3): changing one is changing it. */
     @Query("UPDATE workout_template SET updated_at = :now, sync_status = 'PENDING'"
-            + " WHERE id = :templateId")
+            + " WHERE id = :templateId AND owner_user_id = " + CURRENT_USER_ID_SQL)
     abstract int touch(String templateId, long now);
 }

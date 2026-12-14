@@ -595,6 +595,38 @@ public class HistoryRepositoryTest {
     }
 
     @Test
+    public void historyWritesRefuseAnotherUsersSessionAndDeleteRefusesActiveSession()
+            throws Exception {
+        String otherSessionId = finishedSessionForRating();
+        database.getOpenHelper().getWritableDatabase().execSQL(
+                "UPDATE workout_session SET owner_user_id = 'other-user' WHERE id = '"
+                        + otherSessionId + "'");
+
+        assertFalse("rate must refuse another user's session", rate(otherSessionId, 5));
+        assertFalse("note must refuse another user's session", note(otherSessionId, "alterado"));
+        assertFalse("delete must refuse another user's session", delete(otherSessionId));
+
+        try (Cursor row = database.getOpenHelper().getReadableDatabase().query(
+                "SELECT rating, notes, deleted_at FROM workout_session WHERE id = '"
+                        + otherSessionId + "'")) {
+            assertTrue(row.moveToFirst());
+            assertTrue("other user's rating must remain null", row.isNull(0));
+            assertTrue("other user's notes must remain null", row.isNull(1));
+            assertTrue("other user's deleted_at must remain null", row.isNull(2));
+        }
+
+        String activeSessionId = start(createTemplate("Push Running", "Supino reto com barra"));
+        assertFalse("history.delete must refuse an ACTIVE session", delete(activeSessionId));
+        try (Cursor active = database.getOpenHelper().getReadableDatabase().query(
+                "SELECT deleted_at, status FROM workout_session WHERE id = '"
+                        + activeSessionId + "'")) {
+            assertTrue(active.moveToFirst());
+            assertTrue("ACTIVE session deleted_at must remain null", active.isNull(0));
+            assertEquals("ACTIVE", active.getString(1));
+        }
+    }
+
+    @Test
     public void removingOneSessionLeavesTheOthersAlone() throws Exception {
         String templateId = createTemplate("Push A", "Supino reto com barra");
         String first = start(templateId);

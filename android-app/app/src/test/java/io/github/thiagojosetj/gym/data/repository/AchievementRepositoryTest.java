@@ -23,6 +23,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import io.github.thiagojosetj.gym.AppContainer;
 import io.github.thiagojosetj.gym.data.local.AppDatabase;
+import io.github.thiagojosetj.gym.data.local.entity.RoutineEntity;
 import io.github.thiagojosetj.gym.domain.achievement.AchievementProgress;
 import io.github.thiagojosetj.gym.domain.achievement.UnlockedBadge;
 import io.github.thiagojosetj.gym.domain.library.ExerciseFilter;
@@ -31,6 +32,7 @@ import io.github.thiagojosetj.gym.domain.model.RepRange;
 import io.github.thiagojosetj.gym.domain.model.SideMode;
 import io.github.thiagojosetj.gym.domain.model.Weight;
 import io.github.thiagojosetj.gym.domain.model.WeightUnit;
+import io.github.thiagojosetj.gym.domain.routine.RoutineKind;
 import io.github.thiagojosetj.gym.domain.session.ActiveSession;
 import io.github.thiagojosetj.gym.domain.session.LoggedSet;
 import io.github.thiagojosetj.gym.domain.session.SessionDetail;
@@ -125,6 +127,27 @@ public class AchievementRepositoryTest {
         AchievementProgress prProgress = findByCode(afterDelete, "REC_PRS");
         assertEquals(0L, prProgress.currentValue());
         assertEquals(1, prProgress.unlockedTiers().size());
+    }
+
+    @Test
+    public void corruptActiveRoutineDoesNotBlockWorkoutFinishOrAchievementProgress() throws Exception {
+        RoutineEntity corrupt = new RoutineEntity();
+        corrupt.id = "corrupt-routine-1";
+        corrupt.ownerUserId = app.users.requireCurrentUserId();
+        corrupt.name = "Corrompida";
+        corrupt.kind = RoutineKind.WEEKLY;
+        corrupt.anchorDate = "not-a-date";
+        corrupt.isActive = true;
+        corrupt.createdAt = clock.millis();
+        corrupt.updatedAt = clock.millis();
+        database.routineDao().insertRoutine(corrupt);
+
+        SessionResult result = performWorkout(BENCH, 60d, 10);
+        assertTrue(containsCode(result.summary().unlockedAchievements(), "Habitual na academia", 1));
+        assertTrue(containsCode(result.summary().unlockedAchievements(), "Supino de ferro", 1));
+
+        List<AchievementProgress> progress = app.achievements.loadProgressSync();
+        assertEquals(BundledAchievements.definitions().size(), progress.size());
     }
 
     @Test

@@ -1256,6 +1256,22 @@ pendente sem marcar ✅) ou de decisão do dono sobre futuras evoluções:
       `targetRepsMax` quando `targetRepsMin == null`, e afrouxar `targetWeightGrams > 1_000_000L`
       em `SharingService.sanitizeTemplate` matam `SessionAndTemplateMapperTest` e
       `SharingHardeningIntegrationTest`.
+28. ✅ **Isolamento multiusuário em escritas SQL (`SessionDao` / `TemplateDao`) e resiliência de rotina em `AchievementRepository` (14/12/2026):**
+    - `SessionDao.softDeleteSession`, `rateSession` e `noteSession` passam a filtrar também
+      `owner_user_id = CURRENT_USER_ID_SQL`, e `softDeleteSession` passa a exigir
+      `status = 'COMPLETED'` (impedindo `HistoryRepository.delete` de excluir um treino `ACTIVE` ou
+      sessões de outra conta local no Room **v9**).
+    - `TemplateDao.softDelete`, `setArchived` e `touch` passam a filtrar
+      `owner_user_id = CURRENT_USER_ID_SQL` no SQL.
+    - `AchievementRepository.computeLongestAdherenceStreak` trata `IllegalArgumentException` e
+      `DateTimeParseException` em rotinas ativas corrompidas devolvendo `0`, evitando que uma
+      rotina malformada impeça a finalização de um treino (`ActiveSessionRepository.finish`) ou a
+      abertura da tela de Conquistas.
+    - **Mutação (7/7 mortas):** remover `owner_user_id` de `softDeleteSession`, `rateSession`,
+      `noteSession`, `TemplateDao.softDelete` e `TemplateDao.setArchived`, remover
+      `status = 'COMPLETED'` de `softDeleteSession`, e remover o `try/catch` de
+      `AchievementRepository.computeLongestAdherenceStreak` matam `HistoryRepositoryTest`,
+      `TemplateRepositoryTest` e `AchievementRepositoryTest`.
 
 Quem for continuar o projeto começa por [`HANDOVER.md`](HANDOVER.md), depois do
 [`AGENTS.md`](../AGENTS.md).

@@ -325,12 +325,16 @@ public final class AchievementRepository {
         if (active == null) {
             return 0;
         }
-        Routine routine = RoutineMapper.toRoutine(active, routineDao.findSlots(active.id));
-        return AdherenceMetrics.of(
-                routine,
-                RoutineMapper.toAdjustments(routineDao.findAdjustments(active.id)),
-                RoutineMapper.toSessions(routineDao.findCompletedRoutineSessions()),
-                today).longestStreakDays();
+        try {
+            Routine routine = RoutineMapper.toRoutine(active, routineDao.findSlots(active.id));
+            return AdherenceMetrics.of(
+                    routine,
+                    RoutineMapper.toAdjustments(routineDao.findAdjustments(active.id)),
+                    RoutineMapper.toSessions(routineDao.findCompletedRoutineSessions()),
+                    today).longestStreakDays();
+        } catch (IllegalArgumentException | DateTimeParseException ignored) {
+            return 0;
+        }
     }
 
     private static void recordMaxWeight(Map<String, Long> maxByExercise, String exerciseId,
