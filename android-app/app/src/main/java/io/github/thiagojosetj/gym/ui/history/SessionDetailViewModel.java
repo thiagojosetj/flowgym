@@ -118,6 +118,14 @@ public final class SessionDetailViewModel extends ViewModel {
             return;
         }
         Integer previous = current.detail().rating();
+        if (rating != null
+                && (rating < HistoryRepository.MIN_RATING || rating > HistoryRepository.MAX_RATING)) {
+            failed(previous);
+            return;
+        }
+        if (Objects.equals(rating, previous)) {
+            return;
+        }
         show(current, rating);
         history.rate(sessionId, rating, saved -> {
             if (!Boolean.TRUE.equals(saved)) {

@@ -189,13 +189,15 @@ public final class TemplateEditorViewModel extends ViewModel {
             if (!editable()) {
                 return;
             }
-            int room = TemplateRules.MAX_EXERCISES - draft.exercises().size();
+            int room = Math.max(0, TemplateRules.MAX_EXERCISES - draft.exercises().size());
             List<ExerciseRef> accepted = refs.size() > room ? new ArrayList<>(refs.subList(0, room)) : refs;
             if (accepted.size() < refs.size()) {
                 events.setValue(new Event<>(EditorEvent.EXERCISE_LIMIT_REACHED));
             }
-            draft.addExercises(accepted, settings.templateDefaults());
-            publish(true);
+            if (!accepted.isEmpty()) {
+                draft.addExercises(accepted, settings.templateDefaults());
+                publish(true);
+            }
         }, error -> events.setValue(new Event<>(EditorEvent.ADD_FAILED))),
                 error -> events.setValue(new Event<>(EditorEvent.ADD_FAILED)));
     }

@@ -9,6 +9,7 @@ import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 
 import java.time.Clock;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -74,6 +75,7 @@ public final class ActiveSessionViewModel extends ViewModel {
     private SessionSummary summary;
     /** True once the summary has been shown, so a rotation does not pop it up again forever. */
     private boolean summaryShown;
+    private boolean closing;
 
     public ActiveSessionViewModel(ActiveSessionRepository sessions, TechniqueRepository techniqueRepository,
                                   HistoryRepository history, SettingsRepository settingsRepository,
@@ -263,10 +265,10 @@ public final class ActiveSessionViewModel extends ViewModel {
             return;
         }
         SetValues values = withSuggestion(typed, set.suggestion(prefillFromPrevious()), exercise);
-        drafts.remove(setId);
-        sessions.confirmSet(sessionId, setId, values,
-                () -> confirmedSet.setValue(new Event<>(setId)),
-                this::onActionFailed);
+        sessions.confirmSet(sessionId, setId, values, () -> {
+            drafts.remove(setId);
+            confirmedSet.setValue(new Event<>(setId));
+        }, this::onActionFailed);
     }
 
     public void undoSet(String setId) {
@@ -278,16 +280,21 @@ public final class ActiveSessionViewModel extends ViewModel {
     }
 
     public void removeSet(String sessionExerciseId, String setId) {
-        drafts.remove(setId);
         // Its drops go with it (the foreign key cascades), and so does whatever was typed into them.
+        List<String> segmentIds = new ArrayList<>();
         ActiveSession current = session.getValue();
         Located row = current == null ? null : locate(current, setId);
         if (row != null) {
             for (LoggedSet segment : row.set().segments()) {
-                drafts.remove(segment.id());
+                segmentIds.add(segment.id());
             }
         }
-        sessions.removeSet(sessionId, sessionExerciseId, setId, this::noop, this::onActionFailed);
+        sessions.removeSet(sessionId, sessionExerciseId, setId, () -> {
+            drafts.remove(setId);
+            for (String segmentId : segmentIds) {
+                drafts.remove(segmentId);
+            }
+        }, this::onActionFailed);
     }
 
     /**
@@ -303,8 +310,8 @@ public final class ActiveSessionViewModel extends ViewModel {
      * larger delete, and the repository refuses it. The set and its other drops stay.
      */
     public void removeSegment(String segmentId) {
-        drafts.remove(segmentId);
-        sessions.removeSegment(sessionId, segmentId, this::noop, this::onActionFailed);
+        sessions.removeSegment(sessionId, segmentId,
+                () -> drafts.remove(segmentId), this::onActionFailed);
     }
 
     public void setTechnique(String setId, @Nullable String techniqueId) {
@@ -336,11 +343,18 @@ public final class ActiveSessionViewModel extends ViewModel {
     }
 
     public void finish() {
+        if (closing || summary != null) {
+            return;
+        }
+        closing = true;
         flushAllDrafts();
         sessions.finish(sessionId, result -> {
             summary = result;
             events.setValue(new Event<>(SessionEvent.FINISHED));
-        }, error -> events.setValue(new Event<>(SessionEvent.FINISH_FAILED)));
+        }, error -> {
+            closing = false;
+            events.setValue(new Event<>(SessionEvent.FINISH_FAILED));
+        });
     }
 
     /**
@@ -359,8 +373,15 @@ public final class ActiveSessionViewModel extends ViewModel {
     }
 
     public void discard() {
+        if (closing || summary != null) {
+            return;
+        }
+        closing = true;
         sessions.discard(sessionId, () -> events.setValue(new Event<>(SessionEvent.DISCARDED)),
-                error -> events.setValue(new Event<>(SessionEvent.FINISH_FAILED)));
+                error -> {
+                    closing = false;
+                    events.setValue(new Event<>(SessionEvent.FINISH_FAILED));
+                });
     }
 
     // ------------------------------------------------------------------ internals

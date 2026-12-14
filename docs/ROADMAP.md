@@ -1382,6 +1382,22 @@ pendente sem marcar ✅) ou de decisão do dono sobre futuras evoluções:
       repassar `entity.rating` sem checar `MIN_RATING..MAX_RATING` em `HistoryRepository.detailOf` e
       remover `s.deleted_at IS NULL` em `PersonalRecordDao.countByExercise` matam
       `AuthServiceConcurrencyTest`, `HistoryRepositoryTest` e `PersonalRecordRepositoryTest`.
+36. ✅ **Guarda contra duplo envio, preservação de rascunhos e validação de nota nos ViewModels (14/12/2026):**
+    - `ActiveSessionViewModel` preserva `drafts` quando `confirmSet`, `removeSet` ou `removeSegment`
+      falham (removendo apenas no `onSuccess`), evitando perda silenciosa do que foi digitado se a
+      gravação em disco falhar, e bloqueia duplo clique concorrente em `finish()`/`discard()` via
+      `closing` + `summary != null`.
+    - `RoutineEditorViewModel` bloqueia duplo clique em `save()` enquanto `saving || loading`, e
+      impede criar uma rotina duplicada caso a rotina editada tenha falhado ao carregar (`loadFailed`),
+      mantendo `saving = true` no sucesso e liberando para nova tentativa apenas em erro.
+    - `SessionDetailViewModel.rate` rejeita notas fora de `1..5` (`HistoryRepository.MIN_RATING..MAX_RATING`)
+      via `ratingFailures` sem lançar exceção não tratada nem sobrescrever o estado e ignora cliques na
+      mesma nota já salva (evitando gravações redundantes em `workout_session`); `TemplateEditorViewModel`
+      garante `room >= 0` e pula `addExercises` vazio quando o template já está no limite.
+    - **Mutação (6/6 mortas):** limpar `drafts` antes do sucesso em `confirmSet`, remover `closing || summary != null`
+      em `finish`, remover `saving || loading` ou `loadFailed` em `RoutineEditorViewModel.save`, e
+      remover a faixa `MIN_RATING..MAX_RATING` ou a guarda de igualdade em `SessionDetailViewModel.rate`
+      matam `ActiveSessionViewModelTest`, `RoutineEditorViewModelTest` e `SessionDetailViewModelTest`.
 
 Quem for continuar o projeto começa por [`HANDOVER.md`](HANDOVER.md), depois do
 [`AGENTS.md`](../AGENTS.md).

@@ -56,6 +56,9 @@ public final class RoutineEditorViewModel extends ViewModel {
     private final MutableLiveData<DraftState> draft = new MutableLiveData<>();
     private final MutableLiveData<Event<Boolean>> saved = new MutableLiveData<>();
     private final MutableLiveData<Event<Integer>> error = new MutableLiveData<>();
+    private boolean loading;
+    private boolean loadFailed;
+    private boolean saving;
 
     public RoutineEditorViewModel(RoutineRepository routines, TemplateRepository templateRepo,
                                   Clock clock, ZoneId zone, @Nullable String routineId) {
@@ -76,7 +79,10 @@ public final class RoutineEditorViewModel extends ViewModel {
         draft.setValue(initial);
 
         if (routineId != null && !routineId.trim().isEmpty()) {
+            loading = true;
             routines.loadRoutine(routineId.trim(), loaded -> {
+                loading = false;
+                loadFailed = false;
                 Routine r = loaded.routine();
                 draft.setValue(new DraftState(
                         r.id(),
@@ -88,7 +94,11 @@ public final class RoutineEditorViewModel extends ViewModel {
                         loaded.reminder().reminderTime(),
                         loaded.reminder().leadMinutes(),
                         loaded.active()));
-            }, err -> error.setValue(new Event<>(R.string.routine_error_action_failed)));
+            }, err -> {
+                loading = false;
+                loadFailed = true;
+                error.setValue(new Event<>(R.string.routine_error_action_failed));
+            });
         }
     }
 
@@ -207,13 +217,24 @@ public final class RoutineEditorViewModel extends ViewModel {
     }
 
     public void save(String rawName, LocalTime reminderTime, int leadMinutes) {
+        if (saving || loading) {
+            return;
+        }
+        if (loadFailed) {
+            error.setValue(new Event<>(R.string.routine_error_action_failed));
+            return;
+        }
+        saving = true;
         DraftState cur = current();
         RoutineReminderConfig config = new RoutineReminderConfig(
                 cur.reminderEnabled(), reminderTime, leadMinutes);
         routines.saveRoutine(cur.routineId(), rawName, cur.kind(), cur.anchorDate(), cur.slots(),
                 config, cur.active(),
                 id -> saved.setValue(new Event<>(true)),
-                err -> error.setValue(new Event<>(R.string.routine_error_action_failed)));
+                err -> {
+                    saving = false;
+                    error.setValue(new Event<>(R.string.routine_error_action_failed));
+                });
     }
 
     private DraftState current() {
