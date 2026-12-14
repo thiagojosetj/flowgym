@@ -48,6 +48,7 @@ import io.github.thiagojosetj.gym.domain.export.UserDataExport;
 import io.github.thiagojosetj.gym.domain.export.UserDataExport.ExportedAchievement;
 import io.github.thiagojosetj.gym.domain.export.UserDataExport.ExportedBodyMeasurement;
 import io.github.thiagojosetj.gym.domain.export.UserDataExport.ExportedBodyMetricValue;
+import io.github.thiagojosetj.gym.domain.export.UserDataExport.ExportedExercise;
 import io.github.thiagojosetj.gym.domain.export.UserDataExport.ExportedGoal;
 import io.github.thiagojosetj.gym.domain.export.UserDataExport.ExportedPersonalRecord;
 import io.github.thiagojosetj.gym.domain.export.UserDataExport.ExportedRoutine;
@@ -55,9 +56,12 @@ import io.github.thiagojosetj.gym.domain.export.UserDataExport.ExportedRoutineAd
 import io.github.thiagojosetj.gym.domain.export.UserDataExport.ExportedRoutineSlot;
 import io.github.thiagojosetj.gym.domain.export.UserDataExport.ExportedSession;
 import io.github.thiagojosetj.gym.domain.export.UserDataExport.ExportedSessionExercise;
+import io.github.thiagojosetj.gym.domain.export.UserDataExport.ExportedSessionGroup;
 import io.github.thiagojosetj.gym.domain.export.UserDataExport.ExportedSetLog;
 import io.github.thiagojosetj.gym.domain.export.UserDataExport.ExportedTemplate;
 import io.github.thiagojosetj.gym.domain.export.UserDataExport.ExportedTemplateExercise;
+import io.github.thiagojosetj.gym.domain.export.UserDataExport.ExportedTemplateGroup;
+import io.github.thiagojosetj.gym.domain.export.UserDataExport.ExportedTemplateSet;
 import io.github.thiagojosetj.gym.domain.export.UserDataJsonExporter;
 import io.github.thiagojosetj.gym.domain.model.Laterality;
 import io.github.thiagojosetj.gym.domain.model.LoadBasis;
@@ -495,6 +499,167 @@ public class BackupImportRepositoryTest {
         List<UserAchievementEntity> bAchievements = container.database.achievementDao().findUnlockedForUser(userB);
         assertEquals(1, bAchievements.size());
         assertNull(bAchievements.get(0).sessionId);
+    }
+
+    @Test
+    public void rejectsCrossScopeForeignAndInactiveTechniquesAndReportsUnresolvedAndKeepsPrimaryEquipment() {
+        TestGymApplication app = ApplicationProvider.getApplicationContext();
+        AppContainer container = app.container();
+        String userA = container.database.metadataDao().get(AppMetadataEntity.KEY_CURRENT_USER_ID);
+        SyncDao syncDao = container.database.syncDao();
+
+        // Seed a foreign-user active SET technique and a retired system SET technique.
+        container.database.getOpenHelper().getWritableDatabase().execSQL(
+                "INSERT INTO training_technique (id, owner_user_id, code, name, scope,"
+                        + " counts_as_working_set, sort_order, is_active, created_at, updated_at)"
+                        + " VALUES ('tech-foreign', '" + userA + "', 'FORN', 'Técnica de A', 'SET',"
+                        + " 1, 90, 1, 100, 100)");
+        container.database.getOpenHelper().getWritableDatabase().execSQL(
+                "INSERT INTO training_technique (id, owner_user_id, code, name, scope,"
+                        + " counts_as_working_set, sort_order, is_active, created_at, updated_at)"
+                        + " VALUES ('tech-retired', NULL, 'RETIRED_SET', 'Técnica Inativa', 'SET',"
+                        + " 1, 91, 0, 100, 100)");
+
+        String userB = "user-technique-check";
+        createUserAndSelect(container, userB);
+
+        String validMuscleCode = container.database.catalogDao().findAllMuscles().get(0).code;
+        String validEquipCode = container.database.catalogDao().findAllEquipment().get(0).code;
+        String sysExId = container.database.exerciseDao().findSystemExercisesWithCode().get(0).id;
+
+        UserDataExport incoming = new UserDataExport(
+                UserDataExport.SCHEMA_VERSION,
+                5000L,
+                "2026-09-21",
+                WeightUnit.KILOGRAM,
+                null,
+                Collections.emptyList(),
+                Collections.singletonList(new ExportedExercise(
+                        "ex-equip-fallback",
+                        "Exercício Equipamento",
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        TrackingType.WEIGHT_REPS,
+                        LoadBasis.TOTAL,
+                        1,
+                        Laterality.BILATERAL,
+                        Collections.singletonList(validMuscleCode),
+                        Collections.emptyList(),
+                        Arrays.asList("UNKNOWN_EQUIP", validEquipCode),
+                        5000L,
+                        5000L)),
+                Collections.singletonList(new ExportedTemplate(
+                        "tpl-scope",
+                        "Treino Escopo",
+                        null,
+                        null,
+                        TemplateOrigin.CREATED,
+                        null,
+                        5000L,
+                        5000L,
+                        Collections.singletonList(new ExportedTemplateGroup(
+                                "tg-bad", "A", "AQ", 90, 0)),
+                        Collections.singletonList(new ExportedTemplateExercise(
+                                0,
+                                sysExId,
+                                "Supino",
+                                "tg-bad",
+                                90,
+                                null,
+                                SideMode.COMBINED,
+                                "SS",
+                                Arrays.asList(
+                                        new ExportedTemplateSet(0, 8, 10, 50_000L, null, 90, "SS"),
+                                        new ExportedTemplateSet(1, 8, 10, 50_000L, null, 90, "FORN"),
+                                        new ExportedTemplateSet(2, 8, 10, 50_000L, null, 90, "RETIRED_SET"),
+                                        new ExportedTemplateSet(3, 8, 10, 50_000L, null, 90, "AQ")))))),
+                Collections.singletonList(new ExportedSession(
+                        "sess-scope",
+                        null,
+                        "Sessão Escopo",
+                        "2026-09-21",
+                        "America/Sao_Paulo",
+                        4000L,
+                        5000L,
+                        0L,
+                        5,
+                        null,
+                        null,
+                        null,
+                        Arrays.asList(
+                                new ExportedSessionGroup("sg-bad", "A", "AQ", 90, 0),
+                                new ExportedSessionGroup("sg-ok", "B", "SS", 90, 1)),
+                        Collections.singletonList(new ExportedSessionExercise(
+                                0,
+                                sysExId,
+                                "Supino",
+                                "sg-bad",
+                                TrackingType.WEIGHT_REPS,
+                                LoadBasis.TOTAL,
+                                1,
+                                Laterality.BILATERAL,
+                                SideMode.COMBINED,
+                                90,
+                                null,
+                                null,
+                                "AQ",
+                                Collections.singletonList(new ExportedSetLog(
+                                        1, 0, "FORN", false, 8, 10, 50_000L, null, 90,
+                                        50_000L, 10, null, null, null, SetStatus.COMPLETED, 4500L, null)))))),
+                Collections.emptyList(),
+                Collections.emptyList(),
+                Collections.emptyList(),
+                Collections.emptyList(),
+                Collections.emptyList());
+
+        BackupImportReport report = container.export.importBackupSync(incoming);
+
+        assertEquals(1, report.customExercisesImported());
+        assertEquals(1, report.templatesImported());
+        assertEquals(1, report.sessionsImported());
+        // Unresolved: 1 unknown equipment + 5 template techniques (group AQ, ex SS, set SS, FORN, RETIRED_SET)
+        // + 3 session techniques (group AQ, ex AQ, set FORN) = 9.
+        assertEquals(9, report.skippedUnresolved());
+
+        List<ExerciseEquipmentEntity> exEquipment = syncDao.findExerciseEquipment("ex-equip-fallback");
+        assertEquals(1, exEquipment.size());
+        assertTrue("First valid equipment after an unresolved code must stay primary",
+                exEquipment.get(0).isPrimary);
+
+        List<TemplateExerciseGroupEntity> tplGroups = syncDao.findTemplateGroups("tpl-scope");
+        assertEquals(1, tplGroups.size());
+        assertNull(tplGroups.get(0).techniqueId);
+
+        List<TemplateExerciseEntity> tplExercises = syncDao.findTemplateExercises("tpl-scope");
+        assertEquals(1, tplExercises.size());
+        assertNull(tplExercises.get(0).techniqueId);
+
+        List<TemplateSetEntity> tplSets = syncDao.findTemplateSets("tpl-scope");
+        assertEquals(4, tplSets.size());
+        assertNull(tplSets.get(0).techniqueId);
+        assertNull(tplSets.get(1).techniqueId);
+        assertNull(tplSets.get(2).techniqueId);
+        assertNotNull(tplSets.get(3).techniqueId);
+
+        List<SessionExerciseGroupEntity> sessGroups = syncDao.findSessionGroups("sess-scope");
+        assertEquals(2, sessGroups.size());
+        assertNull(sessGroups.get(0).techniqueId);
+        assertNull("Snapshot group techniqueCode must clear when GROUP scope lookup fails",
+                sessGroups.get(0).techniqueCode);
+        assertNotNull(sessGroups.get(1).techniqueId);
+        assertEquals("SS", sessGroups.get(1).techniqueCode);
+
+        List<SessionExerciseEntity> sessExercises = syncDao.findSessionExercises("sess-scope");
+        assertEquals(1, sessExercises.size());
+        assertNull(sessExercises.get(0).techniqueId);
+
+        List<SetLogEntity> sessSets = syncDao.findSessionSets("sess-scope");
+        assertEquals(1, sessSets.size());
+        assertNull(sessSets.get(0).techniqueId);
     }
 
     private static void createUserAndSelect(AppContainer container, String userId) {

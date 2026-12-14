@@ -956,7 +956,7 @@ public final class SyncEngine {
     private void refreshCatalogIfNewer(AuthSession session) {
         try {
             String stored = database.metadataDao().get(AppMetadataEntity.KEY_CATALOG_VERSION);
-            int currentVersion = stored == null ? 0 : Integer.parseInt(stored);
+            int currentVersion = CatalogSeeder.parseStoredVersion(stored);
             CatalogResponse response = apiClient.fetchCatalog(session.serverBaseUrl, currentVersion);
             if (!response.upToDate && response.catalog != null) {
                 catalogSeeder.applyRemoteCatalog(response.catalog.toString());

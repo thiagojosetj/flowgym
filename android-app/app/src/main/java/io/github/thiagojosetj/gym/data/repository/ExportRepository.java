@@ -13,6 +13,7 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -87,6 +88,7 @@ import io.github.thiagojosetj.gym.domain.model.MuscleRole;
 import io.github.thiagojosetj.gym.domain.model.WeightUnit;
 import io.github.thiagojosetj.gym.domain.session.SessionStatus;
 import io.github.thiagojosetj.gym.domain.settings.AppSettings;
+import io.github.thiagojosetj.gym.domain.technique.TechniqueScope;
 import io.github.thiagojosetj.gym.domain.util.Ids;
 import io.github.thiagojosetj.gym.domain.util.TextNormalizer;
 import io.github.thiagojosetj.gym.ui.common.Today;
@@ -213,16 +215,16 @@ public final class ExportRepository {
 
             Map<String, String> muscleIdByCode = indexMuscles(catalogDao);
             Map<String, String> equipmentIdByCode = indexEquipment(catalogDao);
-            Map<String, String> techniqueIdByCode = indexTechniques(catalogDao);
+            Map<TechniqueScope, Map<String, String>> techniquesByScope = indexTechniques(catalogDao, userId);
             Map<String, String> metricIdByCode = indexMetrics(bodyDao);
 
             ImportCounters counts = new ImportCounters();
             importCustomExercises(syncDao, userId, now, backup.customExercises(),
                     muscleIdByCode, equipmentIdByCode, counts);
-            importTemplates(syncDao, userId, now, backup.templates(), techniqueIdByCode, counts);
+            importTemplates(syncDao, userId, now, backup.templates(), techniquesByScope, counts);
             importRoutines(syncDao, userId, now, backup.routines(), counts);
             importCompletedSessions(syncDao, userId, now, backup.completedSessions(),
-                    techniqueIdByCode, counts);
+                    techniquesByScope, counts);
             importRoutineAdjustments(syncDao, userId, backup.routines(), counts);
             importBodyMeasurements(syncDao, userId, now, backup.bodyMeasurements(),
                     metricIdByCode, counts);
@@ -713,12 +715,39 @@ public final class ExportRepository {
         return map;
     }
 
-    private static Map<String, String> indexTechniques(CatalogDao catalogDao) {
-        Map<String, String> map = new HashMap<>();
+    private static Map<TechniqueScope, Map<String, String>> indexTechniques(
+            CatalogDao catalogDao, String userId) {
+        Map<TechniqueScope, Map<String, String>> byScope = new EnumMap<>(TechniqueScope.class);
         for (TrainingTechniqueEntity t : catalogDao.findAllTechniques()) {
-            map.put(t.code, t.id);
+            if (!t.isActive || t.scope == null || t.code == null) {
+                continue;
+            }
+            if (t.ownerUserId != null && !userId.equals(t.ownerUserId)) {
+                continue;
+            }
+            Map<String, String> byCode = byScope.computeIfAbsent(t.scope, k -> new HashMap<>());
+            if (t.ownerUserId == null || !byCode.containsKey(t.code)) {
+                byCode.put(t.code, t.id);
+            }
         }
-        return map;
+        return byScope;
+    }
+
+    @Nullable
+    private static String resolveTechniqueId(
+            Map<TechniqueScope, Map<String, String>> techniquesByScope,
+            TechniqueScope expectedScope,
+            @Nullable String code,
+            ImportCounters counts) {
+        if (code == null) {
+            return null;
+        }
+        Map<String, String> byCode = techniquesByScope.get(expectedScope);
+        String id = byCode == null ? null : byCode.get(code);
+        if (id == null) {
+            counts.skippedUnresolved++;
+        }
+        return id;
     }
 
     private static Map<String, String> indexMetrics(BodyMeasurementDao bodyDao) {
@@ -795,7 +824,7 @@ public final class ExportRepository {
                 ExerciseEquipmentEntity link = new ExerciseEquipmentEntity();
                 link.exerciseId = ex.id();
                 link.equipmentId = eqId;
-                link.isPrimary = i == 0;
+                link.isPrimary = equipment.isEmpty();
                 equipment.add(link);
             }
             if (!equipment.isEmpty()) {
@@ -837,7 +866,7 @@ public final class ExportRepository {
             String userId,
             long now,
             List<ExportedTemplate> templates,
-            Map<String, String> techniqueIdByCode,
+            Map<TechniqueScope, Map<String, String>> techniquesByScope,
             ImportCounters counts) {
         int nextSortOrder = syncDao.findAllTemplates(userId).size();
         for (ExportedTemplate tpl : templates) {
@@ -869,7 +898,8 @@ public final class ExportRepository {
                 ge.id = newGroupId;
                 ge.templateId = tpl.id();
                 ge.label = g.label();
-                ge.techniqueId = g.techniqueCode() == null ? null : techniqueIdByCode.get(g.techniqueCode());
+                ge.techniqueId = resolveTechniqueId(
+                        techniquesByScope, TechniqueScope.GROUP, g.techniqueCode(), counts);
                 ge.restAfterRoundSeconds = g.restAfterRoundSeconds();
                 ge.position = g.position();
                 groups.add(ge);
@@ -894,7 +924,8 @@ public final class ExportRepository {
                 tee.restSeconds = te.restSeconds();
                 tee.notes = te.notes();
                 tee.sideMode = te.sideMode();
-                tee.techniqueId = te.techniqueCode() == null ? null : techniqueIdByCode.get(te.techniqueCode());
+                tee.techniqueId = resolveTechniqueId(
+                        techniquesByScope, TechniqueScope.EXERCISE, te.techniqueCode(), counts);
                 exercises.add(tee);
 
                 for (ExportedTemplateSet ts : te.sets()) {
@@ -907,7 +938,8 @@ public final class ExportRepository {
                     tse.targetWeightGrams = ts.targetWeightGrams();
                     tse.targetDurationSeconds = ts.targetDurationSeconds();
                     tse.restSeconds = ts.restSeconds();
-                    tse.techniqueId = ts.techniqueCode() == null ? null : techniqueIdByCode.get(ts.techniqueCode());
+                    tse.techniqueId = resolveTechniqueId(
+                            techniquesByScope, TechniqueScope.SET, ts.techniqueCode(), counts);
                     sets.add(tse);
                 }
             }
@@ -982,7 +1014,7 @@ public final class ExportRepository {
             String userId,
             long now,
             List<ExportedSession> sessions,
-            Map<String, String> techniqueIdByCode,
+            Map<TechniqueScope, Map<String, String>> techniquesByScope,
             ImportCounters counts) {
         for (ExportedSession s : sessions) {
             if (syncDao.sessionExists(s.id())) {
@@ -1023,8 +1055,10 @@ public final class ExportRepository {
                 ge.id = newGroupId;
                 ge.sessionId = s.id();
                 ge.label = g.label();
-                ge.techniqueCode = g.techniqueCode();
-                ge.techniqueId = g.techniqueCode() == null ? null : techniqueIdByCode.get(g.techniqueCode());
+                String resolvedGroupTechId = resolveTechniqueId(
+                        techniquesByScope, TechniqueScope.GROUP, g.techniqueCode(), counts);
+                ge.techniqueCode = resolvedGroupTechId != null ? g.techniqueCode() : null;
+                ge.techniqueId = resolvedGroupTechId;
                 ge.restAfterRoundSeconds = g.restAfterRoundSeconds();
                 ge.position = g.position();
                 groups.add(ge);
@@ -1055,7 +1089,8 @@ public final class ExportRepository {
                 see.restSeconds = se.restSeconds();
                 see.permanentNotes = se.permanentNotes();
                 see.notes = se.notes();
-                see.techniqueId = se.techniqueCode() == null ? null : techniqueIdByCode.get(se.techniqueCode());
+                see.techniqueId = resolveTechniqueId(
+                        techniquesByScope, TechniqueScope.EXERCISE, se.techniqueCode(), counts);
                 exercises.add(see);
 
                 Map<Integer, String> parentIdsBySetNumber = new HashMap<>();
@@ -1064,7 +1099,7 @@ public final class ExportRepository {
                 for (ExportedSetLog sl : se.sets()) {
                     if (sl.dropStage() == 0) {
                         SetLogEntity sle = buildSetLogEntity(
-                                see.id, null, parentPos++, sl, techniqueIdByCode);
+                                see.id, null, parentPos++, sl, techniquesByScope, counts);
                         parentIdsBySetNumber.put(sl.setNumber(), sle.id);
                         setLogs.add(sle);
                     }
@@ -1079,7 +1114,7 @@ public final class ExportRepository {
                         int childPos = childCountsByParent.getOrDefault(parentId, 0);
                         childCountsByParent.put(parentId, childPos + 1);
                         setLogs.add(buildSetLogEntity(
-                                see.id, parentId, childPos, sl, techniqueIdByCode));
+                                see.id, parentId, childPos, sl, techniquesByScope, counts));
                     }
                 }
             }
@@ -1098,13 +1133,15 @@ public final class ExportRepository {
             @Nullable String parentSetId,
             int position,
             ExportedSetLog sl,
-            Map<String, String> techniqueIdByCode) {
+            Map<TechniqueScope, Map<String, String>> techniquesByScope,
+            ImportCounters counts) {
         SetLogEntity entity = new SetLogEntity();
         entity.id = Ids.newId();
         entity.sessionExerciseId = sessionExerciseId;
         entity.parentSetId = parentSetId;
         entity.position = position;
-        entity.techniqueId = sl.techniqueCode() == null ? null : techniqueIdByCode.get(sl.techniqueCode());
+        entity.techniqueId = resolveTechniqueId(
+                techniquesByScope, TechniqueScope.SET, sl.techniqueCode(), counts);
         entity.plannedRepsMin = sl.plannedRepsMin();
         entity.plannedRepsMax = sl.plannedRepsMax();
         entity.plannedWeightGrams = sl.plannedWeightGrams();

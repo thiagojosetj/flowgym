@@ -1,5 +1,6 @@
 package io.github.thiagojosetj.gym.data.seed;
 
+import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
 import androidx.annotation.WorkerThread;
 
@@ -64,11 +65,24 @@ public final class CatalogSeeder {
         this.clock = clock;
     }
 
+    /** Parses stored catalog version metadata safely, treating corrupt/negative values as 0. */
+    public static int parseStoredVersion(@Nullable String stored) {
+        if (stored == null) {
+            return 0;
+        }
+        try {
+            int parsed = Integer.parseInt(stored.trim());
+            return Math.max(0, parsed);
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
     /** @return true when the catalog was (re)written */
     @WorkerThread
     public boolean seedIfNeeded() throws IOException, JSONException {
         String stored = database.metadataDao().get(AppMetadataEntity.KEY_CATALOG_VERSION);
-        int storedVersion = stored == null ? 0 : Integer.parseInt(stored);
+        int storedVersion = parseStoredVersion(stored);
         if (storedVersion >= BUNDLED_VERSION) {
             return false;
         }
@@ -96,7 +110,7 @@ public final class CatalogSeeder {
     public boolean applyRemoteCatalog(String json) throws JSONException {
         Parsed catalog = parse(json, clock.millis());
         String stored = database.metadataDao().get(AppMetadataEntity.KEY_CATALOG_VERSION);
-        int storedVersion = stored == null ? 0 : Integer.parseInt(stored);
+        int storedVersion = parseStoredVersion(stored);
         if (catalog.version <= storedVersion) {
             return false;
         }
@@ -128,6 +142,9 @@ public final class CatalogSeeder {
         JSONObject root = new JSONObject(json);
         Parsed out = new Parsed();
         out.version = root.getInt("version");
+        if (out.version <= 0) {
+            throw new JSONException("Catalog version must be positive: " + out.version);
+        }
         out.now = now;
 
         Map<String, String> muscleIdByCode = new HashMap<>();
@@ -167,10 +184,10 @@ public final class CatalogSeeder {
             technique.ownerUserId = null;
             technique.code = item.getString("code");
             technique.name = item.getString("name");
-            technique.scope = TechniqueScope.valueOf(item.getString("scope"));
+            technique.scope = parseEnum(item, "scope", TechniqueScope.class, null);
             technique.countsAsWorkingSet = item.optBoolean("countsAsWorkingSet", true);
-            technique.description = item.optString("description", null);
-            technique.instructions = item.optString("instructions", null);
+            technique.description = optionalString(item, "description");
+            technique.instructions = optionalString(item, "instructions");
             technique.sortOrder = i;
             technique.isActive = true;
             technique.createdAt = now;
@@ -189,15 +206,18 @@ public final class CatalogSeeder {
             List<String> aliases = strings(item.optJSONArray("aliases"));
             e.aliases = aliases.isEmpty() ? null : String.join(", ", aliases);
             e.searchText = TextNormalizer.normalize(e.name + " " + String.join(" ", aliases));
-            e.description = item.optString("description", null);
+            e.description = optionalString(item, "description");
             List<String> steps = strings(item.optJSONArray("instructions"));
             e.instructions = steps.isEmpty() ? null : String.join("\n", steps);
-            e.tips = item.optString("tips", null);
-            e.commonMistakes = item.optString("commonMistakes", null);
-            e.trackingType = TrackingType.valueOf(item.optString("tracking", TrackingType.WEIGHT_REPS.name()));
-            e.loadBasis = LoadBasis.valueOf(item.optString("loadBasis", LoadBasis.TOTAL.name()));
-            e.implementCount = item.optInt("implements", 1);
-            e.laterality = Laterality.valueOf(item.optString("laterality", Laterality.BILATERAL.name()));
+            e.tips = optionalString(item, "tips");
+            e.commonMistakes = optionalString(item, "commonMistakes");
+            e.trackingType = parseEnum(item, "tracking", TrackingType.class, TrackingType.WEIGHT_REPS);
+            e.loadBasis = parseEnum(item, "loadBasis", LoadBasis.class, LoadBasis.TOTAL);
+            e.implementCount = item.isNull("implements") ? 1 : item.getInt("implements");
+            if (e.implementCount < 1) {
+                throw new JSONException("Invalid implements " + e.implementCount + " in " + e.code);
+            }
+            e.laterality = parseEnum(item, "laterality", Laterality.class, Laterality.BILATERAL);
             e.isActive = true;
             e.createdAt = now;
             e.updatedAt = now;
@@ -212,11 +232,15 @@ public final class CatalogSeeder {
             for (String code : strings(item.optJSONArray("secondary"))) {
                 out.exerciseMuscles.add(link(e, code, MuscleRole.SECONDARY, sort++, muscleIdByCode, linked));
             }
+            Set<String> linkedEquipment = new HashSet<>();
             List<String> equipmentCodes = strings(item.optJSONArray("equipment"));
             for (int k = 0; k < equipmentCodes.size(); k++) {
                 String equipmentId = equipmentIdByCode.get(equipmentCodes.get(k));
                 if (equipmentId == null) {
                     throw new JSONException("Unknown equipment '" + equipmentCodes.get(k) + "' in " + e.code);
+                }
+                if (!linkedEquipment.add(equipmentId)) {
+                    throw new JSONException("Equipment '" + equipmentCodes.get(k) + "' linked twice in " + e.code);
                 }
                 out.exerciseEquipment.add(new ExerciseEquipmentEntity(e.id, equipmentId, k == 0));
             }
@@ -247,9 +271,37 @@ public final class CatalogSeeder {
         return new ExerciseMuscleEntity(exercise.id, muscleId, role, sort);
     }
 
+    @Nullable
+    private static String optionalString(JSONObject item, String key) throws JSONException {
+        if (item.isNull(key)) {
+            return null;
+        }
+        return item.getString(key);
+    }
+
+    private static <E extends Enum<E>> E parseEnum(
+            JSONObject item, String key, Class<E> enumType, @Nullable E defaultValue)
+            throws JSONException {
+        if (item.isNull(key)) {
+            if (defaultValue != null) {
+                return defaultValue;
+            }
+            throw new JSONException("Missing required " + enumType.getSimpleName() + " '" + key + "'");
+        }
+        String raw = item.getString(key);
+        try {
+            return Enum.valueOf(enumType, raw);
+        } catch (IllegalArgumentException e) {
+            throw new JSONException("Invalid " + enumType.getSimpleName() + " '" + raw + "' for '" + key + "'");
+        }
+    }
+
     private static List<String> strings(JSONArray array) throws JSONException {
         List<String> result = new ArrayList<>();
         for (int i = 0; array != null && i < array.length(); i++) {
+            if (array.isNull(i)) {
+                throw new JSONException("Null string entry at index " + i);
+            }
             result.add(array.getString(i));
         }
         return result;

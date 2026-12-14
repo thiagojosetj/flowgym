@@ -1323,6 +1323,25 @@ pendente sem marcar ✅) ou de decisão do dono sobre futuras evoluções:
     - **Mutação (5/5 mortas):** resolver técnicas de grupo/exercício com escopo `SET`, técnicas de série
       com escopo `GROUP`, remover o filtro de `ownerUserId` em `techniqueIdsByScope`, ou remover o
       saneamento de carga/reps em `buildTemplateSnapshot` matam `ShareRepositoryTest`.
+33. ✅ **Isolamento de técnicas por escopo/dono no `ExportRepository` e resiliência no `CatalogSeeder` (14/12/2026):**
+    - `ExportRepository.indexTechniques`/`resolveTechniqueId` indexam técnicas ativas apenas de
+      `ownerUserId == null || userId.equals(ownerUserId)` por `TechniqueScope` (`GROUP`/`EXERCISE`/`SET`),
+      impedindo que técnicas de escopo trocado (`AQ` em grupo/exercício, `SS` em série), inativas ou
+      de outro usuário local sejam vinculadas na restauração de backup (Room **v9**), limpando também
+      `ge.techniqueCode` em grupos de sessão não resolvidos e contabilizando cada falha em
+      `skippedUnresolved`.
+    - `ExportRepository.importCustomExercises` define `isPrimary = equipment.isEmpty()` em vez de `i == 0`,
+      garantindo que o primeiro equipamento válido após um código desconhecido continue primário.
+    - `CatalogSeeder.parseStoredVersion` (também reutilizado em `SyncEngine.refreshCatalogIfNewer`) trata
+      `catalog_version` corrompido ou negativo como `0`; `CatalogSeeder.parse` trata explicitamente
+      `JSONObject.NULL` via `item.isNull(...)` sem gerar `"null"` literal, valida `version > 0`,
+      `implements >= 1`, enums válidos (convertendo `IllegalArgumentException` em `JSONException`) e
+      rejeita equipamento duplicado no mesmo exercício.
+    - **Mutação (7/7 mortas):** ignorar `expectedScope` em `resolveTechniqueId`, omitir o filtro de
+      `ownerUserId` em `indexTechniques`, omitir `counts.skippedUnresolved++`, voltar a `i == 0` para
+      `isPrimary`, remover a recuperação de `NumberFormatException` em `parseStoredVersion`, remover
+      `item.isNull(key)` em `optionalString` e remover o wrap de `IllegalArgumentException` em `parseEnum`
+      matam `BackupImportRepositoryTest` e `CatalogSeederTest`.
 
 Quem for continuar o projeto começa por [`HANDOVER.md`](HANDOVER.md), depois do
 [`AGENTS.md`](../AGENTS.md).

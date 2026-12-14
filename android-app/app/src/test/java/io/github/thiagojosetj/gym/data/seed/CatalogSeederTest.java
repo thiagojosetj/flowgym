@@ -12,6 +12,7 @@ import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import org.json.JSONArray;
+import org.json.JSONException;
 import org.json.JSONObject;
 import org.junit.After;
 import org.junit.Before;
@@ -324,6 +325,87 @@ public class CatalogSeederTest {
             org.junit.Assert.fail("Expected IllegalStateException when catalog version disagrees");
         } catch (IllegalStateException expected) {
             assertEquals(0, database.catalogDao().countActiveSystemExercises());
+        }
+    }
+
+    @Test
+    public void recoversFromCorruptCatalogVersionMetadataOnSeedAndRemoteApply() throws Exception {
+        database.metadataDao().put(new AppMetadataEntity(AppMetadataEntity.KEY_CATALOG_VERSION, "not-a-number"));
+
+        assertTrue(seeder.seedIfNeeded());
+        assertEquals(81, database.catalogDao().countActiveSystemExercises());
+        assertEquals(Integer.toString(CatalogSeeder.BUNDLED_VERSION),
+                database.metadataDao().get(AppMetadataEntity.KEY_CATALOG_VERSION));
+
+        database.metadataDao().put(new AppMetadataEntity(AppMetadataEntity.KEY_CATALOG_VERSION, "-2"));
+        JSONObject v4 = new JSONObject(json);
+        v4.put("version", CatalogSeeder.BUNDLED_VERSION + 1);
+        assertTrue(seeder.applyRemoteCatalog(v4.toString()));
+        assertEquals(Integer.toString(CatalogSeeder.BUNDLED_VERSION + 1),
+                database.metadataDao().get(AppMetadataEntity.KEY_CATALOG_VERSION));
+    }
+
+    @Test
+    public void parseTreatsExplicitJsonNullsAsNullAndRejectsInvalidEnumsImplementsAndDuplicateEquipment()
+            throws Exception {
+        JSONObject payload = new JSONObject(json);
+        payload.put("version", CatalogSeeder.BUNDLED_VERSION + 1);
+        JSONObject firstTech = payload.getJSONArray("techniques").getJSONObject(0);
+        firstTech.put("description", JSONObject.NULL);
+        firstTech.put("instructions", JSONObject.NULL);
+
+        JSONObject firstExercise = payload.getJSONArray("exercises").getJSONObject(0);
+        firstExercise.put("description", JSONObject.NULL);
+        firstExercise.put("tips", JSONObject.NULL);
+        firstExercise.put("commonMistakes", JSONObject.NULL);
+        firstExercise.put("tracking", JSONObject.NULL);
+        firstExercise.put("loadBasis", JSONObject.NULL);
+        firstExercise.put("laterality", JSONObject.NULL);
+        firstExercise.put("implements", JSONObject.NULL);
+
+        CatalogSeeder.Parsed parsed = CatalogSeeder.parse(payload.toString(), 123L);
+        assertEquals(null, parsed.techniques.get(0).description);
+        assertEquals(null, parsed.techniques.get(0).instructions);
+        ExerciseEntity parsedExercise = parsed.exercises.get(0);
+        assertEquals(null, parsedExercise.description);
+        assertEquals(null, parsedExercise.tips);
+        assertEquals(null, parsedExercise.commonMistakes);
+        assertEquals(io.github.thiagojosetj.gym.domain.model.TrackingType.WEIGHT_REPS,
+                parsedExercise.trackingType);
+        assertEquals(io.github.thiagojosetj.gym.domain.model.LoadBasis.TOTAL, parsedExercise.loadBasis);
+        assertEquals(io.github.thiagojosetj.gym.domain.model.Laterality.BILATERAL,
+                parsedExercise.laterality);
+        assertEquals(1, parsedExercise.implementCount);
+
+        JSONObject badTracking = new JSONObject(json);
+        badTracking.getJSONArray("exercises").getJSONObject(0).put("tracking", "BOGUS");
+        assertParseThrowsJsonException(badTracking);
+
+        JSONObject badScope = new JSONObject(json);
+        badScope.getJSONArray("techniques").getJSONObject(0).put("scope", "BOGUS");
+        assertParseThrowsJsonException(badScope);
+
+        JSONObject zeroVersion = new JSONObject(json);
+        zeroVersion.put("version", 0);
+        assertParseThrowsJsonException(zeroVersion);
+
+        JSONObject zeroImplements = new JSONObject(json);
+        zeroImplements.getJSONArray("exercises").getJSONObject(0).put("implements", 0);
+        assertParseThrowsJsonException(zeroImplements);
+
+        JSONObject duplicateEquip = new JSONObject(json);
+        JSONArray equip = duplicateEquip.getJSONArray("exercises").getJSONObject(0).getJSONArray("equipment");
+        String firstEquipCode = equip.getString(0);
+        equip.put(firstEquipCode);
+        assertParseThrowsJsonException(duplicateEquip);
+    }
+
+    private static void assertParseThrowsJsonException(JSONObject payload) {
+        try {
+            CatalogSeeder.parse(payload.toString(), 0L);
+            org.junit.Assert.fail("Expected JSONException");
+        } catch (JSONException expected) {
+            assertTrue(expected.getMessage() != null && !expected.getMessage().isEmpty());
         }
     }
 }
