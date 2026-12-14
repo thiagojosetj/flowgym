@@ -15,6 +15,7 @@ import org.junit.rules.TemporaryFolder;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.security.GeneralSecurityException;
 import java.security.Provider;
 import java.security.Security;
 import java.util.ArrayList;
@@ -124,5 +125,53 @@ public class SecureTokenStoreTest {
         store.clear();
         assertFalse(file.exists());
         assertNull(store.load());
+    }
+
+    @Test
+    public void rejectsAndClearsOversizedTokenFileWithoutCallingCipher() throws Exception {
+        File file = new File(temp.getRoot(), SecureTokenStore.FILE_NAME);
+        Files.write(file.toPath(), new byte[SecureTokenStore.MAX_TOKEN_FILE_BYTES + 1]);
+
+        SecureTokenStore store = new SecureTokenStore(file, new SecureTokenStore.CipherBox() {
+            @Override
+            public byte[] encrypt(byte[] plaintext) {
+                throw new AssertionError("encrypt must not be called");
+            }
+
+            @Override
+            public byte[] decrypt(byte[] ciphertext) {
+                throw new AssertionError("must not decrypt oversized file");
+            }
+        });
+
+        assertNull(store.load());
+        assertFalse(file.exists());
+    }
+
+    @Test
+    public void softwareCipherRejectsTruncatedCiphertextAndSaveCleansTempFiles() throws Exception {
+        SoftwareAesGcmCipherBox cipherBox = new SoftwareAesGcmCipherBox(new byte[32]);
+        try {
+            cipherBox.decrypt(new byte[] {1, 2});
+            org.junit.Assert.fail("Expected GeneralSecurityException for truncated ciphertext");
+        } catch (GeneralSecurityException expected) {
+            assertTrue(expected.getMessage() != null && !expected.getMessage().isEmpty());
+        }
+
+        File file = new File(temp.getRoot(), SecureTokenStore.FILE_NAME);
+        File tempFile = new File(temp.getRoot(), SecureTokenStore.FILE_NAME + ".tmp");
+        SecureTokenStore store = new SecureTokenStore(file, cipherBox);
+        store.save(new AuthSession("u1", "a@b.c", null, "acc1", "ref1", 1000L, "S24", "https://x"));
+        store.save(new AuthSession("u1", "a@b.c", null, "acc2", "ref2", 2000L, "S24", "https://x"));
+
+        assertFalse(tempFile.exists());
+        AuthSession loaded = store.load();
+        assertNotNull(loaded);
+        assertEquals("acc2", loaded.accessToken);
+
+        Files.write(tempFile.toPath(), new byte[] {9, 9});
+        store.clear();
+        assertFalse(file.exists());
+        assertFalse(tempFile.exists());
     }
 }

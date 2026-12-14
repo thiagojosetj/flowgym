@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import org.json.JSONArray;
+import org.json.JSONException;
 import org.json.JSONObject;
 import org.junit.After;
 import org.junit.Before;
@@ -27,7 +28,11 @@ import io.github.thiagojosetj.gym.data.local.entity.BodyMetricValueEntity;
 import io.github.thiagojosetj.gym.data.local.entity.ExerciseEntity;
 import io.github.thiagojosetj.gym.data.local.entity.RoutineEntity;
 import io.github.thiagojosetj.gym.data.local.entity.RoutineSlotEntity;
+import io.github.thiagojosetj.gym.data.local.entity.SessionExerciseEntity;
+import io.github.thiagojosetj.gym.data.local.entity.SetLogEntity;
 import io.github.thiagojosetj.gym.data.local.entity.SyncStatus;
+import io.github.thiagojosetj.gym.data.local.entity.TemplateExerciseEntity;
+import io.github.thiagojosetj.gym.data.local.entity.TemplateSetEntity;
 import io.github.thiagojosetj.gym.data.local.entity.UserProfileEntity;
 import io.github.thiagojosetj.gym.data.local.entity.WorkoutSessionEntity;
 import io.github.thiagojosetj.gym.data.local.entity.WorkoutTemplateEntity;
@@ -267,6 +272,127 @@ public class SyncAggregateCodecTest {
                         .put("sessionId", "sess-a"));
         assertTrue(syncDao.findUserAchievementById("ua-cross-sync") != null);
         assertNull(syncDao.findUserAchievementById("ua-cross-sync").sessionId);
+    }
+
+    @Test
+    public void rejectsNonNumericNullableFieldsAndInvalidEnumsWithJsonException() throws Exception {
+        JSONObject badDeletedAt = new JSONObject()
+                .put("name", "Treino Corrompido")
+                .put("deletedAt", "corrupt");
+        try {
+            SyncAggregateCodec.applyTemplateFromServer(
+                    syncDao, USER_A, "tpl-bad-long", 1L, 1000L, false, badDeletedAt);
+            org.junit.Assert.fail("Expected JSONException for non-numeric deletedAt");
+        } catch (JSONException expected) {
+            assertNull(syncDao.findTemplateAny("tpl-bad-long", USER_A));
+        }
+
+        String sysExId = database.exerciseDao().findSystemExercisesWithCode().get(0).id;
+        JSONObject badReps = new JSONObject()
+                .put("name", "Sessão Corrompida")
+                .put("status", "COMPLETED")
+                .put("startedAt", 1000L)
+                .put("localDate", "2026-09-21")
+                .put("exercises", new JSONArray().put(new JSONObject()
+                        .put("id", "se-bad")
+                        .put("exerciseId", sysExId)
+                        .put("exerciseName", "Supino")))
+                .put("sets", new JSONArray().put(new JSONObject()
+                        .put("id", "set-bad")
+                        .put("sessionExerciseId", "se-bad")
+                        .put("reps", "bad")));
+        try {
+            SyncAggregateCodec.applySessionFromServer(
+                    syncDao, USER_A, "sess-bad-int", 1L, 1000L, false, badReps);
+            org.junit.Assert.fail("Expected JSONException for non-numeric reps");
+        } catch (JSONException expected) {
+            assertTrue(syncDao.findSessionSets("sess-bad-int").isEmpty());
+        }
+
+        JSONObject badOrigin = new JSONObject()
+                .put("name", "Treino Enum Inválido")
+                .put("origin", "FUTURE_UNKNOWN");
+        try {
+            SyncAggregateCodec.applyTemplateFromServer(
+                    syncDao, USER_A, "tpl-bad-enum", 1L, 1000L, false, badOrigin);
+            org.junit.Assert.fail("Expected JSONException for invalid origin enum");
+        } catch (JSONException expected) {
+            assertNull(syncDao.findTemplateAny("tpl-bad-enum", USER_A));
+        }
+
+        JSONObject nullOrigin = new JSONObject()
+                .put("name", "Treino Nulo Seguro")
+                .put("origin", JSONObject.NULL);
+        SyncAggregateCodec.applyTemplateFromServer(
+                syncDao, USER_A, "tpl-null-origin", 1L, 1000L, false, nullOrigin);
+        assertEquals(TemplateOrigin.CREATED, syncDao.findTemplateAny("tpl-null-origin", USER_A).origin);
+    }
+
+    @Test
+    public void skipsCrossAccountExercisesAndOrphanSetsWhenHydratingTemplatesAndSessions()
+            throws Exception {
+        ExerciseEntity customA = new ExerciseEntity();
+        customA.id = "ex-only-a";
+        customA.ownerUserId = USER_A;
+        customA.name = "Exercício Exclusivo de A";
+        customA.searchText = "exercicio exclusivo de a";
+        customA.trackingType = TrackingType.WEIGHT_REPS;
+        customA.loadBasis = LoadBasis.TOTAL;
+        customA.implementCount = 1;
+        customA.laterality = Laterality.BILATERAL;
+        customA.isActive = true;
+        customA.createdAt = 1000L;
+        customA.updatedAt = 1000L;
+        syncDao.insertExercise(customA);
+
+        String sysExId = database.exerciseDao().findSystemExercisesWithCode().get(0).id;
+
+        JSONObject tplPayload = new JSONObject()
+                .put("name", "Treino Híbrido")
+                .put("exercises", new JSONArray()
+                        .put(new JSONObject().put("id", "te-ok").put("exerciseId", sysExId))
+                        .put(new JSONObject().put("id", "te-foreign").put("exerciseId", "ex-only-a")))
+                .put("sets", new JSONArray()
+                        .put(new JSONObject().put("id", "ts-ok").put("templateExerciseId", "te-ok"))
+                        .put(new JSONObject().put("id", "ts-orphan").put("templateExerciseId", "te-foreign")));
+
+        SyncAggregateCodec.applyTemplateFromServer(
+                syncDao, USER_B, "tpl-b-iso", 1L, 2000L, false, tplPayload);
+
+        List<TemplateExerciseEntity> tplExercises = syncDao.findTemplateExercises("tpl-b-iso");
+        assertEquals(1, tplExercises.size());
+        assertEquals("te-ok", tplExercises.get(0).id);
+        List<TemplateSetEntity> tplSets = syncDao.findTemplateSets("tpl-b-iso");
+        assertEquals(1, tplSets.size());
+        assertEquals("ts-ok", tplSets.get(0).id);
+
+        JSONObject sessPayload = new JSONObject()
+                .put("name", "Sessão Híbrida")
+                .put("status", "COMPLETED")
+                .put("startedAt", 1000L)
+                .put("localDate", "2026-09-21")
+                .put("exercises", new JSONArray()
+                        .put(new JSONObject()
+                                .put("id", "se-ok")
+                                .put("exerciseId", sysExId)
+                                .put("exerciseName", "Supino"))
+                        .put(new JSONObject()
+                                .put("id", "se-foreign")
+                                .put("exerciseId", "ex-only-a")
+                                .put("exerciseName", "Exclusivo A")))
+                .put("sets", new JSONArray()
+                        .put(new JSONObject().put("id", "sl-ok").put("sessionExerciseId", "se-ok"))
+                        .put(new JSONObject().put("id", "sl-orphan").put("sessionExerciseId", "se-foreign")));
+
+        SyncAggregateCodec.applySessionFromServer(
+                syncDao, USER_B, "sess-b-iso", 1L, 2000L, false, sessPayload);
+
+        List<SessionExerciseEntity> sessExercises = syncDao.findSessionExercises("sess-b-iso");
+        assertEquals(1, sessExercises.size());
+        assertEquals("se-ok", sessExercises.get(0).id);
+        List<SetLogEntity> sessSets = syncDao.findSessionSets("sess-b-iso");
+        assertEquals(1, sessSets.size());
+        assertEquals("sl-ok", sessSets.get(0).id);
     }
 
     private void insertUser(String userId) {

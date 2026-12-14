@@ -106,6 +106,12 @@ public final class SyncEngine {
         }
     }
 
+    private static final class SyncPayloadException extends RuntimeException {
+        SyncPayloadException(String message, JSONException cause) {
+            super(message, cause);
+        }
+    }
+
     private static final class PendingEnvelope {
         final SyncEntityType type;
         final String id;
@@ -285,7 +291,7 @@ public final class SyncEngine {
                 }
                 Log.e(TAG, "Permanent API error during sync status=" + e.statusCode);
                 return SyncResult.permanentFailure(e.getMessage());
-            } catch (JSONException e) {
+            } catch (JSONException | SyncPayloadException e) {
                 Log.e(TAG, "JSON error during sync", e);
                 return SyncResult.permanentFailure(e.getMessage());
             }
@@ -554,7 +560,7 @@ public final class SyncEngine {
                         conflicts[0]++;
                     }
                 } catch (JSONException e) {
-                    throw new IllegalStateException("Invalid server payload for " + rec.type + ":" + rec.id, e);
+                    throw new SyncPayloadException("Invalid server payload for " + rec.type + ":" + rec.id, e);
                 }
             }
 
@@ -673,7 +679,7 @@ public final class SyncEngine {
                     break;
             }
         } catch (JSONException e) {
-            throw new IllegalStateException("Failed to resolve sync conflict for " + type + ":" + id, e);
+            throw new SyncPayloadException("Failed to resolve sync conflict for " + type + ":" + id, e);
         }
     }
 

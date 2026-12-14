@@ -569,6 +569,40 @@ public class SyncEngineTest {
         engineFor(req -> new HttpResponse(200, "{}"), 0);
     }
 
+    @Test
+    public void returnsPermanentFailureAndRollsBackCursorWhenPulledPayloadIsMalformed() throws Exception {
+        seedCursor(10L);
+        insertTemplate("tpl-keep", "Treino Preservado", SyncStatus.SYNCED, 1L, 1000L);
+
+        SyncEngine engine = engineFor(req -> {
+            if (req.url.contains("/api/v1/sync/pull")) {
+                JSONObject badRecord = new JSONObject()
+                        .put("type", "workout_template")
+                        .put("id", "tpl-corrupt")
+                        .put("serverVersion", 2L)
+                        .put("updatedAt", "2026-09-21T12:05:00Z")
+                        .put("deleted", false)
+                        .put("payload", new JSONObject()
+                                .put("name", "Quebrado")
+                                .put("origin", "UNKNOWN_ORIGIN"));
+                JSONObject response = new JSONObject()
+                        .put("changes", new JSONArray().put(badRecord))
+                        .put("nextCursor", 25L)
+                        .put("hasMore", false)
+                        .put("resyncRequired", false)
+                        .put("fullSnapshot", false);
+                return new HttpResponse(200, response.toString());
+            }
+            return new HttpResponse(200, "{\"version\":3,\"upToDate\":true,\"checksum\":\"x\",\"catalog\":null}");
+        });
+
+        SyncEngine.SyncResult res = engine.syncNow();
+        assertEquals(SyncEngine.Outcome.FAILED_PERMANENT, res.outcome);
+        assertEquals(10L, database.syncDao().findState(SyncEngine.scopeFor(USER_ID)).cursor);
+        assertNotNull(database.syncDao().findTemplateAny("tpl-keep", USER_ID));
+        assertNull(database.syncDao().findTemplateAny("tpl-corrupt", USER_ID));
+    }
+
     @FunctionalInterface
     private interface JsonTransport {
         HttpResponse handle(HttpTransport.HttpRequest req) throws java.io.IOException, org.json.JSONException;

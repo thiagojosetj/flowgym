@@ -152,7 +152,7 @@ public final class SyncAggregateCodec {
         entity.notes = optNullableString(payload, "notes");
         entity.sortOrder = payload.optInt("sortOrder", 0);
         entity.archivedAt = optNullableLong(payload, "archivedAt");
-        entity.origin = TemplateOrigin.valueOf(payload.optString("origin", TemplateOrigin.CREATED.name()));
+        entity.origin = parseEnum(payload, "origin", TemplateOrigin.class, TemplateOrigin.CREATED);
         entity.originTemplateId = optNullableString(payload, "originTemplateId");
         entity.createdAt = payload.optLong("createdAt", serverUpdatedAtMs);
         entity.updatedAt = payload.optLong("updatedAt", serverUpdatedAtMs);
@@ -186,33 +186,45 @@ public final class SyncAggregateCodec {
         }
 
         JSONArray exArr = payload.optJSONArray("exercises");
+        Set<String> insertedExerciseIds = new HashSet<>();
         if (exArr != null && exArr.length() > 0) {
             List<TemplateExerciseEntity> exercises = new ArrayList<>(exArr.length());
             for (int i = 0; i < exArr.length(); i++) {
                 JSONObject o = exArr.getJSONObject(i);
+                String exerciseId = o.getString("exerciseId");
+                if (!dao.exerciseVisibleToUser(exerciseId, ownerUserId)) {
+                    continue;
+                }
                 TemplateExerciseEntity e = new TemplateExerciseEntity();
                 e.id = o.getString("id");
                 e.templateId = id;
-                e.exerciseId = o.getString("exerciseId");
+                e.exerciseId = exerciseId;
                 e.groupId = optNullableString(o, "groupId");
                 e.position = o.optInt("position", i);
                 e.restSeconds = o.optInt("restSeconds", 0);
                 e.notes = optNullableString(o, "notes");
-                e.sideMode = SideMode.valueOf(o.optString("sideMode", SideMode.COMBINED.name()));
+                e.sideMode = parseEnum(o, "sideMode", SideMode.class, SideMode.COMBINED);
                 e.techniqueId = optNullableString(o, "techniqueId");
                 exercises.add(e);
+                insertedExerciseIds.add(e.id);
             }
-            dao.insertTemplateExercises(exercises);
+            if (!exercises.isEmpty()) {
+                dao.insertTemplateExercises(exercises);
+            }
         }
 
         JSONArray setsArr = payload.optJSONArray("sets");
-        if (setsArr != null && setsArr.length() > 0) {
+        if (setsArr != null && setsArr.length() > 0 && !insertedExerciseIds.isEmpty()) {
             List<TemplateSetEntity> sets = new ArrayList<>(setsArr.length());
             for (int i = 0; i < setsArr.length(); i++) {
                 JSONObject o = setsArr.getJSONObject(i);
+                String templateExerciseId = o.getString("templateExerciseId");
+                if (!insertedExerciseIds.contains(templateExerciseId)) {
+                    continue;
+                }
                 TemplateSetEntity s = new TemplateSetEntity();
                 s.id = o.getString("id");
-                s.templateExerciseId = o.getString("templateExerciseId");
+                s.templateExerciseId = templateExerciseId;
                 s.position = o.optInt("position", i);
                 s.targetRepsMin = optNullableInt(o, "targetRepsMin");
                 s.targetRepsMax = optNullableInt(o, "targetRepsMax");
@@ -222,7 +234,9 @@ public final class SyncAggregateCodec {
                 s.techniqueId = optNullableString(o, "techniqueId");
                 sets.add(s);
             }
-            dao.insertTemplateSets(sets);
+            if (!sets.isEmpty()) {
+                dao.insertTemplateSets(sets);
+            }
         }
     }
 
@@ -433,8 +447,8 @@ public final class SyncAggregateCodec {
         if (payload == null) {
             return;
         }
-        SessionStatus incomingStatus = SessionStatus.valueOf(
-                payload.optString("status", SessionStatus.COMPLETED.name()));
+        SessionStatus incomingStatus = parseEnum(
+                payload, "status", SessionStatus.class, SessionStatus.COMPLETED);
         if (incomingStatus == SessionStatus.ACTIVE) {
             // Active sessions never sync across devices (docs/SYNC.md §1).
             return;
@@ -507,23 +521,28 @@ public final class SyncAggregateCodec {
         }
 
         JSONArray exArr = payload.optJSONArray("exercises");
+        Set<String> insertedExerciseIds = new HashSet<>();
         if (exArr != null && exArr.length() > 0) {
             List<SessionExerciseEntity> exercises = new ArrayList<>(exArr.length());
             for (int i = 0; i < exArr.length(); i++) {
                 JSONObject o = exArr.getJSONObject(i);
+                String exerciseId = o.getString("exerciseId");
+                if (!dao.exerciseVisibleToUser(exerciseId, ownerUserId)) {
+                    continue;
+                }
                 SessionExerciseEntity e = new SessionExerciseEntity();
                 e.id = o.getString("id");
                 e.sessionId = id;
                 e.groupId = optNullableString(o, "groupId");
-                e.exerciseId = o.getString("exerciseId");
+                e.exerciseId = exerciseId;
                 e.templateExerciseId = optNullableString(o, "templateExerciseId");
                 e.position = o.optInt("position", i);
                 e.exerciseName = o.getString("exerciseName");
-                e.trackingType = TrackingType.valueOf(o.optString("trackingType", TrackingType.WEIGHT_REPS.name()));
-                e.loadBasis = LoadBasis.valueOf(o.optString("loadBasis", LoadBasis.TOTAL.name()));
+                e.trackingType = parseEnum(o, "trackingType", TrackingType.class, TrackingType.WEIGHT_REPS);
+                e.loadBasis = parseEnum(o, "loadBasis", LoadBasis.class, LoadBasis.TOTAL);
                 e.implementCount = o.optInt("implementCount", 1);
-                e.laterality = Laterality.valueOf(o.optString("laterality", Laterality.BILATERAL.name()));
-                e.sideMode = SideMode.valueOf(o.optString("sideMode", SideMode.COMBINED.name()));
+                e.laterality = parseEnum(o, "laterality", Laterality.class, Laterality.BILATERAL);
+                e.sideMode = parseEnum(o, "sideMode", SideMode.class, SideMode.COMBINED);
                 e.restSeconds = o.optInt("restSeconds", 0);
                 e.permanentNotes = optNullableString(o, "permanentNotes");
                 e.notes = optNullableString(o, "notes");
@@ -531,19 +550,27 @@ public final class SyncAggregateCodec {
                 e.startedAt = optNullableLong(o, "startedAt");
                 e.techniqueId = optNullableString(o, "techniqueId");
                 exercises.add(e);
+                insertedExerciseIds.add(e.id);
             }
-            dao.insertSessionExercises(exercises);
+            if (!exercises.isEmpty()) {
+                dao.insertSessionExercises(exercises);
+            }
         }
 
         JSONArray setsArr = payload.optJSONArray("sets");
-        if (setsArr != null && setsArr.length() > 0) {
+        if (setsArr != null && setsArr.length() > 0 && !insertedExerciseIds.isEmpty()) {
             List<SetLogEntity> parentSets = new ArrayList<>();
             List<SetLogEntity> childSets = new ArrayList<>();
+            Set<String> insertedParentIds = new HashSet<>();
             for (int i = 0; i < setsArr.length(); i++) {
                 JSONObject o = setsArr.getJSONObject(i);
+                String sessionExerciseId = o.getString("sessionExerciseId");
+                if (!insertedExerciseIds.contains(sessionExerciseId)) {
+                    continue;
+                }
                 SetLogEntity s = new SetLogEntity();
                 s.id = o.getString("id");
-                s.sessionExerciseId = o.getString("sessionExerciseId");
+                s.sessionExerciseId = sessionExerciseId;
                 s.parentSetId = optNullableString(o, "parentSetId");
                 s.position = o.optInt("position", i);
                 s.techniqueId = optNullableString(o, "techniqueId");
@@ -557,11 +584,12 @@ public final class SyncAggregateCodec {
                 s.repsLeft = optNullableInt(o, "repsLeft");
                 s.repsRight = optNullableInt(o, "repsRight");
                 s.durationSeconds = optNullableInt(o, "durationSeconds");
-                s.status = SetStatus.valueOf(o.optString("status", SetStatus.COMPLETED.name()));
+                s.status = parseEnum(o, "status", SetStatus.class, SetStatus.COMPLETED);
                 s.completedAt = optNullableLong(o, "completedAt");
                 s.notes = optNullableString(o, "notes");
                 if (s.parentSetId == null) {
                     parentSets.add(s);
+                    insertedParentIds.add(s.id);
                 } else {
                     childSets.add(s);
                 }
@@ -570,7 +598,15 @@ public final class SyncAggregateCodec {
                 dao.insertSetLogs(parentSets);
             }
             if (!childSets.isEmpty()) {
-                dao.insertSetLogs(childSets);
+                List<SetLogEntity> validChildSets = new ArrayList<>(childSets.size());
+                for (SetLogEntity child : childSets) {
+                    if (insertedParentIds.contains(child.parentSetId)) {
+                        validChildSets.add(child);
+                    }
+                }
+                if (!validChildSets.isEmpty()) {
+                    dao.insertSetLogs(validChildSets);
+                }
             }
         }
     }
@@ -657,10 +693,10 @@ public final class SyncAggregateCodec {
         entity.tips = optNullableString(payload, "tips");
         entity.commonMistakes = optNullableString(payload, "commonMistakes");
         entity.notes = optNullableString(payload, "notes");
-        entity.trackingType = TrackingType.valueOf(payload.optString("trackingType", TrackingType.WEIGHT_REPS.name()));
-        entity.loadBasis = LoadBasis.valueOf(payload.optString("loadBasis", LoadBasis.TOTAL.name()));
+        entity.trackingType = parseEnum(payload, "trackingType", TrackingType.class, TrackingType.WEIGHT_REPS);
+        entity.loadBasis = parseEnum(payload, "loadBasis", LoadBasis.class, LoadBasis.TOTAL);
         entity.implementCount = payload.optInt("implementCount", 1);
-        entity.laterality = Laterality.valueOf(payload.optString("laterality", Laterality.BILATERAL.name()));
+        entity.laterality = parseEnum(payload, "laterality", Laterality.class, Laterality.BILATERAL);
         entity.isActive = payload.optBoolean("isActive", true);
         entity.createdAt = payload.optLong("createdAt", serverUpdatedAtMs);
         entity.updatedAt = payload.optLong("updatedAt", serverUpdatedAtMs);
@@ -684,7 +720,7 @@ public final class SyncAggregateCodec {
                 muscles.add(new ExerciseMuscleEntity(
                         id,
                         o.getString("muscleId"),
-                        MuscleRole.valueOf(o.getString("role")),
+                        parseEnum(o, "role", MuscleRole.class, null),
                         o.optInt("sortOrder", i)));
             }
             dao.insertExerciseMuscles(muscles);
@@ -811,7 +847,7 @@ public final class SyncAggregateCodec {
         entity.id = id;
         entity.ownerUserId = ownerUserId;
         entity.name = payload.getString("name");
-        entity.kind = RoutineKind.valueOf(payload.getString("kind"));
+        entity.kind = parseEnum(payload, "kind", RoutineKind.class, null);
         entity.anchorDate = payload.getString("anchorDate");
         entity.isActive = payload.optBoolean("isActive", false);
         entity.reminderEnabled = payload.optBoolean("reminderEnabled", false);
@@ -1032,7 +1068,7 @@ public final class SyncAggregateCodec {
         GoalEntity entity = existing == null ? new GoalEntity() : existing;
         entity.id = id;
         entity.ownerUserId = ownerUserId;
-        entity.kind = GoalKind.valueOf(payload.getString("kind"));
+        entity.kind = parseEnum(payload, "kind", GoalKind.class, null);
         entity.target = payload.getInt("target");
         entity.startsOn = payload.getString("startsOn");
         entity.endsOn = optNullableString(payload, "endsOn");
@@ -1113,7 +1149,7 @@ public final class SyncAggregateCodec {
         RoutineAdjustmentEntity entity = new RoutineAdjustmentEntity();
         entity.id = id;
         entity.routineId = routineId;
-        entity.kind = RoutineAdjustment.Kind.valueOf(payload.getString("kind"));
+        entity.kind = parseEnum(payload, "kind", RoutineAdjustment.Kind.class, null);
         entity.effectiveDate = payload.getString("effectiveDate");
         entity.days = payload.optInt("days", 0);
         String templateId = optNullableString(payload, "templateId");
@@ -1160,11 +1196,11 @@ public final class SyncAggregateCodec {
         entity.id = id;
         entity.ownerUserId = ownerUserId;
         entity.exerciseId = exerciseId;
-        entity.recordType = PersonalRecordType.valueOf(payload.getString("recordType"));
+        entity.recordType = parseEnum(payload, "recordType", PersonalRecordType.class, null);
         entity.value = payload.getLong("value");
         entity.weightGrams = optNullableLong(payload, "weightGrams");
         entity.reps = optNullableInt(payload, "reps");
-        entity.loadBasis = LoadBasis.valueOf(payload.optString("loadBasis", LoadBasis.TOTAL.name()));
+        entity.loadBasis = parseEnum(payload, "loadBasis", LoadBasis.class, LoadBasis.TOTAL);
         entity.sessionId = sessionId;
         String setLogId = optNullableString(payload, "setLogId");
         entity.setLogId = (setLogId != null && dao.setLogExists(setLogId)) ? setLogId : null;
@@ -1230,19 +1266,48 @@ public final class SyncAggregateCodec {
         return obj.optString(key, null);
     }
 
-    @Nullable
-    private static Long optNullableLong(JSONObject obj, String key) {
+    private static <E extends Enum<E>> E parseEnum(
+            JSONObject obj, String key, Class<E> enumType, @Nullable E defaultValue)
+            throws JSONException {
         if (!obj.has(key) || obj.isNull(key)) {
-            return null;
+            if (defaultValue != null) {
+                return defaultValue;
+            }
+            throw new JSONException("Missing required " + enumType.getSimpleName() + " '" + key + "'");
         }
-        return obj.optLong(key);
+        Object raw = obj.get(key);
+        if (!(raw instanceof String)) {
+            throw new JSONException("Expected string for " + enumType.getSimpleName() + " '" + key + "'");
+        }
+        String text = (String) raw;
+        try {
+            return Enum.valueOf(enumType, text);
+        } catch (IllegalArgumentException e) {
+            throw new JSONException("Invalid " + enumType.getSimpleName() + " '" + text + "' for '" + key + "'");
+        }
     }
 
     @Nullable
-    private static Integer optNullableInt(JSONObject obj, String key) {
+    private static Long optNullableLong(JSONObject obj, String key) throws JSONException {
         if (!obj.has(key) || obj.isNull(key)) {
             return null;
         }
-        return obj.optInt(key);
+        Object raw = obj.get(key);
+        if (!(raw instanceof Number)) {
+            throw new JSONException("Expected numeric long for '" + key + "'");
+        }
+        return obj.getLong(key);
+    }
+
+    @Nullable
+    private static Integer optNullableInt(JSONObject obj, String key) throws JSONException {
+        if (!obj.has(key) || obj.isNull(key)) {
+            return null;
+        }
+        Object raw = obj.get(key);
+        if (!(raw instanceof Number)) {
+            throw new JSONException("Expected numeric int for '" + key + "'");
+        }
+        return obj.getInt(key);
     }
 }

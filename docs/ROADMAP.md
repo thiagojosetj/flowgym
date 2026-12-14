@@ -1342,6 +1342,28 @@ pendente sem marcar ✅) ou de decisão do dono sobre futuras evoluções:
       `isPrimary`, remover a recuperação de `NumberFormatException` em `parseStoredVersion`, remover
       `item.isNull(key)` em `optionalString` e remover o wrap de `IllegalArgumentException` em `parseEnum`
       matam `BackupImportRepositoryTest` e `CatalogSeederTest`.
+34. ✅ **Decodificação estrita tipada na hidratação de sync (`SyncAggregateCodec` + `SyncEngine`) e persistência limitada em `SecureTokenStore` (14/12/2026):**
+    - `SyncAggregateCodec.optNullableLong` e `optNullableInt` passam a rejeitar valores não numéricos
+      com `JSONException` (em vez de coagir `deletedAt`/`archivedAt`/`weightGrams`/`reps` malformados
+      para `0L`/`0`), e `parseEnum` substitui os 17 `Enum.valueOf(...)` diretos convertendo
+      `IllegalArgumentException` ou tipo inválido em `JSONException`.
+    - `SyncAggregateCodec.applyTemplateFromServer` e `applySessionFromServer` filtram exercícios por
+      `dao.exerciseVisibleToUser(exerciseId, ownerUserId)` antes de inserir, impedindo vínculo ou
+      colisão de FK com exercícios customizados de outra conta local ou inexistentes no mesmo aparelho,
+      e descartam séries órfãs correspondentes (Room **v9**).
+    - `SyncEngine.applyPullResponse` e `resolveConflict` encapsulam `JSONException` em
+      `SyncPayloadException` para preservar o *rollback* transacional do cursor sem derrubar o worker,
+      retornando `SyncResult.permanentFailure(...)` em `syncNow()`.
+    - `SecureTokenStore` limita leituras a `MAX_TOKEN_FILE_BYTES` (`64 KiB`) limpando arquivos
+      gigantes antes de tentar descriptografar, substitui `storageFile` via `Files.move`
+      (`REPLACE_EXISTING`, com limpeza de `.tmp` em `finally` e `clear()`), e rejeita *ciphertexts*
+      menores que 4 bytes com `GeneralSecurityException`.
+    - **Mutação (7/7 mortas):** reverter `optNullableLong`/`optNullableInt` para `optLong`/`optInt`,
+      remover o `catch (IllegalArgumentException)` em `parseEnum`, remover `exerciseVisibleToUser` em
+      `applyTemplateFromServer`, deixar de capturar `SyncPayloadException` em `SyncEngine.syncNow`,
+      remover o teto `MAX_TOKEN_FILE_BYTES` em `SecureTokenStore.readAll` e remover a guarda
+      `ciphertext.length < 4` em `SoftwareAesGcmCipherBox.decrypt` matam `SyncAggregateCodecTest`,
+      `SyncEngineTest` e `SecureTokenStoreTest`.
 
 Quem for continuar o projeto começa por [`HANDOVER.md`](HANDOVER.md), depois do
 [`AGENTS.md`](../AGENTS.md).

@@ -17,6 +17,9 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.ByteBuffer;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.security.GeneralSecurityException;
 import java.security.KeyStore;
 import java.security.SecureRandom;
@@ -121,6 +124,7 @@ public final class SecureTokenStore {
     }
 
     private static final int PAYLOAD_FORMAT_VERSION = 1;
+    static final int MAX_TOKEN_FILE_BYTES = 64 * 1024;
 
     @Nullable
     public AuthSession load() {
@@ -181,16 +185,20 @@ public final class SecureTokenStore {
                     //noinspection ResultOfMethodCallIgnored
                     parent.mkdirs();
                 }
-                File temp = new File(storageFile.getParentFile(), storageFile.getName() + ".tmp");
-                try (FileOutputStream fileOut = new FileOutputStream(temp, false)) {
-                    fileOut.write(encrypted);
-                    fileOut.getFD().sync();
-                }
-                if (storageFile.exists() && !storageFile.delete()) {
-                    throw new IOException("Could not replace existing token file");
-                }
-                if (!temp.renameTo(storageFile)) {
-                    throw new IOException("Could not finalize token file write");
+                File temp = tempFileFor(storageFile);
+                boolean moved = false;
+                try {
+                    try (FileOutputStream fileOut = new FileOutputStream(temp, false)) {
+                        fileOut.write(encrypted);
+                        fileOut.getFD().sync();
+                    }
+                    moveReplacing(temp, storageFile);
+                    moved = true;
+                } finally {
+                    if (!moved && temp.exists()) {
+                        //noinspection ResultOfMethodCallIgnored
+                        temp.delete();
+                    }
                 }
             } catch (GeneralSecurityException | IOException e) {
                 throw new IllegalStateException("Failed to persist auth session securely", e);
@@ -203,6 +211,23 @@ public final class SecureTokenStore {
             if (storageFile.exists() && !storageFile.delete()) {
                 safeWarn("Could not delete token file");
             }
+            File temp = tempFileFor(storageFile);
+            if (temp.exists() && !temp.delete()) {
+                safeWarn("Could not delete temporary token file");
+            }
+        }
+    }
+
+    private static File tempFileFor(File target) {
+        return new File(target.getParentFile(), target.getName() + ".tmp");
+    }
+
+    private static void moveReplacing(File source, File target) throws IOException {
+        try {
+            Files.move(source.toPath(), target.toPath(),
+                    StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+        } catch (AtomicMoveNotSupportedException e) {
+            Files.move(source.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING);
         }
     }
 
@@ -215,11 +240,19 @@ public final class SecureTokenStore {
     }
 
     private static byte[] readAll(File file) throws IOException {
+        if (file.length() > MAX_TOKEN_FILE_BYTES) {
+            throw new IOException("Token file exceeds maximum size");
+        }
         try (FileInputStream in = new FileInputStream(file);
              ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             byte[] buf = new byte[4096];
+            int total = 0;
             int read;
             while ((read = in.read(buf)) != -1) {
+                total += read;
+                if (total > MAX_TOKEN_FILE_BYTES) {
+                    throw new IOException("Token file exceeds maximum size");
+                }
                 out.write(buf, 0, read);
             }
             return out.toByteArray();
@@ -245,6 +278,9 @@ public final class SecureTokenStore {
 
         @Override
         public byte[] decrypt(byte[] ciphertext) throws GeneralSecurityException {
+            if (ciphertext == null || ciphertext.length < 4) {
+                throw new GeneralSecurityException("Ciphertext too short");
+            }
             ByteBuffer buffer = ByteBuffer.wrap(ciphertext);
             int ivLen = buffer.getInt();
             if (ivLen < 8 || ivLen > 32 || ivLen > buffer.remaining()) {
@@ -315,6 +351,9 @@ public final class SecureTokenStore {
 
         @Override
         public byte[] decrypt(byte[] ciphertext) throws GeneralSecurityException {
+            if (ciphertext == null || ciphertext.length < 4) {
+                throw new GeneralSecurityException("Ciphertext too short");
+            }
             ByteBuffer buffer = ByteBuffer.wrap(ciphertext);
             int ivLen = buffer.getInt();
             if (ivLen != GCM_IV_LENGTH_BYTES || ivLen > buffer.remaining()) {
