@@ -8,9 +8,12 @@ import android.app.Notification;
 import android.app.NotificationManager;
 import android.content.Context;
 import android.content.Intent;
+import android.os.Looper;
 
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule;
 import androidx.core.content.ContextCompat;
+import androidx.lifecycle.LiveData;
+import androidx.lifecycle.MutableLiveData;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
@@ -19,18 +22,27 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
+import org.robolectric.Shadows;
 import org.robolectric.android.controller.ServiceController;
 import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowService;
 
+import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
 
 import io.github.thiagojosetj.gym.AppContainer;
 import io.github.thiagojosetj.gym.GymApplication;
 import io.github.thiagojosetj.gym.domain.library.ExerciseFilter;
 import io.github.thiagojosetj.gym.domain.library.ExerciseSummary;
 import io.github.thiagojosetj.gym.domain.model.RepRange;
+import io.github.thiagojosetj.gym.domain.session.SessionClock;
+import io.github.thiagojosetj.gym.domain.session.SessionHeader;
+import io.github.thiagojosetj.gym.domain.session.SessionStatus;
+import io.github.thiagojosetj.gym.domain.settings.AppSettings;
 import io.github.thiagojosetj.gym.domain.template.ExerciseRef;
 import io.github.thiagojosetj.gym.domain.template.TemplateDefaults;
 import io.github.thiagojosetj.gym.domain.template.TemplateDraft;
@@ -119,6 +131,131 @@ public class ActiveWorkoutServiceTest {
         app.activeSessions.discard(sessionId, () -> {
         }, this::fail);
         controller.destroy();
+    }
+
+    @Test
+    public void notificationActionBeforeInitialHeaderDeliveryRunsOnceHeaderArrives() throws Exception {
+        String sessionId = startSession("Push A");
+        SessionHeader initialHeader = LiveDataTestUtil.getOrAwaitValue(app.activeSessions.observeActiveHeader());
+
+        // Pause action arrives before the initial Room header emission; it must apply once delivered.
+        ServiceController<TestableWorkoutService> pauseController =
+                Robolectric.buildService(TestableWorkoutService.class).create();
+        pauseController.get().onStartCommand(new Intent(context(), TestableWorkoutService.class)
+                .setAction(ActiveWorkoutService.ACTION_PAUSE), 0, 0);
+        assertEquals(false, LiveDataTestUtil.getOrAwaitValue(
+                app.activeSessions.observeActiveHeader()).isPaused());
+
+        pauseController.get().liveHeader.setValue(initialHeader);
+        SessionHeader pausedHeader = LiveDataTestUtil.getOrAwaitValue(
+                app.activeSessions.observeActiveHeader());
+        assertTrue(pausedHeader.isPaused());
+        pauseController.destroy();
+
+        // Same for ACTION_RESUME when a fresh service receives it before initial header emission.
+        ServiceController<TestableWorkoutService> resumeController =
+                Robolectric.buildService(TestableWorkoutService.class).create();
+        resumeController.get().onStartCommand(new Intent(context(), TestableWorkoutService.class)
+                .setAction(ActiveWorkoutService.ACTION_RESUME), 0, 0);
+        assertTrue(LiveDataTestUtil.getOrAwaitValue(
+                app.activeSessions.observeActiveHeader()).isPaused());
+
+        resumeController.get().liveHeader.setValue(pausedHeader);
+        assertEquals(false, LiveDataTestUtil.getOrAwaitValue(
+                app.activeSessions.observeActiveHeader()).isPaused());
+        resumeController.destroy();
+
+        app.activeSessions.discard(sessionId, () -> {
+        }, this::fail);
+    }
+
+    @Test
+    public void restAlertRearmsWhenRestForSameSetIsExtended() {
+        TestGymApplication testApp = ApplicationProvider.getApplicationContext();
+        ServiceController<TestableWorkoutService> controller =
+                Robolectric.buildService(TestableWorkoutService.class).create();
+        TestableWorkoutService service = controller.get();
+        service.immediateSettings = true;
+
+        long baseNow = testApp.clock().millis();
+        long firstEnd = baseNow + 10_000L;
+        SessionHeader firstRest = new SessionHeader(
+                "sess-1", null, "Push A", null, SessionStatus.ACTIVE,
+                SessionClock.running(baseNow), "set-1", firstEnd, null);
+        service.liveHeader.setValue(firstRest);
+
+        testApp.clock().advance(Duration.ofSeconds(10));
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(10));
+        assertEquals(1, service.firedAlerts.get());
+
+        // Re-render with identical set and rest end instant must not fire twice.
+        service.liveHeader.setValue(firstRest);
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(5));
+        assertEquals(1, service.firedAlerts.get());
+
+        // Extending the rest on the same set must rearm and fire once the new end instant passes.
+        long extendedEnd = testApp.clock().millis() + 15_000L;
+        SessionHeader extendedRest = new SessionHeader(
+                "sess-1", null, "Push A", null, SessionStatus.ACTIVE,
+                SessionClock.running(baseNow), "set-1", extendedEnd, null);
+        service.liveHeader.setValue(extendedRest);
+
+        testApp.clock().advance(Duration.ofSeconds(15));
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(15));
+        assertEquals(2, service.firedAlerts.get());
+
+        controller.destroy();
+    }
+
+    @Test
+    public void destroyedServiceDoesNotFireDelayedRestAlertCallback() {
+        TestGymApplication testApp = ApplicationProvider.getApplicationContext();
+        ServiceController<TestableWorkoutService> controller =
+                Robolectric.buildService(TestableWorkoutService.class).create();
+        TestableWorkoutService service = controller.get();
+        service.immediateSettings = false;
+
+        long baseNow = testApp.clock().millis();
+        SessionHeader resting = new SessionHeader(
+                "sess-1", null, "Push A", null, SessionStatus.ACTIVE,
+                SessionClock.running(baseNow), "set-1", baseNow + 1_000L, null);
+        service.liveHeader.setValue(resting);
+
+        testApp.clock().advance(Duration.ofSeconds(1));
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1));
+        assertEquals(1, service.pendingSettingsCallbacks.size());
+        assertEquals(0, service.firedAlerts.get());
+
+        // Destroying the service before settings load completes must suppress the alert.
+        controller.destroy();
+        service.pendingSettingsCallbacks.get(0).accept(AppSettings.standard());
+        assertEquals(0, service.firedAlerts.get());
+    }
+
+    public static class TestableWorkoutService extends ActiveWorkoutService {
+        final MutableLiveData<SessionHeader> liveHeader = new MutableLiveData<>();
+        final AtomicInteger firedAlerts = new AtomicInteger(0);
+        final List<Consumer<AppSettings>> pendingSettingsCallbacks = new ArrayList<>();
+        boolean immediateSettings = true;
+
+        @Override
+        LiveData<SessionHeader> observeHeader() {
+            return liveHeader;
+        }
+
+        @Override
+        void loadAlertSettings(Consumer<AppSettings> onSuccess, Consumer<Throwable> onError) {
+            if (immediateSettings) {
+                onSuccess.accept(AppSettings.standard());
+            } else {
+                pendingSettingsCallbacks.add(onSuccess);
+            }
+        }
+
+        @Override
+        void fireRestAlert(AppSettings values) {
+            firedAlerts.incrementAndGet();
+        }
     }
 
     // ------------------------------------------------------------------ helpers

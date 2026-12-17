@@ -1,19 +1,39 @@
 package io.github.thiagojosetj.gym;
 
+import io.github.thiagojosetj.gym.sharing.application.ShareLinkWriter;
+import io.github.thiagojosetj.gym.sharing.application.SharingProperties;
+import io.github.thiagojosetj.gym.sharing.application.SharingService;
+import io.github.thiagojosetj.gym.sharing.domain.ShareKind;
+import io.github.thiagojosetj.gym.sharing.persistence.ShareLinkEntity;
+import io.github.thiagojosetj.gym.sharing.persistence.ShareLinkRepository;
+import io.github.thiagojosetj.gym.sharing.web.CreateShareRequest;
+import io.github.thiagojosetj.gym.sharing.web.ShareSummaryResponse;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.ObjectMapper;
 
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Proxy;
 import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -40,6 +60,18 @@ class SharingHardeningIntegrationTest extends IntegrationTestSupport {
 
     @Autowired
     private ObjectMapper objectMapper;
+
+    @Autowired
+    private ShareLinkRepository shareLinkRepository;
+
+    @Autowired
+    private ShareLinkWriter shareLinkWriter;
+
+    @Autowired
+    private SharingProperties sharingProperties;
+
+    @Autowired
+    private TransactionTemplate transactionTemplate;
 
     @Test
     void rejectsOversizedUtf8SnapshotWithHttp413WhileAcceptingWithinLimit() throws Exception {
@@ -216,6 +248,160 @@ class SharingHardeningIntegrationTest extends IntegrationTestSupport {
                                         1_000_000L)))))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.code").isNotEmpty());
+    }
+
+    @Test
+    void retriesShareCodeCollisionInRequiresNewWithoutAbortingOuterTransaction() throws Exception {
+        registerAndGetToken("share-collision@flowgym.example");
+        UUID ownerUserId = jdbcTemplate.queryForObject(
+                "SELECT id FROM app_user WHERE email = ?",
+                UUID.class,
+                "share-collision@flowgym.example");
+        assertNotNull(ownerUserId);
+
+        Instant now = testClock.instant();
+        shareLinkWriter.saveAndFlushInNewTransaction(new ShareLinkEntity(
+                UUID.randomUUID(),
+                ownerUserId,
+                ShareKind.WORKOUT_TEMPLATE,
+                UUID.randomUUID().toString(),
+                "Existing Share",
+                "COLLIDE1",
+                "existing-opaque-token-for-collision-test",
+                false,
+                false,
+                "{}",
+                now,
+                null));
+
+        AtomicBoolean suppressedCollisionCheck = new AtomicBoolean(false);
+        ShareLinkRepository racingRepository = (ShareLinkRepository) Proxy.newProxyInstance(
+                ShareLinkRepository.class.getClassLoader(),
+                new Class<?>[]{ShareLinkRepository.class},
+                (proxy, method, args) -> {
+                    if ("existsByShareCode".equals(method.getName())
+                            && args != null
+                            && args.length == 1
+                            && "COLLIDE1".equals(args[0])
+                            && suppressedCollisionCheck.compareAndSet(false, true)) {
+                        return false;
+                    }
+                    try {
+                        return method.invoke(shareLinkRepository, args);
+                    } catch (InvocationTargetException ex) {
+                        throw ex.getCause();
+                    }
+                });
+
+        List<UUID> attemptedIds = new ArrayList<>();
+        ShareLinkWriter trackingWriter = new ShareLinkWriter(shareLinkRepository) {
+            @Override
+            public ShareLinkEntity saveAndFlushInNewTransaction(ShareLinkEntity entity) {
+                attemptedIds.add(entity.getId());
+                return shareLinkWriter.saveAndFlushInNewTransaction(entity);
+            }
+        };
+
+        List<String> codes = List.of("COLLIDE1", "FRESH234");
+        AtomicInteger codeIdx = new AtomicInteger(0);
+        SharingService service = new SharingService(
+                racingRepository,
+                trackingWriter,
+                sharingProperties,
+                objectMapper,
+                testClock,
+                () -> codes.get(codeIdx.getAndIncrement()));
+
+        CreateShareRequest request = objectMapper.readValue(
+                shareBody("Treino Colisao", null),
+                CreateShareRequest.class);
+
+        ShareSummaryResponse summary = transactionTemplate.execute(status -> {
+            ShareSummaryResponse created = service.createShare(ownerUserId, request);
+            assertFalse(status.isRollbackOnly());
+            assertTrue(shareLinkRepository.existsByShareCode("COLLIDE1"));
+            return created;
+        });
+
+        assertNotNull(summary);
+        assertEquals("FRESH234", summary.code());
+        assertEquals(2, attemptedIds.size());
+        assertNotEquals(attemptedIds.get(0), attemptedIds.get(1));
+        assertTrue(shareLinkRepository.findByShareCode("FRESH234").isPresent());
+    }
+
+    @Test
+    void rejectsNonContiguousTemplateGroupPositionsWhileAcceptingContiguousGroups() throws Exception {
+        String token = registerAndGetToken("share-groups@flowgym.example");
+
+        mockMvc.perform(post("/api/v1/shares")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "kind", "WORKOUT_TEMPLATE",
+                                "template", templateWithGroups(
+                                        List.of(groupMap("A", 1)),
+                                        null)))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_SHARE_PAYLOAD"));
+
+        mockMvc.perform(post("/api/v1/shares")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "kind", "WORKOUT_TEMPLATE",
+                                "template", templateWithGroups(
+                                        List.of(groupMap("A", 0), groupMap("B", 2)),
+                                        null)))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_SHARE_PAYLOAD"));
+
+        mockMvc.perform(post("/api/v1/shares")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "kind", "WORKOUT_TEMPLATE",
+                                "template", templateWithGroups(
+                                        List.of(groupMap("A", 0), groupMap("B", 0)),
+                                        null)))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_SHARE_PAYLOAD"));
+
+        mockMvc.perform(post("/api/v1/shares")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "kind", "WORKOUT_TEMPLATE",
+                                "template", templateWithGroups(
+                                        List.of(groupMap("A", 0), groupMap("B", 1)),
+                                        1)))))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.code").isNotEmpty());
+    }
+
+    private static Map<String, Object> groupMap(String label, int position) {
+        Map<String, Object> group = new LinkedHashMap<>();
+        group.put("label", label);
+        group.put("restAfterRoundSeconds", 60);
+        group.put("position", position);
+        return group;
+    }
+
+    private static Map<String, Object> templateWithGroups(
+            List<Map<String, Object>> groups,
+            Integer exerciseGroupPosition) {
+        Map<String, Object> tpl = sampleTemplate(
+                UUID.randomUUID().toString(),
+                "Treino com Grupos",
+                "Superserie",
+                null);
+        tpl.put("groups", groups);
+        if (exerciseGroupPosition != null) {
+            @SuppressWarnings("unchecked")
+            List<Map<String, Object>> exercises = (List<Map<String, Object>>) tpl.get("exercises");
+            exercises.get(0).put("groupPosition", exerciseGroupPosition);
+        }
+        return tpl;
     }
 
     private static Map<String, Object> assistedTemplate(

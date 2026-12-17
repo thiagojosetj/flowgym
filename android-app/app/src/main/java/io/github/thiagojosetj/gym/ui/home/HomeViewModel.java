@@ -63,6 +63,8 @@ public final class HomeViewModel extends ViewModel {
     private final MutableLiveData<Event<String>> openedSession = new MutableLiveData<>();
     private final MutableLiveData<Event<Integer>> message = new MutableLiveData<>();
     private final MutableLiveData<Event<PendingPreview>> previewEvent = new MutableLiveData<>();
+    private boolean actionBusy;
+    private long previewGeneration;
 
     public HomeViewModel(TemplateRepository templates, ActiveSessionRepository sessions,
                          RoutineRepository routines, GoalRepository goals,
@@ -83,6 +85,7 @@ public final class HomeViewModel extends ViewModel {
     public void refreshIfDayChanged() {
         LocalDate nowDay = Today.of(clock, zone);
         if (!nowDay.equals(observedDay.getValue())) {
+            previewGeneration++;
             observedDay.setValue(nowDay);
         }
     }
@@ -120,14 +123,30 @@ public final class HomeViewModel extends ViewModel {
     }
 
     public void startPlanned(String routineId, LocalDate today, String templateId) {
+        if (actionBusy) {
+            return;
+        }
+        actionBusy = true;
+        previewGeneration++;
         routines.startPlannedWorkout(routineId, today, templateId,
-                sessionId -> openedSession.setValue(new Event<>(sessionId)),
+                sessionId -> {
+                    actionBusy = false;
+                    openedSession.setValue(new Event<>(sessionId));
+                },
                 this::handleStartError);
     }
 
     public void startExtraWorkout(String templateId) {
+        if (actionBusy) {
+            return;
+        }
+        actionBusy = true;
+        previewGeneration++;
         sessions.startFromTemplate(templateId,
-                sessionId -> openedSession.setValue(new Event<>(sessionId)),
+                sessionId -> {
+                    actionBusy = false;
+                    openedSession.setValue(new Event<>(sessionId));
+                },
                 this::handleStartError);
     }
 
@@ -158,56 +177,100 @@ public final class HomeViewModel extends ViewModel {
     }
 
     public void confirmPending(PendingPreview pending) {
+        if (pending == null || actionBusy) {
+            return;
+        }
+        actionBusy = true;
+        previewGeneration++;
         switch (pending.action()) {
             case ADVANCE -> routines.advanceAndStart(
                     pending.routineId(), pending.today(), Math.abs(pending.days()),
                     pending.templateId(),
-                    sessionId -> openedSession.setValue(new Event<>(sessionId)),
+                    sessionId -> {
+                        actionBusy = false;
+                        openedSession.setValue(new Event<>(sessionId));
+                    },
                     this::handleStartError);
             case RESCHEDULE -> routines.recordShift(
                     pending.routineId(),
                     pending.today(),
                     pending.days(),
-                    () -> { },
-                    err -> message.setValue(new Event<>(R.string.routine_error_action_failed)));
+                    () -> actionBusy = false,
+                    err -> {
+                        actionBusy = false;
+                        message.setValue(new Event<>(R.string.routine_error_action_failed));
+                    });
             case SKIP -> routines.recordSkip(
                     pending.routineId(),
                     pending.today(),
-                    () -> { },
-                    err -> message.setValue(new Event<>(R.string.routine_error_action_failed)));
+                    () -> actionBusy = false,
+                    err -> {
+                        actionBusy = false;
+                        message.setValue(new Event<>(R.string.routine_error_action_failed));
+                    });
             case SUBSTITUTE -> routines.substituteAndStart(
                     pending.routineId(), pending.today(), pending.templateId(),
-                    sessionId -> openedSession.setValue(new Event<>(sessionId)),
+                    sessionId -> {
+                        actionBusy = false;
+                        openedSession.setValue(new Event<>(sessionId));
+                    },
                     this::handleStartError);
         }
     }
 
     public void saveWeeklyGoal(int targetSessionsPerWeek) {
+        if (actionBusy) {
+            return;
+        }
+        actionBusy = true;
         goals.saveWeeklyGoal(targetSessionsPerWeek, Today.of(clock, zone), null,
-                id -> { },
-                err -> message.setValue(new Event<>(R.string.routine_error_action_failed)));
+                id -> actionBusy = false,
+                err -> {
+                    actionBusy = false;
+                    message.setValue(new Event<>(R.string.routine_error_action_failed));
+                });
     }
 
     public void clearWeeklyGoal() {
-        goals.clearActiveWeeklyGoal(() -> { },
-                err -> message.setValue(new Event<>(R.string.routine_error_action_failed)));
+        if (actionBusy) {
+            return;
+        }
+        actionBusy = true;
+        goals.clearActiveWeeklyGoal(() -> actionBusy = false,
+                err -> {
+                    actionBusy = false;
+                    message.setValue(new Event<>(R.string.routine_error_action_failed));
+                });
     }
 
     private void requestPreview(PreviewAction action, String routineId, LocalDate today,
                                 int days, @Nullable String templateId,
                                 RoutineAdjustment candidate) {
+        if (actionBusy) {
+            return;
+        }
+        final long generation = ++previewGeneration;
         routines.previewAdjustment(routineId, candidate, today, today.plusDays(6),
                 preview -> {
+                    if (generation != previewGeneration) {
+                        return;
+                    }
                     RoutineRepository.HomeDashboard current = dashboard.getValue();
                     Map<String, String> names = current == null
                             ? Collections.emptyMap() : current.templateNames();
                     previewEvent.setValue(new Event<>(new PendingPreview(
                             action, routineId, today, days, templateId, preview, names)));
                 },
-                err -> message.setValue(new Event<>(R.string.routine_error_action_failed)));
+                err -> {
+                    if (generation != previewGeneration) {
+                        return;
+                    }
+                    message.setValue(new Event<>(R.string.routine_error_action_failed));
+                });
     }
 
     private void handleStartError(Throwable error) {
+        actionBusy = false;
         if (error instanceof ActiveSessionRepository.ActiveSessionExistsException) {
             message.setValue(new Event<>(R.string.home_routine_active_session_conflict));
             return;

@@ -20,6 +20,7 @@ import io.github.thiagojosetj.gym.sharing.web.SharedTemplateDto;
 import io.github.thiagojosetj.gym.sharing.web.SharedTemplateExerciseDto;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -35,6 +36,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 /**
  * Application service for publishing, resolving, listing, and revoking immutable shared workout
@@ -54,20 +56,41 @@ public class SharingService {
     private static final Set<String> VALID_ROUTINE_KINDS = Set.of("WEEKLY", "CYCLE");
 
     private final ShareLinkRepository repository;
+    private final ShareLinkWriter shareLinkWriter;
     private final SharingProperties properties;
     private final ObjectMapper objectMapper;
     private final Clock clock;
     private final ShareCodeGenerator codeGenerator = new ShareCodeGenerator();
+    private final Supplier<String> shortCodeSupplier;
 
+    @Autowired
     public SharingService(
             ShareLinkRepository repository,
+            ShareLinkWriter shareLinkWriter,
             SharingProperties properties,
             ObjectMapper objectMapper,
             Clock clock) {
         this.repository = repository;
+        this.shareLinkWriter = shareLinkWriter;
         this.properties = properties;
         this.objectMapper = objectMapper;
         this.clock = clock;
+        this.shortCodeSupplier = codeGenerator::nextShortCode;
+    }
+
+    public SharingService(
+            ShareLinkRepository repository,
+            ShareLinkWriter shareLinkWriter,
+            SharingProperties properties,
+            ObjectMapper objectMapper,
+            Clock clock,
+            Supplier<String> shortCodeSupplier) {
+        this.repository = repository;
+        this.shareLinkWriter = shareLinkWriter;
+        this.properties = properties;
+        this.objectMapper = objectMapper;
+        this.clock = clock;
+        this.shortCodeSupplier = shortCodeSupplier;
     }
 
     @Transactional
@@ -224,13 +247,13 @@ public class SharingService {
             String snapshotJson,
             Instant now,
             Instant expiresAt) {
-        UUID id = Ids.newUuid(clock);
-        String token = codeGenerator.nextOpaqueToken();
         for (int attempt = 0; attempt < MAX_CODE_GENERATION_ATTEMPTS; attempt++) {
-            String code = codeGenerator.nextShortCode();
+            String code = shortCodeSupplier.get();
             if (repository.existsByShareCode(code)) {
                 continue;
             }
+            UUID id = Ids.newUuid(clock);
+            String token = codeGenerator.nextOpaqueToken();
             ShareLinkEntity entity = new ShareLinkEntity(
                     id,
                     ownerUserId,
@@ -245,7 +268,7 @@ public class SharingService {
                     now,
                     expiresAt);
             try {
-                return repository.saveAndFlush(entity);
+                return shareLinkWriter.saveAndFlushInNewTransaction(entity);
             } catch (DataIntegrityViolationException ex) {
                 if (attempt == MAX_CODE_GENERATION_ATTEMPTS - 1) {
                     throw ex;
@@ -274,7 +297,11 @@ public class SharingService {
             boolean includeNotes) {
         List<SharedGroupDto> groups = new ArrayList<>();
         if (raw.groups() != null) {
-            for (SharedGroupDto g : raw.groups()) {
+            for (int i = 0; i < raw.groups().size(); i++) {
+                SharedGroupDto g = raw.groups().get(i);
+                if (g.position() != i) {
+                    throw invalidPayload("Template group position must be contiguous 0..N-1.");
+                }
                 groups.add(new SharedGroupDto(
                         g.label().trim(),
                         normalizeOptional(g.techniqueCode()),

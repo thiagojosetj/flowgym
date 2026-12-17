@@ -37,6 +37,7 @@ public final class TemplateListViewModel extends ViewModel {
     private final MutableLiveData<Event<Message>> messages = new MutableLiveData<>();
     private final MutableLiveData<Event<ArchiveChange>> archiveChanges = new MutableLiveData<>();
     private final MutableLiveData<Event<String>> startedSession = new MutableLiveData<>();
+    private boolean actionBusy;
 
     public TemplateListViewModel(TemplateRepository templates, ActiveSessionRepository sessions) {
         this.templates = templates;
@@ -92,9 +93,17 @@ public final class TemplateListViewModel extends ViewModel {
      * of being told off: they almost certainly want to continue it (ACT-08).
      */
     public void startSession(String templateId) {
+        if (actionBusy) {
+            return;
+        }
+        actionBusy = true;
         sessions.startFromTemplate(templateId,
-                sessionId -> startedSession.setValue(new Event<>(sessionId)),
+                sessionId -> {
+                    actionBusy = false;
+                    startedSession.setValue(new Event<>(sessionId));
+                },
                 error -> {
+                    actionBusy = false;
                     if (error instanceof ActiveSessionRepository.ActiveSessionExistsException existing) {
                         messages.setValue(new Event<>(Message.ALREADY_TRAINING));
                         startedSession.setValue(new Event<>(existing.sessionId()));
@@ -106,9 +115,19 @@ public final class TemplateListViewModel extends ViewModel {
 
     /** @param copySuffix localized suffix, e.g. " (cópia)"; the domain fits it to the name limit */
     public void duplicate(String templateId, String copySuffix) {
+        if (actionBusy) {
+            return;
+        }
+        actionBusy = true;
         templates.duplicate(templateId, copySuffix,
-                newId -> messages.setValue(new Event<>(Message.DUPLICATED)),
-                error -> messages.setValue(new Event<>(Message.FAILED)));
+                newId -> {
+                    actionBusy = false;
+                    messages.setValue(new Event<>(Message.DUPLICATED));
+                },
+                error -> {
+                    actionBusy = false;
+                    messages.setValue(new Event<>(Message.FAILED));
+                });
     }
 
     /**
@@ -119,15 +138,35 @@ public final class TemplateListViewModel extends ViewModel {
      *                 the undo
      */
     public void setArchived(String templateId, boolean archived, boolean undoable) {
+        if (actionBusy) {
+            return;
+        }
+        actionBusy = true;
         templates.setArchived(templateId, archived,
-                () -> archiveChanges.setValue(
-                        new Event<>(new ArchiveChange(templateId, archived, undoable))),
-                error -> messages.setValue(new Event<>(Message.FAILED)));
+                () -> {
+                    actionBusy = false;
+                    archiveChanges.setValue(
+                            new Event<>(new ArchiveChange(templateId, archived, undoable)));
+                },
+                error -> {
+                    actionBusy = false;
+                    messages.setValue(new Event<>(Message.FAILED));
+                });
     }
 
     public void delete(String templateId) {
+        if (actionBusy) {
+            return;
+        }
+        actionBusy = true;
         templates.delete(templateId,
-                () -> messages.setValue(new Event<>(Message.DELETED)),
-                error -> messages.setValue(new Event<>(Message.FAILED)));
+                () -> {
+                    actionBusy = false;
+                    messages.setValue(new Event<>(Message.DELETED));
+                },
+                error -> {
+                    actionBusy = false;
+                    messages.setValue(new Event<>(Message.FAILED));
+                });
     }
 }

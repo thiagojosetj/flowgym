@@ -17,11 +17,15 @@ import androidx.core.content.ContextCompat;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.Observer;
 
+import java.util.Objects;
+import java.util.function.Consumer;
+
 import io.github.thiagojosetj.gym.AppContainer;
 import io.github.thiagojosetj.gym.GymApplication;
 import io.github.thiagojosetj.gym.data.repository.ActiveSessionRepository;
 import io.github.thiagojosetj.gym.data.repository.SettingsRepository;
 import io.github.thiagojosetj.gym.domain.session.SessionHeader;
+import io.github.thiagojosetj.gym.domain.settings.AppSettings;
 
 /**
  * Keeps the workout visible and its rest alert alive while the app is in the background (ACT-07).
@@ -54,10 +58,16 @@ public class ActiveWorkoutService extends Service {
     private PowerManager.WakeLock restWakeLock;
     /** True once the database has actually answered; before that, "no session" means "not yet". */
     private boolean headerDelivered;
-    /** Set whose rest alert already fired, so a re-render cannot fire it twice. */
+    /** Notification action received before the first header emission, applied once header arrives. */
+    @Nullable
+    private String pendingAction;
+    /** Set and rest-end instant whose rest alert already fired; extending the rest rearms it. */
     @Nullable
     private String alertedSetLogId;
+    @Nullable
+    private Long alertedRestEndsAtMs;
     private boolean foregroundStarted;
+    private boolean destroyed;
 
     /**
      * Starts (or refreshes) the service. Call only from the foreground: Android forbids starting a
@@ -89,12 +99,19 @@ public class ActiveWorkoutService extends Service {
         sessions = app.activeSessions;
         settings = app.settings;
         WorkoutNotifications.createChannel(this);
-        header = sessions.observeActiveHeader();
+        header = observeHeader();
         observer = session -> {
             // The observer only runs once the query has answered, so a null HERE really means "no
             // workout" - unlike a null read from getValue() during onStartCommand, which usually just
             // means Room has not replied yet.
             headerDelivered = true;
+            if (session == null) {
+                pendingAction = null;
+            } else if (pendingAction != null) {
+                String action = pendingAction;
+                pendingAction = null;
+                dispatchNotificationAction(action, session.id());
+            }
             render(session);
         };
         header.observeForever(observer);
@@ -109,13 +126,10 @@ public class ActiveWorkoutService extends Service {
         if (ACTION_PAUSE.equals(action) || ACTION_RESUME.equals(action)) {
             SessionHeader tapped = header.getValue();
             if (tapped != null) {
-                if (ACTION_PAUSE.equals(action)) {
-                    sessions.pause(tapped.id(), () -> {
-                    }, error -> Log.w(TAG, "Pause from the notification failed", error));
-                } else {
-                    sessions.resume(tapped.id(), () -> {
-                    }, error -> Log.w(TAG, "Resume from the notification failed", error));
-                }
+                pendingAction = null;
+                dispatchNotificationAction(action, tapped.id());
+            } else if (!headerDelivered) {
+                pendingAction = action;
             }
         }
         // START_STICKY: after being killed the service comes back and the observer asks the database
@@ -154,10 +168,13 @@ public class ActiveWorkoutService extends Service {
         String restSetId = session.restSetLogId();
         if (restSetId == null) {
             alertedSetLogId = null; // the rest was cleared: the next one may alert again
+            alertedRestEndsAtMs = null;
             releaseWakeLock();
             return;
         }
-        if (restSetId.equals(alertedSetLogId) || session.isPaused()) {
+        Long restEndsAt = session.restEndsAt();
+        if ((restSetId.equals(alertedSetLogId) && Objects.equals(restEndsAt, alertedRestEndsAtMs))
+                || session.isPaused()) {
             releaseWakeLock();
             return;
         }
@@ -165,9 +182,18 @@ public class ActiveWorkoutService extends Service {
         String sessionId = session.id();
         pendingAlert = () -> {
             pendingAlert = null;
+            if (destroyed) {
+                releaseWakeLock();
+                return;
+            }
             alertedSetLogId = restSetId;
+            alertedRestEndsAtMs = restEndsAt;
             releaseWakeLock();
-            settings.loadSettings(values -> RestAlert.fire(this, values),
+            loadAlertSettings(values -> {
+                        if (!destroyed) {
+                            fireRestAlert(values);
+                        }
+                    },
                     error -> Log.w(TAG, "Could not read the alert settings", error));
             // Clearing the finished rest is what makes the bar disappear and stops the notification
             // counting past zero: a rest running out is an instant passing, not a write, so without
@@ -177,6 +203,28 @@ public class ActiveWorkoutService extends Service {
         };
         holdCpuUntilRestEnds(remaining);
         handler.postDelayed(pendingAlert, remaining);
+    }
+
+    private void dispatchNotificationAction(String action, String sessionId) {
+        if (ACTION_PAUSE.equals(action)) {
+            sessions.pause(sessionId, () -> {
+            }, error -> Log.w(TAG, "Pause from the notification failed", error));
+        } else if (ACTION_RESUME.equals(action)) {
+            sessions.resume(sessionId, () -> {
+            }, error -> Log.w(TAG, "Resume from the notification failed", error));
+        }
+    }
+
+    LiveData<SessionHeader> observeHeader() {
+        return sessions.observeActiveHeader();
+    }
+
+    void loadAlertSettings(Consumer<AppSettings> onSuccess, Consumer<Throwable> onError) {
+        settings.loadSettings(onSuccess, onError);
+    }
+
+    void fireRestAlert(AppSettings values) {
+        RestAlert.fire(this, values);
     }
 
     /**
@@ -253,6 +301,8 @@ public class ActiveWorkoutService extends Service {
 
     @Override
     public void onDestroy() {
+        destroyed = true;
+        pendingAction = null;
         if (pendingAlert != null) {
             handler.removeCallbacks(pendingAlert);
             pendingAlert = null;

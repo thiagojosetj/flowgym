@@ -53,6 +53,7 @@ public final class BodyWeightViewModel extends ViewModel {
             new MutableLiveData<>(BodyChartMetric.BODY_WEIGHT);
     private final MutableLiveData<Event<Message>> messages = new MutableLiveData<>();
     private final LiveData<State> state;
+    private boolean mutating;
 
     public BodyWeightViewModel(BodyMeasurementRepository repository, SettingsRepository settings,
                                Clock clock, ZoneId zone) {
@@ -94,9 +95,19 @@ public final class BodyWeightViewModel extends ViewModel {
 
     public void record(long weightGrams, LocalDate date, @Nullable String notes,
                        @Nullable Map<BioimpedanceMetric, Double> bioimpedance) {
+        if (mutating) {
+            return;
+        }
+        mutating = true;
         repository.recordBodyWeight(weightGrams, date, notes, bioimpedance,
-                id -> messages.setValue(new Event<>(Message.SAVED)),
-                error -> messages.setValue(new Event<>(Message.FAILED)));
+                id -> {
+                    mutating = false;
+                    messages.setValue(new Event<>(Message.SAVED));
+                },
+                error -> {
+                    mutating = false;
+                    messages.setValue(new Event<>(Message.FAILED));
+                });
     }
 
     public void update(String id, long weightGrams, LocalDate date, @Nullable String notes) {
@@ -105,15 +116,35 @@ public final class BodyWeightViewModel extends ViewModel {
 
     public void update(String id, long weightGrams, LocalDate date, @Nullable String notes,
                        @Nullable Map<BioimpedanceMetric, Double> bioimpedance) {
+        if (mutating) {
+            return;
+        }
+        mutating = true;
         repository.updateBodyWeight(id, weightGrams, date, notes, bioimpedance,
-                () -> messages.setValue(new Event<>(Message.UPDATED)),
-                error -> messages.setValue(new Event<>(Message.FAILED)));
+                () -> {
+                    mutating = false;
+                    messages.setValue(new Event<>(Message.UPDATED));
+                },
+                error -> {
+                    mutating = false;
+                    messages.setValue(new Event<>(Message.FAILED));
+                });
     }
 
     public void delete(String id) {
+        if (mutating) {
+            return;
+        }
+        mutating = true;
         repository.deleteMeasurement(id,
-                () -> messages.setValue(new Event<>(Message.DELETED)),
-                error -> messages.setValue(new Event<>(Message.FAILED)));
+                () -> {
+                    mutating = false;
+                    messages.setValue(new Event<>(Message.DELETED));
+                },
+                error -> {
+                    mutating = false;
+                    messages.setValue(new Event<>(Message.FAILED));
+                });
     }
 
     @Nullable
