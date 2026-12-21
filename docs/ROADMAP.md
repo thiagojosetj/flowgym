@@ -551,7 +551,8 @@ Link, código, deep link e QR; importação como cópia; revogação.
 
 ### Privacidade offline
 - ✅ ADR-0050. Exclusão da nuvem, regras de transferência direta e verificação
-  do manifesto de release e das permissões do APK no CI.
+  do manifesto de release e das permissões do APK no CI. O portão inspeciona
+  também o conteúdo de cada variante das regras de backup no APK otimizado.
 - ⬜ Verificar uma transferência local entre aparelhos compatíveis, usando
   dados de teste e conferindo a instalação de origem antes de qualquer limpeza.
 

@@ -119,9 +119,12 @@ public class ActiveWorkoutDeviceTest {
 
     private void createTemplate() {
         onView(withId(R.id.templateListFragment)).perform(click());
+        await(withId(R.id.fab_new));
         onView(withId(R.id.fab_new)).perform(click());
+        await(withId(R.id.name_input));
         onView(withId(R.id.name_input)).perform(replaceText(TEMPLATE), closeSoftKeyboard());
         onView(withId(R.id.button_add)).perform(click());
+        await(withId(R.id.search_input));
         onView(withId(R.id.search_input)).perform(replaceText("supino reto"), closeSoftKeyboard());
         await(withText("Supino reto com barra"));
         onView(withText("Supino reto com barra")).perform(click());
