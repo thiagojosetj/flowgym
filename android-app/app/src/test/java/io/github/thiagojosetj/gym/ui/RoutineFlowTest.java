@@ -141,10 +141,16 @@ public class RoutineFlowTest {
             LocalDate today = Today.of(c.clock, c.zone);
             List<RoutineSlot> slots = new ArrayList<>();
             for (int i = 0; i < 7; i++) slots.add(RoutineSlot.workout(i, template.get(), "Treino A"));
+            onView(withId(R.id.home_next_routine)).check(matches(withText(R.string.home_next_workout_empty)));
             Routine r = new Routine("routine-test", "Semana", RoutineKind.WEEKLY, today, slots);
             c.routines.save(r, new WeeklyGoal("goal-test", 4, today, null),
                     new RoutineReminderConfig(false, LocalTime.of(9, 0), 0),
                     () -> {}, e -> { throw new AssertionError(e); });
+            onView(withId(R.id.home_next_routine)).check(matches(withText(
+                    org.hamcrest.Matchers.containsString("Treino A"))));
+            onView(withText(R.string.home_next_workout_empty))
+                    .check(androidx.test.espresso.assertion.ViewAssertions.doesNotExist());
+            onView(withId(R.id.home_start_routine)).check(matches(isDisplayed()));
             onView(withId(R.id.open_routine)).perform(scrollTo(), click());
             onView(withText("Pular treino de hoje")).perform(scrollTo(), click());
             onView(withText("Prévia dos próximos 7 dias")).inRoot(isDialog()).check(matches(isDisplayed()));

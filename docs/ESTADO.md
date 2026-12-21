@@ -12,6 +12,14 @@
 
 ## Atualizado em
 
+21/12/2026 · `codex/routine-integrity` partiu do [PR #18](https://github.com/thiagojosetj/flowgym/pull/18).
+A revisão descobriu que adiar um ciclo podia transformar a sessão concluída
+em treino extra. As prévias e as escritas agora preservam dias cumpridos
+ou pulados e o treino em andamento. A tela inicial apresenta o próximo
+treino em um único cartão, abaixo da retomada de sessão.
+
+### Transferência manual
+
 21/12/2026 · `codex/local-restore` partiu do [PR #17](https://github.com/thiagojosetj/flowgym/pull/17).
 Versão 0.9.0 (9), banco v8. Ajustes ganhou backup com senha (ADR-0052).
 O teste com dados sintéticos recuperou o mesmo conteúdo em outro banco, com

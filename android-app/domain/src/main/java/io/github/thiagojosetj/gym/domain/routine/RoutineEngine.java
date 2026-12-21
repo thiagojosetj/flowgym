@@ -104,21 +104,23 @@ public final class RoutineEngine {
         Objects.requireNonNull(from, "from is required");
         Objects.requireNonNull(to, "to is required");
 
-        if (candidate.effectiveDate().isBefore(routine.anchorDate())) {
+        if (candidate.effectiveDate().isBefore(routine.anchorDate())
+                || candidate.effectiveDate().isBefore(today)) {
             throw new IllegalArgumentException(
-                    "adjustment effectiveDate must not be before routine anchorDate");
+                    "adjustment effectiveDate must be today or later and not before the routine anchor");
         }
         if (routine.kind() == RoutineKind.WEEKLY
                 && candidate.kind() == RoutineAdjustment.Kind.SHIFT) {
             throw new IllegalArgumentException(
                     "WEEKLY routine does not shift (PRODUCT_SPEC §12.1)");
         }
-        if (candidate.kind() == RoutineAdjustment.Kind.SKIP) {
-            PlannedDay currentTarget = dayAt(
-                    routine, existingAdjustments, sessions, candidate.effectiveDate(), today);
-            if (!currentTarget.isWorkoutDay()) {
-                throw new IllegalArgumentException("cannot skip a day without a workout");
-            }
+        PlannedDay currentTarget = dayAt(
+                routine, existingAdjustments, sessions, candidate.effectiveDate(), today);
+        if (currentTarget.hasDecidedWorkout()) {
+            throw new IllegalArgumentException("cannot change a completed or skipped workout");
+        }
+        if (candidate.kind() == RoutineAdjustment.Kind.SKIP && !currentTarget.isWorkoutDay()) {
+            throw new IllegalArgumentException("cannot skip a day without a workout");
         }
 
         List<PlannedDay> before = schedule(routine, existingAdjustments, sessions, today, from, to);
@@ -127,8 +129,48 @@ public final class RoutineEngine {
             combined.addAll(existingAdjustments);
         }
         combined.add(candidate);
+        preserveDecidedWorkouts(routine, existingAdjustments, combined, sessions, today, candidate);
         List<PlannedDay> after = schedule(routine, combined, sessions, today, from, to);
         return new SchedulePreview(before, after);
+    }
+
+    /** A shift can also affect a future date already skipped or completed after a clock change. */
+    private static void preserveDecidedWorkouts(Routine routine, List<RoutineAdjustment> existing,
+                                                List<RoutineAdjustment> adjusted,
+                                                List<RoutineSession> sessions, LocalDate today,
+                                                RoutineAdjustment candidate) {
+        if (candidate.kind() != RoutineAdjustment.Kind.SHIFT) {
+            return;
+        }
+        Set<LocalDate> protectedDates = new HashSet<>();
+        if (existing != null) {
+            for (RoutineAdjustment adjustment : existing) {
+                if (adjustment != null && adjustment.kind() == RoutineAdjustment.Kind.SKIP) {
+                    protectedDates.add(adjustment.effectiveDate());
+                }
+            }
+        }
+        if (sessions != null) {
+            for (RoutineSession session : sessions) {
+                if (session == null) {
+                    continue;
+                }
+                protectedDates.add(session.localDate());
+                if (routine.id().equals(session.routineId()) && session.routineDate() != null) {
+                    protectedDates.add(session.routineDate());
+                }
+            }
+        }
+        for (LocalDate date : protectedDates) {
+            if (date.isBefore(candidate.effectiveDate())) {
+                continue;
+            }
+            PlannedDay original = dayAt(routine, existing, sessions, date, today);
+            if (original.hasDecidedWorkout()
+                    && !original.equals(dayAt(routine, adjusted, sessions, date, today))) {
+                throw new IllegalArgumentException("cannot shift a completed or skipped workout");
+            }
+        }
     }
 
     /**
@@ -169,7 +211,9 @@ public final class RoutineEngine {
                 : (int) ChronoUnit.DAYS.between(today, nextWorkout.date());
         boolean onOrAfterAnchor = !today.isBefore(routine.anchorDate());
         boolean isCycle = routine.kind() == RoutineKind.CYCLE;
-        boolean canAdvance = isCycle && onOrAfterAnchor && nextWorkout != null && daysUntil > 0;
+        int firstChangeableDay = todayPlan.hasDecidedWorkout() ? 1 : 0;
+        boolean canAdvance = isCycle && onOrAfterAnchor && nextWorkout != null
+                && daysUntil > firstChangeableDay;
         boolean canReschedule = isCycle && onOrAfterAnchor && nextWorkout != null;
         boolean canSkip = todayPlan.isWorkoutDay()
                 && todayPlan.status() == PlannedDay.DayStatus.PENDING;

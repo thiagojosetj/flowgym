@@ -38,7 +38,7 @@ public final class RoutineHome {
         Runnable render = () -> {
             RoutineRepository.Snapshot snapshot = current.getValue();
             boolean exists = snapshot != null && snapshot.routine() != null;
-            binding.homeNextRoutine.setVisibility(exists ? View.VISIBLE : View.GONE);
+            binding.homeNextRoutine.setText(R.string.home_next_workout_empty);
             binding.homeStartRoutine.setVisibility(View.GONE);
             if (!exists) return;
             LocalDate today = Today.of(app.clock, app.currentZone());
@@ -46,7 +46,7 @@ public final class RoutineHome {
                     snapshot.adjustments(), snapshot.sessions(), today);
             PlannedDay workout = next.nextWorkout();
             binding.homeNextRoutine.setText(workout == null ? fragment.getString(R.string.rt_no_next)
-                    : fragment.getString(R.string.rt_next, name(fragment, snapshot, workout), date(fragment, workout.date())));
+                    : fragment.getString(R.string.home_planned_workout, name(fragment, snapshot, workout), date(fragment, workout.date())));
             boolean canStart = available(snapshot, workout) && workout.date().equals(today)
                     && workout.status() == PlannedDay.DayStatus.PENDING;
             binding.homeStartRoutine.setVisibility(canStart ? View.VISIBLE : View.GONE);
