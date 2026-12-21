@@ -19,9 +19,11 @@ import androidx.lifecycle.Observer;
 
 import io.github.thiagojosetj.gym.AppContainer;
 import io.github.thiagojosetj.gym.GymApplication;
+import io.github.thiagojosetj.gym.data.prefs.UiPreferences;
 import io.github.thiagojosetj.gym.data.repository.ActiveSessionRepository;
 import io.github.thiagojosetj.gym.data.repository.SettingsRepository;
 import io.github.thiagojosetj.gym.domain.session.SessionHeader;
+import io.github.thiagojosetj.gym.domain.settings.AppSettings;
 
 /**
  * Keeps the workout visible and its rest alert alive while the app is in the background (ACT-07).
@@ -37,6 +39,7 @@ import io.github.thiagojosetj.gym.domain.session.SessionHeader;
  */
 public class ActiveWorkoutService extends Service {
 
+    static final String EXTRA_SESSION_ID = "workout_session_id";
     public static final String ACTION_PAUSE = "io.github.thiagojosetj.gym.action.PAUSE";
     public static final String ACTION_RESUME = "io.github.thiagojosetj.gym.action.RESUME";
 
@@ -44,6 +47,7 @@ public class ActiveWorkoutService extends Service {
 
     private ActiveSessionRepository sessions;
     private SettingsRepository settings;
+    private UiPreferences preferences;
     private LiveData<SessionHeader> header;
     private Observer<SessionHeader> observer;
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -54,9 +58,11 @@ public class ActiveWorkoutService extends Service {
     private PowerManager.WakeLock restWakeLock;
     /** True once the database has actually answered; before that, "no session" means "not yet". */
     private boolean headerDelivered;
-    /** Set whose rest alert already fired, so a re-render cannot fire it twice. */
+    /** Claim currently in flight, so a re-render cannot enqueue the same expiration twice. */
     @Nullable
-    private String alertedSetLogId;
+    private RestKey claimingRest;
+    private boolean destroyed;
+    private record RestKey(String sessionId, String setId, long end) {}
     private boolean foregroundStarted;
 
     /**
@@ -88,6 +94,7 @@ public class ActiveWorkoutService extends Service {
         AppContainer app = ((GymApplication) getApplication()).container();
         sessions = app.activeSessions;
         settings = app.settings;
+        preferences = app.uiPreferences;
         WorkoutNotifications.createChannel(this);
         header = sessions.observeActiveHeader();
         observer = session -> {
@@ -107,14 +114,14 @@ public class ActiveWorkoutService extends Service {
 
         String action = intent == null ? null : intent.getAction();
         if (ACTION_PAUSE.equals(action) || ACTION_RESUME.equals(action)) {
-            SessionHeader tapped = header.getValue();
-            if (tapped != null) {
+            // Use the session that issued the immutable action, even on a cold service start.
+            // A delayed tap for a finished workout must never pause the next one.
+            String requested = intent.getStringExtra(EXTRA_SESSION_ID);
+            if (requested != null) {
                 if (ACTION_PAUSE.equals(action)) {
-                    sessions.pause(tapped.id(), () -> {
-                    }, error -> Log.w(TAG, "Pause from the notification failed", error));
+                    sessions.pause(requested, () -> {}, error -> Log.w(TAG, "Pause failed"));
                 } else {
-                    sessions.resume(tapped.id(), () -> {
-                    }, error -> Log.w(TAG, "Resume from the notification failed", error));
+                    sessions.resume(requested, () -> {}, error -> Log.w(TAG, "Resume failed"));
                 }
             }
         }
@@ -133,6 +140,7 @@ public class ActiveWorkoutService extends Service {
     /** Draws the current state, or stops once the database has said there is no workout. */
     private void render(@Nullable SessionHeader session) {
         if (session == null) {
+            RestCompletionNotification.cancel(this);
             if (headerDelivered) {
                 stopForegroundAndSelf();
             }
@@ -151,32 +159,73 @@ public class ActiveWorkoutService extends Service {
             handler.removeCallbacks(pendingAlert);
             pendingAlert = null;
         }
+        if (session.isPaused()) {
+            RestCompletionNotification.cancel(this);
+            releaseWakeLock();
+            return;
+        }
         String restSetId = session.restSetLogId();
         if (restSetId == null) {
-            alertedSetLogId = null; // the rest was cleared: the next one may alert again
             releaseWakeLock();
             return;
         }
-        if (restSetId.equals(alertedSetLogId) || session.isPaused()) {
+        if (session.restEndsAt() == null) {
+            RestCompletionNotification.cancel(this);
             releaseWakeLock();
             return;
         }
+        RestKey key = new RestKey(session.id(), restSetId, session.restEndsAt());
+        if (key.equals(claimingRest)) {
+            releaseWakeLock();
+            return;
+        }
+        RestCompletionNotification.cancel(this);
         long remaining = Math.max(0L, session.restRemainingMs(now()));
-        String sessionId = session.id();
         pendingAlert = () -> {
             pendingAlert = null;
-            alertedSetLogId = restSetId;
+            claimingRest = key;
             releaseWakeLock();
-            settings.loadSettings(values -> RestAlert.fire(this, values),
-                    error -> Log.w(TAG, "Could not read the alert settings", error));
-            // Clearing the finished rest is what makes the bar disappear and stops the notification
-            // counting past zero: a rest running out is an instant passing, not a write, so without
-            // this nothing would re-emit.
-            sessions.restFinished(sessionId, restSetId, () -> {
-            }, error -> Log.w(TAG, "Could not clear the finished rest", error));
+            settings.loadSettings(values -> finishRest(key, values), error -> {
+                Log.w(TAG, "Could not read the alert settings");
+                finishRest(key, null);
+            });
         };
         holdCpuUntilRestEnds(remaining);
         handler.postDelayed(pendingAlert, remaining);
+    }
+
+    private void finishRest(RestKey key, @Nullable AppSettings alertSettings) {
+        sessions.restFinished(key.sessionId(), key.setId(), key.end(), claimed -> {
+            if (key.equals(claimingRest)) {
+                claimingRest = null;
+            }
+            SessionHeader current = header.getValue();
+            if (!claimed && !destroyed && current != null && current.isResting(now())
+                    && !current.isPaused()) {
+                // A clock correction or extension may have moved the deadline after the timer ran.
+                scheduleRestAlert(current);
+            }
+            if (!claimed || destroyed || current == null
+                    || !key.sessionId().equals(current.id()) || current.isPaused()
+                    || (current.restSetLogId() != null
+                        && (!key.setId().equals(current.restSetLogId())
+                            || !Long.valueOf(key.end()).equals(current.restEndsAt())))
+                    || now() - key.end() >= RestCompletionNotification.MAX_AGE_MS) {
+                return;
+            }
+            if (alertSettings != null) {
+                RestAlert.fire(this, alertSettings);
+            }
+            if (preferences.restNotificationEnabled()) {
+                long remaining = RestCompletionNotification.MAX_AGE_MS - Math.max(0L, now() - key.end());
+                RestCompletionNotification.show(this, remaining);
+            }
+        }, error -> {
+            if (key.equals(claimingRest)) {
+                claimingRest = null;
+            }
+            Log.w(TAG, "Could not clear the finished rest");
+        });
     }
 
     /**
@@ -253,6 +302,8 @@ public class ActiveWorkoutService extends Service {
 
     @Override
     public void onDestroy() {
+        destroyed = true;
+        RestCompletionNotification.cancel(this);
         if (pendingAlert != null) {
             handler.removeCallbacks(pendingAlert);
             pendingAlert = null;

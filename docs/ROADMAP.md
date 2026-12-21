@@ -185,6 +185,13 @@ camada de compatibilidade: é o caso mais severo possível.
   migração.
 
 ### Fase 3 — Treino ativo 🟡
+- ✅ **ACT-06 e ACT-07** (21/12/2026). Opção de aviso silencioso ao terminar o
+  descanso, independente de som e vibração. A confirmação do vencimento confere
+  a série e o instante no banco. A notificação pública oculta o nome e os
+  botões de pausa e retomada identificam a sessão original. Testes cobrem
+  prazo alterado, toque atrasado, privacidade, pausa e permissão negada.
+- ⬜ Verificar entrega e cronômetro na tela bloqueada do telefone, inclusive
+  quando o Android restringir o app em segundo plano.
 
 - ✅ Uma sessão ativa não autoriza corrigir outra. A gravação do rascunho exige sessão ativa
   do usuário na mesma instrução SQL. As demais operações conferem exercício e série na

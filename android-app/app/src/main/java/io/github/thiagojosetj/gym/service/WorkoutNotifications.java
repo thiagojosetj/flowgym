@@ -59,7 +59,7 @@ final class WorkoutNotifications {
         if (session.isPaused()) {
             builder.setContentText(context.getString(R.string.session_paused_label))
                     .addAction(0, context.getString(R.string.session_resume),
-                            serviceAction(context, ActiveWorkoutService.ACTION_RESUME));
+                            serviceAction(context, session.id(), ActiveWorkoutService.ACTION_RESUME));
         } else if (restRemaining > 0) {
             // Counts down to the instant the rest ends, drawn by the platform.
             builder.setContentText(context.getString(R.string.session_rest_title))
@@ -67,14 +67,14 @@ final class WorkoutNotifications {
                     .setUsesChronometer(true)
                     .setChronometerCountDown(true)
                     .addAction(0, context.getString(R.string.session_pause),
-                            serviceAction(context, ActiveWorkoutService.ACTION_PAUSE));
+                            serviceAction(context, session.id(), ActiveWorkoutService.ACTION_PAUSE));
         } else {
             // Base in the past by the effective time, so the chronometer shows time spent training.
             builder.setContentText(context.getString(R.string.session_elapsed_label))
                     .setWhen(now - session.clock().effectiveMs(now))
                     .setUsesChronometer(true)
                     .addAction(0, context.getString(R.string.session_pause),
-                            serviceAction(context, ActiveWorkoutService.ACTION_PAUSE));
+                            serviceAction(context, session.id(), ActiveWorkoutService.ACTION_PAUSE));
         }
         return builder.build();
     }
@@ -87,7 +87,12 @@ final class WorkoutNotifications {
                 .setShowWhen(false)
                 .setSilent(true)
                 .setCategory(NotificationCompat.CATEGORY_WORKOUT)
-                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+                .setPublicVersion(new NotificationCompat.Builder(context, CHANNEL_ID)
+                        .setSmallIcon(R.drawable.ic_fitness)
+                        .setContentTitle(context.getString(R.string.session_title))
+                        .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                        .build())
                 .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
                 .setContentIntent(openApp(context));
     }
@@ -100,9 +105,10 @@ final class WorkoutNotifications {
     }
 
     @Nullable
-    private static PendingIntent serviceAction(Context context, String action) {
-        Intent intent = new Intent(context, ActiveWorkoutService.class).setAction(action);
-        return PendingIntent.getService(context, action.hashCode(), intent,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    private static PendingIntent serviceAction(Context context, String sessionId, String action) {
+        Intent intent = new Intent(context, ActiveWorkoutService.class).setAction(action)
+                .putExtra(ActiveWorkoutService.EXTRA_SESSION_ID, sessionId);
+        return PendingIntent.getService(context, java.util.Objects.hash(sessionId, action), intent,
+                PendingIntent.FLAG_IMMUTABLE);
     }
 }

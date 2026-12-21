@@ -31,6 +31,7 @@ public final class UiPreferences {
 
     public static final String FILE_NAME = "ui_prefs";
     private static final String KEY_THEME = "theme_mode";
+    private static final String KEY_REST_NOTIFICATION = "rest_completion_notification";
 
     private final SharedPreferences preferences;
 
@@ -51,5 +52,13 @@ public final class UiPreferences {
     public void setThemeMode(ThemeMode mode) {
         preferences.edit().putString(KEY_THEME, mode.name()).apply();
         AppCompatDelegate.setDefaultNightMode(mode.nightMode());
+    }
+
+    public boolean restNotificationEnabled() {
+        return preferences.getBoolean(KEY_REST_NOTIFICATION, false);
+    }
+
+    public void setRestNotificationEnabled(boolean enabled) {
+        preferences.edit().putBoolean(KEY_REST_NOTIFICATION, enabled).apply();
     }
 }
