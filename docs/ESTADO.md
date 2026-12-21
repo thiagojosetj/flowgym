@@ -17,6 +17,11 @@ A revisão apontou que uma configuração exclusiva de release poderia mudar os
 XMLs de backup. O portão agora resolve os IDs pelo manifesto compilado e lê
 cada variante empacotada usando aapt2. O teste foi feito sobre o APK encolhido.
 
+Na primeira execução do [PR #17](https://github.com/thiagojosetj/flowgym/actions/runs/50726576498)
+a hierarquia ainda mostrava a tela inicial quando o teste de serviço tentou
+usar o botão de criar treino. Os dois testes de interface passaram a esperar
+pela lista, pelo editor e pela busca com o limite de tempo já existente.
+
 ### Dados corporais
 
 21/12/2026 · `codex/body-composition` partiu do [PR #15](https://github.com/thiagojosetj/flowgym/pull/15).
