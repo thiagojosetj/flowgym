@@ -716,3 +716,25 @@ bateria e o comportamento da tela bloqueada precisam ser validados no telefone.
 **Alternativas.** Reutilizar o canal da notificação persistente confundiria dois
 controles diferentes. Agendar um segundo alarme manteria duas fontes de tempo e
 exigiria sincronizá-las a cada ajuste.
+
+## ADR-0049 — Pirâmides por bloco do treino (21/12/2026)
+
+**Contexto.** Uma pirâmide descreve a sequência de séries de um exercício.
+Dois blocos do mesmo exercício podem ter métodos diferentes. Uma alteração
+posterior do catálogo ou da ficha deve preservar o histórico.
+
+**Decisão.** Guardar a referência opcional da técnica na linha da ficha.
+Ao iniciar, copiar identificador, código e nome para o bloco da sessão.
+Aceitar novas escolhas somente se forem ativas, visíveis e do escopo de
+exercício. Preservar uma técnica desativada já atribuída à mesma linha,
+permitindo a remoção explícita. Manter todos os valores digitados.
+
+**Por quê.** A sequência é uma escolha do usuário. Uma carga de uma série
+não fornece dados suficientes para calcular as demais.
+
+**Consequências.** A migração v8 acrescenta campos opcionais. As fichas
+antigas abrem sem pirâmide. O editor exige rolagem em telas menores.
+
+**Alternativas.** Repetir o método em cada série conflitaria com a escolha
+individual de aquecimento ou drop-set. Consultar o catálogo ao mostrar o
+histórico permitiria que uma renomeação alterasse treinos anteriores.

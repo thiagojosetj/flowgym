@@ -24,6 +24,10 @@ public class ActiveSetRow {
 
     public int exercisePosition;
 
+    @Nullable public String exerciseTechniqueId;
+    @Nullable public String exerciseTechniqueCode;
+    @Nullable public String exerciseTechniqueName;
+
     @NonNull
     public String exerciseId = "";
 

@@ -20,6 +20,7 @@ public final class TemplateExerciseDraft {
     private int restSeconds;
     private String notes;
     private SideMode sideMode;
+    private String techniqueId;
     private final List<SetPlan> sets;
 
     TemplateExerciseDraft(String id, ExerciseRef exercise, int restSeconds, String notes,
@@ -36,6 +37,23 @@ public final class TemplateExerciseDraft {
     public static TemplateExerciseDraft restore(String id, ExerciseRef exercise, int restSeconds,
                                                 String notes, SideMode sideMode, List<SetPlan> sets) {
         return new TemplateExerciseDraft(id, exercise, restSeconds, notes, sideMode, sets);
+    }
+
+    public static TemplateExerciseDraft restore(String id, ExerciseRef exercise, int restSeconds,
+                                                String notes, SideMode sideMode, List<SetPlan> sets,
+                                                String techniqueId) {
+        TemplateExerciseDraft draft = restore(id, exercise, restSeconds, notes, sideMode, sets);
+        draft.setTechniqueId(techniqueId);
+        return draft;
+    }
+
+    /** Exercise-scoped technique, independent of the techniques of individual sets. */
+    public String techniqueId() {
+        return techniqueId;
+    }
+
+    void setTechniqueId(String techniqueId) {
+        this.techniqueId = techniqueId;
     }
 
     public String id() {

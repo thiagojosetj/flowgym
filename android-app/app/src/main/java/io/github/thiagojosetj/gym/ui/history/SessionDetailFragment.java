@@ -433,8 +433,11 @@ public class SessionDetailFragment extends Fragment implements SessionDetailAdap
         String volume = summary.hasVolume()
                 ? getString(R.string.summary_volume, loadText(summary.totals().loadGrams(), unit))
                 : getString(R.string.history_exercise_no_volume);
+        String name = exercise == null || exercise.exerciseTechniqueName() == null
+                ? summary.name() : getString(R.string.pyramid_session_label,
+                        summary.name(), exercise.exerciseTechniqueName());
         return new DetailRow.ExerciseHeader("exercise:" + summary.sessionExerciseId(),
-                summary.name(), sets, volume,
+                name, sets, volume,
                 exercise == null || exercise.permanentNotes() == null ? null
                         : getString(R.string.history_plan_note, exercise.permanentNotes()),
                 exercise == null || exercise.notes() == null ? null

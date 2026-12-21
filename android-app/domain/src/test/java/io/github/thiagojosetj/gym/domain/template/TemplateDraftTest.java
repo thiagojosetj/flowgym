@@ -83,6 +83,30 @@ public class TemplateDraftTest {
     }
 
     @Test
+    public void exerciseTechniqueSurvivesPlanEditsMovesAndCopiesUntilRemoved() {
+        TrainingTechnique pyramid = new TrainingTechnique("pyramid", "PIR", "Pirâmide",
+                TechniqueScope.EXERCISE, true, null, null);
+        TechniqueCatalog catalog = new TechniqueCatalog(Arrays.asList(pyramid, WARM_UP));
+        TemplateDraft draft = TemplateDraft.newTemplate(ids);
+        TemplateExerciseDraft bench = draft.addExercises(Arrays.asList(BENCH, ROW),
+                TemplateDefaults.standard()).get(0);
+        draft.markSaved();
+        assertFalse(draft.setExerciseTechnique(bench.id(), WARM_UP.id(), catalog));
+        assertFalse(draft.isModified());
+        assertTrue(draft.setExerciseTechnique(bench.id(), pyramid.id(), catalog));
+        assertTrue(draft.isModified());
+        draft.updateExercisePlan(bench.id(), ExercisePlanUpdate.uniform(3, RepRange.exactly(10),
+                null, null, 90, null, SideMode.COMBINED), catalog);
+        draft.moveExercise(0, 1);
+        assertEquals(pyramid.id(), draft.exercises().get(1).techniqueId());
+        TemplateDraft copy = draft.duplicate(" (cópia)");
+        assertEquals(pyramid.id(), copy.exercises().get(1).techniqueId());
+        assertTrue(copy.setExerciseTechnique(copy.exercises().get(1).id(), null, catalog));
+        assertNull(copy.exercises().get(1).techniqueId());
+        assertEquals(pyramid.id(), bench.techniqueId());
+    }
+
+    @Test
     public void timedExercisesGetDurationInsteadOfReps() {
         TemplateDraft draft = TemplateDraft.newTemplate(ids);
         TemplateExerciseDraft plank = draft.addExercises(

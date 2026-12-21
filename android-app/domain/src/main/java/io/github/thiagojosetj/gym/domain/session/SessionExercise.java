@@ -30,7 +30,20 @@ public record SessionExercise(
         String permanentNotes,
         String notes,
         String primaryEquipmentCode,
-        List<LoggedSet> sets) {
+        List<LoggedSet> sets,
+        String exerciseTechniqueId,
+        String exerciseTechniqueCode,
+        String exerciseTechniqueName) {
+
+    public SessionExercise(String id, String exerciseId, int position, String name,
+                           TrackingType trackingType, LoadBasis loadBasis, int implementCount,
+                           Laterality laterality, SideMode sideMode, int restSeconds,
+                           String permanentNotes, String notes, String primaryEquipmentCode,
+                           List<LoggedSet> sets) {
+        this(id, exerciseId, position, name, trackingType, loadBasis, implementCount, laterality,
+                sideMode, restSeconds, permanentNotes, notes, primaryEquipmentCode, sets,
+                null, null, null);
+    }
 
     public SessionExercise {
         sets = sets == null

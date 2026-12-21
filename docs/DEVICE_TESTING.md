@@ -23,9 +23,9 @@ desconecta o observador de lembretes e fecha o banco. As migrações e a
 simulação de reabertura continuam usando seus próprios arquivos temporários.
 Não há dependência de `onTerminate` no Android instalado.
 
-## 0. ANTES DE INSTALAR — a migração para a v7 com dados reais
+## 0. ANTES DE INSTALAR — a migração para a v8 com dados reais
 
-A versão 0.6.0 atualiza o banco das **versões 4, 5 ou 6 para a 7**, em etapas. O teste automatizado (`MigrationOnDeviceTest`) prova
+A versão 0.7.0 atualiza o banco das **versões 4 a 7 para a 8**, em etapas. O teste automatizado (`MigrationOnDeviceTest`) prova
 que a migration roda e que o Room valida o resultado, mas não prova nada sobre **os seus dados**.
 
 Se você já tem o FlowGym instalado com treinos e sessões reais, faça isto primeiro:
@@ -166,11 +166,12 @@ cd android-app
 
 | Teste | O que prova |
 |---|---|
-| `MigrationOnDeviceTest.migratesFromVersion1KeepingThePlannedSets` | v1 → v7 no SQLite de verdade, preservando as séries |
-| `MigrationOnDeviceTest.migratesFromVersion2CreatingTheSessionTables` | v2 → v7 |
-| `MigrationOnDeviceTest.migratesVersion4KeepingExistingSessions` | v4 → v7, sessão preservada e definição de peso disponível |
-| `MigrationOnDeviceTest.migratesVersion5KeepingBodyWeights` | v5 → v7, medições preservadas |
-| `MigrationOnDeviceTest.migratesVersion6PreservingRoutines` | v6 → v7, rotina preservada |
+| `MigrationOnDeviceTest.migratesFromVersion1KeepingThePlannedSets` | v1 → v8 no SQLite de verdade, preservando as séries |
+| `MigrationOnDeviceTest.migratesFromVersion2CreatingTheSessionTables` | v2 → v8 |
+| `MigrationOnDeviceTest.migratesVersion4KeepingExistingSessions` | v4 → v8, sessão preservada e definição de peso disponível |
+| `MigrationOnDeviceTest.migratesVersion5KeepingBodyWeights` | v5 → v8, medições preservadas |
+| `MigrationOnDeviceTest.migratesVersion6PreservingRoutines` | v6 → v8, rotina preservada |
+| `MigrationOnDeviceTest.migratesVersion7PreservingExercises` | v7 → v8, exercícios antigos sem técnica atribuída |
 | `DeviceSmokeTest.createsATemplateWithOneExerciseAndRemovesIt` | o fluxo básico na UI real |
 | `ActiveWorkoutDeviceTest.startingAWorkoutPostsTheOngoingNotificationAndSurvivesLeavingTheApp` | **o foreground service `health` sobe e a notificação aparece** |
 
@@ -342,7 +343,7 @@ versão do Android).
 
 ## 5. Checklist
 
-- [ ] 0. Migração para a v7 com dados reais, sem perder nada
+- [ ] 0. Migração para a v8 com dados reais, sem perder nada
 - [ ] 2. `connectedDebugAndroidTest` — 4/4 verdes
 - [ ] 3.1 Notificação + serviço `health` em primeiro plano
 - [ ] 3.2 Notificação negada não perde série

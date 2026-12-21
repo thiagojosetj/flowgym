@@ -144,6 +144,11 @@ final class EditorExerciseAdapter extends RecyclerView.Adapter<EditorExerciseAda
                 names.add(res.getString(R.string.editor_group_technique_spoken,
                         item.group().technique().name(), item.group().label()));
             }
+            if (item.exerciseTechnique() != null) {
+                codes.add(item.exerciseTechnique().code());
+                names.add(res.getString(R.string.pyramid_exercise_badge_spoken,
+                        item.exerciseTechnique().name()));
+            }
             for (TemplateExerciseItem.Badge badge : item.badges()) {
                 codes.add(badge.code());
                 names.add(badge.name());

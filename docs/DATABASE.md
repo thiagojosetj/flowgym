@@ -332,6 +332,15 @@ do arquivo `assets/catalog/achievements.json`. Na abertura, o app atualiza as
 definições alteradas e recompõe desbloqueios pendentes. A sessão de origem
 fica registrada sem exclusão em cascata. Consulte o ADR-0047.
 
+## 2f. Técnica do exercício (v8)
+
+O campo opcional `template_exercise.technique_id` aponta para o catálogo.
+A tabela de sessões guarda o identificador, código e nome em
+`session_exercise.exercise_technique_id`, `exercise_technique_code` e
+`exercise_technique_name`. A leitura do histórico usa esses valores mesmo
+que o exercício se repita em outro bloco ou a técnica seja desativada.
+As séries conservam as técnicas próprias.
+
 ## 3. Tabelas planejadas (próximas migrations)
 
 ### Fase 1 — mídia
@@ -341,8 +350,8 @@ fica registrada sem exclusão em cascata. Consulte o ADR-0047.
 
 ### Fase 2 — grupos de exercícios (o que falta)
 - ✅ `template_exercise_group` e `template_exercise.group_id` entraram na **v4** (ver §2b).
-- Ainda faltam: `template_exercise.technique_id` (esquema de séries, ex.: pirâmide),
-  `.technique_params`; `template_set.technique_params`.
+- A técnica do exercício entrou na **v8** (§2f). Parâmetros extras continuam
+  previstos para técnicas que venham a precisar deles.
 
 O histórico de recordes da Fase 5 é derivado de sessões concluídas, conforme o
 ADR-0045. A tabela `personal_record` prevista inicialmente deixou de ser necessária.
@@ -388,6 +397,9 @@ revogação), `change_log` (sequência monotônica por usuário para o pull).
 - **v6 → v7** acrescenta as três tabelas de conquistas (§2e). Os testes desde v6
   verificam a rotina preexistente. A lista de migrações é compartilhada pelo
   banco instalado e pelos testes, inclusive a rota instrumentada desde v2.
+- **v7 → v8** acrescenta quatro campos opcionais e o índice da técnica do
+  exercício. As fichas existentes continuam com esse campo nulo. A cadeia comum
+  atende a instalação e os testes de migração em JVM e Android.
 - **Nunca** `fallbackToDestructiveMigration` em builds de release: o usuário usa o app de verdade.
 
 ## 6. Correspondência com PostgreSQL (Fase 8)

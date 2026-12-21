@@ -558,6 +558,71 @@ public class ActiveSessionRepositoryTest {
 
     // ------------------------------------------------------------------ helpers
 
+    @Test
+    public void repeatedExerciseKeepsIndependentPyramidsAndSessionSnapshots() throws Exception {
+        String templateId = createTemplate("Push A", "Supino reto com barra");
+        TemplateDraft draft = loadDraft(templateId);
+        draft.addExercises(java.util.Collections.singletonList(draft.exercises().get(0).exercise()),
+                new TemplateDefaults(3, RepRange.exactly(12), 30, 90));
+        io.github.thiagojosetj.gym.domain.technique.TechniqueCatalog catalog =
+                LiveDataTestUtil.getOrAwaitValue(app.techniques.observeCatalog());
+        String pir = catalog.all().stream().filter(t -> t.code().equals("PIR")).findFirst().get().id();
+        String piv = catalog.all().stream().filter(t -> t.code().equals("PIV")).findFirst().get().id();
+        String first = draft.exercises().get(0).id();
+        String second = draft.exercises().get(1).id();
+        assertTrue(draft.setExerciseTechnique(first, pir, catalog));
+        assertTrue(draft.setExerciseTechnique(second, piv, catalog));
+        app.templates.save(draft, id -> {}, this::fail);
+        TemplateDraft reopened = loadDraft(templateId);
+        assertEquals(pir, reopened.exercises().get(0).techniqueId());
+        assertEquals(piv, reopened.exercises().get(1).techniqueId());
+
+        database.getOpenHelper().getWritableDatabase().execSQL(
+                "UPDATE training_technique SET is_active = 0 WHERE id = ?", new Object[]{pir});
+        String sessionId = start(templateId);
+        ActiveSession session = loadSession(sessionId);
+        assertEquals(pir, session.exercises().get(0).exerciseTechniqueId());
+        assertEquals("PIR", session.exercises().get(0).exerciseTechniqueCode());
+        assertEquals(piv, session.exercises().get(1).exerciseTechniqueId());
+        database.getOpenHelper().getWritableDatabase().execSQL(
+                "UPDATE training_technique SET is_active = 1 WHERE id = ?", new Object[]{pir});
+        reopened.setExerciseTechnique(first, null, catalog);
+        reopened.setExerciseTechnique(second, null, catalog);
+        app.templates.save(reopened, id -> {}, this::fail);
+        finish(sessionId);
+        ActiveSession stored = loadSession(sessionId);
+        assertEquals(pir, stored.exercises().get(0).exerciseTechniqueId());
+        assertEquals(piv, stored.exercises().get(1).exerciseTechniqueId());
+        assertNotNull(stored.exercises().get(0).exerciseTechniqueName());
+    }
+
+    @Test
+    public void inactiveTechniqueSurvivesRenameButCannotBeNewlyAssigned() throws Exception {
+        String templateId = createTemplate("Push A", "Supino reto com barra");
+        TemplateDraft draft = loadDraft(templateId);
+        io.github.thiagojosetj.gym.domain.technique.TechniqueCatalog catalog =
+                LiveDataTestUtil.getOrAwaitValue(app.techniques.observeCatalog());
+        String pir = catalog.all().stream().filter(t -> t.code().equals("PIR")).findFirst().get().id();
+        assertTrue(draft.setExerciseTechnique(draft.exercises().get(0).id(), pir, catalog));
+        app.templates.save(draft, id -> {}, this::fail);
+        database.getOpenHelper().getWritableDatabase().execSQL(
+                "UPDATE training_technique SET is_active = 0 WHERE id = ?", new Object[]{pir});
+        TemplateDraft renamed = loadDraft(templateId);
+        renamed.rename("Push revisado");
+        AtomicReference<String> saved = new AtomicReference<>();
+        app.templates.save(renamed, saved::set, this::fail);
+        assertEquals(templateId, saved.get());
+        assertEquals(pir, loadDraft(templateId).exercises().get(0).techniqueId());
+
+        renamed.addExercises(java.util.Collections.singletonList(renamed.exercises().get(0).exercise()),
+                new TemplateDefaults(3, RepRange.exactly(12), 30, 90));
+        assertTrue(renamed.setExerciseTechnique(renamed.exercises().get(1).id(), pir, catalog));
+        AtomicReference<Throwable> error = new AtomicReference<>();
+        app.templates.save(renamed, id -> { throw new AssertionError(); }, error::set);
+        assertNotNull(error.get());
+        assertEquals(1, loadDraft(templateId).exercises().size());
+    }
+
     private String createTemplate(String name, String... exerciseNames) throws Exception {
         List<String> ids = new ArrayList<>();
         for (String exerciseName : exerciseNames) {

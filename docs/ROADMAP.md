@@ -179,10 +179,10 @@ camada de compatibilidade: é o caso mais severo possível.
   título "Treinos" — no Robolectric o texto mede 1 px por caractere, então o teste prova que o
   rótulo está lá e **não** que ele cabe. E o Snackbar com "Desfazer" (o teste não o verifica: ver
   o comentário no topo do `TemplateFlowTest`).
-- ⬜ Técnicas de escopo exercício (pirâmides). **Requer migração própria**: `template_exercise` não tem
-  coluna de técnica, então PIR e PIV seguem sem uso.
-- ✅ Exercícios personalizados do usuário (implementado em 29/11/2026 — ver Fase 1, LIB-06). Sem
-  migração.
+- ✅ **Técnicas de escopo exercício (PIR e PIV)**. Seletor, explicação, remoção,
+  rotação, cópia da ficha e snapshot independente por bloco na v8. O histórico
+  conserva o método anterior. O app não sugere cargas nem muda as séries
+  automaticamente. Falta conferir a rolagem na tela pequena com o teclado real.
 
 ### Fase 3 — Treino ativo 🟡
 - ✅ **ACT-04** (21/12/2026). As notas da sessão entram no exercício e na série.

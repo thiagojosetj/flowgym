@@ -290,21 +290,21 @@ final class SessionRowBuilder {
 
     /** "A1 Supino reto" inside a group (PRODUCT_SPEC 6.3), the plain name otherwise. */
     private String groupedName(SessionExercise exercise, @Nullable SessionGroup group, int number) {
-        if (group == null) {
-            return exercise.name();
-        }
-        return res.getString(R.string.editor_group_exercise_name, group.label(), number,
-                exercise.name());
+        String name = group == null ? exercise.name() : res.getString(
+                R.string.editor_group_exercise_name, group.label(), number, exercise.name());
+        return exercise.exerciseTechniqueCode() == null ? name : res.getString(
+                R.string.pyramid_session_label, name, exercise.exerciseTechniqueCode());
     }
 
     /** "A1" is spelled out as a code by a screen reader, so it hears the words instead. */
     private String spokenGroupedName(SessionExercise exercise, @Nullable SessionGroup group,
                                      int number) {
-        if (group == null) {
-            return null;
+        String name = group == null ? exercise.name() : res.getString(
+                R.string.editor_group_exercise_description, group.label(), number, exercise.name());
+        if (exercise.exerciseTechniqueName() != null) {
+            return res.getString(R.string.pyramid_session_spoken, name, exercise.exerciseTechniqueName());
         }
-        return res.getString(R.string.editor_group_exercise_description, group.label(), number,
-                exercise.name());
+        return group == null ? null : name;
     }
 
     /**

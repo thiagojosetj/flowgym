@@ -340,6 +340,25 @@ public final class TemplateRepository {
     private void persist(Snapshot s, TemplateOrigin origin, String originTemplateId) {
         database.runInTransaction(() -> {
             long now = clock.millis();
+            Map<String, TemplateExerciseEntity> previous = new HashMap<>();
+            if (!s.isNew && dao.findById(s.id) != null) {
+                for (TemplateExerciseEntity exercise : dao.findExerciseEntities(s.id)) {
+                    previous.put(exercise.id, exercise);
+                }
+            }
+            for (TemplateExerciseEntity exercise : s.exercises) {
+                if (exercise.techniqueId != null) {
+                    TemplateExerciseEntity old = previous.get(exercise.id);
+                    boolean unchanged = old != null && old.exerciseId.equals(exercise.exerciseId)
+                            && exercise.techniqueId.equals(old.techniqueId);
+                    TrainingTechniqueEntity technique = unchanged
+                            ? dao.findLinkedTechnique(exercise.techniqueId)
+                            : dao.findVisibleTechnique(exercise.techniqueId);
+                    if (technique == null || technique.scope != TechniqueScope.EXERCISE) {
+                        throw new IllegalArgumentException("Not an available exercise technique");
+                    }
+                }
+            }
             WorkoutTemplateEntity root;
             if (s.isNew) {
                 root = new WorkoutTemplateEntity();
