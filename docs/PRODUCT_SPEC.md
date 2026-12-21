@@ -655,6 +655,15 @@ configuráveis — inclusive por exercício ("Supino — 80 kg", progresso 76/80
 data e sessão de origem. A animação de desbloqueio é agradável e não intrusiva (não bloqueia o
 registro de séries).
 
+**Implementado em 21/12/2026.** Progresso → Conquistas mostra quatro níveis por
+definição. O resumo de treino agrupa os níveis da sessão com uma animação breve.
+Sessões sem série de trabalho concluída ficam de fora. Contam sessões, dias
+distintos, treinos vinculados ao plano, séries, volume conhecido, recordes por
+métrica e maior carga total no supino reto com barra. Os valores são marcos
+ilustrativos do catálogo. As regras de recorde seguem a §10. O dia da conquista
+é o dia original do treino. Remover a sessão muda o progresso e mantém o
+desbloqueio, conforme Q5.
+
 ## 14. Compartilhamento (Fase 10)
 
 - Compartilha **somente o template**: estrutura, exercícios, séries, reps, descansos, técnicas.

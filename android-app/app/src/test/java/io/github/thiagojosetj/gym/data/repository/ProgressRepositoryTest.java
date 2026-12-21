@@ -403,6 +403,71 @@ public class ProgressRepositoryTest {
         throw new AssertionError("Sem o grupo " + name + " em " + muscles);
     }
 
+    private AchievementRepository.Card achievement(String type) throws Exception {
+        for (AchievementRepository.Card card : LiveDataTestUtil.getOrAwaitValue(app.achievements.observe())) {
+            if (card.type().equals(type)) return card;
+        }
+        throw new AssertionError("Missing rule " + type);
+    }
+
+    @Test public void earnedLevelsSurviveSourceDeletionWhileProgressReflectsVisibleSessions() throws Exception {
+        assertNull(achievement("MAX_LOAD_G").current());
+        assertNull(achievement("VOLUME_G").current());
+        String first = performWorkout(SUPINO, 40, 10);
+        assertEquals(Long.valueOf(1_200_000), achievement("VOLUME_G").current());
+        assertEquals(Long.valueOf(3), achievement("WORKING_SETS").current());
+        assertEquals(Long.valueOf(0), achievement("PR_COUNT").current());
+        AchievementRepository.Card load = achievement("MAX_LOAD_G");
+        assertEquals(Long.valueOf(40_000), load.current());
+        assertEquals(first, load.levels().get(0).sessionId());
+        assertEquals(first, load.levels().get(1).sessionId());
+        assertEquals(Long.valueOf(clock.millis()), load.levels().get(1).unlockedAt());
+        assertEquals("2026-09-28", load.levels().get(1).sessionDate());
+        assertNull(load.levels().get(2).unlockedAt());
+        int earned = database.achievementDao().unlocked().size();
+        assertTrue(earned >= 2);
+
+        app.start();
+        app.achievements.refreshAfterWorkout();
+        assertEquals(earned, database.achievementDao().unlocked().size());
+        app.history.delete(first, deleted -> assertTrue(deleted), this::fail);
+        app.achievements.refreshAfterWorkout();
+        assertNull(achievement("MAX_LOAD_G").current());
+        assertEquals(Long.valueOf(0), achievement("SESSION_COUNT").current());
+        assertEquals(first, achievement("MAX_LOAD_G").levels().get(1).sessionId());
+        assertEquals(earned, database.achievementDao().unlocked().size());
+    }
+
+    @Test public void achievementsStayPrivateAndTheRecoveryScanUsesTheOriginalWorkout() throws Exception {
+        String first = performWorkout(SUPINO, 45, 10);
+        database.getOpenHelper().getWritableDatabase().execSQL("DELETE FROM user_achievement");
+        assertTrue(database.achievementDao().unlocked().isEmpty());
+        app.start();
+        assertEquals(first, achievement("SESSION_COUNT").levels().get(0).sessionId());
+        database.getOpenHelper().getWritableDatabase().execSQL(
+                "UPDATE app_metadata SET meta_value = 'other' WHERE meta_key = 'current_user_id'");
+        app.achievements.refreshAfterWorkout();
+        assertTrue(database.achievementDao().unlocked().isEmpty());
+        assertEquals(Long.valueOf(0), achievement("WORKING_SETS").current());
+        assertNull(achievement("MAX_LOAD_G").current());
+        assertNull(achievement("SESSION_COUNT").levels().get(0).sessionId());
+    }
+
+    @Test public void recordCountUsesTheSameChronologyAsExerciseHistoryAfterClockCorrection() throws Exception {
+        String first = performWorkout(SUPINO, 40, 10);
+        clock.advanceDays(1);
+        String second = performWorkout(SUPINO, 50, 10);
+        database.getOpenHelper().getWritableDatabase().execSQL(
+                "UPDATE workout_session SET ended_at = ? WHERE id = ?",
+                new Object[]{clock.millis() + 1000, first});
+        long expected = progressOf(idOfSync(SUPINO)).records().history().stream()
+                .filter(record -> !record.isBaseline()).count();
+        assertTrue(expected > 0);
+        assertEquals(Long.valueOf(expected), achievement("PR_COUNT").current());
+        assertEquals(second, achievement("PR_COUNT").levels().get(0).sessionId());
+        assertEquals(Long.valueOf(0), achievement("PLANNED_COUNT").current());
+    }
+
     private String performWorkout(String exerciseName, double kilos, int reps) throws Exception {
         return performWorkout(new String[] {exerciseName}, kilos, reps);
     }

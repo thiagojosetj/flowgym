@@ -505,8 +505,12 @@ achados ao implementar: **salvar** um treino desagrupava tudo (o rascunho não c
   e privacidade foram detectadas pelos testes. Ainda falta validar a atualização
   com dados reais em aparelho, sempre depois do backup.
 
-### Fase 7 — Conquistas ⬜
-Definições como dados, níveis, progresso, modal de desbloqueio.
+### Fase 7 — Conquistas 🟡
+- ✅ Catálogo local, quatro níveis, progresso por regra e resumo de desbloqueios.
+  O banco v7 preserva a origem mesmo quando o treino sai do histórico (Q5).
+  A revisão conferiu a separação de usuários, o tratamento de empates e a
+  retomada após uma interrupção antes de gravar os níveis.
+- ⬜ Validar o resumo com TalkBack, várias conquistas e fonte ampliada em aparelho.
 
 ### Fase 8 — Backend ⬜
 Spring Boot 4 + PostgreSQL + Flyway + OpenAPI; contas (e-mail/senha, recuperação, verificação,
@@ -559,11 +563,10 @@ Métricas flexíveis sobre o modelo de medições da Fase 5.
   360 dp, diálogos de músculos/equipamentos com TalkBack, quebra do selo "Personalizado" na lista
   com nomes longos, além de rolagem, busca e filtros combinados da biblioteca com os 81 exercícios
   do catálogo v3.
-- **O APK encolhido pelo R8 nunca foi aberto.** O portão prova que o `assembleRelease` **compila**;
-  não prova que o app sobe depois de o R8 renomear e remover código. Uma regra `keep` faltando só
-  aparece em tempo de execução, e o caminho mais provável é Room com reflexão. Agora que o CI
-  publica o APK release assinado (ADR-0039), esse é o primeiro teste a fazer com ele: instalar,
-  abrir, criar um treino, registrar uma série e finalizar.
+- **Abertura do release.** A [execução do PR #7](https://github.com/thiagojosetj/flowgym/actions/runs/50720563265)
+  passou em cinco testes instrumentados no emulador API 35 e abriu a tela inicial
+  do APK R8 com chave descartável. Ainda falta testar a atualização no telefone
+  com a assinatura definitiva e concluir uma sessão nessa instalação.
 - **A publicação do APK pelo CI depende de secrets que só o dono do repositório pode criar.** Até
   que `FLOWGYM_KEYSTORE_BASE64` e as três senhas existam, o passo anuncia no log que não há chave e
   o release continua saindo sem assinatura. Os comandos estão em `docs/DEVICE_SETUP.md` §8.

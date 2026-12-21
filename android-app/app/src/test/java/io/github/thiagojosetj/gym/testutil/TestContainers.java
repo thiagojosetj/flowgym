@@ -52,7 +52,7 @@ public final class TestContainers {
 
     /** Same, with a clock the test can move forward (sessions, pauses, rest). */
     public static AppContainer create(Context context, AppDatabase database, Clock clock) {
-        return new AppContainer(database, directExecutors(), clock, ZoneOffset.UTC, IdGenerator.UUID_V7,
+        return new AppContainer(context, database, directExecutors(), clock, ZoneOffset.UTC, IdGenerator.UUID_V7,
                 () -> context.getAssets().open(CatalogSeeder.ASSET_PATH),
                 new UiPreferences(context.getSharedPreferences("test_ui_prefs", Context.MODE_PRIVATE)));
     }

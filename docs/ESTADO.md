@@ -12,6 +12,17 @@
 
 ## Atualizado em
 
+21/12/2026 · `codex/achievements` partiu do [PR #8](https://github.com/thiagojosetj/flowgym/pull/8).
+Versão 0.6.0 (6), banco v7. As conquistas usam o catálogo local e guardam a
+origem do desbloqueio (ADR-0047). A revisão encontrou um resumo que omitia
+níveis simultâneos e uma diferença na ordenação dos recordes. Ambos foram
+corrigidos. A lista de migrações passou a ser compartilhada com o app após
+o erro da rota v2 no emulador. O [PR #7](https://github.com/thiagojosetj/flowgym/actions/runs/50720563265)
+confirmou cinco testes e a abertura do release em emulador API 35 com chave
+descartável. A assinatura definitiva e os testes no telefone seguem pendentes.
+
+### Rotinas
+
 21/12/2026 · `codex/routines` partiu do [PR #7](https://github.com/thiagojosetj/flowgym/pull/7).
 Versão 0.5.0 (5), banco v6. Foram integrados calendário, revisão de ajustes,
 metas, registro de treino planejado ou extra e lembretes opcionais (ADR-0046).
@@ -143,7 +154,7 @@ qualquer teste com dados reais, nunca depois. As duas coisas estão no `DEVICE_T
 
 - Abertura do release R8 com assinatura definitiva, restauração do backup, teclado,
   TalkBack e fonte ampliada em aparelho. Use o procedimento em [DEVICE_TESTING.md](DEVICE_TESTING.md).
-- Validar a migração até a v6 e os lembretes de rotina com o telefone bloqueado.
+- Validar a migração até a v7 e os lembretes de rotina com o telefone bloqueado.
 
 ## Decidido pelo dono em 29/11/2026
 

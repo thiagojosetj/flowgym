@@ -10,7 +10,9 @@ import java.util.function.Supplier;
 import io.github.thiagojosetj.gym.core.AppExecutors;
 import io.github.thiagojosetj.gym.data.local.AppDatabase;
 import io.github.thiagojosetj.gym.data.prefs.UiPreferences;
+import io.github.thiagojosetj.gym.data.repository.AchievementRepository;
 import io.github.thiagojosetj.gym.data.repository.ActiveSessionRepository;
+import io.github.thiagojosetj.gym.data.seed.AchievementCatalog;
 import io.github.thiagojosetj.gym.data.repository.BodyWeightRepository;
 import io.github.thiagojosetj.gym.data.repository.ExerciseRepository;
 import io.github.thiagojosetj.gym.data.repository.HistoryRepository;
@@ -49,6 +51,8 @@ public final class AppContainer {
     public final TechniqueRepository techniques;
     public final SettingsRepository settings;
     public final ActiveSessionRepository activeSessions;
+    public final AchievementRepository achievements;
+    private final Runnable installAchievements;
     public final HistoryRepository history;
     public final ProgressRepository progress;
     public final BodyWeightRepository bodyWeights;
@@ -59,7 +63,7 @@ public final class AppContainer {
     public static AppContainer create(Context context) {
         Context app = context.getApplicationContext();
         return new AppContainer(
-                AppDatabase.open(app),
+                app, AppDatabase.open(app),
                 AppExecutors.create(),
                 // The device's zone, not UTC. Every instant this clock produces is the same
                 // either way - millis() does not know about zones - but "today" does: a screen
@@ -75,12 +79,12 @@ public final class AppContainer {
     }
 
     /** Explicit wiring, also used by tests (in-memory database, direct executors, fixed clock). */
-    public AppContainer(AppDatabase database, AppExecutors executors, Clock clock, ZoneId zone,
+    public AppContainer(Context context, AppDatabase database, AppExecutors executors, Clock clock, ZoneId zone,
                         IdGenerator ids, CatalogSeeder.Source catalogSource, UiPreferences uiPreferences) {
-        this(database, executors, clock, zone, ids, catalogSource, uiPreferences, () -> zone);
+        this(context, database, executors, clock, zone, ids, catalogSource, uiPreferences, () -> zone);
     }
 
-    private AppContainer(AppDatabase database, AppExecutors executors, Clock clock, ZoneId zone,
+    private AppContainer(Context context, AppDatabase database, AppExecutors executors, Clock clock, ZoneId zone,
                          IdGenerator ids, CatalogSeeder.Source catalogSource, UiPreferences uiPreferences,
                          Supplier<ZoneId> deviceZone) {
         this.database = database;
@@ -96,8 +100,10 @@ public final class AppContainer {
         this.techniques = new TechniqueRepository(database.techniqueDao(), executors);
         this.settings = new SettingsRepository(database.userSettingDao(), users, executors, clock);
         // The zone is resolved per session (see the repository): the process can outlive a change.
+        this.achievements = new AchievementRepository(database, users, executors, ids);
+        this.installAchievements = () -> AchievementCatalog.install(context, database);
         this.activeSessions = new ActiveSessionRepository(database, users, executors, clock,
-                deviceZone, ids);
+                deviceZone, ids, achievements);
         this.history = new HistoryRepository(database, executors, clock);
         this.progress = new ProgressRepository(database, executors);
         this.bodyWeights = new BodyWeightRepository(database, users, executors, clock,
@@ -117,8 +123,14 @@ public final class AppContainer {
             try {
                 catalogSeeder.seedIfNeeded();
             } catch (Exception e) {
-                // Never log catalog or user content; the exception is enough to diagnose.
-                Log.e(TAG, "Catalog seeding failed", e);
+                // Keep exception messages out of logs, including paths and catalog contents.
+                Log.e(TAG, "Catalog seeding failed");
+            }
+            try {
+                installAchievements.run();
+                achievements.refreshAfterWorkout();
+            } catch (RuntimeException unavailable) {
+                Log.w(TAG, "Achievement catalog unavailable");
             }
         });
     }

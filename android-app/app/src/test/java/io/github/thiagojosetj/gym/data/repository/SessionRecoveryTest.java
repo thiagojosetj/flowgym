@@ -122,7 +122,7 @@ public class SessionRecoveryTest {
                 .setQueryExecutor(Runnable::run)
                 .setTransactionExecutor(Runnable::run)
                 .build();
-        AppContainer app = new AppContainer(database, TestContainers.directExecutors(), clock,
+        AppContainer app = new AppContainer(context(), database, TestContainers.directExecutors(), clock,
                 clock.getZone(), IdGenerator.UUID_V7,
                 () -> context().getAssets().open(CatalogSeeder.ASSET_PATH),
                 new UiPreferences(context().getSharedPreferences("recovery_prefs", Context.MODE_PRIVATE)));

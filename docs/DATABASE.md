@@ -319,6 +319,19 @@ Ambos permanecem nulos nas sessões anteriores à v6. Um novo plano arquiva o
 anterior e conserva ajustes, sessões e meta. Só sessões concluídas e visíveis
 do usuário atual entram no cálculo do calendário.
 
+## 2e. Conquistas (v7)
+- `achievement_definition`: `id`, `owner_user_id` NULL, `code`, `category`, `name`, `description`,
+  `icon_key`, `rule_type`, `rule_params` (JSON, ex.: `{"exerciseId": "...", "metric": "MAX_WEIGHT"}`),
+  `sort_order`, `is_active`.
+- `achievement_tier`: `id`, `definition_id`, `level` (1–4), `name` (Bronze…Platina), `threshold`.
+- `user_achievement`: `id`, `owner_user_id`, `definition_id`, `tier_id`, `unlocked_at`,
+  `session_id`, `session_date` (dia original do treino). Único por (`owner_user_id`, `tier_id`). Progresso é **calculado**, não armazenado.
+
+O catálogo local de sete definições e 28 níveis usa identificadores estáveis
+do arquivo `assets/catalog/achievements.json`. Na abertura, o app atualiza as
+definições alteradas e recompõe desbloqueios pendentes. A sessão de origem
+fica registrada sem exclusão em cascata. Consulte o ADR-0047.
+
 ## 3. Tabelas planejadas (próximas migrations)
 
 ### Fase 1 — mídia
@@ -333,14 +346,6 @@ do usuário atual entram no cálculo do calendário.
 
 O histórico de recordes da Fase 5 é derivado de sessões concluídas, conforme o
 ADR-0045. A tabela `personal_record` prevista inicialmente deixou de ser necessária.
-
-### Fase 7 — conquistas
-- `achievement_definition`: `id`, `owner_user_id` NULL, `code`, `category`, `name`, `description`,
-  `icon_key`, `rule_type`, `rule_params` (JSON, ex.: `{"exerciseId": "...", "metric": "MAX_WEIGHT"}`),
-  `sort_order`, `is_active`.
-- `achievement_tier`: `id`, `definition_id`, `level` (1–4), `name` (Bronze…Platina), `threshold`.
-- `user_achievement`: `id`, `owner_user_id`, `definition_id`, `tier_id`, `unlocked_at`,
-  `session_id`. Único por (`owner_user_id`, `tier_id`). Progresso é **calculado**, não armazenado.
 
 ### Configurações e sync
 - `user_setting`: **já implementada** (ver §2). Todas as preferências de conta atuais (`weight_unit`,
@@ -380,6 +385,9 @@ revogação), `change_log` (sequência monotônica por usuário para o pull).
 - **v5 → v6** cria as quatro tabelas de rotina e meta e acrescenta as duas colunas
   opcionais à sessão (§2d). Testes de migração desde v1, v4 e v5 verificam a
   preservação do histórico. O instrumentado cobre também a rota desde v2.
+- **v6 → v7** acrescenta as três tabelas de conquistas (§2e). Os testes desde v6
+  verificam a rotina preexistente. A lista de migrações é compartilhada pelo
+  banco instalado e pelos testes, inclusive a rota instrumentada desde v2.
 - **Nunca** `fallbackToDestructiveMigration` em builds de release: o usuário usa o app de verdade.
 
 ## 6. Correspondência com PostgreSQL (Fase 8)

@@ -64,6 +64,8 @@ public class ProgressFragment extends Fragment {
         AppContainer app = ViewModelFactories.container(this);
         binding.openBodyWeight.setOnClickListener(v ->
                 SafeNavigation.navigate(this, R.id.action_progress_to_body_weight));
+        binding.openAchievements.setOnClickListener(v ->
+                SafeNavigation.navigate(this, R.id.action_progress_to_achievements));
         viewModel = new ViewModelProvider(this, ViewModelFactories.of(ProgressViewModel.class,
                 () -> new ProgressViewModel(app.progress, app.settings, app.clock, app.zone)))
                 .get(ProgressViewModel.class);

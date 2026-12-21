@@ -163,6 +163,26 @@ public class MigrationTest {
         assertEquals(0, count("SELECT COUNT(*) FROM routine"));
     }
 
+    @Test
+    public void migratesVersion6PreservingRoutines() throws Exception {
+        Context context = ApplicationProvider.getApplicationContext();
+        File file = context.getDatabasePath(DB_NAME);
+        createVersionDatabase(file, 6);
+        SQLiteDatabase old = SQLiteDatabase.openDatabase(file.getPath(), null, SQLiteDatabase.OPEN_READWRITE);
+        try {
+            old.execSQL("INSERT INTO routine (id, owner_user_id, name, kind, anchor_date, is_active,"
+                    + " reminder_enabled, reminder_time, reminder_lead_minutes, created_at, updated_at, sync_status)"
+                    + " VALUES ('r-1', 'user-1', 'Cycle', 'CYCLE', '2026-09-21', 1, 0, '18:00', 0, 0, 0, 'PENDING')");
+        } finally {
+            old.close();
+        }
+        database = Room.databaseBuilder(context, AppDatabase.class, DB_NAME)
+                .addMigrations(AppDatabase.migrations()).allowMainThreadQueries().build();
+        assertEquals(1, count("SELECT COUNT(*) FROM routine WHERE id = 'r-1'"));
+        assertEquals(0, count("SELECT COUNT(*) FROM user_achievement"));
+        assertEquals(0, count("SELECT COUNT(*) FROM achievement_definition"));
+    }
+
     /** Creates the requested database exactly as Room would have left it (schema + identity hash). */
     private static void createVersionDatabase(File file, int version) throws Exception {
         File schemaFile = new File("schemas/" + AppDatabase.class.getName() + "/" + version + ".json");
