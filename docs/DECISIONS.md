@@ -666,3 +666,29 @@ a entrega. A permissão e o canal de notificações precisam estar habilitados.
 **Alternativas.** Regravar a rotina ativa perderia a interpretação dos vínculos
 anteriores. WorkManager acrescentaria uma dependência para uma única entrega
 local. Alarmes exatos exigiriam acesso adicional sem necessidade de precisão.
+
+## ADR-0047 — Catálogo local e registro permanente de níveis (21/12/2026)
+
+**Contexto.** Uma sessão pode superar vários marcos. Pelo §18 Q5, excluir o
+treino deve preservar as conquistas, enquanto o progresso reflete as sessões
+disponíveis. A gravação do treino tem prioridade sobre qualquer celebração.
+
+**Decisão.** Usar definições e quatro níveis em JSON, com limites ilustrativos
+para sete regras. Persistir o primeiro cruzamento de cada nível por usuário
+com instante, sessão e dia registrado. Após o commit da sessão, calcular em
+segundo plano. Repetir na abertura para recuperar trabalho interrompido.
+Mostrar as conquistas no resumo existente. A carga do supino usa somente
+registros totais. Recordes usam as mesmas primeiras marcas e melhoras da §10.
+
+**Por quê.** O índice único torna a retomada idempotente. Separar a gravação
+preserva o treino se a leitura do catálogo falhar. Um aviso no resumo deixa
+o registro de séries livre de interrupções.
+
+**Consequências.** A v7 acrescenta três tabelas. O cálculo percorre o histórico
+em lote e o custo cresce com o número de séries. A leitura do resumo consulta
+apenas as definições, os níveis e os desbloqueios. Os limites podem ser
+revistos no catálogo. Eles não orientam a escolha da carga do treino.
+
+**Alternativas.** Derivar tudo ao abrir a tela revogaria conquistas após uma
+exclusão. Guardar apenas um total acumulado não preservaria a origem de cada
+nível e exigiria compensações ao apagar sessões.

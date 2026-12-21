@@ -33,6 +33,14 @@ public interface SessionDao {
 
     String MINE_SQL = "s.owner_user_id = " + CURRENT_USER_ID_SQL + " AND s.deleted_at IS NULL";
 
+    @Query("SELECT s.* FROM workout_session s WHERE " + MINE_SQL
+            + " AND s.status = 'COMPLETED' AND s.ended_at IS NOT NULL ORDER BY s.started_at, s.id")
+    List<WorkoutSessionEntity> achievementSessions();
+
+    @Query("SELECT se.* FROM session_exercise se JOIN workout_session s ON s.id = se.session_id"
+            + " WHERE " + MINE_SQL + " AND s.status = 'COMPLETED' AND s.ended_at IS NOT NULL")
+    List<SessionExerciseEntity> achievementExercises();
+
     /**
      * The exercises and sets of a session, in planned order. The previous session's values are NOT
      * joined here: they pair by ordinal among working sets (PRODUCT_SPEC section 11), which SQLite on
@@ -84,6 +92,13 @@ public interface SessionDao {
                     // the segments among themselves.
                     + " ORDER BY se.position, COALESCE(p.position, sl.position),"
                     + " (sl.parent_set_id IS NOT NULL), sl.position";
+
+    @Query(ACTIVE_ROWS_SELECT + SET_ROWS_FROM
+            + " JOIN workout_session s ON s.id = se.session_id"
+            + " WHERE " + MINE_SQL + " AND s.status = 'COMPLETED' AND s.ended_at IS NOT NULL"
+            + " ORDER BY s.ended_at, s.id, se.position, se.id, COALESCE(p.position, sl.position),"
+            + " (sl.parent_set_id IS NOT NULL), sl.position")
+    List<ActiveSetRow> achievementRows();
 
     /**
      * Every set of one exercise, across every finished session it appeared in (PRODUCT_SPEC

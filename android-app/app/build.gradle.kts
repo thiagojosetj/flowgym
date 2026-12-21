@@ -17,8 +17,8 @@ android {
         targetSdk = 37
         // Bumped with each batch of work that can land on a phone, so a sideloaded build can be
         // told apart from the one already installed: Settings shows both the name and the code.
-        versionCode = 5
-        versionName = "0.5.0"
+        versionCode = 6
+        versionName = "0.6.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 

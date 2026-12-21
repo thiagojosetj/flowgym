@@ -1,0 +1,273 @@
+{
+  "version": 1,
+  "definitions": [
+    {
+      "id": "achievement-session-count",
+      "code": "SESSION_COUNT",
+      "category": "EXPERIENCE",
+      "name": "Sessões de treino",
+      "description": "Sessões concluídas com ao menos uma série de trabalho.",
+      "iconKey": "achievement",
+      "ruleType": "SESSION_COUNT",
+      "ruleParams": {},
+      "sortOrder": 0,
+      "isActive": true,
+      "tiers": [
+        {
+          "id": "achievement-session-count-tier-1",
+          "level": 1,
+          "name": "Bronze",
+          "threshold": 1
+        },
+        {
+          "id": "achievement-session-count-tier-2",
+          "level": 2,
+          "name": "Prata",
+          "threshold": 5
+        },
+        {
+          "id": "achievement-session-count-tier-3",
+          "level": 3,
+          "name": "Ouro",
+          "threshold": 15
+        },
+        {
+          "id": "achievement-session-count-tier-4",
+          "level": 4,
+          "name": "Platina",
+          "threshold": 30
+        }
+      ]
+    },
+    {
+      "id": "achievement-training-days",
+      "code": "TRAINING_DAYS",
+      "category": "CONSISTENCY",
+      "name": "Dias de treino",
+      "description": "Dias distintos com sessão concluída e ao menos uma série de trabalho.",
+      "iconKey": "achievement",
+      "ruleType": "TRAINING_DAYS",
+      "ruleParams": {},
+      "sortOrder": 1,
+      "isActive": true,
+      "tiers": [
+        {
+          "id": "achievement-training-days-tier-1",
+          "level": 1,
+          "name": "Bronze",
+          "threshold": 1
+        },
+        {
+          "id": "achievement-training-days-tier-2",
+          "level": 2,
+          "name": "Prata",
+          "threshold": 5
+        },
+        {
+          "id": "achievement-training-days-tier-3",
+          "level": 3,
+          "name": "Ouro",
+          "threshold": 15
+        },
+        {
+          "id": "achievement-training-days-tier-4",
+          "level": 4,
+          "name": "Platina",
+          "threshold": 30
+        }
+      ]
+    },
+    {
+      "id": "achievement-planned-count",
+      "code": "PLANNED_COUNT",
+      "category": "ADHERENCE",
+      "name": "Rotina em prática",
+      "description": "Sessões concluídas vinculadas a uma rotina, com ao menos uma série de trabalho.",
+      "iconKey": "achievement",
+      "ruleType": "PLANNED_COUNT",
+      "ruleParams": {},
+      "sortOrder": 2,
+      "isActive": true,
+      "tiers": [
+        {
+          "id": "achievement-planned-count-tier-1",
+          "level": 1,
+          "name": "Bronze",
+          "threshold": 1
+        },
+        {
+          "id": "achievement-planned-count-tier-2",
+          "level": 2,
+          "name": "Prata",
+          "threshold": 5
+        },
+        {
+          "id": "achievement-planned-count-tier-3",
+          "level": 3,
+          "name": "Ouro",
+          "threshold": 10
+        },
+        {
+          "id": "achievement-planned-count-tier-4",
+          "level": 4,
+          "name": "Platina",
+          "threshold": 20
+        }
+      ]
+    },
+    {
+      "id": "achievement-working-sets",
+      "code": "WORKING_SETS",
+      "category": "EXPERIENCE",
+      "name": "Séries de trabalho",
+      "description": "Séries de trabalho concluídas, excluindo aquecimentos.",
+      "iconKey": "achievement",
+      "ruleType": "WORKING_SETS",
+      "ruleParams": {},
+      "sortOrder": 3,
+      "isActive": true,
+      "tiers": [
+        {
+          "id": "achievement-working-sets-tier-1",
+          "level": 1,
+          "name": "Bronze",
+          "threshold": 5
+        },
+        {
+          "id": "achievement-working-sets-tier-2",
+          "level": 2,
+          "name": "Prata",
+          "threshold": 25
+        },
+        {
+          "id": "achievement-working-sets-tier-3",
+          "level": 3,
+          "name": "Ouro",
+          "threshold": 75
+        },
+        {
+          "id": "achievement-working-sets-tier-4",
+          "level": 4,
+          "name": "Platina",
+          "threshold": 150
+        }
+      ]
+    },
+    {
+      "id": "achievement-volume-g",
+      "code": "VOLUME_G",
+      "category": "VOLUME",
+      "name": "Volume registrado",
+      "description": "Volume conhecido das séries de trabalho concluídas com carga registrada.",
+      "iconKey": "achievement",
+      "ruleType": "VOLUME_G",
+      "ruleParams": {},
+      "sortOrder": 4,
+      "isActive": true,
+      "tiers": [
+        {
+          "id": "achievement-volume-g-tier-1",
+          "level": 1,
+          "name": "Bronze",
+          "threshold": 1000000
+        },
+        {
+          "id": "achievement-volume-g-tier-2",
+          "level": 2,
+          "name": "Prata",
+          "threshold": 5000000
+        },
+        {
+          "id": "achievement-volume-g-tier-3",
+          "level": 3,
+          "name": "Ouro",
+          "threshold": 15000000
+        },
+        {
+          "id": "achievement-volume-g-tier-4",
+          "level": 4,
+          "name": "Platina",
+          "threshold": 30000000
+        }
+      ]
+    },
+    {
+      "id": "achievement-pr-count",
+      "code": "PR_COUNT",
+      "category": "PERSONAL_RECORDS",
+      "name": "Recordes registrados",
+      "description": "Melhoras estritas de recorde por métrica, após a primeira medida válida.",
+      "iconKey": "achievement",
+      "ruleType": "PR_COUNT",
+      "ruleParams": {},
+      "sortOrder": 5,
+      "isActive": true,
+      "tiers": [
+        {
+          "id": "achievement-pr-count-tier-1",
+          "level": 1,
+          "name": "Bronze",
+          "threshold": 1
+        },
+        {
+          "id": "achievement-pr-count-tier-2",
+          "level": 2,
+          "name": "Prata",
+          "threshold": 3
+        },
+        {
+          "id": "achievement-pr-count-tier-3",
+          "level": 3,
+          "name": "Ouro",
+          "threshold": 5
+        },
+        {
+          "id": "achievement-pr-count-tier-4",
+          "level": 4,
+          "name": "Platina",
+          "threshold": 10
+        }
+      ]
+    },
+    {
+      "id": "achievement-max-load-g",
+      "code": "MAX_LOAD_G",
+      "category": "STRENGTH",
+      "name": "Carga no supino reto",
+      "description": "Maior carga total registrada no supino reto com barra em uma série de trabalho concluída. Valores ilustrativos, sem recomendação de metas.",
+      "iconKey": "achievement",
+      "ruleType": "MAX_LOAD_G",
+      "ruleParams": {
+        "exerciseId": "6f81066c-093d-4a60-b555-30c716f99431"
+      },
+      "sortOrder": 6,
+      "isActive": true,
+      "tiers": [
+        {
+          "id": "achievement-max-load-g-tier-1",
+          "level": 1,
+          "name": "Bronze",
+          "threshold": 20000
+        },
+        {
+          "id": "achievement-max-load-g-tier-2",
+          "level": 2,
+          "name": "Prata",
+          "threshold": 40000
+        },
+        {
+          "id": "achievement-max-load-g-tier-3",
+          "level": 3,
+          "name": "Ouro",
+          "threshold": 60000
+        },
+        {
+          "id": "achievement-max-load-g-tier-4",
+          "level": 4,
+          "name": "Platina",
+          "threshold": 80000
+        }
+      ]
+    }
+  ]
+}

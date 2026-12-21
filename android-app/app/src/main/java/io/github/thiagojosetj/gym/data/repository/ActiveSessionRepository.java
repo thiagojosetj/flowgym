@@ -83,6 +83,7 @@ public final class ActiveSessionRepository {
     private final Clock clock;
     private final Supplier<ZoneId> zone;
     private final IdGenerator ids;
+    private final AchievementRepository achievements;
 
     /**
      * @param zone resolved per session, not once per process: the app can stay in memory across a
@@ -90,7 +91,8 @@ public final class ActiveSessionRepository {
      *             workout was actually performed in.
      */
     public ActiveSessionRepository(AppDatabase database, UserRepository users, AppExecutors executors,
-                                   Clock clock, Supplier<ZoneId> zone, IdGenerator ids) {
+                                   Clock clock, Supplier<ZoneId> zone, IdGenerator ids,
+                                   AchievementRepository achievements) {
         this.database = database;
         this.dao = database.sessionDao();
         this.templates = database.templateDao();
@@ -99,6 +101,7 @@ public final class ActiveSessionRepository {
         this.clock = clock;
         this.zone = zone;
         this.ids = ids;
+        this.achievements = achievements;
     }
 
     // ------------------------------------------------------------------ reads
@@ -310,6 +313,8 @@ public final class ActiveSessionRepository {
                 summary[0] = SessionSummary.of(SessionMapper.toSession(requireHeader(sessionId),
                         dao.findRows(sessionId), dao.findPreviousSets(sessionId)), now);
             });
+            // Completing the workout must survive even if a secondary calculation fails.
+            executors.diskIO().execute(achievements::refreshAfterWorkout);
             return summary[0];
         }, onFinished, error -> onError.accept(unwrap(error)));
     }

@@ -105,6 +105,23 @@ public class MigrationOnDeviceTest {
     }
 
     @Test
+    public void migratesVersion6PreservingRoutines() throws IOException {
+        String name = "migration-device-test-6.db";
+        SupportSQLiteDatabase db = helper.createDatabase(name, 6);
+        db.execSQL("INSERT INTO routine (id, owner_user_id, name, kind, anchor_date, is_active,"
+                + " reminder_enabled, reminder_time, reminder_lead_minutes, created_at, updated_at, sync_status)"
+                + " VALUES ('r-1', 'user-1', 'Cycle', 'CYCLE', '2026-09-21', 1, 0, '18:00', 0, 0, 0, 'PENDING')");
+        db.close();
+        SupportSQLiteDatabase migrated = helper.runMigrationsAndValidate(name, AppDatabase.VERSION, true,
+                AppDatabase.migrations());
+        try (Cursor cursor = migrated.query("SELECT name FROM routine WHERE id = 'r-1'")) {
+            assertTrue(cursor.moveToFirst());
+            assertEquals("Cycle", cursor.getString(0));
+        }
+        migrated.close();
+    }
+
+    @Test
     public void migratesFromVersion2CreatingTheSessionTables() throws IOException {
         String name = "migration-device-test-2.db";
         SupportSQLiteDatabase db = helper.createDatabase(name, 2);

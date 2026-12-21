@@ -392,15 +392,31 @@ public class ActiveSessionFragment extends Fragment implements SessionRowAdapter
             lines.add(getResources().getQuantityString(R.plurals.summary_outside_volume,
                     summary.setsOutsideVolume(), summary.setsOutsideVolume()));
         }
+        android.widget.LinearLayout summaryContent = new android.widget.LinearLayout(requireContext());
+        summaryContent.setOrientation(android.widget.LinearLayout.VERTICAL);
+        android.widget.LinearLayout achievements = new android.widget.LinearLayout(requireContext());
+        achievements.setOrientation(android.widget.LinearLayout.VERTICAL);
+        summaryContent.addView(achievements);
+        summaryContent.addView(ratingView());
         openDialog = new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(R.string.summary_title)
                 .setMessage(String.join("\n", lines))
-                .setView(ratingView())
+                .setView(scrollSummary(summaryContent))
                 .setPositiveButton(R.string.summary_close, null)
-                // Dismissing it with back leaves too: staying on a finished session is what let the
-                // user finish it twice.
-                .setOnDismissListener(dialog -> leave())
                 .show();
+        Runnable stopObserving = io.github.thiagojosetj.gym.ui.achievement.SummaryAchievements
+                .bind(this, achievements, summary.sessionId());
+        openDialog.setOnDismissListener(dialog -> {
+            stopObserving.run();
+            // Back and the close button both leave the finished session.
+            leave();
+        });
+    }
+
+    private View scrollSummary(View content) {
+        android.widget.ScrollView scroll = new android.widget.ScrollView(requireContext());
+        scroll.addView(content);
+        return scroll;
     }
 
     /**

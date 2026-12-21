@@ -18,9 +18,9 @@ apenas como referência conceitual: nenhum código, texto, imagem ou identidade 
 O ciclo completo funciona: montar um treino, iniciá-lo, registrar cada série, descansar com
 cronômetro, finalizar, ver o resumo e reabrir qualquer sessão passada pelo histórico. Tudo local,
 sem conta e sem internet. Na tela inicial há rotinas semanais ou por ciclo, com meta e lembrete
-opcionais. Em Progresso ficam o peso corporal e a evolução dos recordes.
+opcionais. Em Progresso ficam o peso corporal, os recordes e as conquistas.
 
-A notificação e o serviço em primeiro plano foram verificados no Galaxy S24+ em 29/11. A migração para a v6, os lembretes de rotina e a abertura do release ainda precisam de validação no telefone.
+A notificação e o serviço em primeiro plano foram verificados no Galaxy S24+ em 29/11. A migração para a v7, os lembretes de rotina e a abertura do release ainda precisam de validação no telefone.
 Veja o [roadmap](docs/ROADMAP.md).
 
 Para instalar ou atualizar, siga o [guia do aparelho](docs/DEVICE_SETUP.md).
@@ -149,7 +149,7 @@ Os testes de `:domain` e `:app:testDebugUnitTest` rodam na JVM, sem emulador.
   aritmética de tempo do treino (pausas, relógio andando para trás, descanso), volume (com as exclusões
   que a especificação exige) e a validação da finalização.
 - **`:app`** (Robolectric) — seed do catálogo, busca e filtros no SQLite real, ida e volta do agregado
-  de treino, migrations v1 → v6, ViewModels, o **fluxo completo pela interface** (biblioteca →
+  de treino, migrations v1 → v7, ViewModels, o **fluxo completo pela interface** (biblioteca →
   selecionar exercício → criar treino → editar séries → salvar → reabrir), o **treino em andamento**
   (iniciar → registrar série → descanso → pausar → finalizar) e o **histórico** (calendário, filtro
   por dia, detalhe, avaliação e exclusão), incluindo um teste que fecha o banco em arquivo e reabre
@@ -166,7 +166,7 @@ Com um aparelho conectado (depuração USB ligada) ou um emulador:
 
 - **Smoke test** do fluxo principal no SQLite real, com teclado e widgets reais: criar treino →
   adicionar exercício → ajustar o descanso → salvar → excluir (limpa o que criou).
-- **Migrations** com o `MigrationTestHelper` do Room (v1 → v6), que valida tabelas, colunas, índices e
+- **Migrations** com o `MigrationTestHelper` do Room (v1 → v7), que valida tabelas, colunas, índices e
   chaves estrangeiras contra o schema exportado.
 - **Treino em andamento no aparelho**: o serviço em primeiro plano realmente promovido com o tipo
   `health`, a notificação com cronômetro, e o treino sobrevivendo a sair do app.

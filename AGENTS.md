@@ -154,7 +154,7 @@ UI (Fragment)  →  ViewModel  →  Repository  →  DAO (Room)  →  SQLite
 
 ## 5. Banco de dados
 
-Versão atual: **6**. Schemas exportados em `android-app/app/schemas/`.
+Versão atual: **7**. Schemas exportados em `android-app/app/schemas/`.
 
 Qualquer mudança no esquema exige, no mesmo commit:
 

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="achievement_title">Conquistas</string>
+    <string name="achievement_empty">Não foi possível carregar o catálogo de conquistas.</string>
+    <string name="achievement_current">Progresso atual · %1$s</string>
+    <string name="achievement_unknown">Progresso indisponível</string>
+    <string name="achievement_level">%1$s · Meta %2$s · %3$s</string>
+    <string name="achievement_date">%1$s · treino de %2$s</string>
+    <string name="achievement_locked">Bloqueada</string>
+    <string name="achievement_unlocked">Desbloqueada</string>
+    <string name="achievement_earned">Conquista desbloqueada · %1$s</string>
+    <string name="achievement_earned_level">%1$s · %2$s</string>
+</resources>

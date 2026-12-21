@@ -1,6 +1,10 @@
 package io.github.thiagojosetj.gym.data.local;
 
 import android.content.Context;
+import io.github.thiagojosetj.gym.data.local.entity.AchievementDefinitionEntity;
+import io.github.thiagojosetj.gym.data.local.entity.AchievementTierEntity;
+import io.github.thiagojosetj.gym.data.local.entity.UserAchievementEntity;
+import io.github.thiagojosetj.gym.data.local.dao.AchievementDao;
 import io.github.thiagojosetj.gym.data.local.entity.RoutineEntity;
 import io.github.thiagojosetj.gym.data.local.entity.RoutineSlotEntity;
 import io.github.thiagojosetj.gym.data.local.entity.RoutineAdjustmentEntity;
@@ -76,6 +80,9 @@ import io.github.thiagojosetj.gym.data.local.entity.WorkoutTemplateEntity;
                 BodyMetricDefinitionEntity.class,
                 BodyMeasurementEntity.class,
                 BodyMetricValueEntity.class,
+                AchievementDefinitionEntity.class,
+                AchievementTierEntity.class,
+                UserAchievementEntity.class,
                 RoutineEntity.class,
                 RoutineSlotEntity.class,
                 RoutineAdjustmentEntity.class,
@@ -85,7 +92,7 @@ import io.github.thiagojosetj.gym.data.local.entity.WorkoutTemplateEntity;
 public abstract class AppDatabase extends RoomDatabase {
 
     /** Current schema version. Bump together with a Migration and a migration test. */
-    public static final int VERSION = 6;
+    public static final int VERSION = 7;
 
     public static final String FILE_NAME = "gym.db";
 
@@ -108,6 +115,8 @@ public abstract class AppDatabase extends RoomDatabase {
     public abstract BodyWeightDao bodyWeightDao();
 
     public abstract RoutineDao routineDao();
+
+    public abstract AchievementDao achievementDao();
 
     /**
      * v1 → v2: training techniques (data-driven, PRODUCT_SPEC §6.2), account-level settings, and the
@@ -308,9 +317,23 @@ public abstract class AppDatabase extends RoomDatabase {
         }
     };
 
+    public static final Migration MIGRATION_6_7 = new Migration(6, 7) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase db) {
+            db.execSQL("CREATE TABLE IF NOT EXISTS `achievement_definition` (`id` TEXT NOT NULL, `owner_user_id` TEXT, `code` TEXT NOT NULL, `category` TEXT NOT NULL, `name` TEXT NOT NULL, `description` TEXT NOT NULL, `icon_key` TEXT NOT NULL, `rule_type` TEXT NOT NULL, `rule_params` TEXT NOT NULL, `sort_order` INTEGER NOT NULL, `is_active` INTEGER NOT NULL, PRIMARY KEY(`id`))");
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_achievement_definition_owner_user_id` ON `achievement_definition` (`owner_user_id`)");
+            db.execSQL("CREATE TABLE IF NOT EXISTS `achievement_tier` (`id` TEXT NOT NULL, `definition_id` TEXT NOT NULL, `level` INTEGER NOT NULL, `name` TEXT NOT NULL, `threshold` INTEGER NOT NULL, PRIMARY KEY(`id`), FOREIGN KEY(`definition_id`) REFERENCES `achievement_definition`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION)");
+            db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_achievement_tier_definition_id_level` ON `achievement_tier` (`definition_id`, `level`)");
+            db.execSQL("CREATE TABLE IF NOT EXISTS `user_achievement` (`id` TEXT NOT NULL, `owner_user_id` TEXT NOT NULL, `definition_id` TEXT NOT NULL, `tier_id` TEXT NOT NULL, `unlocked_at` INTEGER NOT NULL, `session_id` TEXT, `session_date` TEXT, PRIMARY KEY(`id`), FOREIGN KEY(`definition_id`) REFERENCES `achievement_definition`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION, FOREIGN KEY(`tier_id`) REFERENCES `achievement_tier`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION)");
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_user_achievement_definition_id` ON `user_achievement` (`definition_id`)");
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_user_achievement_tier_id` ON `user_achievement` (`tier_id`)");
+            db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_user_achievement_owner_user_id_tier_id` ON `user_achievement` (`owner_user_id`, `tier_id`)");
+        }
+    };
+
     /** Both the installed app and every migration fixture must use this exact chain. */
     public static Migration[] migrations() {
-        return new Migration[] {MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6};
+        return new Migration[] {MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7};
     }
 
     /**
