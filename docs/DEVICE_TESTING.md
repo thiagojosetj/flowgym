@@ -14,9 +14,9 @@ fazer **uma vez**, antes de instalar a versão nova.
 
 ---
 
-## 0. ANTES DE INSTALAR — a migração para a v5 com dados reais
+## 0. ANTES DE INSTALAR — a migração para a v6 com dados reais
 
-A versão 0.4.0 atualiza o banco da **versão 4 para a 5**. O teste automatizado (`MigrationOnDeviceTest`) prova
+A versão 0.5.0 atualiza o banco da **versão 4 ou 5 para a 6**, em etapas. O teste automatizado (`MigrationOnDeviceTest`) prova
 que a migration roda e que o Room valida o resultado, mas não prova nada sobre **os seus dados**.
 
 Se você já tem o FlowGym instalado com treinos e sessões reais, faça isto primeiro:
@@ -153,9 +153,10 @@ cd android-app
 
 | Teste | O que prova |
 |---|---|
-| `MigrationOnDeviceTest.migratesFromVersion1KeepingThePlannedSets` | v1 → v5 no SQLite de verdade, preservando as séries |
-| `MigrationOnDeviceTest.migratesFromVersion2CreatingTheSessionTables` | v2 → v5 |
-| `MigrationOnDeviceTest.migratesVersion4KeepingExistingSessions` | v4 → v5, sessão preservada e definição de peso disponível |
+| `MigrationOnDeviceTest.migratesFromVersion1KeepingThePlannedSets` | v1 → v6 no SQLite de verdade, preservando as séries |
+| `MigrationOnDeviceTest.migratesFromVersion2CreatingTheSessionTables` | v2 → v6 |
+| `MigrationOnDeviceTest.migratesVersion4KeepingExistingSessions` | v4 → v6, sessão preservada e definição de peso disponível |
+| `MigrationOnDeviceTest.migratesVersion5KeepingBodyWeights` | v5 → v6, medições preservadas |
 | `DeviceSmokeTest.createsATemplateWithOneExerciseAndRemovesIt` | o fluxo básico na UI real |
 | `ActiveWorkoutDeviceTest.startingAWorkoutPostsTheOngoingNotificationAndSurvivesLeavingTheApp` | **o foreground service `health` sobe e a notificação aparece** |
 
@@ -327,7 +328,7 @@ versão do Android).
 
 ## 5. Checklist
 
-- [ ] 0. Migração para a v5 com dados reais, sem perder nada
+- [ ] 0. Migração para a v6 com dados reais, sem perder nada
 - [ ] 2. `connectedDebugAndroidTest` — 4/4 verdes
 - [ ] 3.1 Notificação + serviço `health` em primeiro plano
 - [ ] 3.2 Notificação negada não perde série
@@ -338,3 +339,13 @@ versão do Android).
 - [ ] 3.7 Histórico, imutabilidade, rotação
 - [ ] 3.8 Supersérie: rótulos, descanso da rodada, salvar e duplicar
 - [ ] 3.9 TalkBack
+
+### Rotinas e lembretes no telefone
+
+- [ ] Criar uma semana fixa e um ciclo com descanso. Confirmar a prévia ao adiar,
+  pular ou substituir e conferir se cancelar preserva o plano.
+- [ ] Começar um extra, encerrá-lo e verificar o treino que ficou pendente.
+  Trocar a rotina e reabrir o app para conferir a meta e o histórico.
+- [ ] Ativar um lembrete, negar a permissão e depois concedê-la. Verificar o conteúdo
+  na tela bloqueada, a desativação, o reinício e a troca de fuso. Anotar o horário
+  de entrega com e sem economia de bateria. O horário do alarme é aproximado.

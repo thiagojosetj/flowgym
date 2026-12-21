@@ -21,6 +21,14 @@
         <action
             android:id="@+id/action_home_to_session"
             app:destination="@id/activeSessionFragment" />
+        <action android:id="@+id/action_home_to_routine"
+            app:destination="@id/routineFragment" />
+    </fragment>
+
+    <fragment android:id="@+id/routineFragment"
+        android:name="io.github.thiagojosetj.gym.ui.routine.RoutineFragment"
+        android:label="@string/routine_title">
+        <action android:id="@+id/action_routine_to_session" app:destination="@id/activeSessionFragment" />
     </fragment>
 
     <fragment

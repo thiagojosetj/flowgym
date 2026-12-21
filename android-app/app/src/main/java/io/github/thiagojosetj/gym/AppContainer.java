@@ -37,6 +37,9 @@ public final class AppContainer {
     public final Clock clock;
     /** Where the person is. Named beside the clock because a date needs both (see Today). */
     public final ZoneId zone;
+    private final Supplier<ZoneId> deviceZone;
+
+    public ZoneId currentZone() { return deviceZone.get(); }
     public final AppDatabase database;
     public final IdGenerator ids;
     public final UiPreferences uiPreferences;
@@ -49,6 +52,7 @@ public final class AppContainer {
     public final HistoryRepository history;
     public final ProgressRepository progress;
     public final BodyWeightRepository bodyWeights;
+    public final io.github.thiagojosetj.gym.data.repository.RoutineRepository routines;
     private final CatalogSeeder catalogSeeder;
 
     /** Production wiring. */
@@ -78,11 +82,12 @@ public final class AppContainer {
 
     private AppContainer(AppDatabase database, AppExecutors executors, Clock clock, ZoneId zone,
                          IdGenerator ids, CatalogSeeder.Source catalogSource, UiPreferences uiPreferences,
-                         Supplier<ZoneId> measurementZone) {
+                         Supplier<ZoneId> deviceZone) {
         this.database = database;
         this.executors = executors;
         this.clock = clock;
         this.zone = zone;
+        this.deviceZone = deviceZone;
         this.ids = ids;
         this.uiPreferences = uiPreferences;
         this.users = new UserRepository(database, clock, ids);
@@ -92,11 +97,13 @@ public final class AppContainer {
         this.settings = new SettingsRepository(database.userSettingDao(), users, executors, clock);
         // The zone is resolved per session (see the repository): the process can outlive a change.
         this.activeSessions = new ActiveSessionRepository(database, users, executors, clock,
-                () -> zone, ids);
+                deviceZone, ids);
         this.history = new HistoryRepository(database, executors, clock);
         this.progress = new ProgressRepository(database, executors);
         this.bodyWeights = new BodyWeightRepository(database, users, executors, clock,
-                measurementZone, ids);
+                deviceZone, ids);
+        this.routines = new io.github.thiagojosetj.gym.data.repository.RoutineRepository(
+                database, users, activeSessions, executors, clock, ids, deviceZone);
         this.catalogSeeder = new CatalogSeeder(database, catalogSource, clock);
     }
 

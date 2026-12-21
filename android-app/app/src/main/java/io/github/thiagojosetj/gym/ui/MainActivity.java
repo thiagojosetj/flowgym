@@ -1,9 +1,11 @@
 package io.github.thiagojosetj.gym.ui;
 
 import android.Manifest;
+import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.view.View;
 
 import androidx.activity.EdgeToEdge;
@@ -30,6 +32,7 @@ import io.github.thiagojosetj.gym.GymApplication;
 import io.github.thiagojosetj.gym.R;
 import io.github.thiagojosetj.gym.databinding.ActivityMainBinding;
 import io.github.thiagojosetj.gym.service.ActiveWorkoutService;
+import io.github.thiagojosetj.gym.service.RoutineReminderScheduler;
 
 /**
  * The only activity. It owns the app bar and the bottom navigation; every screen is a fragment
@@ -77,8 +80,30 @@ public class MainActivity extends AppCompatActivity implements TabNavigator {
         notificationPermission = registerForActivityResult(
                 new ActivityResultContracts.RequestPermission(), granted -> {
                     // Either way the workout keeps logging; only the notification depends on this.
+                    ((GymApplication) getApplication()).routineReminders().refresh();
                 });
         observeActiveWorkout();
+    }
+
+    /** Asked only in response to the user's reminder controls. */
+    public void requestRoutineNotifications() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED
+                && (!notificationPermissionAsked || shouldShowRequestPermissionRationale(
+                        Manifest.permission.POST_NOTIFICATIONS))) {
+            notificationPermissionAsked = true;
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS);
+        } else if (!RoutineReminderScheduler.notificationsAllowed(this)) {
+            startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                    .putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName()));
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        ((GymApplication) getApplication()).routineReminders().refresh();
     }
 
     @Override

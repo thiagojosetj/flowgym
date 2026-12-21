@@ -28,6 +28,18 @@
                 android:text="@string/home_greeting"
                 android:textAppearance="?attr/textAppearanceHeadlineSmall" />
 
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/open_routine" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:minHeight="@dimen/touch_target_min"
+                android:text="@string/routine_open" />
+            <TextView android:id="@+id/home_next_routine" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:visibility="gone"
+                android:textAppearance="?attr/textAppearanceBodyLarge" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/home_start_routine" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:visibility="gone"
+                android:text="@string/routine_start" />
+
             <!-- Recovery banner (ACT-08): shown whenever the database says a workout is running. -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/session_banner"

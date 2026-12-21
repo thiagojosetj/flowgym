@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="routine_open">Rotina de treinos</string>
+    <string name="routine_start">Iniciar treino planejado</string>
+    <string name="routine_title">Rotina</string>
+</resources>

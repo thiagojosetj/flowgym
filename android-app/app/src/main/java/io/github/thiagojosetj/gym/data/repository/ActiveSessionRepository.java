@@ -170,6 +170,11 @@ public final class ActiveSessionRepository {
      * section 4). One transaction: a session that exists is always complete, never half-snapshotted.
      */
     public void startFromTemplate(String templateId, Consumer<String> onStarted, Consumer<Throwable> onError) {
+        startFromRoutine(templateId, null, null, () -> {}, onStarted, onError);
+    }
+
+    void startFromRoutine(String templateId, String routineId, String routineDate, Runnable validate,
+                          Consumer<String> onStarted, Consumer<Throwable> onError) {
         executors.runOnDisk(() -> {
             long now = clock.millis();
             WorkoutTemplateEntity template = templates.findById(templateId);
@@ -182,6 +187,7 @@ public final class ActiveSessionRepository {
             String ownerId = users.requireCurrentUserId();
             String[] created = new String[1];
             database.runInTransaction(() -> {
+                validate.run();
                 // Check and insert inside the transaction, on the single disk thread: that is what
                 // makes "only one active session" true without a database constraint (ADR-0032).
                 WorkoutSessionEntity active = dao.findActive();
@@ -189,6 +195,8 @@ public final class ActiveSessionRepository {
                     throw new IllegalStateException(new ActiveSessionExistsException(active.id));
                 }
                 WorkoutSessionEntity session = newSession(template, ownerId, now);
+                session.routineId = routineId;
+                session.routineDate = routineDate;
                 dao.insertSession(session);
 
                 // The groups are copied, not referenced: from here on the session owns its group
