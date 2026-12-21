@@ -5,11 +5,13 @@ import android.util.Log;
 
 import java.time.Clock;
 import java.time.ZoneId;
+import java.util.function.Supplier;
 
 import io.github.thiagojosetj.gym.core.AppExecutors;
 import io.github.thiagojosetj.gym.data.local.AppDatabase;
 import io.github.thiagojosetj.gym.data.prefs.UiPreferences;
 import io.github.thiagojosetj.gym.data.repository.ActiveSessionRepository;
+import io.github.thiagojosetj.gym.data.repository.BodyWeightRepository;
 import io.github.thiagojosetj.gym.data.repository.ExerciseRepository;
 import io.github.thiagojosetj.gym.data.repository.HistoryRepository;
 import io.github.thiagojosetj.gym.data.repository.ProgressRepository;
@@ -46,6 +48,7 @@ public final class AppContainer {
     public final ActiveSessionRepository activeSessions;
     public final HistoryRepository history;
     public final ProgressRepository progress;
+    public final BodyWeightRepository bodyWeights;
     private final CatalogSeeder catalogSeeder;
 
     /** Production wiring. */
@@ -63,12 +66,19 @@ public final class AppContainer {
                 ZoneId.systemDefault(),
                 IdGenerator.UUID_V7,
                 () -> app.getAssets().open(CatalogSeeder.ASSET_PATH),
-                new UiPreferences(app.getSharedPreferences(UiPreferences.FILE_NAME, Context.MODE_PRIVATE)));
+                new UiPreferences(app.getSharedPreferences(UiPreferences.FILE_NAME, Context.MODE_PRIVATE)),
+                ZoneId::systemDefault);
     }
 
     /** Explicit wiring, also used by tests (in-memory database, direct executors, fixed clock). */
     public AppContainer(AppDatabase database, AppExecutors executors, Clock clock, ZoneId zone,
                         IdGenerator ids, CatalogSeeder.Source catalogSource, UiPreferences uiPreferences) {
+        this(database, executors, clock, zone, ids, catalogSource, uiPreferences, () -> zone);
+    }
+
+    private AppContainer(AppDatabase database, AppExecutors executors, Clock clock, ZoneId zone,
+                         IdGenerator ids, CatalogSeeder.Source catalogSource, UiPreferences uiPreferences,
+                         Supplier<ZoneId> measurementZone) {
         this.database = database;
         this.executors = executors;
         this.clock = clock;
@@ -85,6 +95,8 @@ public final class AppContainer {
                 () -> zone, ids);
         this.history = new HistoryRepository(database, executors, clock);
         this.progress = new ProgressRepository(database, executors);
+        this.bodyWeights = new BodyWeightRepository(database, users, executors, clock,
+                measurementZone, ids);
         this.catalogSeeder = new CatalogSeeder(database, catalogSource, clock);
     }
 

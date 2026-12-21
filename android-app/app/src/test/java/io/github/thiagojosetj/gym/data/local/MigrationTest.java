@@ -56,11 +56,11 @@ public class MigrationTest {
     public void migratesFromVersion1KeepingTemplatesAndAddingTechniquesAndSettings() throws Exception {
         Context context = ApplicationProvider.getApplicationContext();
         File file = context.getDatabasePath(DB_NAME);
-        createVersion1Database(file);
+        createVersionDatabase(file, 1);
 
         database = Room.databaseBuilder(context, AppDatabase.class, DB_NAME)
                 .addMigrations(AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3,
-                        AppDatabase.MIGRATION_3_4)
+                        AppDatabase.MIGRATION_3_4, AppDatabase.MIGRATION_4_5)
                 .allowMainThreadQueries()
                 .build();
         // Opening runs every migration and validates the schema against the current version.
@@ -96,6 +96,8 @@ public class MigrationTest {
         assertEquals(1, count("SELECT COUNT(*) FROM user_setting WHERE owner_user_id = 'user-1'"));
         assertNull(database.metadataDao().get("nothing-here")); // sanity: old DAOs still work
 
+        assertEquals(1, count("SELECT COUNT(*) FROM body_metric_definition WHERE code = 'WEIGHT' AND unit = 'g'"));
+
         // v3: a session can be recorded against the migrated template, and its children cascade.
         SupportSQLiteDatabase db = database.getOpenHelper().getWritableDatabase();
         db.execSQL("INSERT INTO workout_session (id, owner_user_id, template_id, name, status, started_at,"
@@ -117,9 +119,30 @@ public class MigrationTest {
         assertEquals(0, count("SELECT COUNT(*) FROM set_log"));
     }
 
-    /** Creates the v1 database exactly as Room would have left it (schema + identity hash). */
-    private static void createVersion1Database(File file) throws Exception {
-        File schemaFile = new File("schemas/" + AppDatabase.class.getName() + "/1.json");
+    @Test
+    public void migratesVersion4PreservingExistingSessions() throws Exception {
+        Context context = ApplicationProvider.getApplicationContext();
+        File file = context.getDatabasePath(DB_NAME);
+        createVersionDatabase(file, 4);
+        SQLiteDatabase old = SQLiteDatabase.openDatabase(file.getPath(), null, SQLiteDatabase.OPEN_READWRITE);
+        try {
+            old.execSQL("INSERT INTO workout_session (id, owner_user_id, template_id, name, status, started_at,"
+                    + " time_zone, local_date, total_paused_ms, created_at, updated_at, sync_status)"
+                    + " VALUES ('s-4', 'user-1', 'tpl-1', 'Push A', 'COMPLETED', 10,"
+                    + " 'UTC', '2026-09-25', 0, 10, 20, 'PENDING')");
+        } finally {
+            old.close();
+        }
+        database = Room.databaseBuilder(context, AppDatabase.class, DB_NAME)
+                .addMigrations(AppDatabase.MIGRATION_4_5).allowMainThreadQueries().build();
+        assertEquals(1, count("SELECT COUNT(*) FROM workout_session WHERE id = 's-4'"));
+        assertEquals(1, count("SELECT COUNT(*) FROM template_set WHERE id = '" + SET_ID + "'"));
+        assertEquals(1, count("SELECT COUNT(*) FROM body_metric_definition WHERE code = 'WEIGHT'"));
+    }
+
+    /** Creates the requested database exactly as Room would have left it (schema + identity hash). */
+    private static void createVersionDatabase(File file, int version) throws Exception {
+        File schemaFile = new File("schemas/" + AppDatabase.class.getName() + "/" + version + ".json");
         assertTrue("v1 schema must stay in the repository", schemaFile.exists());
         JSONObject schema = new JSONObject(new String(Files.readAllBytes(schemaFile.toPath()), StandardCharsets.UTF_8))
                 .getJSONObject("database");
@@ -162,7 +185,7 @@ public class MigrationTest {
             db.setTransactionSuccessful();
         } finally {
             db.endTransaction();
-            db.setVersion(1);
+            db.setVersion(version);
             db.close();
         }
     }

@@ -19,6 +19,11 @@
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/open_body_weight" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:minHeight="@dimen/touch_target_min"
+            android:text="@string/body_weight_title" />
+
         <com.google.android.material.button.MaterialButtonToggleGroup
             android:id="@+id/kind_group"
             android:layout_width="match_parent"

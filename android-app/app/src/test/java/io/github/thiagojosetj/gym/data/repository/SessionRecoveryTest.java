@@ -118,7 +118,7 @@ public class SessionRecoveryTest {
     private AppContainer openApp() {
         database = Room.databaseBuilder(context(), AppDatabase.class, DB_NAME)
                 .addMigrations(AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3,
-                        AppDatabase.MIGRATION_3_4)
+                        AppDatabase.MIGRATION_3_4, AppDatabase.MIGRATION_4_5)
                 .allowMainThreadQueries()
                 .setQueryExecutor(Runnable::run)
                 .setTransactionExecutor(Runnable::run)

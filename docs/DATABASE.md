@@ -288,6 +288,21 @@ apagaria o exercício junto com o grupo — perder o treino do usuário para cor
 O descanso fica no **grupo**, não em cada exercício: numa supersérie A1/A2 ele começa quando a
 **rodada** termina (PRODUCT_SPEC §6.3), então pertence à rodada, não a um exercício dela.
 
+## 2c. Medições corporais (v5)
+
+- `body_metric_definition` define a métrica por código único, nome, unidade e ordem.
+  O código `WEIGHT` usa gramas. A migração insere a definição e o primeiro registro
+  numa base nova também garante a existência dela.
+- `body_measurement` guarda o dono, o instante UTC, a data local e o deslocamento UTC em
+  segundos no momento do registro. O deslocamento permite reconstruir a hora original
+  após uma viagem. Origem, dispositivo, notas e colunas de sincronização ficam na raiz.
+- `body_metric_value` relaciona uma medição a uma definição. Há um único valor por par.
+  O tipo REAL aceita métricas futuras. Para peso, somente gramas inteiros positivos
+  dentro do intervalo de `Weight` são válidos e têm representação exata.
+- Uma transação grava a medição e o valor. A leitura e a exclusão lógica seguem o
+  usuário ativo. O app informa quantos valores inválidos omitiu. A exclusão lógica
+  preserva os registros locais para a sincronização futura.
+
 ## 3. Tabelas planejadas (próximas migrations)
 
 ### Fase 1 — mídia
@@ -313,11 +328,6 @@ As sessões **já existem** (ver §2). Continuam planejados, e **não foram cria
   `MAX_REPS_AT_WEIGHT`, `MAX_SET_VOLUME`, `MAX_SESSION_VOLUME`, `EST_1RM`), `value` INTEGER,
   `weight_g`, `reps`, `session_id`, `set_log_id`, `achieved_at`, `is_baseline`. Um registro por novo
   PR (histórico preservado). Dado **derivado**: pode ser recalculado a partir das sessões.
-- `body_metric_definition` (catálogo): `id`, `code`, `name`, `unit`, `sort_order`.
-- `body_measurement` (raiz): `id`, `owner_user_id`, `measured_at`, `local_date`, `source`,
-  `device_name`, `notes`, colunas de sync.
-- `body_metric_value`: `id`, `measurement_id`, `metric_id`, `value` REAL. Modelo chave-valor
-  proposital: cada balança de bioimpedância fornece métricas diferentes e valores ausentes são normais.
 
 ### Fase 6 — rotinas e metas
 - `routine` (raiz): `id`, `owner_user_id`, `name`, `kind` (`WEEKLY`/`CYCLE`), `anchor_date`,
@@ -369,6 +379,10 @@ revogação), `change_log` (sequência monotônica por usuário para o pull).
   nada existente é tocado, então uma atualização interrompida não pode danificar os treinos que o
   usuário já tem. O `MigrationTest` vai de v1 a v3 e também prova o cascade: excluir uma sessão
   remove pausas, exercícios e séries.
+- **v3 → v4** cria os grupos e mantém os dados existentes (§2b).
+- **v4 → v5** cria as três tabelas de medições e seus índices (§2c), sem reescrever
+  sessões ou planos. A JVM testa as rotas desde v1 e v4. O teste instrumentado usa
+  `MigrationTestHelper` desde v1, v2 e v4 com o esquema exportado.
 - **Nunca** `fallbackToDestructiveMigration` em builds de release: o usuário usa o app de verdade.
 
 ## 6. Correspondência com PostgreSQL (Fase 8)

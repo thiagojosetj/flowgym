@@ -31,6 +31,7 @@ import io.github.thiagojosetj.gym.domain.progress.TrainingPeriod;
 import io.github.thiagojosetj.gym.ui.common.Durations;
 import io.github.thiagojosetj.gym.ui.common.NumberInput;
 import io.github.thiagojosetj.gym.ui.common.PickedDays;
+import io.github.thiagojosetj.gym.ui.common.SafeNavigation;
 import io.github.thiagojosetj.gym.ui.common.ViewModelFactories;
 import io.github.thiagojosetj.gym.domain.model.WeightUnit;
 
@@ -61,6 +62,8 @@ public class ProgressFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         AppContainer app = ViewModelFactories.container(this);
+        binding.openBodyWeight.setOnClickListener(v ->
+                SafeNavigation.navigate(this, R.id.action_progress_to_body_weight));
         viewModel = new ViewModelProvider(this, ViewModelFactories.of(ProgressViewModel.class,
                 () -> new ProgressViewModel(app.progress, app.settings, app.clock, app.zone)))
                 .get(ProgressViewModel.class);

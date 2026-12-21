@@ -230,7 +230,12 @@ quando o treino foi finalizado.
 - **PRG-02** Filtros: últimas 5, 10, 30 sessões, período personalizado, todo o histórico.
 - **PRG-03** Tela de progresso por exercício (histórico, maior carga, volume, PRs, gráfico).
 - **PRG-04** Estatísticas semanais/mensais e por grupamento muscular.
-- **PRG-05** Registro de peso corporal e gráfico (antecipado da Fase 11 — ver ROADMAP).
+- **PRG-05** Registro de peso corporal e gráfico em **Progresso → Peso corporal**.
+  A pessoa informa o peso na unidade escolhida em Ajustes. O app registra a hora local
+  nesse instante, aceita ponto ou vírgula decimal e guarda o peso com precisão de grama.
+  O histórico mostra a unidade e mantém a hora original mesmo após mudança de fuso.
+  O gráfico ordena medições no tempo e surge a partir da segunda. Excluir exige
+  confirmação. O peso registrado não entra nas contas de volume de treino.
 
 **PRG-04 implementado (07/10/2026)** na aba **Progresso**: uma semana ou um mês por vez, com setas
 que param onde o treino para.

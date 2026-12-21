@@ -50,14 +50,36 @@ public class MigrationOnDeviceTest {
         db.close();
 
         // Validates every table, column, index and foreign key against the exported schema.
-        SupportSQLiteDatabase migrated = helper.runMigrationsAndValidate(DB_NAME, 4, true,
-                AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3, AppDatabase.MIGRATION_3_4);
+        SupportSQLiteDatabase migrated = helper.runMigrationsAndValidate(DB_NAME, AppDatabase.VERSION, true,
+                AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3, AppDatabase.MIGRATION_3_4,
+                AppDatabase.MIGRATION_4_5);
 
         try (Cursor cursor = migrated.query(
                 "SELECT target_reps_min, technique_id FROM template_set WHERE id = '" + SET_ID + "'")) {
             assertTrue("the planned set must survive the migration", cursor.moveToFirst());
             assertEquals(12, cursor.getInt(0));
             assertTrue("a migrated set has no technique yet", cursor.isNull(1));
+        }
+        migrated.close();
+    }
+
+    @Test
+    public void migratesVersion4KeepingExistingSessions() throws IOException {
+        String name = "migration-device-test-4.db";
+        SupportSQLiteDatabase db = helper.createDatabase(name, 4);
+        db.execSQL("INSERT INTO user_profile (id, is_local, created_at, updated_at) VALUES ('user-1', 1, 0, 0)");
+        db.execSQL("INSERT INTO workout_session (id, owner_user_id, name, status, started_at,"
+                + " time_zone, local_date, total_paused_ms, created_at, updated_at, sync_status)"
+                + " VALUES ('s-4', 'user-1', 'Push A', 'COMPLETED', 10, 'UTC', '2026-09-25', 0, 10, 20, 'PENDING')");
+        db.close();
+        SupportSQLiteDatabase migrated = helper.runMigrationsAndValidate(name, AppDatabase.VERSION, true, AppDatabase.MIGRATION_4_5);
+        try (Cursor cursor = migrated.query("SELECT name FROM workout_session WHERE id = 's-4'")) {
+            assertTrue(cursor.moveToFirst());
+            assertEquals("Push A", cursor.getString(0));
+        }
+        try (Cursor cursor = migrated.query("SELECT unit FROM body_metric_definition WHERE code = 'WEIGHT'")) {
+            assertTrue(cursor.moveToFirst());
+            assertEquals("g", cursor.getString(0));
         }
         migrated.close();
     }
@@ -71,8 +93,8 @@ public class MigrationOnDeviceTest {
         db.close();
 
         SupportSQLiteDatabase migrated =
-                helper.runMigrationsAndValidate(name, 4, true, AppDatabase.MIGRATION_2_3,
-                AppDatabase.MIGRATION_3_4);
+                helper.runMigrationsAndValidate(name, AppDatabase.VERSION, true, AppDatabase.MIGRATION_2_3,
+                        AppDatabase.MIGRATION_3_4, AppDatabase.MIGRATION_4_5);
 
         // The session tables exist and the rows that were there are untouched.
         try (Cursor cursor = migrated.query("SELECT COUNT(*) FROM workout_session")) {
