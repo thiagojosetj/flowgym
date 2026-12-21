@@ -12,6 +12,16 @@
 
 ## Atualizado em
 
+21/12/2026 · `codex/local-restore` partiu do [PR #17](https://github.com/thiagojosetj/flowgym/pull/17).
+Versão 0.9.0 (9), banco v8. Ajustes ganhou backup com senha (ADR-0052).
+O teste com dados sintéticos recuperou o mesmo conteúdo em outro banco, com
+histórico, segmentos de séries, medições, rotina e conquistas. Senha errada,
+truncamento, destino ocupado e treino ativo foram rejeitados. A assinatura da
+main no GitHub estava sem segredos. O dono autorizou gerar a primeira chave
+local no PC, sem envio nem instalação no celular.
+
+### Regras compiladas
+
 21/12/2026 · `codex/compiled-privacy` partiu do [PR #16](https://github.com/thiagojosetj/flowgym/pull/16).
 A revisão apontou que uma configuração exclusiva de release poderia mudar os
 XMLs de backup. O portão agora resolve os IDs pelo manifesto compilado e lê

@@ -180,8 +180,12 @@
             app:argType="string" />
     </fragment>
 
+    <fragment android:id="@+id/backupFragment" android:name="io.github.thiagojosetj.gym.ui.settings.BackupFragment" android:label="@string/backup_title" />
+
     <fragment
         android:id="@+id/settingsFragment"
         android:name="io.github.thiagojosetj.gym.ui.settings.SettingsFragment"
-        android:label="@string/title_settings" />
+        android:label="@string/title_settings">
+        <action android:id="@+id/action_settings_to_backup" app:destination="@id/backupFragment" />
+    </fragment>
 </navigation>

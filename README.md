@@ -27,6 +27,8 @@ Para instalar ou atualizar, siga o [guia do aparelho](docs/DEVICE_SETUP.md).
 O APK não pede acesso à internet. As regras excluem o backup automático em
 nuvem. Uma transferência direta entre aparelhos compatíveis pode incluir
 banco e preferências. Preserve a instalação antiga até verificar os dados.
+Em **Ajustes → Backup local**, exporte um arquivo com senha ou restaure uma
+cópia sua em uma instalação vazia. Guarde a senha separadamente.
 Confira o [procedimento de backup](docs/DEVICE_TESTING.md) antes de testar com dados reais.
 
 ## Funcionalidades

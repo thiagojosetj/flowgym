@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:padding="?attr/gym_screen_margin" android:clipToPadding="false">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical">
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="@string/backup_intro" android:textAppearance="?attr/textAppearanceBodyLarge" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/backup_export" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:minHeight="@dimen/touch_target_min"
+            android:layout_marginTop="?attr/gym_space_m" android:text="@string/backup_export" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="?attr/gym_space_l" android:text="@string/backup_restore_info"
+            android:textAppearance="?attr/textAppearanceBodyMedium" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/backup_restore" style="?attr/materialButtonOutlinedStyle"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:minHeight="@dimen/touch_target_min" android:text="@string/backup_restore" />
+        <ProgressBar android:id="@+id/backup_progress" android:layout_gravity="center_horizontal"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:visibility="gone" />
+        <TextView android:id="@+id/backup_status"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="?attr/gym_space_s" android:accessibilityLiveRegion="polite"
+            android:textAppearance="?attr/textAppearanceBodyLarge" />
+    </LinearLayout>
+</ScrollView>

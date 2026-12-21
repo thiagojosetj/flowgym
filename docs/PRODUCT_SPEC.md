@@ -692,6 +692,12 @@ A tela reproduz medições, sem avaliar saúde ou prescrever metas.
 
 ## 16. Configurações
 
+**Backup local.** Exportação e restauração iniciadas pelo usuário. O arquivo
+protegido com senha contém o histórico e as medições privadas. Sem envio a
+um servidor, recuperação de senha ou mesclagem de dados. A restauração exige
+instalação sem dados de uso e mantém as preferências locais do aparelho.
+O limite do conteúdo é 8 MiB. Ver ADR-0052.
+
 Tema (claro/escuro/sistema), unidade (kg padrão; lb suportado), som, vibração, descanso padrão,
 tamanho da interface (compacto/padrão/ampliado), notificações, pré-preenchimento pela sessão
 anterior, comportamento ao concluir série, conta (futuro).

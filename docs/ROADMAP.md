@@ -550,6 +550,11 @@ Link, código, deep link e QR; importação como cópia; revogação.
   em tela estreita e com o teclado aberto.
 
 ### Privacidade offline
+- ✅ Backup manual com senha e restauração em uma instalação vazia. A leitura
+  após a gravação precisa coincidir com a cópia gerada. Testes com dois bancos
+  cobrem preservação da identidade, vínculos, destino ocupado e rollback.
+- ⬜ Conferir o seletor de documentos e o fluxo debug → release com cópia de
+  teste no aparelho. Preservar a instalação anterior até conferir o histórico.
 - ✅ ADR-0050. Exclusão da nuvem, regras de transferência direta e verificação
   do manifesto de release e das permissões do APK no CI. O portão inspeciona
   também o conteúdo de cada variante das regras de backup no APK otimizado.
