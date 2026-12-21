@@ -183,6 +183,16 @@ public class MigrationTest {
         assertEquals(0, count("SELECT COUNT(*) FROM achievement_definition"));
     }
 
+    @Test
+    public void migratesVersion7PreservingExercisesWithoutInventingTechniques() throws Exception {
+        Context context = ApplicationProvider.getApplicationContext();
+        createVersionDatabase(context.getDatabasePath(DB_NAME), 7);
+        database = Room.databaseBuilder(context, AppDatabase.class, DB_NAME)
+                .addMigrations(AppDatabase.migrations()).allowMainThreadQueries().build();
+        assertEquals(1, count("SELECT COUNT(*) FROM template_exercise WHERE id = 'te-1' AND technique_id IS NULL"));
+        assertEquals(1, count("SELECT COUNT(*) FROM template_set WHERE id = '" + SET_ID + "'"));
+    }
+
     /** Creates the requested database exactly as Room would have left it (schema + identity hash). */
     private static void createVersionDatabase(File file, int version) throws Exception {
         File schemaFile = new File("schemas/" + AppDatabase.class.getName() + "/" + version + ".json");

@@ -122,6 +122,27 @@ public class MigrationOnDeviceTest {
     }
 
     @Test
+    public void migratesVersion7PreservingExercises() throws IOException {
+        String name = "migration-device-test-7.db";
+        SupportSQLiteDatabase db = helper.createDatabase(name, 7);
+        db.execSQL("INSERT INTO workout_template (id, owner_user_id, name, sort_order, origin,"
+                + " created_at, updated_at, sync_status) VALUES ('tpl', 'user', 'Push', 0, 'CREATED', 0, 0, 'PENDING')");
+        db.execSQL("INSERT INTO exercise (id, name, search_text, tracking_type, load_basis, implement_count,"
+                + " laterality, is_active, created_at, updated_at, sync_status)"
+                + " VALUES ('ex', 'Supino', 'supino', 'WEIGHT_REPS', 'TOTAL', 1, 'BILATERAL', 1, 0, 0, 'SYNCED')");
+        db.execSQL("INSERT INTO template_exercise (id, template_id, exercise_id, position, rest_seconds, side_mode)"
+                + " VALUES ('te', 'tpl', 'ex', 0, 90, 'COMBINED')");
+        db.close();
+        SupportSQLiteDatabase migrated = helper.runMigrationsAndValidate(name, AppDatabase.VERSION, true,
+                AppDatabase.migrations());
+        try (Cursor cursor = migrated.query("SELECT technique_id FROM template_exercise WHERE id = 'te'")) {
+            assertTrue(cursor.moveToFirst());
+            assertTrue(cursor.isNull(0));
+        }
+        migrated.close();
+    }
+
+    @Test
     public void migratesFromVersion2CreatingTheSessionTables() throws IOException {
         String name = "migration-device-test-2.db";
         SupportSQLiteDatabase db = helper.createDatabase(name, 2);

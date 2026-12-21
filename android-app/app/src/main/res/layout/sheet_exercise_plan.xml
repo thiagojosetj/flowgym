@@ -30,6 +30,39 @@
             android:textColor="?attr/colorOnSurfaceVariant"
             tools:text="Carga de cada halter" />
 
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="?attr/gym_space_m"
+            android:text="@string/pyramid_exercise_label"
+            android:textAppearance="?attr/textAppearanceTitleMedium" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/pyramid_technique_button"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/pyramid_none" />
+
+            <ImageButton
+                android:id="@+id/pyramid_info_button"
+                android:contentDescription="@string/pyramid_exercise_label"
+                android:layout_width="@dimen/touch_target_min"
+                android:layout_height="@dimen/touch_target_min"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:padding="?attr/gym_space_s"
+                android:src="@drawable/ic_info"
+                android:visibility="gone"
+                app:tint="?attr/colorPrimary" />
+        </LinearLayout>
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

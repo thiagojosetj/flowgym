@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pyramid_exercise_label">Técnica do exercício</string>
+    <string name="pyramid_picker_title">Escolher técnica do exercício</string>
+    <string name="pyramid_none">Sem técnica de exercício</string>
+    <string name="pyramid_button_label">%1$s · %2$s</string>
+    <string name="pyramid_exercise_badge_spoken">Técnica do exercício: %1$s</string>
+    <string name="pyramid_session_label">%1$s · %2$s</string>
+    <string name="pyramid_session_spoken">%1$s, técnica do exercício: %2$s</string>
+    <string name="pyramid_unavailable">Não foi possível carregar as técnicas do exercício.</string>
+    <string name="pyramid_unknown">Técnica indisponível</string>
+</resources>

@@ -766,6 +766,16 @@ public final class ActiveSessionRepository {
         entity.sideMode = row.sideMode;
         entity.restSeconds = row.restSeconds;
         entity.permanentNotes = row.notes;
+        if (row.techniqueId != null) {
+            io.github.thiagojosetj.gym.data.local.entity.TrainingTechniqueEntity technique =
+                    templates.findLinkedTechnique(row.techniqueId);
+            if (technique == null || technique.scope != io.github.thiagojosetj.gym.domain.technique.TechniqueScope.EXERCISE) {
+                throw new IllegalArgumentException("Exercise technique unavailable");
+            }
+            entity.exerciseTechniqueId = technique.id;
+            entity.exerciseTechniqueCode = technique.code;
+            entity.exerciseTechniqueName = technique.name;
+        }
         // Frozen here: "anterior" keeps showing what it showed on the day (PRODUCT_SPEC section 11).
         entity.previousSessionExerciseId = dao.findPreviousSessionExerciseId(row.exercise.id);
         return entity;

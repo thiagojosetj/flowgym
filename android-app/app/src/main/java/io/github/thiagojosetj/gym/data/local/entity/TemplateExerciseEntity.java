@@ -21,10 +21,12 @@ import io.github.thiagojosetj.gym.domain.model.SideMode;
                         childColumns = "template_id", onDelete = ForeignKey.CASCADE),
                 @ForeignKey(entity = ExerciseEntity.class, parentColumns = "id",
                         childColumns = "exercise_id"),
+                @ForeignKey(entity = TrainingTechniqueEntity.class, parentColumns = "id",
+                        childColumns = "technique_id"),
                 @ForeignKey(entity = TemplateExerciseGroupEntity.class, parentColumns = "id",
                         childColumns = "group_id", onDelete = ForeignKey.SET_NULL)
         },
-        indices = {@Index("template_id"), @Index("exercise_id"), @Index("group_id")})
+        indices = {@Index("template_id"), @Index("exercise_id"), @Index("group_id"), @Index("technique_id")})
 public class TemplateExerciseEntity {
 
     @PrimaryKey
@@ -46,6 +48,8 @@ public class TemplateExerciseEntity {
     @Nullable
     @ColumnInfo(name = "group_id")
     public String groupId;
+
+    @Nullable @ColumnInfo(name = "technique_id") public String techniqueId;
 
     public int position;
 

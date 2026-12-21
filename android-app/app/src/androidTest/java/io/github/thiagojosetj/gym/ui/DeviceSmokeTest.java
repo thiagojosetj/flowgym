@@ -79,7 +79,8 @@ public class DeviceSmokeTest {
             }
             onView(withId(R.id.rest_input)).inRoot(isDialog()).perform(replaceText("120"), closeSoftKeyboard());
             awaitIme(R.id.rest_input, true, false);
-            onView(withId(R.id.button_apply)).inRoot(isDialog()).perform(click());
+            onView(withId(R.id.button_apply)).inRoot(isDialog())
+                    .perform(androidx.test.espresso.action.ViewActions.scrollTo(), click());
             await(withText("descanso 2:00 min"));
             awaitIme(R.id.action_save, false, false);
 

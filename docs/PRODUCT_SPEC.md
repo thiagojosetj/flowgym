@@ -410,11 +410,11 @@ Regras dos códigos: únicos, maiúsculos, 1–3 caracteres, **sem colisão com 
 ícone ⓘ abre a explicação da técnica (o que é + como registrar). Aquecimento não conta para volume
 nem PRs (`counts_as_working_set = 0`).
 
-**Implementado:** as 12 técnicas existem como dados (`training_technique`), e as de escopo **série**
-podem ser escolhidas por série no editor de treino, com badge e ⓘ. As de escopo exercício (pirâmides)
-e grupo (supersérie e companhia) já estão no catálogo. Os **grupos** entraram em 01/10/2026 (§6.3),
-mas ainda são criados como agrupamento simples: escolher SS/BI/TRI/GS para um grupo não tem
-interface, então essas quatro técnicas continuam sem uso.
+As 12 técnicas são dados em `training_technique`. O editor permite escolher o
+método da série, do exercício e do grupo. O seletor de pirâmide crescente ou
+invertida explica a técnica e mantém as repetições e cargas digitadas. A escolha
+vale para o bloco específico. O treino em andamento e o histórico mostram a
+técnica registrada quando a sessão começou (ADR-0049).
 
 Técnicas com várias etapas (drop-set, rest-pause, myo-reps, cluster) registram cada etapa como um
 **segmento** da mesma série (ex.: 40 kg × 10 → 30 kg × 8 → 20 kg × 6).
@@ -424,7 +424,7 @@ Exercícios de um template podem pertencer a um grupo com rótulo (A, B...) e t�
 Exibição: A1 Supino, A2 Crucifixo. O descanso automático ocorre após o **último** exercício da
 rodada do grupo.
 
-**Implementado no banco e nos dados (01/10/2026); falta a interface.** Banco na **versão 4**
+**Implementado no banco e no editor de grupos.** O esquema entrou na **versão 4**
 (`template_exercise_group`, `session_exercise_group`, colunas `group_id`).
 
 Regras decididas ao implementar:

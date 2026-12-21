@@ -94,7 +94,8 @@ public class TemplateFlowTest {
             onView(setRow(0, R.id.weight_input)).inRoot(isDialog()).perform(replaceText("42,5"));
             onView(withId(R.id.button_copy_first)).inRoot(isDialog()).perform(click());
             onView(withId(R.id.rest_input)).inRoot(isDialog()).perform(replaceText("120"));
-            onView(withId(R.id.button_apply)).inRoot(isDialog()).perform(click());
+            onView(withId(R.id.button_apply)).inRoot(isDialog())
+                    .perform(androidx.test.espresso.action.ViewActions.scrollTo(), click());
             onView(withText("4 séries × 8–10 reps · 42,5 kg")).check(matches(isDisplayed()));
             onView(withText("descanso 2:00 min")).check(matches(isDisplayed()));
 
@@ -176,7 +177,8 @@ public class TemplateFlowTest {
             // Pick it: the row shows the badge.
             onView(allOf(withId(R.id.name), withText("Aquecimento"))).inRoot(isDialog()).perform(click());
             onView(setRow(0, R.id.button_technique)).inRoot(isDialog()).check(matches(withText("AQ")));
-            onView(withId(R.id.button_apply)).inRoot(isDialog()).perform(click());
+            onView(withId(R.id.button_apply)).inRoot(isDialog())
+                    .perform(androidx.test.espresso.action.ViewActions.scrollTo(), click());
             onView(withId(R.id.badges)).check(matches(withText("AQ")));
             // TalkBack must hear the method, not the abbreviation.
             onView(withId(R.id.badges)).check(matches(withContentDescription("Aquecimento")));
@@ -185,6 +187,50 @@ public class TemplateFlowTest {
             onView(withId(R.id.action_save)).perform(click());
             onView(withText("Treino de peito")).perform(click());
             onView(withId(R.id.badges)).check(matches(withText("AQ")));
+        }
+    }
+
+    @Test
+    public void exercisePyramidSurvivesRotationSaveAndDuplicateWithoutChangingSets() {
+        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+            createTemplate("Pirâmide A", SUPINO);
+            onView(withText("Pirâmide A")).perform(click());
+            onView(withText("3 séries × 12 reps")).perform(click());
+            onView(setRow(0, R.id.reps_input)).inRoot(isDialog()).perform(replaceText("8"));
+            onView(setRow(0, R.id.weight_input)).inRoot(isDialog()).perform(replaceText("42,5"));
+            onView(withId(R.id.pyramid_technique_button)).inRoot(isDialog()).perform(click());
+            onView(allOf(withId(R.id.button_info), hasSibling(withText("Pirâmide crescente"))))
+                    .inRoot(isDialog()).perform(click());
+            onView(withText("PIR · Pirâmide crescente")).inRoot(isDialog()).check(matches(isDisplayed()));
+            onView(withText(R.string.technique_understood)).inRoot(isDialog()).perform(click());
+            onView(allOf(withId(R.id.name), withText("Pirâmide crescente"))).inRoot(isDialog()).perform(click());
+            scenario.recreate();
+            onView(withId(R.id.pyramid_technique_button)).inRoot(isDialog())
+                    .check(matches(withText("PIR · Pirâmide crescente")));
+            onView(setRow(0, R.id.reps_input)).inRoot(isDialog()).check(matches(withText("8")));
+            onView(setRow(0, R.id.weight_input)).inRoot(isDialog()).check(matches(withText("42,5")));
+            onView(withId(R.id.button_apply)).inRoot(isDialog())
+                    .perform(androidx.test.espresso.action.ViewActions.scrollTo(), click());
+            onView(withId(R.id.action_save)).perform(click());
+            onView(withId(R.id.button_more)).perform(click());
+            onView(withText(R.string.template_action_duplicate)).perform(click());
+            onView(withText("Pirâmide A (cópia)")).perform(click());
+            onView(withText(SUPINO)).perform(click());
+            onView(withId(R.id.pyramid_technique_button)).inRoot(isDialog())
+                    .check(matches(withText("PIR · Pirâmide crescente")));
+            onView(withId(R.id.pyramid_technique_button)).inRoot(isDialog()).perform(click());
+            onView(allOf(withId(R.id.name), withText("Pirâmide invertida"))).inRoot(isDialog()).perform(click());
+            onView(withId(R.id.pyramid_technique_button)).inRoot(isDialog())
+                    .check(matches(withText("PIV · Pirâmide invertida")));
+            onView(withId(R.id.pyramid_technique_button)).inRoot(isDialog()).perform(click());
+            onView(withText(R.string.pyramid_none)).inRoot(isDialog()).perform(click());
+            onView(withId(R.id.pyramid_technique_button)).inRoot(isDialog())
+                    .check(matches(withText(R.string.pyramid_none)));
+            onView(withId(R.id.button_apply)).inRoot(isDialog())
+                    .perform(androidx.test.espresso.action.ViewActions.scrollTo(), click());
+            onView(withId(R.id.action_save)).perform(click());
+            onView(withText("Pirâmide A")).perform(click());
+            onView(withId(R.id.badges)).check(matches(withContentDescription("Técnica do exercício: Pirâmide crescente")));
         }
     }
 
@@ -243,7 +289,8 @@ public class TemplateFlowTest {
             onView(withText("3 séries × 12 reps")).perform(click());
             onView(setRow(0, R.id.weight_input)).inRoot(isDialog()).perform(replaceText("12"));
             onView(withId(R.id.button_copy_first)).inRoot(isDialog()).perform(click());
-            onView(withId(R.id.button_apply)).inRoot(isDialog()).perform(click());
+            onView(withId(R.id.button_apply)).inRoot(isDialog())
+                    .perform(androidx.test.espresso.action.ViewActions.scrollTo(), click());
 
             onView(withText("3 séries × 12 reps · 12 kg por halter")).check(matches(isDisplayed()));
         }

@@ -7,6 +7,8 @@ import java.util.Objects;
 
 import io.github.thiagojosetj.gym.domain.model.SideMode;
 import io.github.thiagojosetj.gym.domain.technique.TechniqueCatalog;
+import io.github.thiagojosetj.gym.domain.technique.TechniqueScope;
+import io.github.thiagojosetj.gym.domain.technique.TrainingTechnique;
 import io.github.thiagojosetj.gym.domain.util.IdGenerator;
 
 /**
@@ -177,6 +179,22 @@ public final class TemplateDraft {
         }
     }
 
+    /** Assigns an exercise technique, or removes it when the id is null. */
+    public boolean setExerciseTechnique(String templateExerciseId, String techniqueId,
+                                        TechniqueCatalog techniques) {
+        TemplateExerciseDraft target = findExercise(templateExerciseId);
+        if (target == null) throw new IllegalArgumentException("Unknown template exercise: " + templateExerciseId);
+        TrainingTechnique technique = techniqueId == null ? null : techniques.byId(techniqueId);
+        if (techniqueId != null && (technique == null || technique.scope() != TechniqueScope.EXERCISE)) {
+            return false;
+        }
+        if (!Objects.equals(target.techniqueId(), techniqueId)) {
+            target.setTechniqueId(techniqueId);
+            modified = true;
+        }
+        return true;
+    }
+
     /** Moves an exercise (drag and drop). Indexes are positions in {@link #exercises()}. */
     public void moveExercise(int fromIndex, int toIndex) {
         if (fromIndex < 0 || fromIndex >= exercises.size() || toIndex < 0 || toIndex >= exercises.size()) {
@@ -235,8 +253,8 @@ public final class TemplateDraft {
                 sets.add(new SetPlan(ids.newId(), set.reps(), set.weight(), set.durationSeconds(),
                         set.restSecondsOverride(), set.techniqueId()));
             }
-            copies.add(new TemplateExerciseDraft(ids.newId(), source.exercise(), source.restSeconds(),
-                    source.notes(), source.sideMode(), sets));
+            copies.add(TemplateExerciseDraft.restore(ids.newId(), source.exercise(), source.restSeconds(),
+                    source.notes(), source.sideMode(), sets, source.techniqueId()));
         }
         TemplateDraft copy = new TemplateDraft(ids.newId(), true, ids, copyName, description, notes, copies);
         copy.modified = true;

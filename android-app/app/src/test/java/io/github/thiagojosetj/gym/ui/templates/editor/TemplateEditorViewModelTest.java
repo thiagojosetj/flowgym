@@ -111,6 +111,30 @@ public class TemplateEditorViewModelTest {
     }
 
     @Test
+    public void editingRepsPreservesAnExistingInactivePyramid() throws Exception {
+        TemplateEditorViewModel creator = newViewModel(null);
+        creator.rename("Push");
+        creator.addExercises(Collections.singletonList(idOf("Supino reto com barra")));
+        String block = state(creator).exercises().get(0).id();
+        String pir = creator.techniqueCatalog().getValue().all().stream()
+                .filter(t -> t.code().equals("PIR")).findFirst().get().id();
+        assertTrue(creator.updatePlan(block, ExercisePlanUpdate.uniform(3, RepRange.exactly(10),
+                null, null, 90, null, SideMode.COMBINED), pir).isEmpty());
+        creator.save();
+        String id = LiveDataTestUtil.getOrAwaitValue(app.templates.observeTemplates()).get(0).id();
+        database.getOpenHelper().getWritableDatabase().execSQL(
+                "UPDATE training_technique SET is_active = 0 WHERE id = ?", new Object[]{pir});
+        TemplateEditorViewModel editor = newViewModel(id);
+        assertNull(editor.techniqueCatalog().getValue().byId(pir));
+        assertTrue(editor.updatePlan(block, ExercisePlanUpdate.uniform(3, RepRange.exactly(8),
+                null, null, 90, null, SideMode.COMBINED), pir).isEmpty());
+        editor.save();
+        TemplateExerciseItem saved = newViewModel(id).findItem(block);
+        assertEquals(RepRange.exactly(8), saved.reps());
+        assertEquals(pir, saved.techniqueId());
+    }
+
+    @Test
     public void existingTemplateIsLoadedAndPlanEditsArePersisted() throws Exception {
         TemplateEditorViewModel creator = newViewModel(null);
         creator.rename("Push A");

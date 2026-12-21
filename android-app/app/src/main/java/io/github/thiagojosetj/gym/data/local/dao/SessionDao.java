@@ -53,6 +53,8 @@ public interface SessionDao {
      */
     String ACTIVE_ROWS_SELECT =
             "SELECT se.id AS sessionExerciseId, se.position AS exercisePosition, se.exercise_id AS exerciseId,"
+                    + " se.exercise_technique_id AS exerciseTechniqueId, se.exercise_technique_code AS exerciseTechniqueCode,"
+                    + " se.exercise_technique_name AS exerciseTechniqueName,"
                     + " se.exercise_name AS exerciseName, se.tracking_type AS trackingType,"
                     + " se.load_basis AS loadBasis, se.implement_count AS implementCount,"
                     + " se.laterality AS laterality, se.side_mode AS sideMode,"

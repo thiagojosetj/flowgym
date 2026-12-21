@@ -51,6 +51,12 @@ public final class TechniqueDialogs {
     public static AlertDialog showPicker(Context context, @StringRes int titleRes,
                                   List<TrainingTechnique> options,
                                   @Nullable String selectedId, OnPicked callback) {
+        return showPicker(context, titleRes, R.string.technique_none_option, options, selectedId, callback);
+    }
+
+    public static AlertDialog showPicker(Context context, @StringRes int titleRes, @StringRes int noneRes,
+                                         List<TrainingTechnique> options,
+                                         @Nullable String selectedId, OnPicked callback) {
         LayoutInflater inflater = LayoutInflater.from(context);
         LinearLayout list = new LinearLayout(context);
         list.setOrientation(LinearLayout.VERTICAL);
@@ -75,7 +81,7 @@ public final class TechniqueDialogs {
         // "Normal" first: the common case and the way to clear a technique.
         ItemTechniqueOptionBinding none = ItemTechniqueOptionBinding.inflate(inflater, list, false);
         none.badge.setText(R.string.plan_sheet_technique_none);
-        none.name.setText(R.string.technique_none_option);
+        none.name.setText(noneRes);
         none.check.setVisibility(selectedId == null ? View.VISIBLE : View.INVISIBLE);
         none.buttonInfo.setVisibility(View.GONE);
         none.option.setOnClickListener(v -> {

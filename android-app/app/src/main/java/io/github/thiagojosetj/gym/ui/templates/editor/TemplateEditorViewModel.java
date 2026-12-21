@@ -227,6 +227,28 @@ public final class TemplateEditorViewModel extends ViewModel {
         return errors;
     }
 
+    /** Applies the plan and its exercise-level technique together in the draft. */
+    public List<ExercisePlanUpdate.Error> updatePlan(String id, ExercisePlanUpdate update,
+                                                     @Nullable String techniqueId) {
+        if (!editable()) return Collections.emptyList();
+        // An unchanged inactive assignment is part of the saved plan. Editing reps must
+        // still work. New assignments below require a live, exercise-scoped technique.
+        var existing = draft.findExercise(id);
+        if (existing != null && java.util.Objects.equals(existing.techniqueId(), techniqueId)) {
+            return updatePlan(id, update);
+        }
+        TrainingTechnique selected = techniqueId == null ? null : currentCatalog().byId(techniqueId);
+        if (techniqueId != null && (selected == null || selected.scope() != TechniqueScope.EXERCISE)) {
+            return Collections.singletonList(ExercisePlanUpdate.Error.UNKNOWN_TECHNIQUE);
+        }
+        List<ExercisePlanUpdate.Error> errors = draft.updateExercisePlan(id, update, currentCatalog());
+        if (errors.isEmpty()) {
+            draft.setExerciseTechnique(id, techniqueId, currentCatalog());
+            publish(true);
+        }
+        return errors;
+    }
+
     @Nullable
     public TemplateExerciseItem findItem(String templateExerciseId) {
         for (TemplateExerciseItem item : items) {

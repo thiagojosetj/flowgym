@@ -12,6 +12,7 @@ public class TemplateExerciseRow {
     @NonNull
     public String id = "";
 
+    @Nullable public String techniqueId;
     public int position;
 
     public int restSeconds;

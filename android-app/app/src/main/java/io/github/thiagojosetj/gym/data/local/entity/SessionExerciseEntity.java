@@ -57,6 +57,10 @@ public class SessionExerciseEntity {
     @ColumnInfo(name = "template_exercise_id")
     public String templateExerciseId;
 
+    @Nullable @ColumnInfo(name = "exercise_technique_id") public String exerciseTechniqueId;
+    @Nullable @ColumnInfo(name = "exercise_technique_code") public String exerciseTechniqueCode;
+    @Nullable @ColumnInfo(name = "exercise_technique_name") public String exerciseTechniqueName;
+
     public int position;
 
     /** Snapshot: the exercise name as it was when the session started. */

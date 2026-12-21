@@ -44,7 +44,9 @@ public record TemplateExerciseItem(
         SideMode sideMode,
         List<TemplateSetItem> sets,
         List<Badge> badges,
-        @Nullable GroupMark group) {
+        @Nullable GroupMark group,
+        @Nullable String techniqueId,
+        @Nullable Badge exerciseTechnique) {
 
     /** A technique shown on the card: the short code is displayed, the name is what TalkBack reads. */
     public record Badge(String code, String name) {
@@ -91,7 +93,12 @@ public record TemplateExerciseItem(
                                 List<Badge> badges) {
         this(id, exerciseId, name, primaryMuscleName, trackingType, loadBasis,
                 primaryEquipmentCode, unilateral, setCount, reps, weight, durationSeconds,
-                uniformPlan, restSeconds, notes, sideMode, sets, badges, null);
+                uniformPlan, restSeconds, notes, sideMode, sets, badges, null, null, null);
+    }
+
+    @Nullable
+    private static Badge badgeOf(@Nullable TrainingTechnique technique) {
+        return technique == null ? null : new Badge(technique.code(), technique.name());
     }
 
     static TemplateExerciseItem from(TemplateExerciseDraft draft, TechniqueCatalog techniques,
@@ -129,6 +136,8 @@ public record TemplateExerciseItem(
                 draft.sideMode(),
                 sets,
                 badges,
-                group);
+                group,
+                draft.techniqueId(),
+                badgeOf(techniques.byId(draft.techniqueId())));
     }
 }

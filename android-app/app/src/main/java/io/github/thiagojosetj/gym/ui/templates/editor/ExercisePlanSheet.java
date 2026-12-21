@@ -56,6 +56,7 @@ public class ExercisePlanSheet extends BottomSheetDialogFragment {
     private static final String STATE_REPS = "reps";
     private static final String STATE_WEIGHTS = "weights";
     private static final String STATE_TECHNIQUES = "techniques";
+    private static final String STATE_EXERCISE_TECHNIQUE = "exerciseTechnique";
     private static final int[] REST_SHORTCUTS = {60, 90, 120, 180};
     private static final String NO_TECHNIQUE = "";
 
@@ -65,6 +66,8 @@ public class ExercisePlanSheet extends BottomSheetDialogFragment {
     private WeightUnit unit;
     private final List<Row> rows = new ArrayList<>();
     private List<TrainingTechnique> setTechniques = Collections.emptyList();
+    private List<TrainingTechnique> exerciseTechniques = Collections.emptyList();
+    @Nullable private String exerciseTechniqueId;
     /** True while the catalog has not arrived, or if reading it failed. */
     private boolean techniquesUnavailable = true;
     /** Open plain dialogs, dismissed with the view so they do not leak their window on rotation. */
@@ -118,6 +121,8 @@ public class ExercisePlanSheet extends BottomSheetDialogFragment {
             dismissAllowingStateLoss();
             return;
         }
+        exerciseTechniqueId = savedInstanceState == null ? item.techniqueId()
+                : savedInstanceState.getString(STATE_EXERCISE_TECHNIQUE);
         unit = viewModel.currentWeightUnit();
         configureFields();
         if (savedInstanceState == null) {
@@ -138,6 +143,8 @@ public class ExercisePlanSheet extends BottomSheetDialogFragment {
         viewModel.techniqueCatalog().observe(getViewLifecycleOwner(), catalog -> {
             techniquesUnavailable = catalog == null;
             setTechniques = catalog == null ? Collections.emptyList() : catalog.ofScope(TechniqueScope.SET);
+            exerciseTechniques = catalog == null ? Collections.emptyList() : catalog.ofScope(TechniqueScope.EXERCISE);
+            refreshExerciseTechnique();
             refreshAllRowTechniques();
         });
         viewModel.weightUnit().observe(getViewLifecycleOwner(), next -> {
@@ -149,6 +156,13 @@ public class ExercisePlanSheet extends BottomSheetDialogFragment {
 
         markCheckedWithIcon(binding.bodyweightToggle);
         markCheckedWithIcon(binding.sideToggle);
+        binding.pyramidTechniqueButton.setOnClickListener(v -> pickExerciseTechnique());
+        binding.pyramidInfoButton.setOnClickListener(v -> {
+            TrainingTechnique technique = findExerciseTechnique();
+            if (technique != null) {
+                techniqueExplanation = TechniqueDialogs.showExplanation(requireContext(), technique);
+            }
+        });
         binding.buttonAddSet.setOnClickListener(v -> addRowLikeLast());
         binding.buttonCopyFirst.setOnClickListener(v -> copyFirstRowToAll());
         binding.buttonCancel.setOnClickListener(v -> dismiss());
@@ -169,6 +183,7 @@ public class ExercisePlanSheet extends BottomSheetDialogFragment {
             weights.add(text(row.views.weightInput.getText()));
             techniques.add(row.techniqueId == null ? NO_TECHNIQUE : row.techniqueId);
         }
+        outState.putString(STATE_EXERCISE_TECHNIQUE, exerciseTechniqueId);
         outState.putStringArrayList(STATE_REPS, reps);
         outState.putStringArrayList(STATE_WEIGHTS, weights);
         outState.putStringArrayList(STATE_TECHNIQUES, techniques);
@@ -313,6 +328,50 @@ public class ExercisePlanSheet extends BottomSheetDialogFragment {
         }
     }
 
+    @Nullable
+    private TrainingTechnique findExerciseTechnique() {
+        if (exerciseTechniqueId == null) return null;
+        for (TrainingTechnique technique : exerciseTechniques) {
+            if (exerciseTechniqueId.equals(technique.id())) return technique;
+        }
+        return null;
+    }
+
+    private void refreshExerciseTechnique() {
+        TrainingTechnique technique = findExerciseTechnique();
+        binding.pyramidTechniqueButton.setText(technique == null
+                ? getString(exerciseTechniqueId == null ? R.string.pyramid_none : R.string.pyramid_unknown)
+                : getString(R.string.pyramid_button_label, technique.code(), technique.name()));
+        binding.pyramidInfoButton.setVisibility(technique == null ? View.GONE : View.VISIBLE);
+        if (technique != null) {
+            binding.pyramidInfoButton.setContentDescription(
+                    getString(R.string.plan_sheet_technique_explain, technique.name()));
+        }
+    }
+
+    private void pickExerciseTechnique() {
+        if (exerciseTechniques.isEmpty()) {
+            if (exerciseTechniqueId != null) {
+                techniquePicker = new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
+                        .setMessage(R.string.pyramid_unavailable)
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .setPositiveButton(R.string.pyramid_none, (d, w) -> {
+                            exerciseTechniqueId = null;
+                            refreshExerciseTechnique();
+                        }).show();
+            } else {
+                android.widget.Toast.makeText(requireContext(), R.string.pyramid_unavailable,
+                        android.widget.Toast.LENGTH_SHORT).show();
+            }
+            return;
+        }
+        techniquePicker = TechniqueDialogs.showPicker(requireContext(), R.string.pyramid_picker_title, R.string.pyramid_none,
+                exerciseTechniques, exerciseTechniqueId, id -> {
+                    exerciseTechniqueId = id;
+                    refreshExerciseTechnique();
+                });
+    }
+
     private void pickTechnique(Row row) {
         if (setTechniques.isEmpty()) {
             // Saying nothing would look like a broken button.
@@ -427,7 +486,7 @@ public class ExercisePlanSheet extends BottomSheetDialogFragment {
                 ? SideMode.PER_SIDE : SideMode.COMBINED;
         List<ExercisePlanUpdate.Error> errors = viewModel.updatePlan(item.id(), new ExercisePlanUpdate(
                 specs, rest, text(binding.notesInput.getText()),
-                item.unilateral() ? side : SideMode.COMBINED));
+                item.unilateral() ? side : SideMode.COMBINED), exerciseTechniqueId);
         if (errors.isEmpty()) {
             dismiss();
         } else {

@@ -92,7 +92,7 @@ import io.github.thiagojosetj.gym.data.local.entity.WorkoutTemplateEntity;
 public abstract class AppDatabase extends RoomDatabase {
 
     /** Current schema version. Bump together with a Migration and a migration test. */
-    public static final int VERSION = 7;
+    public static final int VERSION = 8;
 
     public static final String FILE_NAME = "gym.db";
 
@@ -331,9 +331,22 @@ public abstract class AppDatabase extends RoomDatabase {
         }
     };
 
+    public static final Migration MIGRATION_7_8 = new Migration(7, 8) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase db) {
+            db.execSQL("ALTER TABLE template_exercise ADD COLUMN technique_id TEXT"
+                    + " REFERENCES training_technique(id) ON UPDATE NO ACTION ON DELETE NO ACTION");
+            db.execSQL("CREATE INDEX IF NOT EXISTS index_template_exercise_technique_id"
+                    + " ON template_exercise(technique_id)");
+            db.execSQL("ALTER TABLE session_exercise ADD COLUMN exercise_technique_id TEXT");
+            db.execSQL("ALTER TABLE session_exercise ADD COLUMN exercise_technique_code TEXT");
+            db.execSQL("ALTER TABLE session_exercise ADD COLUMN exercise_technique_name TEXT");
+        }
+    };
+
     /** Both the installed app and every migration fixture must use this exact chain. */
     public static Migration[] migrations() {
-        return new Migration[] {MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7};
+        return new Migration[] {MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8};
     }
 
     /**

@@ -12,6 +12,14 @@
 
 ## Atualizado em
 
+21/12/2026 · `codex/pyramids` partiu do [PR #13](https://github.com/thiagojosetj/flowgym/pull/13).
+Versão 0.7.0 (7), banco v8. O treino aceita pirâmide crescente ou invertida
+por exercício (ADR-0049). A revisão tratou a edição de uma ficha com técnica
+inativa sem permitir novas atribuições dessa técnica. A migração preserva as
+fichas e os testes do editor rolam até o botão Aplicar.
+
+### Espaçamento
+
 21/12/2026 · `codex/interface-size` partiu do [PR #12](https://github.com/thiagojosetj/flowgym/pull/12).
 Os Ajustes ganharam espaçamento compacto, padrão ou ampliado. A revisão exigiu
 medir os efeitos reais do tema. O teste detectou a retirada do modo compacto
@@ -184,7 +192,7 @@ qualquer teste com dados reais, nunca depois. As duas coisas estão no `DEVICE_T
 
 - Abertura do release R8 com assinatura definitiva, restauração do backup, teclado,
   TalkBack e fonte ampliada em aparelho. Use o procedimento em [DEVICE_TESTING.md](DEVICE_TESTING.md).
-- Validar a migração até a v7 e os lembretes de rotina com o telefone bloqueado.
+- Validar a migração até a v8 e os lembretes de rotina com o telefone bloqueado.
 
 ## Decidido pelo dono em 29/11/2026
 

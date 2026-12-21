@@ -78,7 +78,7 @@ public abstract class TemplateDao {
             + " AND t.deleted_at IS NULL")
     public abstract WorkoutTemplateEntity findById(String id);
 
-    @Query("SELECT te.id, te.position, te.rest_seconds AS restSeconds, te.notes, te.side_mode AS sideMode,"
+    @Query("SELECT te.id, te.position, te.rest_seconds AS restSeconds, te.notes, te.technique_id AS techniqueId, te.side_mode AS sideMode,"
             + " te.group_id AS groupId,"
             + " e.id AS ex_id, e.name AS ex_name, e.tracking_type AS ex_trackingType,"
             + " e.load_basis AS ex_loadBasis, e.implement_count AS ex_implementCount, e.laterality AS ex_laterality,"
@@ -115,6 +115,12 @@ public abstract class TemplateDao {
     @Query("SELECT * FROM training_technique WHERE id = :techniqueId"
             + " AND " + TechniqueDao.VISIBLE_SQL)
     public abstract TrainingTechniqueEntity findVisibleTechnique(String techniqueId);
+
+    /** Resolves an already linked technique for a session snapshot, including inactive ones. */
+    @Nullable
+    @Query("SELECT * FROM training_technique WHERE id = :techniqueId AND"
+            + " (owner_user_id IS NULL OR owner_user_id = " + io.github.thiagojosetj.gym.data.local.entity.AppMetadataEntity.CURRENT_USER_ID_SQL + ")")
+    public abstract TrainingTechniqueEntity findLinkedTechnique(String techniqueId);
 
     /**
      * The exercises of a template as stored, in order. Lighter than {@link #findExercises} for the
