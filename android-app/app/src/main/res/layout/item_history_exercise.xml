@@ -5,9 +5,9 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:paddingHorizontal="@dimen/screen_margin"
-    android:paddingTop="@dimen/space_l"
-    android:paddingBottom="@dimen/space_xs">
+    android:paddingHorizontal="?attr/gym_screen_margin"
+    android:paddingTop="?attr/gym_space_l"
+    android:paddingBottom="?attr/gym_space_xs">
 
     <TextView
         android:id="@+id/name"

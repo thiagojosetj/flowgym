@@ -11,6 +11,8 @@ import androidx.appcompat.app.AppCompatDelegate;
  */
 public final class UiPreferences {
 
+    public enum InterfaceSize { COMPACT, STANDARD, LARGE }
+
     public enum ThemeMode {
         SYSTEM(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM),
         LIGHT(AppCompatDelegate.MODE_NIGHT_NO),
@@ -32,11 +34,25 @@ public final class UiPreferences {
     public static final String FILE_NAME = "ui_prefs";
     private static final String KEY_THEME = "theme_mode";
     private static final String KEY_REST_NOTIFICATION = "rest_completion_notification";
+    private static final String KEY_INTERFACE_SIZE = "interface_size";
 
     private final SharedPreferences preferences;
 
     public UiPreferences(SharedPreferences preferences) {
         this.preferences = preferences;
+    }
+
+    public InterfaceSize interfaceSize() {
+        String value = preferences.getString(KEY_INTERFACE_SIZE, InterfaceSize.STANDARD.name());
+        try {
+            return InterfaceSize.valueOf(value);
+        } catch (IllegalArgumentException e) {
+            return InterfaceSize.STANDARD;
+        }
+    }
+
+    public void setInterfaceSize(InterfaceSize size) {
+        preferences.edit().putString(KEY_INTERFACE_SIZE, size.name()).apply();
     }
 
     public ThemeMode themeMode() {

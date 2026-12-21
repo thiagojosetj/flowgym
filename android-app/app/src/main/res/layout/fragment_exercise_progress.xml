@@ -13,8 +13,8 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:clipToPadding="false"
-    android:paddingHorizontal="@dimen/screen_margin"
-    android:paddingVertical="@dimen/space_s">
+    android:paddingHorizontal="?attr/gym_screen_margin"
+    android:paddingVertical="?attr/gym_space_s">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -33,7 +33,7 @@
             android:id="@+id/span"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_xs"
+            android:layout_marginTop="?attr/gym_space_xs"
             android:textAppearance="?attr/textAppearanceBodyMedium"
             android:textColor="?attr/colorOnSurfaceVariant"
             tools:text="12 sessões · de 2 de jun. de 2026 a 28 de set. de 2026" />
@@ -42,7 +42,7 @@
             android:id="@+id/failed"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_l"
+            android:layout_marginTop="?attr/gym_space_l"
             android:text="@string/exercise_progress_failed"
             android:textAppearance="?attr/textAppearanceBodyLarge"
             android:textColor="?attr/colorError"
@@ -66,7 +66,7 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/space_s"
+                android:layout_marginBottom="?attr/gym_space_s"
                 android:text="@string/exercise_progress_records_scope"
                 android:textAppearance="?attr/textAppearanceBodySmall"
                 android:textColor="?attr/colorOnSurfaceVariant" />
@@ -81,7 +81,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:padding="@dimen/space_m" />
+                    android:padding="?attr/gym_space_m" />
             </com.google.android.material.card.MaterialCardView>
 
             <!--
@@ -116,7 +116,7 @@
                 android:id="@+id/more_loads"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_xs"
+                android:layout_marginTop="?attr/gym_space_xs"
                 android:textAppearance="?attr/textAppearanceBodySmall"
                 android:textColor="?attr/colorOnSurfaceVariant"
                 android:visibility="gone"
@@ -248,14 +248,14 @@
                 android:id="@+id/chart_card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_s"
+                android:layout_marginTop="?attr/gym_space_s"
                 app:cardBackgroundColor="?attr/colorSurfaceContainerLow">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:padding="@dimen/space_m">
+                    android:padding="?attr/gym_space_m">
 
                     <!-- With one series there is no legend, so the title says what is drawn. -->
                     <TextView
@@ -269,13 +269,13 @@
                         android:id="@+id/chart"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/space_s" />
+                        android:layout_marginTop="?attr/gym_space_s" />
 
                     <TextView
                         android:id="@+id/chart_reading"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/space_xs"
+                        android:layout_marginTop="?attr/gym_space_xs"
                         android:textAppearance="?attr/textAppearanceBodyMedium"
                         tools:text="21 de jul. de 2026 · 50 kg · recorde" />
 
@@ -283,7 +283,7 @@
                         android:id="@+id/chart_halo"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/space_xs"
+                        android:layout_marginTop="?attr/gym_space_xs"
                         android:text="@string/exercise_progress_chart_halo"
                         android:textAppearance="?attr/textAppearanceBodySmall"
                         android:textColor="?attr/colorOnSurfaceVariant"
@@ -297,7 +297,7 @@
                 android:id="@+id/chart_note"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_s"
+                android:layout_marginTop="?attr/gym_space_s"
                 android:textAppearance="?attr/textAppearanceBodyMedium"
                 android:textColor="?attr/colorOnSurfaceVariant"
                 android:visibility="gone"
@@ -315,7 +315,7 @@
                 android:id="@+id/showing"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/space_xs"
+                android:layout_marginBottom="?attr/gym_space_xs"
                 android:textAppearance="?attr/textAppearanceBodySmall"
                 android:textColor="?attr/colorOnSurfaceVariant"
                 android:visibility="gone"
@@ -335,7 +335,7 @@
             android:layout_height="wrap_content"
             android:gravity="center_horizontal"
             android:orientation="vertical"
-            android:padding="@dimen/space_xxl"
+            android:padding="?attr/gym_space_xxl"
             android:visibility="gone"
             tools:visibility="gone">
 
@@ -349,7 +349,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_m"
+                android:layout_marginTop="?attr/gym_space_m"
                 android:gravity="center"
                 android:text="@string/exercise_progress_empty_title"
                 android:textAppearance="?attr/textAppearanceTitleMedium" />
@@ -357,7 +357,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_xs"
+                android:layout_marginTop="?attr/gym_space_xs"
                 android:gravity="center"
                 android:text="@string/exercise_progress_empty_body"
                 android:textAppearance="?attr/textAppearanceBodyMedium"

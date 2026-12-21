@@ -8,7 +8,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:paddingTop="@dimen/space_m">
+    android:paddingTop="?attr/gym_space_m">
 
     <TextView
         android:id="@+id/rating_label"
@@ -21,7 +21,7 @@
         android:id="@+id/rating_group"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/space_s"
+        android:layout_marginTop="?attr/gym_space_s"
         app:selectionRequired="false"
         app:singleSelection="true"
         xmlns:app="http://schemas.android.com/apk/res-auto">
@@ -86,7 +86,7 @@
         android:id="@+id/rating_hint"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/space_xs"
+        android:layout_marginTop="?attr/gym_space_xs"
         android:text="@string/summary_rating_optional"
         android:textAppearance="?attr/textAppearanceBodySmall"
         android:textColor="?attr/colorOnSurfaceVariant" />

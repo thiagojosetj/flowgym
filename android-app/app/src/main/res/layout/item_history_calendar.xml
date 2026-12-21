@@ -10,7 +10,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:paddingBottom="@dimen/space_s">
+    android:paddingBottom="?attr/gym_space_s">
 
     <io.github.thiagojosetj.gym.ui.history.TrainingCalendarView
         android:id="@+id/calendar"
@@ -21,7 +21,7 @@
         android:id="@+id/filter_bar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/space_s"
+        android:layout_marginTop="?attr/gym_space_s"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:visibility="gone"
@@ -48,7 +48,7 @@
         android:id="@+id/empty_day"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/space_s"
+        android:layout_marginTop="?attr/gym_space_s"
         android:text="@string/history_empty_day"
         android:textAppearance="?attr/textAppearanceBodyMedium"
         android:textColor="?attr/colorOnSurfaceVariant"

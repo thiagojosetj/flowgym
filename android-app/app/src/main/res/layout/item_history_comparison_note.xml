@@ -4,7 +4,7 @@
     android:id="@+id/note"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:paddingVertical="@dimen/space_xs"
+    android:paddingVertical="?attr/gym_space_xs"
     android:textAppearance="?attr/textAppearanceBodyMedium"
     android:textColor="?attr/colorOnSurfaceVariant"
     tools:text="Só nesta sessão: Remada curvada" />

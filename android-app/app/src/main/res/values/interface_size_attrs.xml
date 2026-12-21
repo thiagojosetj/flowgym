@@ -1,0 +1,9 @@
+<resources>
+    <attr name="gym_space_xs" format="dimension" />
+    <attr name="gym_space_s" format="dimension" />
+    <attr name="gym_space_m" format="dimension" />
+    <attr name="gym_space_l" format="dimension" />
+    <attr name="gym_space_xl" format="dimension" />
+    <attr name="gym_space_xxl" format="dimension" />
+    <attr name="gym_screen_margin" format="dimension" />
+</resources>

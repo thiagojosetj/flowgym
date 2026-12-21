@@ -4,7 +4,7 @@
     style="?attr/materialCardViewOutlinedStyle"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginVertical="@dimen/space_xs"
+    android:layout_marginVertical="?attr/gym_space_xs"
     android:clickable="true"
     android:focusable="true">
 
@@ -13,9 +13,9 @@
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingVertical="@dimen/space_m"
-        android:paddingStart="@dimen/space_l"
-        android:paddingEnd="@dimen/space_xs">
+        android:paddingVertical="?attr/gym_space_m"
+        android:paddingStart="?attr/gym_space_l"
+        android:paddingEnd="?attr/gym_space_xs">
 
     <LinearLayout
         android:layout_width="0dp"
@@ -36,7 +36,7 @@
             android:id="@+id/date"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_xs"
+            android:layout_marginTop="?attr/gym_space_xs"
             android:textAppearance="?attr/textAppearanceBodyMedium"
             android:textColor="?attr/colorOnSurfaceVariant"
             tools:text="Ontem · 19:42" />
@@ -45,7 +45,7 @@
             android:id="@+id/duration"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_xs"
+            android:layout_marginTop="?attr/gym_space_xs"
             android:textAppearance="?attr/textAppearanceBodyMedium"
             android:textColor="?attr/colorOnSurfaceVariant"
             tools:text="58:12 · 52:40 efetivos" />
@@ -54,7 +54,7 @@
             android:id="@+id/summary"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_xs"
+            android:layout_marginTop="?attr/gym_space_xs"
             android:textAppearance="?attr/textAppearanceLabelMedium"
             android:textColor="?attr/colorPrimary"
             tools:text="5 exercícios · 17 séries" />

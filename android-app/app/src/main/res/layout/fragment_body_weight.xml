@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="match_parent"
-    android:padding="@dimen/screen_margin" android:clipToPadding="false">
+    android:padding="?attr/gym_screen_margin" android:clipToPadding="false">
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
         android:orientation="vertical">
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
             android:text="@string/body_weight_intro" android:textAppearance="?attr/textAppearanceBodyLarge" />
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/weight_field" android:layout_width="match_parent"
-            android:layout_height="wrap_content" android:layout_marginTop="@dimen/space_m">
+            android:layout_height="wrap_content" android:layout_marginTop="?attr/gym_space_m">
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/weight_input" android:layout_width="match_parent"
                 android:layout_height="wrap_content" android:inputType="numberDecimal"
@@ -21,9 +21,9 @@
         <TextView style="@style/Widget.Gym.SectionTitle" android:layout_width="wrap_content"
             android:layout_height="wrap_content" android:text="@string/body_weight_chart_title" />
         <com.google.android.material.card.MaterialCardView android:layout_width="match_parent"
-            android:layout_height="wrap_content" android:layout_marginTop="@dimen/space_s">
+            android:layout_height="wrap_content" android:layout_marginTop="?attr/gym_space_s">
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:orientation="vertical" android:padding="@dimen/space_m">
+                android:orientation="vertical" android:padding="?attr/gym_space_m">
                 <TextView android:id="@+id/weight_chart_note" android:layout_width="match_parent"
                     android:layout_height="wrap_content" android:text="@string/body_weight_chart_note" />
                 <io.github.thiagojosetj.gym.ui.progress.SessionChartView

@@ -10,7 +10,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:paddingVertical="@dimen/space_xs">
+    android:paddingVertical="?attr/gym_space_xs">
 
     <TextView
         android:id="@+id/muscle_name"

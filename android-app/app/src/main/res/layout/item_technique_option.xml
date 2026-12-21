@@ -16,7 +16,7 @@
     android:gravity="center_vertical"
     android:minHeight="@dimen/touch_target_min"
     android:orientation="horizontal"
-    android:paddingStart="@dimen/space_s"
+    android:paddingStart="?attr/gym_space_s"
     android:paddingEnd="0dp">
 
     <TextView

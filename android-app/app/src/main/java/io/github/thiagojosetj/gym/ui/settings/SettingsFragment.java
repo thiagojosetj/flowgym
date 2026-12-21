@@ -55,6 +55,7 @@ public class SettingsFragment extends Fragment {
                 () -> new SettingsViewModel(app.settings))).get(SettingsViewModel.class);
 
         setUpTheme(app.uiPreferences);
+        setUpInterfaceSize(app.uiPreferences);
         setUpWorkoutSettings();
         setUpRestNotification(app.uiPreferences);
         // The code as well as the name. Side-loading the same name twice is normal during
@@ -105,6 +106,23 @@ public class SettingsFragment extends Fragment {
         boolean blocked = preferences.restNotificationEnabled()
                 && !RestCompletionNotification.notificationsAllowed(requireContext());
         binding.restNotificationPermission.setVisibility(blocked ? View.VISIBLE : View.GONE);
+    }
+
+    private void setUpInterfaceSize(UiPreferences preferences) {
+        binding.sizeGroup.check(switch (preferences.interfaceSize()) {
+            case COMPACT -> R.id.size_compact;
+            case LARGE -> R.id.size_large;
+            default -> R.id.size_standard;
+        });
+        binding.sizeGroup.setOnCheckedChangeListener((group, checkedId) -> {
+            UiPreferences.InterfaceSize size = checkedId == R.id.size_compact
+                    ? UiPreferences.InterfaceSize.COMPACT : checkedId == R.id.size_large
+                    ? UiPreferences.InterfaceSize.LARGE : UiPreferences.InterfaceSize.STANDARD;
+            if (size != preferences.interfaceSize()) {
+                preferences.setInterfaceSize(size);
+                requireActivity().recreate();
+            }
+        });
     }
 
     private void setUpWorkoutSettings() {

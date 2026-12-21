@@ -60,6 +60,12 @@ public class MainActivity extends AppCompatActivity implements TabNavigator {
         // Required behaviour for targetSdk 35+: draw behind the system bars, then pad with insets.
         EdgeToEdge.enable(this);
         super.onCreate(savedInstanceState);
+        // AppCompat applies DayNight in super. Resolve spacing before inflating any views.
+        switch (((GymApplication) getApplication()).container().uiPreferences.interfaceSize()) {
+            case COMPACT -> getTheme().applyStyle(R.style.ThemeOverlay_Gym_Compact, true);
+            case LARGE -> getTheme().applyStyle(R.style.ThemeOverlay_Gym_Large, true);
+            default -> { }
+        }
         notificationPermissionAsked = savedInstanceState != null
                 && savedInstanceState.getBoolean(NOTIFICATION_PERMISSION_ASKED);
         binding = ActivityMainBinding.inflate(getLayoutInflater());

@@ -10,9 +10,9 @@
     android:baselineAligned="false"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:paddingStart="@dimen/space_m"
+    android:paddingStart="?attr/gym_space_m"
     android:paddingEnd="0dp"
-    android:paddingVertical="@dimen/space_xs">
+    android:paddingVertical="?attr/gym_space_xs">
 
     <TextView
         android:id="@+id/comparison_set_number"

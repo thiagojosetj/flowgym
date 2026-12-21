@@ -9,9 +9,9 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:paddingHorizontal="@dimen/space_l"
-        android:paddingTop="@dimen/space_s"
-        android:paddingBottom="@dimen/space_l">
+        android:paddingHorizontal="?attr/gym_space_l"
+        android:paddingTop="?attr/gym_space_s"
+        android:paddingBottom="?attr/gym_space_l">
 
         <TextView
             android:id="@+id/group_title"
@@ -25,7 +25,7 @@
             android:id="@+id/group_intro"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_xs"
+            android:layout_marginTop="?attr/gym_space_xs"
             android:textAppearance="?attr/textAppearanceBodyMedium"
             android:textColor="?attr/colorOnSurfaceVariant"
             tools:text="Supino reto entra no grupo. Marque pelo menos mais um exercício." />
@@ -35,7 +35,7 @@
             android:id="@+id/group_candidates"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_s"
+            android:layout_marginTop="?attr/gym_space_s"
             android:orientation="vertical" />
 
         <TextView
@@ -58,7 +58,7 @@
             android:id="@+id/group_technique_label"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_m"
+            android:layout_marginTop="?attr/gym_space_m"
             android:text="@string/editor_group_technique"
             android:textAppearance="?attr/textAppearanceLabelLarge"
             android:textColor="?attr/colorOnSurfaceVariant" />
@@ -89,7 +89,7 @@
                 android:id="@+id/button_group_technique_info"
                 android:layout_width="@dimen/touch_target_min"
                 android:layout_height="@dimen/touch_target_min"
-                android:layout_marginStart="@dimen/space_xs"
+                android:layout_marginStart="?attr/gym_space_xs"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="@string/editor_group_technique_explain"
                 android:src="@drawable/ic_info"
@@ -102,7 +102,7 @@
             android:id="@+id/group_rest_layout"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_m"
+            android:layout_marginTop="?attr/gym_space_m"
             android:hint="@string/editor_group_rest"
             app:helperText="@string/editor_group_rest_helper"
             app:helperTextEnabled="true">
@@ -121,7 +121,7 @@
             android:id="@+id/group_saved_note"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_s"
+            android:layout_marginTop="?attr/gym_space_s"
             android:text="@string/editor_group_saved_now"
             android:textAppearance="?attr/textAppearanceBodySmall"
             android:textColor="?attr/colorOnSurfaceVariant" />
@@ -130,7 +130,7 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_l"
+            android:layout_marginTop="?attr/gym_space_l"
             android:gravity="end"
             android:orientation="horizontal"
             tools:ignore="ButtonStyle">
@@ -140,7 +140,7 @@
                 style="?attr/borderlessButtonStyle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/space_s"
+                android:layout_marginEnd="?attr/gym_space_s"
                 android:text="@string/action_cancel" />
 
             <Button
