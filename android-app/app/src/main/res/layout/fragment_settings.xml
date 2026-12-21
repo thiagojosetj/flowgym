@@ -99,6 +99,22 @@
                 android:minHeight="@dimen/touch_target_min"
                 android:text="@string/settings_rest_vibration" />
 
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/switch_rest_notification"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="@dimen/touch_target_min"
+                android:text="@string/settings_rest_notification" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/rest_notification_permission"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="@dimen/touch_target_min"
+                android:text="@string/settings_rest_notification_permission"
+                android:visibility="gone" />
+
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

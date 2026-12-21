@@ -373,6 +373,25 @@ public class ActiveSessionRepositoryTest {
     }
 
     @Test
+    public void onlyTheMatchingExpiredRestCanBeClaimedAndOnlyOnce() throws Exception {
+        String sessionId = start(createTemplate("Push A", "Supino reto com barra"));
+        LoggedSet set = loadSession(sessionId).exercises().get(0).sets().get(0);
+        confirm(sessionId, set.id(), new SetValues(kg(40), 10, null, null, null));
+        Long end = loadSession(sessionId).header().restEndsAt();
+        clock.advanceSeconds(85);
+        adjustRest(sessionId, 30);
+        clock.advanceSeconds(40);
+        AtomicReference<Boolean> claimed = new AtomicReference<>();
+        app.activeSessions.restFinished(sessionId, set.id(), end, claimed::set, this::fail);
+        assertEquals(Boolean.FALSE, claimed.get());
+        Long revisedEnd = loadSession(sessionId).header().restEndsAt();
+        app.activeSessions.restFinished(sessionId, set.id(), revisedEnd, claimed::set, this::fail);
+        assertEquals(Boolean.TRUE, claimed.get());
+        app.activeSessions.restFinished(sessionId, set.id(), revisedEnd, claimed::set, this::fail);
+        assertEquals(Boolean.FALSE, claimed.get());
+    }
+
+    @Test
     public void aClockCorrectedBackwardsStillLetsTheWorkoutBeFinished() throws Exception {
         // Regression (review 2026-09-28): the device clock moving back past the start made finish()
         // throw, so the session stayed ACTIVE - and with one active session allowed, the user could

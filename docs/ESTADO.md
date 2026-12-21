@@ -12,6 +12,13 @@
 
 ## Atualizado em
 
+21/12/2026 · `codex/rest-alerts` partiu do [PR #9](https://github.com/thiagojosetj/flowgym/pull/9).
+O aviso de fim de descanso passou a ser opcional nos Ajustes. A notificação do
+treino usa conteúdo público genérico. Uma ação antiga não pode mais pausar um
+treino diferente. O ADR-0048 registra a escolha de validade e privacidade.
+
+### Conquistas
+
 21/12/2026 · `codex/achievements` partiu do [PR #8](https://github.com/thiagojosetj/flowgym/pull/8).
 Versão 0.6.0 (6), banco v7. As conquistas usam o catálogo local e guardam a
 origem do desbloqueio (ADR-0047). A revisão encontrou um resumo que omitia

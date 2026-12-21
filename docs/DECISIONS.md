@@ -692,3 +692,27 @@ revistos no catálogo. Eles não orientam a escolha da carga do treino.
 **Alternativas.** Derivar tudo ao abrir a tela revogaria conquistas após uma
 exclusão. Guardar apenas um total acumulado não preservaria a origem de cada
 nível e exigiria compensações ao apagar sessões.
+
+## ADR-0048 — Avisos de descanso privados e vinculados ao treino (21/12/2026)
+
+**Contexto.** Durante o treino pode haver pausa, extensão, cancelamento ou troca de
+série antes da execução de um aviso. O nome do treino pode conter texto pessoal.
+O serviço já controla o cronômetro e o som e a vibração são configuráveis.
+
+**Decisão.** Oferecer um aviso visual local e silencioso, inicialmente desligado,
+com canal próprio. Antes de avisar, conferir sessão, série e instante previstos
+na mesma transação que limpa o descanso. Descartar avisos com um minuto ou mais
+de atraso e pedir ao sistema que remova o aviso ao terminar o minuto. Usar uma
+versão pública genérica para as notificações. As ações imutáveis da notificação
+persistente carregam a sessão de origem.
+
+**Por quê.** Uma notificação entregue tarde pode induzir a pessoa a interromper
+outra série. Um canal independente permite silenciar esse tipo de aviso no Android.
+
+**Consequências.** O controle fica no aparelho. Uma permissão negada preserva
+o registro e os controles de som e vibração. A entrega real com economia de
+bateria e o comportamento da tela bloqueada precisam ser validados no telefone.
+
+**Alternativas.** Reutilizar o canal da notificação persistente confundiria dois
+controles diferentes. Agendar um segundo alarme manteria duas fontes de tempo e
+exigiria sincronizá-las a cada ajuste.

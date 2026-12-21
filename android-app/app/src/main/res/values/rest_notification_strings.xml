@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="pt-rBR">
+    <string name="settings_rest_notification">Notificar ao terminar o descanso</string>
+    <string name="settings_rest_notification_permission">Notificações bloqueadas. Permitir</string>
+    <string name="rest_completion_channel">Fim do descanso</string>
+    <string name="rest_completion_title">Descanso concluído</string>
+    <string name="rest_completion_public_title">Aviso do FlowGym</string>
+</resources>

@@ -555,16 +555,27 @@ public final class ActiveSessionRepository {
      */
     public void restFinished(String sessionId, String setLogId, Runnable onDone,
                              Consumer<Throwable> onError) {
+        restFinished(sessionId, setLogId, null, ignored -> onDone.run(), onError);
+    }
+
+    /** Claims exactly one expired rest. A concurrent skip, extension or completed session cannot alert. */
+    public void restFinished(String sessionId, String setLogId, @Nullable Long expectedEnd,
+                             Consumer<Boolean> onDone, Consumer<Throwable> onError) {
+        java.util.concurrent.atomic.AtomicBoolean claimed = new java.util.concurrent.atomic.AtomicBoolean();
         write(sessionId, (session, now) -> {
             if (!setLogId.equals(session.restSetLogId)) {
-                return; // another set is resting now
+                return;
+            }
+            if (expectedEnd != null && !expectedEnd.equals(session.restEndsAt)) {
+                return;
             }
             if (session.restRemainingMsWhenPaused != null
                     || RestTimer.remainingMs(session.restEndsAt, now) > 0) {
-                return; // frozen by a pause, or stretched with +30 s in the meantime
+                return;
             }
             clearRest(session);
-        }, onDone, onError);
+            claimed.set(true);
+        }, () -> onDone.accept(claimed.get()), onError);
     }
 
     // ------------------------------------------------------------------ internals

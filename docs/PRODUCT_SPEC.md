@@ -691,7 +691,10 @@ anterior, comportamento ao concluir série, conta (futuro).
 gramas (ADR-0008); a conversão `kg ↔ lb` acontece apenas na borda de entrada e exibição em todo o
 app (editor de treino, folha de séries, treino em andamento, resumo, detalhe da sessão, progresso
 por exercício e aba Progresso). As preferências da conta ficam em `user_setting` e vão sincronizar;
-o tema fica só no aparelho.
+o tema e a opção de notificação de fim de descanso ficam só no aparelho.
+O aviso é silencioso e vem desligado. A notificação em andamento usa uma
+versão pública sem nome de treino e as ações valem somente para a sessão
+que as criou. Som e vibração continuam com seus próprios controles.
 
 ## 17. Acessibilidade (desde o início)
 

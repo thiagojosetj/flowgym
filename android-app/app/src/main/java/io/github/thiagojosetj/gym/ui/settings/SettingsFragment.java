@@ -23,6 +23,8 @@ import io.github.thiagojosetj.gym.databinding.FragmentSettingsBinding;
 import io.github.thiagojosetj.gym.domain.model.WeightUnit;
 import io.github.thiagojosetj.gym.domain.settings.AppSettings;
 import io.github.thiagojosetj.gym.domain.template.TemplateRules;
+import io.github.thiagojosetj.gym.service.RestCompletionNotification;
+import io.github.thiagojosetj.gym.ui.MainActivity;
 import io.github.thiagojosetj.gym.ui.common.NumberInput;
 import io.github.thiagojosetj.gym.ui.common.ViewModelFactories;
 
@@ -54,6 +56,7 @@ public class SettingsFragment extends Fragment {
 
         setUpTheme(app.uiPreferences);
         setUpWorkoutSettings();
+        setUpRestNotification(app.uiPreferences);
         // The code as well as the name. Side-loading the same name twice is normal during
         // development, and the code is the only part the phone itself compares when installing.
         binding.version.setText(getString(R.string.settings_version, BuildConfig.VERSION_NAME,
@@ -72,6 +75,36 @@ public class SettingsFragment extends Fragment {
                 preferences.setThemeMode(mode); // recreates the activity with the new theme
             }
         });
+    }
+
+    private void setUpRestNotification(UiPreferences preferences) {
+        binding.switchRestNotification.setChecked(preferences.restNotificationEnabled());
+        binding.switchRestNotification.setOnCheckedChangeListener((button, enabled) -> {
+            preferences.setRestNotificationEnabled(enabled);
+            if (enabled) {
+                ((MainActivity) requireActivity()).requestRestNotifications();
+            } else {
+                RestCompletionNotification.cancel(requireContext());
+            }
+            updateRestNotificationStatus(preferences);
+        });
+        binding.restNotificationPermission.setOnClickListener(v ->
+                ((MainActivity) requireActivity()).requestRestNotifications());
+        updateRestNotificationStatus(preferences);
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        if (binding != null) {
+            updateRestNotificationStatus(ViewModelFactories.container(this).uiPreferences);
+        }
+    }
+
+    private void updateRestNotificationStatus(UiPreferences preferences) {
+        boolean blocked = preferences.restNotificationEnabled()
+                && !RestCompletionNotification.notificationsAllowed(requireContext());
+        binding.restNotificationPermission.setVisibility(blocked ? View.VISIBLE : View.GONE);
     }
 
     private void setUpWorkoutSettings() {
