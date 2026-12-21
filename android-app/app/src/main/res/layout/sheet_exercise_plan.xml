@@ -9,9 +9,9 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:paddingHorizontal="@dimen/space_l"
-        android:paddingTop="@dimen/space_s"
-        android:paddingBottom="@dimen/space_l">
+        android:paddingHorizontal="?attr/gym_space_l"
+        android:paddingTop="?attr/gym_space_s"
+        android:paddingBottom="?attr/gym_space_l">
 
         <TextView
             android:id="@+id/title"
@@ -25,7 +25,7 @@
             android:id="@+id/load_hint"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_xs"
+            android:layout_marginTop="?attr/gym_space_xs"
             android:textAppearance="?attr/textAppearanceBodySmall"
             android:textColor="?attr/colorOnSurfaceVariant"
             tools:text="Carga de cada halter" />
@@ -33,7 +33,7 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_m"
+            android:layout_marginTop="?attr/gym_space_m"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
@@ -76,7 +76,7 @@
             style="@style/Widget.Material3.Button.OutlinedButton.Icon"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_s"
+            android:layout_marginTop="?attr/gym_space_s"
             android:text="@string/plan_sheet_add_set"
             app:icon="@drawable/ic_add" />
 
@@ -84,7 +84,7 @@
             android:id="@+id/bodyweight_toggle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_m"
+            android:layout_marginTop="?attr/gym_space_m"
             android:visibility="gone"
             app:checkedButton="@id/button_added"
             app:selectionRequired="true"
@@ -112,7 +112,7 @@
             android:id="@+id/bodyweight_hint"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_xs"
+            android:layout_marginTop="?attr/gym_space_xs"
             android:text="@string/plan_sheet_bodyweight_helper"
             android:textAppearance="?attr/textAppearanceBodySmall"
             android:textColor="?attr/colorOnSurfaceVariant"
@@ -123,7 +123,7 @@
             android:id="@+id/rest_layout"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_m"
+            android:layout_marginTop="?attr/gym_space_m"
             android:hint="@string/plan_sheet_rest"
             app:helperText="@string/plan_sheet_rest_helper"
             app:helperTextEnabled="true">
@@ -141,13 +141,13 @@
             android:id="@+id/rest_chips"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_xs" />
+            android:layout_marginTop="?attr/gym_space_xs" />
 
         <TextView
             android:id="@+id/side_label"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_m"
+            android:layout_marginTop="?attr/gym_space_m"
             android:text="@string/plan_sheet_side_mode"
             android:textAppearance="?attr/textAppearanceLabelLarge"
             android:visibility="gone" />
@@ -156,7 +156,7 @@
             android:id="@+id/side_toggle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_xs"
+            android:layout_marginTop="?attr/gym_space_xs"
             android:visibility="gone"
             app:checkedButton="@id/button_side_combined"
             app:selectionRequired="true"
@@ -183,7 +183,7 @@
             android:id="@+id/notes_layout"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_m"
+            android:layout_marginTop="?attr/gym_space_m"
             android:hint="@string/plan_sheet_notes"
             app:helperText="@string/plan_sheet_notes_helper"
             app:helperTextEnabled="true">
@@ -201,7 +201,7 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_l"
+            android:layout_marginTop="?attr/gym_space_l"
             android:gravity="end"
             android:orientation="horizontal"
             tools:ignore="ButtonStyle">
@@ -211,7 +211,7 @@
                 style="?attr/borderlessButtonStyle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/space_s"
+                android:layout_marginEnd="?attr/gym_space_s"
                 android:text="@string/action_cancel" />
 
             <Button

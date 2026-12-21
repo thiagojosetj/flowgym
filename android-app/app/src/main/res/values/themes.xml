@@ -6,6 +6,13 @@
         (AppCompatDelegate.setDefaultNightMode).
     -->
     <style name="Theme.Gym" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="gym_space_xs">@dimen/space_xs</item>
+        <item name="gym_space_s">@dimen/space_s</item>
+        <item name="gym_space_m">@dimen/space_m</item>
+        <item name="gym_space_l">@dimen/space_l</item>
+        <item name="gym_space_xl">@dimen/space_xl</item>
+        <item name="gym_space_xxl">@dimen/space_xxl</item>
+        <item name="gym_screen_margin">@dimen/screen_margin</item>
         <item name="colorPrimary">@color/md_primary</item>
         <item name="colorOnPrimary">@color/md_on_primary</item>
         <item name="colorPrimaryContainer">@color/md_primary_container</item>

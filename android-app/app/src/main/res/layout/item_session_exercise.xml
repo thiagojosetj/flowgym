@@ -12,9 +12,9 @@
     android:gravity="center_vertical"
     android:minHeight="@dimen/touch_target_min"
     android:orientation="horizontal"
-    android:paddingStart="@dimen/screen_margin"
-    android:paddingEnd="@dimen/space_xs"
-    android:paddingTop="@dimen/space_m">
+    android:paddingStart="?attr/gym_screen_margin"
+    android:paddingEnd="?attr/gym_space_xs"
+    android:paddingTop="?attr/gym_space_m">
 
     <LinearLayout
         android:layout_width="0dp"
@@ -51,7 +51,7 @@
             android:id="@+id/permanent_notes"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_xs"
+            android:layout_marginTop="?attr/gym_space_xs"
             android:textAppearance="?attr/textAppearanceBodySmall"
             android:textColor="?attr/colorOnSurfaceVariant"
             android:visibility="gone"

@@ -10,9 +10,9 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:paddingHorizontal="@dimen/screen_margin"
-    android:paddingTop="@dimen/space_l"
-    android:paddingBottom="@dimen/space_xs">
+    android:paddingHorizontal="?attr/gym_screen_margin"
+    android:paddingTop="?attr/gym_space_l"
+    android:paddingBottom="?attr/gym_space_xs">
 
     <TextView
         android:id="@+id/name"
@@ -26,7 +26,7 @@
         android:id="@+id/date_time"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/space_xs"
+        android:layout_marginTop="?attr/gym_space_xs"
         android:textAppearance="?attr/textAppearanceBodyLarge"
         android:textColor="?attr/colorOnSurfaceVariant"
         tools:text="28 de set. de 2026 · 19:42" />
@@ -36,13 +36,13 @@
         style="?attr/materialCardViewFilledStyle"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/space_l">
+        android:layout_marginTop="?attr/gym_space_l">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="@dimen/space_l">
+            android:padding="?attr/gym_space_l">
 
             <TextView
                 android:id="@+id/duration"
@@ -55,7 +55,7 @@
                 android:id="@+id/sets"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_xs"
+                android:layout_marginTop="?attr/gym_space_xs"
                 android:textAppearance="?attr/textAppearanceBodyLarge"
                 tools:text="Séries feitas: 17 · repetições: 165" />
 
@@ -63,7 +63,7 @@
                 android:id="@+id/volume"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_xs"
+                android:layout_marginTop="?attr/gym_space_xs"
                 android:textAppearance="?attr/textAppearanceBodyLarge"
                 tools:text="Volume: 4200 kg" />
 
@@ -71,7 +71,7 @@
                 android:id="@+id/outside_volume"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_xs"
+                android:layout_marginTop="?attr/gym_space_xs"
                 android:textAppearance="?attr/textAppearanceBodyMedium"
                 android:textColor="?attr/colorOnSurfaceVariant"
                 android:visibility="gone"
@@ -82,7 +82,7 @@
                 android:id="@+id/time_under_tension"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_xs"
+                android:layout_marginTop="?attr/gym_space_xs"
                 android:textAppearance="?attr/textAppearanceBodyLarge"
                 android:visibility="gone"
                 tools:text="Tempo sob tensão: 1:30"
@@ -109,7 +109,7 @@
                 style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_m"
+                android:layout_marginTop="?attr/gym_space_m"
                 android:hint="@string/history_note_label"
                 app:placeholderText="@string/history_note_hint">
 
@@ -131,13 +131,13 @@
         style="?attr/materialCardViewOutlinedStyle"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/space_l">
+        android:layout_marginTop="?attr/gym_space_l">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="@dimen/space_l">
+            android:padding="?attr/gym_space_l">
 
             <TextView
                 android:layout_width="match_parent"
@@ -150,7 +150,7 @@
                 android:id="@+id/comparison_none"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_xs"
+                android:layout_marginTop="?attr/gym_space_xs"
                 android:textAppearance="?attr/textAppearanceBodyMedium"
                 android:textColor="?attr/colorOnSurfaceVariant"
                 android:visibility="gone" />
@@ -167,7 +167,7 @@
                     android:id="@+id/comparison_subtitle"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/space_xs"
+                    android:layout_marginTop="?attr/gym_space_xs"
                     android:textAppearance="?attr/textAppearanceBodySmall"
                     android:textColor="?attr/colorOnSurfaceVariant"
                     tools:text="Anterior: 21 de set. de 2026" />
@@ -176,7 +176,7 @@
                     android:id="@+id/comparison_volume"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/space_s"
+                    android:layout_marginTop="?attr/gym_space_s"
                     android:textAppearance="?attr/textAppearanceBodyMedium"
                     tools:text="Volume: 4200 kg (↑ 200 kg · 5,0%)" />
 
@@ -184,7 +184,7 @@
                     android:id="@+id/comparison_sets"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/space_xs"
+                    android:layout_marginTop="?attr/gym_space_xs"
                     android:textAppearance="?attr/textAppearanceBodyMedium"
                     tools:text="Séries: 17 (= igual)" />
 
@@ -192,7 +192,7 @@
                     android:id="@+id/comparison_reps"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/space_xs"
+                    android:layout_marginTop="?attr/gym_space_xs"
                     android:textAppearance="?attr/textAppearanceBodyMedium"
                     tools:text="Repetições: 165 (↓ 5 · 2,9%)" />
 
@@ -200,7 +200,7 @@
                     android:id="@+id/comparison_time"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/space_xs"
+                    android:layout_marginTop="?attr/gym_space_xs"
                     android:textAppearance="?attr/textAppearanceBodyMedium"
                     tools:text="Tempo efetivo: 52:40 (↑ 3:20 · 6,8%)" />
             </LinearLayout>

@@ -12,6 +12,13 @@
 
 ## Atualizado em
 
+21/12/2026 · `codex/interface-size` partiu do [PR #12](https://github.com/thiagojosetj/flowgym/pull/12).
+Os Ajustes ganharam espaçamento compacto, padrão ou ampliado. A revisão exigiu
+medir os efeitos reais do tema. O teste detectou a retirada do modo compacto
+e verificou a altura dos seletores. A preferência é local.
+
+### Isolamento de testes
+
 21/12/2026 · `codex/test-isolation` partiu do [PR #11](https://github.com/thiagojosetj/flowgym/pull/11).
 Os testes que criam banco próprio passaram a usar uma aplicação neutra. No
 ambiente com interface, o encerramento de teste desliga a observação de rotina

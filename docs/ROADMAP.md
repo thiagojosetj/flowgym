@@ -537,6 +537,13 @@ Link, código, deep link e QR; importação como cópia; revogação.
 ### Fase 11 — Bioimpedância ⬜
 Métricas flexíveis sobre o modelo de medições da Fase 5.
 
+### Ajustes e acessibilidade
+- ✅ A preferência local de espaçamento altera margens e intervalos dos layouts.
+  O teste seleciona cada modo e mede a margem do conteúdo de Ajustes após recriar
+  a tela (12, 16 e 20 dp). Confere também alvos de pelo menos 48 dp nos seletores.
+- ⬜ Conferir a combinação de fonte grande e espaçamento ampliado no treino ativo
+  em tela estreita e com o teclado aberto.
+
 ## Pendências conhecidas (precisam de aparelho/emulador para validar)
 
 - **Ordem do histórico depende do relógio do aparelho, e fica assim de propósito.** `started_at` é

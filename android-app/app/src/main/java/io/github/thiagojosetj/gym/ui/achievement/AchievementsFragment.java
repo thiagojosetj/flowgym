@@ -48,6 +48,12 @@ public class AchievementsFragment extends Fragment {
 
     private int dp(int value) { return Math.round(value * getResources().getDisplayMetrics().density); }
 
+    private int spacing(int attr, int fallbackDp) {
+        android.util.TypedValue value = new android.util.TypedValue();
+        if (!requireContext().getTheme().resolveAttribute(attr, value, true)) return dp(fallbackDp);
+        return android.util.TypedValue.complexToDimensionPixelSize(value.data, getResources().getDisplayMetrics());
+    }
+
     private void render() {
         if (binding == null || cards == null || unit == null) return;
         LinearLayout list = binding.achievementList;
@@ -57,14 +63,16 @@ public class AchievementsFragment extends Fragment {
             empty.setText(R.string.achievement_empty);
             list.addView(empty);
         }
+        int margin = spacing(R.attr.gym_space_m, 12);
+        int padding = spacing(R.attr.gym_space_l, 16);
         for (AchievementRepository.Card card : cards) {
             MaterialCardView surface = new MaterialCardView(requireContext());
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
-            params.bottomMargin = dp(12);
+            params.bottomMargin = margin;
             list.addView(surface, params);
             LinearLayout body = new LinearLayout(requireContext());
             body.setOrientation(LinearLayout.VERTICAL);
-            body.setPadding(dp(16), dp(16), dp(16), dp(16));
+            body.setPadding(padding, padding, padding, padding);
             surface.addView(body);
             LinearLayout heading = new LinearLayout(requireContext());
             heading.setGravity(android.view.Gravity.CENTER_VERTICAL);
@@ -76,7 +84,7 @@ public class AchievementsFragment extends Fragment {
             TextView title = label(card.name());
             title.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_TitleLarge);
             title.setAccessibilityHeading(true);
-            title.setPadding(dp(12), 0, 0, 0);
+            title.setPadding(margin, 0, 0, 0);
             heading.addView(title);
             body.addView(label(card.description()));
             boolean grams = "VOLUME_G".equals(card.type()) || "MAX_LOAD_G".equals(card.type());
@@ -99,7 +107,7 @@ public class AchievementsFragment extends Fragment {
     private TextView label(String text) {
         TextView label = new TextView(requireContext());
         label.setText(text);
-        label.setPadding(0, dp(5), 0, 0);
+        label.setPadding(0, spacing(R.attr.gym_space_xs, 4), 0, 0);
         return label;
     }
 

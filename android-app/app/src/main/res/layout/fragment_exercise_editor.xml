@@ -19,8 +19,8 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="@dimen/screen_margin"
-                android:paddingBottom="@dimen/space_xxl"
+                android:padding="?attr/gym_screen_margin"
+                android:paddingBottom="?attr/gym_space_xxl"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent"
@@ -48,7 +48,7 @@
                     android:id="@+id/aliases_layout"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/space_s"
+                    android:layout_marginTop="?attr/gym_space_s"
                     android:hint="@string/exercise_editor_aliases_hint"
                     app:helperText="@string/exercise_editor_aliases_helper"
                     app:helperTextEnabled="true">
@@ -72,14 +72,14 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/space_s"
+                    android:layout_marginTop="?attr/gym_space_s"
                     android:text="@string/exercise_editor_primary_muscles"
                     android:textAppearance="?attr/textAppearanceLabelLarge" />
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/space_xs"
+                    android:layout_marginTop="?attr/gym_space_xs"
                     android:text="@string/exercise_editor_primary_helper"
                     android:textAppearance="?attr/textAppearanceBodySmall"
                     android:textColor="?attr/colorOnSurfaceVariant" />
@@ -88,7 +88,7 @@
                     android:id="@+id/primary_muscles_summary"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/space_xs"
+                    android:layout_marginTop="?attr/gym_space_xs"
                     android:text="@string/exercise_editor_none_selected"
                     android:textAppearance="?attr/textAppearanceBodyMedium" />
 
@@ -96,7 +96,7 @@
                     android:id="@+id/primary_muscles_error"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/space_xs"
+                    android:layout_marginTop="?attr/gym_space_xs"
                     android:textAppearance="?attr/textAppearanceBodySmall"
                     android:textColor="?attr/colorError"
                     android:visibility="gone"
@@ -108,14 +108,14 @@
                     style="?attr/materialButtonOutlinedStyle"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/space_s"
+                    android:layout_marginTop="?attr/gym_space_s"
                     android:minHeight="@dimen/touch_target_min"
                     android:text="@string/exercise_editor_pick_primary" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/space_m"
+                    android:layout_marginTop="?attr/gym_space_m"
                     android:text="@string/exercise_editor_secondary_muscles"
                     android:textAppearance="?attr/textAppearanceLabelLarge" />
 
@@ -123,7 +123,7 @@
                     android:id="@+id/secondary_muscles_summary"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/space_xs"
+                    android:layout_marginTop="?attr/gym_space_xs"
                     android:text="@string/exercise_editor_none_selected"
                     android:textAppearance="?attr/textAppearanceBodyMedium" />
 
@@ -131,7 +131,7 @@
                     android:id="@+id/secondary_muscles_error"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/space_xs"
+                    android:layout_marginTop="?attr/gym_space_xs"
                     android:textAppearance="?attr/textAppearanceBodySmall"
                     android:textColor="?attr/colorError"
                     android:visibility="gone" />
@@ -141,7 +141,7 @@
                     style="?attr/materialButtonOutlinedStyle"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/space_s"
+                    android:layout_marginTop="?attr/gym_space_s"
                     android:minHeight="@dimen/touch_target_min"
                     android:text="@string/exercise_editor_pick_secondary" />
 
@@ -156,7 +156,7 @@
                     android:id="@+id/equipment_summary"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/space_xs"
+                    android:layout_marginTop="?attr/gym_space_xs"
                     android:text="@string/exercise_editor_none_selected"
                     android:textAppearance="?attr/textAppearanceBodyMedium" />
 
@@ -164,7 +164,7 @@
                     android:id="@+id/equipment_error"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/space_xs"
+                    android:layout_marginTop="?attr/gym_space_xs"
                     android:textAppearance="?attr/textAppearanceBodySmall"
                     android:textColor="?attr/colorError"
                     android:visibility="gone" />
@@ -174,7 +174,7 @@
                     style="?attr/materialButtonOutlinedStyle"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/space_s"
+                    android:layout_marginTop="?attr/gym_space_s"
                     android:minHeight="@dimen/touch_target_min"
                     android:text="@string/exercise_editor_pick_equipment" />
 
@@ -188,7 +188,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/space_s"
+                    android:layout_marginTop="?attr/gym_space_s"
                     android:text="@string/exercise_editor_tracking_label"
                     android:textAppearance="?attr/textAppearanceLabelLarge" />
 
@@ -196,7 +196,7 @@
                     android:id="@+id/tracking_group"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/space_xs">
+                    android:layout_marginTop="?attr/gym_space_xs">
 
                     <com.google.android.material.radiobutton.MaterialRadioButton
                         android:id="@+id/tracking_weight_reps"
@@ -238,7 +238,7 @@
                     android:id="@+id/load_basis_section"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/space_m"
+                    android:layout_marginTop="?attr/gym_space_m"
                     android:orientation="vertical">
 
                     <TextView
@@ -251,7 +251,7 @@
                         android:id="@+id/load_basis_group"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/space_xs">
+                        android:layout_marginTop="?attr/gym_space_xs">
 
                         <com.google.android.material.radiobutton.MaterialRadioButton
                             android:id="@+id/load_basis_total"
@@ -272,7 +272,7 @@
                         android:id="@+id/implement_count_section"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/space_s"
+                        android:layout_marginTop="?attr/gym_space_s"
                         android:orientation="vertical"
                         android:visibility="gone"
                         tools:visibility="visible">
@@ -286,7 +286,7 @@
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="@dimen/space_xs"
+                            android:layout_marginTop="?attr/gym_space_xs"
                             android:text="@string/exercise_editor_implement_helper"
                             android:textAppearance="?attr/textAppearanceBodySmall"
                             android:textColor="?attr/colorOnSurfaceVariant" />
@@ -295,7 +295,7 @@
                             android:id="@+id/implement_count_group"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="@dimen/space_xs">
+                            android:layout_marginTop="?attr/gym_space_xs">
 
                             <com.google.android.material.radiobutton.MaterialRadioButton
                                 android:id="@+id/implement_count_two"
@@ -317,7 +317,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/space_m"
+                    android:layout_marginTop="?attr/gym_space_m"
                     android:text="@string/exercise_editor_laterality_label"
                     android:textAppearance="?attr/textAppearanceLabelLarge" />
 
@@ -325,7 +325,7 @@
                     android:id="@+id/laterality_group"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/space_xs">
+                    android:layout_marginTop="?attr/gym_space_xs">
 
                     <com.google.android.material.radiobutton.MaterialRadioButton
                         android:id="@+id/laterality_bilateral"
@@ -353,7 +353,7 @@
                     android:id="@+id/description_layout"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/space_s"
+                    android:layout_marginTop="?attr/gym_space_s"
                     android:hint="@string/exercise_editor_description_hint">
 
                     <com.google.android.material.textfield.TextInputEditText
@@ -369,7 +369,7 @@
                     android:id="@+id/instructions_layout"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/space_s"
+                    android:layout_marginTop="?attr/gym_space_s"
                     android:hint="@string/exercise_editor_instructions_hint"
                     app:helperText="@string/exercise_editor_instructions_helper"
                     app:helperTextEnabled="true">
@@ -387,7 +387,7 @@
                     android:id="@+id/tips_layout"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/space_s"
+                    android:layout_marginTop="?attr/gym_space_s"
                     android:hint="@string/exercise_editor_tips_hint">
 
                     <com.google.android.material.textfield.TextInputEditText
@@ -403,7 +403,7 @@
                     android:id="@+id/mistakes_layout"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/space_s"
+                    android:layout_marginTop="?attr/gym_space_s"
                     android:hint="@string/exercise_editor_mistakes_hint">
 
                     <com.google.android.material.textfield.TextInputEditText
@@ -419,7 +419,7 @@
                     android:id="@+id/notes_layout"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/space_s"
+                    android:layout_marginTop="?attr/gym_space_s"
                     android:hint="@string/exercise_editor_notes_hint">
 
                     <com.google.android.material.textfield.TextInputEditText
@@ -447,7 +447,7 @@
         android:layout_height="wrap_content"
         android:layout_gravity="center"
         android:gravity="center"
-        android:padding="@dimen/space_xxl"
+        android:padding="?attr/gym_space_xxl"
         android:text="@string/exercise_editor_error_load"
         android:visibility="gone" />
 </FrameLayout>

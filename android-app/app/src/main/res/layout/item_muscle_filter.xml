@@ -11,8 +11,8 @@
     android:focusable="true"
     android:gravity="center_horizontal"
     android:orientation="vertical"
-    android:paddingHorizontal="@dimen/space_xs"
-    android:paddingVertical="@dimen/space_s">
+    android:paddingHorizontal="?attr/gym_space_xs"
+    android:paddingVertical="?attr/gym_space_s">
 
     <io.github.thiagojosetj.gym.ui.common.MuscleMapView
         android:id="@+id/muscle_map"
@@ -23,7 +23,7 @@
         android:id="@+id/muscle_name"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/space_xs"
+        android:layout_marginTop="?attr/gym_space_xs"
         android:gravity="center"
         android:textAppearance="?attr/textAppearanceLabelSmall"
         tools:text="Peitoral superior" />

@@ -14,7 +14,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="@dimen/screen_margin"
+            android:padding="?attr/gym_screen_margin"
             android:visibility="invisible"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
@@ -34,7 +34,7 @@
                 android:id="@+id/custom_badge"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_xs"
+                android:layout_marginTop="?attr/gym_space_xs"
                 android:text="@string/detail_custom_badge"
                 android:textAppearance="?attr/textAppearanceLabelMedium"
                 android:textColor="?attr/colorTertiary"
@@ -44,7 +44,7 @@
                 android:id="@+id/description"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_s"
+                android:layout_marginTop="?attr/gym_space_s"
                 android:textAppearance="?attr/textAppearanceBodyLarge"
                 android:textColor="?attr/colorOnSurfaceVariant"
                 tools:text="Empurrar clássico para o peitoral, deitado em banco plano." />
@@ -59,7 +59,7 @@
                 style="?attr/materialButtonOutlinedStyle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_l"
+                android:layout_marginTop="?attr/gym_space_l"
                 android:minHeight="@dimen/touch_target_min"
                 android:text="@string/exercise_progress_open"
                 app:icon="@drawable/ic_progress" />
@@ -69,14 +69,14 @@
                 style="?attr/materialCardViewFilledStyle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_l"
+                android:layout_marginTop="?attr/gym_space_l"
                 app:cardBackgroundColor="?attr/colorPrimaryContainer">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:padding="@dimen/space_l">
+                    android:padding="?attr/gym_space_l">
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -89,7 +89,7 @@
                         android:id="@+id/primary_muscles"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/space_xs"
+                        android:layout_marginTop="?attr/gym_space_xs"
                         android:textAppearance="?attr/textAppearanceTitleMedium"
                         android:textColor="?attr/colorOnPrimaryContainer"
                         tools:text="Peito · Peitoral médio (porção esternal)" />
@@ -101,7 +101,7 @@
                 android:id="@+id/secondary_title"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_l"
+                android:layout_marginTop="?attr/gym_space_l"
                 android:text="@string/detail_secondary_muscles"
                 android:textAppearance="?attr/textAppearanceLabelLarge" />
 
@@ -109,13 +109,13 @@
                 android:id="@+id/secondary_chips"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_xs" />
+                android:layout_marginTop="?attr/gym_space_xs" />
 
             <TextView
                 android:id="@+id/equipment_title"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_l"
+                android:layout_marginTop="?attr/gym_space_l"
                 android:text="@string/detail_equipment"
                 android:textAppearance="?attr/textAppearanceLabelLarge" />
 
@@ -123,7 +123,7 @@
                 android:id="@+id/equipment"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_xs"
+                android:layout_marginTop="?attr/gym_space_xs"
                 android:textAppearance="?attr/textAppearanceBodyLarge"
                 tools:text="Barra · Banco" />
 
@@ -132,13 +132,13 @@
                 style="?attr/materialCardViewOutlinedStyle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_l">
+                android:layout_marginTop="?attr/gym_space_l">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:padding="@dimen/space_l">
+                    android:padding="?attr/gym_space_l">
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -151,7 +151,7 @@
                         android:id="@+id/logging"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/space_xs"
+                        android:layout_marginTop="?attr/gym_space_xs"
                         android:textAppearance="?attr/textAppearanceBodyMedium"
                         tools:text="@string/detail_logging_total" />
                 </LinearLayout>
@@ -215,7 +215,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:gravity="center"
-            android:padding="@dimen/space_xxl"
+            android:padding="?attr/gym_space_xxl"
             android:text="@string/detail_not_found"
             android:visibility="gone"
             app:layout_constraintEnd_toEndOf="parent"

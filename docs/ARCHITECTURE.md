@@ -290,6 +290,11 @@ compacto; textos em `sp`; estados com ícone + texto, nunca só cor; ordem de fo
 
 ## 14. Tema e design system
 
+A preferência local de espaçamento aplica atributos do tema em `MainActivity`
+depois de configurar o modo claro ou escuro e antes de inflar o conteúdo.
+Os layouts consultam `gym_screen_margin` e `gym_space_*`. A preferência
+preserva densidade, tamanho de fonte do sistema e dimensões de toque.
+
 Material 3 (Material Components for Android) com paleta própria (verde-petróleo + âmbar para
 recordes/conquistas), temas claro e escuro, e escolha "seguir o sistema".
 

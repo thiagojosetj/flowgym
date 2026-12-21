@@ -4,14 +4,14 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:paddingHorizontal="@dimen/screen_margin"
-    android:paddingTop="@dimen/space_s">
+    android:paddingHorizontal="?attr/gym_screen_margin"
+    android:paddingTop="?attr/gym_space_s">
 
     <TextView
         android:id="@+id/empty_hint"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="@dimen/space_m"
+        android:layout_marginBottom="?attr/gym_space_m"
         android:text="@string/editor_empty_exercises"
         android:textAppearance="?attr/textAppearanceBodyMedium"
         android:textColor="?attr/colorOnSurfaceVariant" />

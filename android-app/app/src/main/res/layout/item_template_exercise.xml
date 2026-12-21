@@ -5,8 +5,8 @@
     style="?attr/materialCardViewOutlinedStyle"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginHorizontal="@dimen/screen_margin"
-    android:layout_marginVertical="@dimen/space_xs"
+    android:layout_marginHorizontal="?attr/gym_screen_margin"
+    android:layout_marginVertical="?attr/gym_space_xs"
     android:clickable="true"
     android:focusable="true">
 
@@ -31,7 +31,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:orientation="vertical"
-            android:paddingVertical="@dimen/space_m">
+            android:paddingVertical="?attr/gym_space_m">
 
             <TextView
                 android:id="@+id/name"
@@ -52,7 +52,7 @@
                 android:id="@+id/plan"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_xs"
+                android:layout_marginTop="?attr/gym_space_xs"
                 android:textAppearance="?attr/textAppearanceBodyMedium"
                 android:textColor="?attr/colorPrimary"
                 tools:text="3 séries × 12 reps · 12 kg por halter" />
@@ -79,7 +79,7 @@
                 android:id="@+id/notes"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_xs"
+                android:layout_marginTop="?attr/gym_space_xs"
                 android:textAppearance="?attr/textAppearanceBodySmall"
                 android:textStyle="italic"
                 android:visibility="gone"

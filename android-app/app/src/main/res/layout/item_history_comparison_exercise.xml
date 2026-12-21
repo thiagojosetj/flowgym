@@ -9,7 +9,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:paddingVertical="@dimen/space_s">
+    android:paddingVertical="?attr/gym_space_s">
 
     <TextView
         android:id="@+id/comparison_exercise_name"

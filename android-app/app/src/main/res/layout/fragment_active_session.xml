@@ -16,13 +16,13 @@
         style="?attr/materialCardViewFilledStyle"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_margin="@dimen/space_s">
+        android:layout_margin="?attr/gym_space_s">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="@dimen/space_m">
+            android:padding="?attr/gym_space_m">
 
             <TextView
                 android:id="@+id/session_name"
@@ -35,7 +35,7 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_s"
+                android:layout_marginTop="?attr/gym_space_s"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
@@ -50,7 +50,7 @@
                     android:id="@+id/elapsed"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/space_s"
+                    android:layout_marginStart="?attr/gym_space_s"
                     android:textAppearance="?attr/textAppearanceHeadlineSmall"
                     tools:text="12:34" />
 
@@ -58,7 +58,7 @@
                     android:id="@+id/paused_label"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/space_s"
+                    android:layout_marginStart="?attr/gym_space_s"
                     android:text="@string/session_paused_label"
                     android:textAppearance="?attr/textAppearanceLabelLarge"
                     android:textColor="?attr/colorPrimary"
@@ -79,7 +79,7 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_s"
+                android:layout_marginTop="?attr/gym_space_s"
                 android:orientation="horizontal">
 
                 <com.google.android.material.button.MaterialButton
@@ -95,7 +95,7 @@
                     android:id="@+id/button_finish"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/space_s"
+                    android:layout_marginStart="?attr/gym_space_s"
                     android:layout_weight="1"
                     android:minHeight="@dimen/touch_target_min"
                     android:text="@string/session_finish" />
@@ -109,7 +109,7 @@
         android:layout_height="0dp"
         android:layout_weight="1"
         android:clipToPadding="false"
-        android:paddingBottom="@dimen/space_l"
+        android:paddingBottom="?attr/gym_space_l"
         tools:itemCount="4" />
 
     <!--
@@ -124,8 +124,8 @@
         android:background="?attr/colorSecondaryContainer"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingHorizontal="@dimen/space_s"
-        android:paddingVertical="@dimen/space_s"
+        android:paddingHorizontal="?attr/gym_space_s"
+        android:paddingVertical="?attr/gym_space_s"
         android:visibility="gone"
         tools:visibility="visible">
     
@@ -160,7 +160,7 @@
             android:layout_height="wrap_content"
             android:minWidth="@dimen/touch_target_min"
             android:minHeight="@dimen/touch_target_min"
-            android:paddingHorizontal="@dimen/space_s"
+            android:paddingHorizontal="?attr/gym_space_s"
             android:text="@string/session_rest_minus" />
     
         <com.google.android.material.button.MaterialButton
@@ -168,10 +168,10 @@
             style="?attr/materialButtonOutlinedStyle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/space_xs"
+            android:layout_marginStart="?attr/gym_space_xs"
             android:minWidth="@dimen/touch_target_min"
             android:minHeight="@dimen/touch_target_min"
-            android:paddingHorizontal="@dimen/space_s"
+            android:paddingHorizontal="?attr/gym_space_s"
             android:text="@string/session_rest_plus_15" />
     
         <com.google.android.material.button.MaterialButton
@@ -179,10 +179,10 @@
             style="?attr/materialButtonOutlinedStyle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/space_xs"
+            android:layout_marginStart="?attr/gym_space_xs"
             android:minWidth="@dimen/touch_target_min"
             android:minHeight="@dimen/touch_target_min"
-            android:paddingHorizontal="@dimen/space_s"
+            android:paddingHorizontal="?attr/gym_space_s"
             android:text="@string/session_rest_plus_30" />
     
         <com.google.android.material.button.MaterialButton
@@ -190,10 +190,10 @@
             style="?attr/materialButtonStyle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/space_xs"
+            android:layout_marginStart="?attr/gym_space_xs"
             android:minWidth="@dimen/touch_target_min"
             android:minHeight="@dimen/touch_target_min"
-            android:paddingHorizontal="@dimen/space_s"
+            android:paddingHorizontal="?attr/gym_space_s"
             android:text="@string/session_rest_skip" />
     </LinearLayout>
 </LinearLayout>

@@ -10,8 +10,8 @@
     android:layout_height="wrap_content"
     android:baselineAligned="false"
     android:orientation="horizontal"
-    android:paddingHorizontal="@dimen/screen_margin"
-    android:paddingVertical="@dimen/space_xs">
+    android:paddingHorizontal="?attr/gym_screen_margin"
+    android:paddingVertical="?attr/gym_space_xs">
 
     <TextView
         android:id="@+id/set_number"

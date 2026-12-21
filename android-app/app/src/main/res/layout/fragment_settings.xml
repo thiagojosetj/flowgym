@@ -12,7 +12,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="@dimen/screen_margin"
+            android:padding="?attr/gym_screen_margin"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent"
@@ -30,7 +30,7 @@
                 android:id="@+id/theme_group"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_xs">
+                android:layout_marginTop="?attr/gym_space_xs">
 
                 <RadioButton
                     android:id="@+id/theme_system"
@@ -52,6 +52,36 @@
                     android:layout_height="wrap_content"
                     android:minHeight="@dimen/touch_target_min"
                     android:text="@string/settings_theme_dark" />
+            </RadioGroup>
+
+            <TextView
+                style="@style/Widget.Gym.SectionTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/interface_size_title" />
+
+            <RadioGroup
+                android:id="@+id/size_group"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+                <RadioButton
+                    android:id="@+id/size_compact"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="@dimen/touch_target_min"
+                    android:text="@string/interface_size_compact" />
+                <RadioButton
+                    android:id="@+id/size_standard"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="@dimen/touch_target_min"
+                    android:text="@string/interface_size_standard" />
+                <RadioButton
+                    android:id="@+id/size_large"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="@dimen/touch_target_min"
+                    android:text="@string/interface_size_large" />
             </RadioGroup>
 
             <TextView
@@ -82,13 +112,13 @@
                 android:id="@+id/rest_chips"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_xs" />
+                android:layout_marginTop="?attr/gym_space_xs" />
 
             <com.google.android.material.materialswitch.MaterialSwitch
                 android:id="@+id/switch_sound"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_s"
+                android:layout_marginTop="?attr/gym_space_s"
                 android:minHeight="@dimen/touch_target_min"
                 android:text="@string/settings_rest_sound" />
 
@@ -126,7 +156,7 @@
                 android:id="@+id/switch_prefill_previous"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_s"
+                android:layout_marginTop="?attr/gym_space_s"
                 android:minHeight="@dimen/touch_target_min"
                 android:text="@string/settings_prefill_previous" />
 
@@ -147,7 +177,7 @@
                 android:id="@+id/unit_group"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_xs">
+                android:layout_marginTop="?attr/gym_space_xs">
 
                 <RadioButton
                     android:id="@+id/unit_kg"
@@ -186,7 +216,7 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_s"
+                android:layout_marginTop="?attr/gym_space_s"
                 android:text="@string/settings_credits"
                 android:textAppearance="?attr/textAppearanceBodySmall"
                 android:textColor="?attr/colorOnSurfaceVariant" />

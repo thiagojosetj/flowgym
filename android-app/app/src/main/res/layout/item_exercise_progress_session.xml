@@ -12,7 +12,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:paddingVertical="@dimen/space_s">
+    android:paddingVertical="?attr/gym_space_s">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -37,7 +37,7 @@
             android:id="@+id/session_record"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/space_s"
+            android:layout_marginStart="?attr/gym_space_s"
             android:importantForAccessibility="no"
             android:text="@string/exercise_progress_point_record"
             android:textAppearance="?attr/textAppearanceLabelMedium"
