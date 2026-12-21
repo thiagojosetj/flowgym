@@ -13,6 +13,7 @@ import io.github.thiagojosetj.gym.data.prefs.UiPreferences;
 import io.github.thiagojosetj.gym.data.repository.AchievementRepository;
 import io.github.thiagojosetj.gym.data.repository.ActiveSessionRepository;
 import io.github.thiagojosetj.gym.data.seed.AchievementCatalog;
+import io.github.thiagojosetj.gym.data.repository.BodyCompositionRepository;
 import io.github.thiagojosetj.gym.data.repository.BodyWeightRepository;
 import io.github.thiagojosetj.gym.data.repository.ExerciseRepository;
 import io.github.thiagojosetj.gym.data.repository.HistoryRepository;
@@ -56,6 +57,7 @@ public final class AppContainer {
     public final HistoryRepository history;
     public final ProgressRepository progress;
     public final BodyWeightRepository bodyWeights;
+    public final BodyCompositionRepository bodyComposition;
     public final io.github.thiagojosetj.gym.data.repository.RoutineRepository routines;
     private final CatalogSeeder catalogSeeder;
 
@@ -106,6 +108,8 @@ public final class AppContainer {
                 deviceZone, ids, achievements);
         this.history = new HistoryRepository(database, executors, clock);
         this.progress = new ProgressRepository(database, executors);
+        this.bodyComposition = new BodyCompositionRepository(database, users, executors, clock,
+                deviceZone, ids);
         this.bodyWeights = new BodyWeightRepository(database, users, executors, clock,
                 deviceZone, ids);
         this.routines = new io.github.thiagojosetj.gym.data.repository.RoutineRepository(

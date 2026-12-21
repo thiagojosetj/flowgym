@@ -57,7 +57,7 @@ public final class BodyWeightRepository {
                         && row.offsetSeconds >= java.time.ZoneOffset.MIN.getTotalSeconds()
                         && row.offsetSeconds <= java.time.ZoneOffset.MAX.getTotalSeconds()) {
                     entries.add(new BodyWeightEntry(row.id, row.measuredAt, row.localDate,
-                            Weight.ofGrams((long) row.value), row.offsetSeconds));
+                            Weight.ofGrams((long) row.value), row.offsetSeconds, "MANUAL".equals(row.source)));
                 } else {
                     invalidCount++;
                 }

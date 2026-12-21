@@ -12,6 +12,17 @@
 
 ## Atualizado em
 
+21/12/2026 · `codex/body-composition` partiu do [PR #15](https://github.com/thiagojosetj/flowgym/pull/15).
+Versão 0.8.0 (8), banco v8. A tela de bioimpedância reutilizou as tabelas de
+medição. A revisão e os testes encontraram três problemas no desenvolvimento.
+O botão podia continuar desabilitado ao carregar a unidade, o evento de sucesso
+era reenviado em laço e a exclusão no histórico de peso apagava os demais valores.
+O fluxo corrigido preserva o rascunho na rotação e testa a exclusão nas duas telas.
+A execução [do PR #14](https://github.com/thiagojosetj/flowgym/actions/runs/50724631109)
+passou com oito testes no emulador e abertura do release.
+
+### Privacidade offline
+
 21/12/2026 · `codex/offline-backup` partiu do [PR #14](https://github.com/thiagojosetj/flowgym/pull/14).
 O dono escolheu Android offline, sem envio de dados, e autorizou integrar PRs
 após revisão e CI. A instalação no telefone ficou fora do escopo. As regras

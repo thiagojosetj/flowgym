@@ -117,6 +117,12 @@ public class BodyWeightFragment extends Fragment {
             ItemBodyWeightBinding row = ItemBodyWeightBinding.inflate(inflater, binding.weightRows, false);
             String description = getString(R.string.body_weight_row, dateTime(entry),
                     weightText(entry.weight().grams()));
+            if (!entry.standalone()) {
+                row.weightReading.setText(getString(R.string.composition_weight_source, description));
+                row.deleteWeight.setVisibility(View.GONE);
+                binding.weightRows.addView(row.getRoot());
+                continue;
+            }
             row.weightReading.setText(description);
             row.deleteWeight.setContentDescription(getString(R.string.body_weight_delete_description,
                     description));

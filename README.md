@@ -18,7 +18,7 @@ apenas como referência conceitual: nenhum código, texto, imagem ou identidade 
 O ciclo completo funciona: montar um treino, iniciá-lo, registrar cada série, descansar com
 cronômetro, finalizar, ver o resumo e reabrir qualquer sessão passada pelo histórico. Tudo local,
 sem conta e sem internet. Na tela inicial há rotinas semanais ou por ciclo, com meta e lembrete
-opcionais. Em Progresso ficam o peso corporal, os recordes e as conquistas.
+opcionais. Em Progresso ficam o peso corporal, a bioimpedância, os recordes e as conquistas.
 
 A notificação e o serviço em primeiro plano foram verificados no Galaxy S24+ em 29/11. A migração para a v8, os lembretes de rotina e a abertura do release ainda precisam de validação no telefone.
 Veja o [roadmap](docs/ROADMAP.md).
@@ -32,7 +32,7 @@ Confira o [procedimento de backup](docs/DEVICE_TESTING.md) antes de testar com d
 ## Funcionalidades
 
 ### Implementadas
-- **Biblioteca de exercícios** com 55 exercícios de catálogo próprio, em 13 grupos e 38 subgrupos
+- **Biblioteca de exercícios** com 81 exercícios de catálogo próprio, em 13 grupos e 38 subgrupos
   musculares (costas subdividida em latíssimo, trapézio superior, trapézio médio/inferior, romboides…).
 - **Busca** que ignora maiúsculas e acentos, encontra trechos do nome e reconhece apelidos de academia
   ("puxador", "stiff", "serrote").
@@ -71,6 +71,10 @@ Confira o [procedimento de backup](docs/DEVICE_TESTING.md) antes de testar com d
   como uma série. Sem kg por músculo: os 400 kg de um supino não se dividem entre peito e tríceps.
 - **Peso corporal** em Progresso. Registro em kg ou lb com hora local, histórico textual,
   gráfico a partir da segunda medição e exclusão confirmada.
+- **Bioimpedância** com oito campos opcionais para copiar as leituras da balança.
+  O histórico mostra apenas o que você registrou.
+- **Rotinas e metas** semanais ou por ciclo, com lembretes locais e ajustes de calendário.
+- **Conquistas** com quatro níveis e histórico de desbloqueios.
 - **Recordes e gráficos por exercício** com carga, repetições e volume. O histórico
   mostra a primeira marca e as melhorias, inclusive fora da janela do gráfico.
 - **Configurações da conta** com descanso padrão, unidade, preenchimento anterior, som e vibração.
@@ -78,9 +82,7 @@ Confira o [procedimento de backup](docs/DEVICE_TESTING.md) antes de testar com d
 - **Multiusuário desde o banco**: identidade local agora, pronta para contas e sincronização depois.
 
 ### Planejadas
-Rotinas semanais e **cíclicas**,
-metas e sequências de aderência, conquistas, contas + sincronização entre aparelhos, compartilhamento
-de treinos e bioimpedância. Detalhes em
+Contas, sincronização entre aparelhos e compartilhamento de treinos. Detalhes em
 [docs/PRODUCT_SPEC.md](docs/PRODUCT_SPEC.md).
 
 ## Arquitetura
