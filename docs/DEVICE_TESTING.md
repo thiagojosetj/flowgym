@@ -124,7 +124,7 @@ passar aí passa em qualquer coisa abaixo. (Medido em 29/11/2026 num S24+ report
 
 ### No GitHub Actions
 
-O CI executa o conjunto de testes num emulador descartável de API 35 no Linux.
+Cada PR e cada push na main executam os testes num emulador descartável de API 35 no Linux.
 O script `tools/check_emulator.sh` confere a quantidade de testes contra as anotações
 `@Test` do código e exige sucesso. Depois ele abre o APK reduzido pelo R8 e verifica
 a tela inicial com UI Automator. Essa cópia usa a chave de debug do executor e fica

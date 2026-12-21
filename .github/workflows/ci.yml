@@ -105,9 +105,9 @@ jobs:
           print(f"lint: 0 blocking findings ({len(issues) - len(blocking)} advisory)")
           PY
 
-      # A branch push already tests that head. Forks run on the pull_request event.
+      # A newly created ref can open a PR without a separate push run. Test the merge result.
       - name: Exercise SQLite migrations, workout UI and minified startup on API 35
-        if: github.event_name == 'push' || github.event.pull_request.head.repo.fork
+        if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
         timeout-minutes: 18
         run: |
           set -euo pipefail
