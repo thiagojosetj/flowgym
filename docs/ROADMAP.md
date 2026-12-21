@@ -14,6 +14,10 @@ Legenda: ✅ concluído · 🟡 em andamento/parcial · ⬜ não iniciado.
 ## Fases
 
 ### Fase 0 — Fundação 🟡
+- ✅ ADR-0044. Proteção do backup nas APIs 28–30 e assinatura verificada só após o portão
+  em push para `main`. O novo teste falhou com o XML anterior. A etapa de assinatura foi
+  exercitada localmente sem chave, com configuração parcial e com uma chave de teste.
+  A restauração em aparelho e a assinatura com a chave definitiva continuam pendentes.
 - ✅ Inspeção do ambiente; instalação do Android SDK mínimo (autorizada).
 - ✅ Git, `.gitignore`, `.gitattributes`, `.editorconfig`.
 - ✅ Documentação: produto, arquitetura, banco, sync, roadmap, decisões.
@@ -23,7 +27,7 @@ Legenda: ✅ concluído · 🟡 em andamento/parcial · ⬜ não iniciado.
 - ✅ Seletor de tema nas configurações.
 - ✅ Build de release com R8 (minify + shrink) validado.
 - ✅ CI (GitHub Actions): `push` e `pull_request` rodam `:domain:test`, `:app:testDebugUnitTest`,
-  `:app:lintDebug` e `assembleRelease`, com cache do Gradle e a plataforma `android-37.0` instalada
+  `:app:lintDebug`, `assembleRelease` e `:app:assembleDebugAndroidTest`, com cache do Gradle e a plataforma `android-37.0` instalada
   explicitamente. O job **reprova em qualquer achado de lint**, não só em erro (ADR-0035). Badge no
   README. Ainda não observado rodando no GitHub — ver pendências.
 - 🟡 **Testes instrumentados (`androidTest`):** `MigrationOnDeviceTest` (1 → 4 e 2 → 4),
@@ -31,7 +35,7 @@ Legenda: ✅ concluído · 🟡 em andamento/parcial · ⬜ não iniciado.
   1ª execução no Galaxy S24+ (API 37), os 4 falharam por defeitos nos próprios testes/classpath
   (F8 `kotlinx-serialization` 1.7.3 vs 1.8.1 no `SchemaBundle`, F9 espera ainda dentro do editor em
   `ActiveWorkoutDeviceTest` e F10 virtualização de `RecyclerView` com 81 exercícios em
-  `DeviceSmokeTest`); corrigidos em código (29/11/2026) e **aguardando nova execução em aparelho**.
+  `DeviceSmokeTest`); corrigidos em código (29/11/2026). A seção **Verificado em APARELHO** documenta a segunda execução.
 
 ### Fase 1 — Biblioteca 🟡
 - ✅ Grupos/subgrupos hierárquicos (13 grupos, 38 subgrupos), 14 equipamentos, **81 exercícios** (catálogo **v3**) com textos próprios em pt-BR (JSON com UUIDs fixos).
@@ -580,15 +584,8 @@ Levantadas pela revisão de 22/09/2026 e **não corrigidas às cegas**, porque d
     perdendo o "de" — **todas matam** teste (`PortuguesePluralsTest`).
 
 ## Próxima etapa recomendada
-**Rodar as Fases 3 e 4 no aparelho** (`./gradlew :app:connectedDebugAndroidTest` + uso real no
-S24+): é o único jeito de provar a notificação, o serviço em primeiro plano na API 34+, o alerta de
-descanso com a tela apagada, o teclado, e **a migração v3 → v4 com dados reais**.
 
-Essa migração é hoje o **bloqueio da Fase 5**: o que falta nela — peso corporal (PRG-05) e o
-histórico de recordes da §10 — precisa de uma **v5**, e empilhar uma v5 sobre uma v4 que nunca
-rodou com dados reais é apostar duas migrações de uma vez. Tudo o mais da Fase 5 já está pronto:
-os gráficos deixaram de ser decisão pendente (**ADR-0042**, `Canvas` sem biblioteca) e os recordes
-pessoais da §10 já existem, derivados do histórico e sem tabela.
-
-Quem for continuar o projeto começa por [`HANDOVER.md`](HANDOVER.md), depois do
-[`AGENTS.md`](../AGENTS.md).
+A verificação de 29/11 liberou a v5. Confira o teste de teclado no aparelho e abra
+a versão release assinada. Antes de qualquer teste instrumentado, proteja os dados
+conforme [DEVICE_TESTING.md](DEVICE_TESTING.md). Prossiga com PRG-05 e com a
+interface de rotinas seguindo a especificação de produto.

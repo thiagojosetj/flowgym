@@ -141,28 +141,20 @@ adb shell getprop ro.build.version.sdk      # 34 = Android 14, 35 = 15, 36 = 16
 
 ## Parte 5 — Pegar o código deste trabalho
 
-Desde **29/11/2026** tudo está na `main` (o PR #1 foi mesclado): histórico, registro por lado,
-drop-set, supersérie, banco **v4**, exercícios personalizados, unidade kg/lb e o catálogo com 81
-exercícios.
+Para instalar a versão integrada, use a branch `main`. Para conferir uma mudança em revisão,
+use a branch indicada no PR e a instalação de teste da Parte 6.
 
 ```bash
 cd caminho/para/flowgym
 git fetch origin
-git checkout claude/determined-mccarthy-u3ttk4   # ou main, se ela estiver na frente
+git switch main
 git pull --ff-only
-```
-
-**Qual dos dois?** A `main` recebe o trabalho por merge, então ela às vezes fica **atrás** da branch.
-Use a que tiver o trabalho mais novo — e confira pelo `versionCode`, que é o número que o app mostra
-em Ajustes e o único jeito de saber qual build está no aparelho:
-
-```bash
-git rev-list --count main..claude/determined-mccarthy-u3ttk4   # 0 = main está em dia; >0 = use a branch
 grep -E "versionCode|versionName" android-app/app/build.gradle.kts
 ```
 
-**✅ confira:** `docs/DEVICE_TESTING.md` existe e o `versionCode` que apareceu é **maior** que o que
-o app instalado mostra em Ajustes. Se for igual, você não vai conseguir confirmar a instalação.
+Compare a versão com a tela de Ajustes. O APK de teste e o de uso diário têm bancos
+separados. Antes de atualizar uma instalação com dados, consulte o passo 0 de
+[DEVICE_TESTING.md](DEVICE_TESTING.md).
 
 ---
 
@@ -211,11 +203,14 @@ passo 0, diga isso, e siga do passo 1.
 
 ## Parte 8 — Pegar versões novas sem cabo (configuração única)
 
-Depois disto, toda vez que algo for para o GitHub o CI monta um APK **assinado**, e você baixa pelo
+Após configurar a chave, cada push para a `main` que passa no CI gera um APK **assinado**. Baixe pelo
 navegador do próprio celular. Nada é automático no aparelho: ninguém empurra atualização para você,
 você é que vai buscar. Mas deixa de precisar de computador para isso.
 
 ### 8.1 Criar a chave de assinatura (uma vez, na sua máquina)
+
+Se já existe uma instalação release, preserve a chave original. Para a primeira versão,
+abra uma pasta privada fora do repositório para todos os passos de geração e conversão.
 
 ```bash
 keytool -genkeypair -v -keystore flowgym-release.jks -storetype PKCS12   -alias flowgym -keyalg RSA -keysize 2048 -validity 10000
@@ -230,7 +225,14 @@ Esse arquivo **nunca** entra no repositório. O `.gitignore` já barra `*.jks`.
 
 ### 8.2 Guardar a chave como *secret* do repositório
 
-Transforme o arquivo em texto:
+Na mesma pasta privada, converta a chave em texto. O arquivo gerado permite recuperar
+a chave e precisa da mesma proteção. No PowerShell, execute o comando abaixo.
+
+```powershell
+[IO.File]::WriteAllText("$PWD/flowgym-release.b64", [Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD/flowgym-release.jks")))
+```
+
+Em Linux ou macOS, use a linha correspondente ao sistema.
 
 ```bash
 base64 -w0 flowgym-release.jks > flowgym-release.b64     # Linux
@@ -246,20 +248,19 @@ No GitHub: **Settings → Secrets and variables → Actions → New repository s
 | `FLOWGYM_KEY_ALIAS` | `flowgym` |
 | `FLOWGYM_KEY_PASSWORD` | a senha da chave (igual à do keystore, se você só deu uma) |
 
-Apague o `.b64` depois. Enquanto os secrets não existirem, nada quebra: o CI avisa no log que não
-há chave, o release sai sem assinatura e o portão continua verde — é o que acontece também em
-qualquer fork, que por regra do GitHub não recebe secrets.
-
-> **Sem os secrets não existe artefato nenhum para baixar.** O CI *de propósito* não publica um
-> APK sem assinatura, porque o Android recusa instalá-lo e oferecer o arquivo seria oferecer algo
-> que não funciona. Então a execução fica verde e simplesmente **não aparece a seção Artifacts**.
-> Se você for na 8.3 antes de fazer a 8.1 e a 8.2, não vai achar nada — e não é falha do CI.
-> Enquanto isso, o caminho para pôr a versão nova no celular é a **Parte 6** (cabo, APK de debug).
+Apague o `.b64` depois e mantenha a chave original em lugar seguro.
+A condição de branch do workflow evita assinaturas acidentais. Se outras pessoas podem
+editar workflows, restrinja o acesso aos secrets com um ambiente de publicação protegido
+no GitHub e vincule a ele um job exclusivo de assinatura antes de compartilhar a escrita.
+PRs e outras branches passam pelos testes sem publicar APK.
+Se todos os secrets estiverem ausentes, a compilação da `main` também segue sem publicar.
+Uma configuração incompleta interrompe a assinatura. O artefato só aparece depois que
+o `apksigner` confirma a assinatura (ADR-0044).
 
 ### 8.3 Baixar no celular
 
 1. No celular, abra o repositório no GitHub e entre em **Actions**.
-2. Abra a execução mais recente que está verde, na branch que você quer.
+2. Abra a execução mais recente que está verde, de um push para a `main`.
 3. Em **Artifacts**, baixe **`flowgym-apk-<sha>`** (vem num `.zip`; o nome traz o commit, então dá
    para saber qual versão é).
 4. Descompacte e toque no `app-release.apk`. O Android vai pedir para permitir **"instalar apps
@@ -298,8 +299,8 @@ Esse APK é o **release**, não o debug. Então:
 | `SDK location not found` | falta `local.properties` | Parte 6 |
 | `Unsupported Android Gradle Plugin version` | Studio mais velho que o projeto | atualize o Studio, ou compile pelo terminal |
 | `Failed to install the following SDK components: platforms;android-37` | plataforma não instalada | Parte 2, item 3 |
-| APK baixado: "app não instalado" | é o `app-release-unsigned.apk`, ou a chave mudou | baixe o artefato `flowgym-apk-…`, não o APK do seu próprio build; se a chave mudou, desinstale (**apaga o banco**) |
-| Actions verde mas **sem seção Artifacts** | os secrets da chave não existem ainda | Parte 8.1 e 8.2; até lá, instale por cabo (Parte 6) |
+| APK baixado: "app não instalado" | é o `app-release-unsigned.apk`, ou a chave mudou | baixe o artefato `flowgym-apk-…`, não o APK do seu próprio build; se a chave mudou, recupere a chave original antes de atualizar |
+| Actions verde mas **sem seção Artifacts** | é PR, outra branch ou faltam os quatro secrets | Parte 8.1 e 8.2; até lá, instale por cabo (Parte 6) |
 | Instalou mas parece a versão antiga | duas compilações com o mesmo nome | confira o `versionCode` entre parênteses em Ajustes |
 | O release abre e fecha, mas o debug funciona | regra `keep` faltando no R8 | `adb logcat -d \| grep -iE "AndroidRuntime"` e me mande o stack trace |
 | O app instala mas fecha ao abrir | pode ser a migration do banco | `adb logcat -d \| grep -iE "room\|migration\|flowgym" \| tail -40` e me mande esse trecho |

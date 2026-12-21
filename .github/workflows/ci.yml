@@ -1,12 +1,13 @@
 # Continuous integration: the same gate that has to be green before every commit.
 #
-# Why these four tasks, in this order:
+# What the gate covers:
 #   :domain:test            - pure Java rules; fastest feedback, no Android at all.
 #   :app:testDebugUnitTest  - Robolectric + Room on the JVM (no device needed).
 #   :app:lintDebug          - checkDependencies = true, so it also analyses :domain,
 #                             which is the only lint coverage that module gets.
 #   assembleRelease         - proves R8 (minify + shrink) still builds a shippable APK;
 #                             a missing keep rule only shows up here, never in debug.
+#   :app:assembleDebugAndroidTest - compile the device tests without touching a phone.
 name: CI
 
 on:
@@ -36,6 +37,8 @@ jobs:
     steps:
       - name: Check out the repository
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Set up the JDK
         uses: actions/setup-java@v6
@@ -51,7 +54,7 @@ jobs:
           # compileSdk = release(37) resolves to the versioned platform directory
           # android-37.0. The hosted runner does not ship it, so install it explicitly
           # instead of relying on whatever the image happens to contain.
-          packages: "platforms;android-37.0 build-tools;37.0.0"
+          packages: "platforms;android-37.0 build-tools;36.0.0 build-tools;37.0.0"
 
       - name: Set up Gradle (with dependency and build cache)
         uses: gradle/actions/setup-gradle@v6
@@ -64,36 +67,9 @@ jobs:
           # Also verifies the checksum of gradle-wrapper.jar (supply-chain check).
           validate-wrappers: true
 
-      # Writes the release key to a file OUTSIDE the checkout, only when the repository has the
-      # secret. Without it every step below still runs and the release APK comes out unsigned,
-      # exactly as before, so a fork and a pull request from one are not broken by a key they
-      # cannot have. GitHub masks the secret in the log; the file is on the runner's disk, which is
-      # destroyed with the job.
-      - name: Make the release signing key available
-        id: signing
-        env:
-          KEYSTORE_BASE64: ${{ secrets.FLOWGYM_KEYSTORE_BASE64 }}
-        run: |
-          set -euo pipefail
-          # The shell decides, not an `if:` expression: whether a secret is readable from a step
-          # condition depends on context rules that differ between event types, and a condition
-          # that silently evaluates false would skip signing without saying why.
-          if [ -z "${KEYSTORE_BASE64:-}" ]; then
-            echo "No release key configured for this repository; the release APK stays unsigned."
-            exit 0
-          fi
-          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/flowgym-release.jks"
-          echo "keystore=$RUNNER_TEMP/flowgym-release.jks" >> "$GITHUB_OUTPUT"
-          echo "Release key loaded; the APK will be signed and published."
-
+      # Untrusted changes and the entire Gradle build run without signing credentials.
       - name: Run the gate
-        env:
-          # Empty when the secret is absent, and the build then skips the signing config entirely.
-          FLOWGYM_KEYSTORE_FILE: ${{ steps.signing.outputs.keystore }}
-          FLOWGYM_KEYSTORE_PASSWORD: ${{ secrets.FLOWGYM_KEYSTORE_PASSWORD }}
-          FLOWGYM_KEY_ALIAS: ${{ secrets.FLOWGYM_KEY_ALIAS }}
-          FLOWGYM_KEY_PASSWORD: ${{ secrets.FLOWGYM_KEY_PASSWORD }}
-        run: ./gradlew --no-daemon :domain:test :app:testDebugUnitTest :app:lintDebug assembleRelease
+        run: ./gradlew --no-daemon :domain:test :app:testDebugUnitTest :app:lintDebug assembleRelease :app:assembleDebugAndroidTest
 
       # abortOnError only fails the build on lint *errors*. The project's bar is zero
       # findings of any severity, so the job asserts that itself instead of turning
@@ -129,10 +105,40 @@ jobs:
           print(f"lint: 0 blocking findings ({len(issues) - len(blocking)} advisory)")
           PY
 
-      # The phone install. Only the signed APK is published: an unsigned one cannot be installed,
-      # so offering it would be offering a file that does nothing.
+      # ADR-0044: never offer an APK from an unmerged branch as an update.
+      - name: Sign and verify the release from main
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        id: signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.FLOWGYM_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.FLOWGYM_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.FLOWGYM_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.FLOWGYM_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$KEYSTORE_BASE64$STORE_PASSWORD$KEY_ALIAS$KEY_PASSWORD" ]]; then
+            echo "Signing not configured. No installable APK will be published."
+            exit 0
+          fi
+          if [[ -z "$KEYSTORE_BASE64" || -z "$STORE_PASSWORD" || -z "$KEY_ALIAS" || -z "$KEY_PASSWORD" ]]; then
+            echo "::error::Incomplete release signing configuration."
+            exit 1
+          fi
+          umask 077
+          keystore=$(mktemp "$RUNNER_TEMP/flowgym.XXXXXXXX")
+          trap 'rm -f -- "$keystore"' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$keystore"
+          unset KEYSTORE_BASE64
+          signer="$ANDROID_HOME/build-tools/37.0.0/apksigner"
+          release=app/build/outputs/apk/release
+          "$signer" sign --ks "$keystore" --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD \
+            --out "$release/app-release.apk" "$release/app-release-unsigned.apk"
+          "$signer" verify "$release/app-release.apk"
+          echo "verified=true" >> "$GITHUB_OUTPUT"
+
       - name: Publish the installable APK
-        if: ${{ steps.signing.outputs.keystore != '' }}
+        if: steps.signing.outputs.verified == 'true'
         uses: actions/upload-artifact@v7
         with:
           name: flowgym-apk-${{ github.sha }}

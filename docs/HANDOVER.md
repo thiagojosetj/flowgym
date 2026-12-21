@@ -3,30 +3,14 @@
 Documento de passagem de bastão. Leia depois do [`AGENTS.md`](../AGENTS.md), que é o contrato; este
 aqui é o estado das coisas.
 
-**Última atualização:** 26/11/2026.
-
----
+**Última atualização:** 20/12/2026.
 
 ## 1. Em uma tela
 
-| | |
-|---|---|
-| **O que é** | App de musculação **offline-first**, Android, **Java** + Views/XML + Material 3 |
-| **Estado** | 🟡 Dá para treinar com ele. Fases 0–4 feitas, Fase 5 feita em tudo que não toca no banco |
-| **Branch de trabalho** | `claude/determined-mccarthy-u3ttk4`, reiniciada da `main` depois do merge |
-| **PR** | nenhum aberto. O [#1](https://github.com/thiagojosetj/flowgym/pull/1) foi **mesclado em 29/11/2026** (`d50e3fd`): a `main` carrega o projeto inteiro |
-| **Portão** | 570 testes (349 app + 221 domain), 0 falhas, lint só com o aviso de AGP |
-| **Banco** | versão **4** |
-| **Último ADR** | **ADR-0042** (gráficos em `Canvas`) |
-| **Bloqueio principal** | a migração v3 → v4 **nunca foi rodada em aparelho com dados reais** |
-| **Quem desenvolve** | outra IA, a partir de [`PROMPT_PARA_A_PROXIMA_IA.md`](PROMPT_PARA_A_PROXIMA_IA.md). O Claude **revisa** (`CLAUDE.md`) |
-| **Como é organizado** | um **Coordenador** fala com o dono e despacha os especialistas — [`COORDENACAO.md`](COORDENACAO.md) |
-| **Onde o chat anterior parou** | [`ESTADO.md`](ESTADO.md). Leia **sempre** ao assumir um chat novo |
-
-> ⚠️ **Nada neste projeto foi validado em aparelho.** Tudo foi provado em JVM/Robolectric. A lista
-> do que falta está em [`ROADMAP.md`](ROADMAP.md), seção "Pendências conhecidas".
-
----
+O app Android funciona offline em Java, Views/XML e Material 3. A base integrada inclui
+o PR #2. Consulte [ESTADO.md](ESTADO.md) para a entrega atual e [ROADMAP.md](ROADMAP.md)
+para o resultado dos testes no Galaxy S24+. O ADR-0044 restringiu a assinatura do CI
+a pushes para `main`. Trabalhe em uma branch, sem enviar commits diretamente para a principal.
 
 ## 2. Ambiente: do zero ao portão verde
 
@@ -34,8 +18,8 @@ Você precisa de **JDK 21** e do **Android SDK** com a plataforma `android-37.0`
 
 ```bash
 # 1. SDK (se não tiver). Ajuste o destino se quiser outro lugar.
-#    Pacotes necessários: "platforms;android-37.0" e "build-tools;37.0.0".
-sdkmanager --install "platforms;android-37.0" "build-tools;37.0.0"
+#    Pacotes necessários: "platforms;android-37.0", "build-tools;36.0.0" e "build-tools;37.0.0".
+sdkmanager --install "platforms;android-37.0" "build-tools;36.0.0" "build-tools;37.0.0"
 
 # 2. Diga ao Gradle onde o SDK está. Este arquivo NÃO é versionado.
 echo "sdk.dir=/opt/android-sdk" > android-app/local.properties
@@ -140,11 +124,11 @@ android-app/app/.../
 
 Em ordem. O primeiro item é do **dono**, não seu.
 
-### 4.1 🔴 Bloqueio: a migração v3 → v4 no aparelho (só o dono faz)
+### 4.1 Verificação de migração concluída para a v4
 
-Siga `docs/DEVICE_TESTING.md` **a partir do passo 0**, com backup antes. Enquanto isso não
-acontecer, **não crie a versão 5 do banco.** Empilhar uma v5 sobre uma v4 que nunca rodou com
-dados reais é apostar duas migrações de uma vez.
+O teste no Galaxy S24+ passou com dados de teste em 29/11/2026 (commit `13564e9`).
+A ausência de uma instalação antiga com dados pessoais foi registrada no ROADMAP.
+A próxima migração foi liberada. Ela precisa de novos testes e de verificação própria.
 
 ### 4.2 Depois que a v4 estiver provada: Fase 5, o resto
 
@@ -181,8 +165,7 @@ for para mudar a regra, **muda na §10 primeiro** — e isso é decisão do dono
 
 Nenhum agente consegue estes. Não marque nenhum como feito.
 
-1. **Rodar `docs/DEVICE_TESTING.md` desde o passo 0** — em especial a migração v3 → v4 com dados
-   reais, com backup antes.
+1. **Rodar `docs/DEVICE_TESTING.md` desde o passo 0** — em especial o backup antes de ensaiar uma atualização.
 2. **Criar a keystore de release e os 4 secrets do GitHub** (`docs/DEVICE_SETUP.md`). Sem a chave,
    o CI não publica APK — e isso é o comportamento certo, porque o Android recusa instalar um APK
    sem assinatura.
