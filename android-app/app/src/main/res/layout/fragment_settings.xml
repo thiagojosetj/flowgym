@@ -201,6 +201,10 @@
                 android:textAppearance="?attr/textAppearanceBodySmall"
                 android:textColor="?attr/colorOnSurfaceVariant" />
 
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/open_backup" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:layout_marginTop="?attr/gym_space_m"
+                android:minHeight="@dimen/touch_target_min" android:text="@string/backup_title" />
             <TextView
                 style="@style/Widget.Gym.SectionTitle"
                 android:layout_width="wrap_content"

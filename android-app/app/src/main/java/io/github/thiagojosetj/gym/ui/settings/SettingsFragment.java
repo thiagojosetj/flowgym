@@ -60,6 +60,7 @@ public class SettingsFragment extends Fragment {
         setUpRestNotification(app.uiPreferences);
         // The code as well as the name. Side-loading the same name twice is normal during
         // development, and the code is the only part the phone itself compares when installing.
+        binding.openBackup.setOnClickListener(v -> io.github.thiagojosetj.gym.ui.common.SafeNavigation.navigate(this, R.id.action_settings_to_backup));
         binding.version.setText(getString(R.string.settings_version, BuildConfig.VERSION_NAME,
                 BuildConfig.VERSION_CODE));
 

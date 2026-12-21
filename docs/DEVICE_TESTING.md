@@ -23,6 +23,27 @@ desconecta o observador de lembretes e fecha o banco. As migrações e a
 simulação de reabertura continuam usando seus próprios arquivos temporários.
 Não há dependência de `onTerminate` no Android instalado.
 
+## Transferência entre instalações a partir da versão 0.9.0
+
+1. Preserve a instalação que já contém treinos. Se a versão antiga for
+   anterior à 0.9.0, primeiro faça a cópia de segurança do passo 0 abaixo.
+   Para atualizar essa instalação, use o mesmo pacote e a chave original.
+2. Finalize o treino em andamento. Em **Ajustes → Backup local**, exporte para
+   Downloads ou armazenamento interno. Use uma senha única e guarde-a fora
+   do arquivo. Só considere a cópia válida após o aviso de verificação.
+3. Na instalação de destino, antes de treinar ou mudar configurações de conta,
+   abra **Ajustes → Backup local → Restaurar backup**. Escolha seu arquivo,
+   confirme e digite a senha. Só use arquivos que você mesmo gerou.
+4. Confira as fichas, o último treino com suas séries, as medidas, os recordes
+   e a rotina antes de aposentar a instalação antiga. O tema e o espaçamento
+   permanecem os do destino. Confira a permissão de notificações no aparelho.
+
+A cópia contém dados privados, inclusive exclusões lógicas. Evite pastas que
+outros apps sincronizam automaticamente. Se cancelar a senha após escolher
+um destino, pode restar um arquivo vazio. Não use esse arquivo para restaurar.
+A restauração não mescla bancos. Nunca limpe o app que contém os dados para
+testar uma cópia.
+
 ## 0. ANTES DE INSTALAR — a migração para a v8 com dados reais
 
 A versão 0.7.0 atualiza o banco das **versões 4 a 7 para a 8**, em etapas. O teste automatizado (`MigrationOnDeviceTest`) prova

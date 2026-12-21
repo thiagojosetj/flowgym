@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="backup_title">Backup local</string>
+    <string name="backup_intro">Salve treinos, histórico, medidas, rotinas e configurações da conta em um arquivo criptografado. Finalize o treino antes de começar. Escolha o armazenamento interno ou Downloads.</string>
+    <string name="backup_restore_info">Restaure apenas um arquivo seu, em uma instalação sem registros nem ajustes de conta. O tema e as preferências deste aparelho serão mantidos.</string>
+    <string name="backup_export">Exportar backup</string>
+    <string name="backup_restore">Restaurar backup</string>
+    <string name="backup_password">Senha do backup</string>
+    <string name="backup_repeat">Confirmar senha</string>
+    <string name="backup_password_hint">Use de 12 a 128 caracteres e guarde a senha em local seguro. Sem ela, o arquivo não poderá ser recuperado.</string>
+    <string name="backup_password_error">Confira o tamanho da senha e, ao exportar, digite a mesma senha nos dois campos.</string>
+    <string name="backup_confirm">Restaurar os dados do arquivo selecionado? A restauração só prossegue se esta instalação estiver vazia.</string>
+    <string name="backup_exported">Backup salvo e verificado. Guarde sua senha separadamente.</string>
+    <string name="backup_restored">Dados restaurados. Confira seus treinos, histórico e medidas.</string>
+    <string name="backup_working">Aguarde a verificação do arquivo…</string>
+    <string name="backup_cancelled">Exportação cancelada. O seletor pode ter criado um arquivo vazio.</string>
+    <string name="backup_occupied">Já há dados nesta instalação ou um treino em andamento. Seus registros foram preservados.</string>
+    <string name="backup_invalid">Confira a senha e use um backup compatível de até 8 MiB. Seus registros foram preservados.</string>
+    <string name="backup_unavailable">Não foi possível verificar o arquivo. Escolha uma pasta local com espaço livre, como Downloads.</string>
+</resources>

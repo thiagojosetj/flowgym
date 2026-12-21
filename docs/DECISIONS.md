@@ -776,3 +776,39 @@ da gravação. A leitura informa quantos registros incompatíveis omitiu.
 A exclusão lógica do registro apaga o conjunto da exibição. Para evitar que
 uma ação sobre o peso retire também as demais medidas, a exclusão em Peso
 aceita apenas a origem MANUAL. A tela de bioimpedância confirma o conjunto.
+
+## ADR-0052 — Backup manual offline com restauração transacional (21/12/2026)
+
+O backup automático na nuvem continua desligado. O usuário pode criar um arquivo
+local em Ajustes, inclusive para passar de uma instalação de testes a uma
+instalação de release vazia. O app pede um documento local ao Android e só
+aceita os provedores de armazenamento e Downloads do sistema. Não guarda a URI.
+
+**Formato 1**. Um retrato lógico das tabelas Room v8 inclui o usuário local,
+o catálogo v3, treinos e sessões, notas, medições, rotinas, metas, conquistas,
+preferências da conta e registros removidos logicamente. O limite é 8 MiB
+antes da criptografia, com até 1 MiB por campo de texto. O app não exporta
+preferências específicas do aparelho. Ler as tabelas em uma transação inclui
+também os dados recentes que podem estar no WAL.
+
+O arquivo começa com FLOWGYM e o byte de versão 1. O cabeçalho inclui salt de
+16 bytes e nonce de 12 bytes, novos a cada cópia com SecureRandom. A senha de
+12 a 128 caracteres alimenta PBKDF2-HMAC-SHA256 (600 mil iterações). AES-256-GCM
+autentica o cabeçalho e o conteúdo com uma tag de 128 bits. Só o arquivo cifrado
+chega ao provedor. O app relê a cópia antes de exibir sucesso. Usa as APIs da
+plataforma, sem dependências novas. Referências de implementação incluem
+[Android](https://developer.android.com/privacy-and-security/cryptography) e
+[parâmetros PBKDF2 da OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html#pbkdf2).
+
+A restauração exige confirmação, autentica todo o arquivo antes de ler as linhas
+e só substitui os dados iniciais se não houver dados pessoais. O teste de destino
+vazio ocorre dentro da mesma transação que valida a identidade, tabelas, tipos,
+relações, datas, unidades e dados restaurados. As consultas usam tabelas e colunas
+fixas e parâmetros vinculados. Nenhum SQL vem do arquivo. A operação recusa
+treino ativo ou pausado. Uma falha durante a leitura ou gravação reverte a
+transação. Uma nova versão do banco ou catálogo exige rever a compatibilidade
+e o teste de restauração antes de publicar a atualização.
+
+O Robolectric usa o provedor do JDK na JVM de testes para evitar a colisão do
+Conscrypt simulado com a verificação dos JARs. O teste instrumentado usa o
+provedor real do Android e dois bancos temporários em memória.

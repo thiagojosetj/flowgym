@@ -93,4 +93,5 @@ tmp/
 *.db-shm
 *.sqlite
 *.sqlite3
+*.flowgym
 !Thumbs.db
