@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="body_weight_title">Peso corporal</string>
+    <string name="body_weight_intro">Registre uma medição de peso corporal. A data e a hora são salvas automaticamente.</string>
+    <string name="body_weight_input">Peso (%1$s)</string>
+    <string name="body_weight_save">Registrar peso</string>
+    <string name="body_weight_invalid">Informe um peso positivo válido.</string>
+    <string name="body_weight_error">Não foi possível salvar a alteração. Tente novamente.</string>
+    <string name="body_weight_delete_error">Não foi possível excluir a medição. Tente novamente.</string>
+    <string name="body_weight_invalid_count">Total de medições inválidas omitidas — %1$d.</string>
+    <string name="body_weight_chart_title">Evolução do peso</string>
+    <string name="body_weight_chart_note">Registre pelo menos duas medições para visualizar a evolução.</string>
+    <string name="body_weight_chart_description">Gráfico de peso corporal ao longo das medições. Os valores estão listados no histórico abaixo.</string>
+    <string name="body_weight_history">Histórico de medições</string>
+    <string name="body_weight_empty">Nenhuma medição registrada.</string>
+    <string name="body_weight_date_time">%1$s às %2$s</string>
+    <string name="body_weight_row">%1$s · %2$s</string>
+    <string name="body_weight_delete_description">Excluir medição de %1$s</string>
+    <string name="body_weight_delete_title">Excluir medição?</string>
+    <string name="body_weight_delete_message">A medição de %1$s será excluída.</string>
+</resources>

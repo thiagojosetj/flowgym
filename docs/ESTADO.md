@@ -12,6 +12,14 @@
 
 ## Atualizado em
 
+21/12/2026 · `codex/body-weight` partiu do [PR #4](https://github.com/thiagojosetj/flowgym/pull/4).
+Versão 0.4.0 (4), banco v5. PRG-05 ganhou registro em kg ou lb, histórico textual, gráfico
+e exclusão confirmada. O portão local aprovou 648 testes (390 app e 258 domínio), lint
+sem bloqueios, release e compilação dos testes instrumentados. A migração foi testada na
+JVM desde v1 e v4. A v5 ainda precisa de teste físico.
+
+### Entregas anteriores
+
 20/12/2026 · A base foi `main` em `c219717` (já inclui o PR #2).
 A branch `codex/release-safety` aplicou o ADR-0044 e atualizou quatro bibliotecas AndroidX.
 O portão local passou com 637 testes (380 app, 257 domínio), sem falhas ou testes ignorados,
@@ -114,8 +122,7 @@ qualquer teste com dados reais, nunca depois. As duas coisas estão no `DEVICE_T
 
 - Abertura do release R8 com assinatura definitiva, restauração do backup, teclado,
   TalkBack e fonte ampliada em aparelho. Use o procedimento em [DEVICE_TESTING.md](DEVICE_TESTING.md).
-- O resultado do Galaxy S24+ liberou a próxima migração. As funções pendentes da Fase 5
-  são PRG-05 e o histórico dos recordes. A Fase 6 ainda precisa de persistência e interface.
+- A Fase 5 ainda precisa do histórico dos recordes. A Fase 6 precisa de persistência e interface.
 
 ## Decidido pelo dono em 29/11/2026
 

@@ -134,7 +134,7 @@ A próxima migração foi liberada. Ela precisa de novos testes e de verificaç�
 
 | item | o que é | por que está parado |
 |---|---|---|
-| **PRG-05** | registro de peso corporal + gráfico | tabelas novas → migração **v5** |
+| **PRG-05** | registro de peso corporal + gráfico | implementado na v5, falta validar em aparelho |
 | **Histórico de recordes** (§10) | guardar **cada PR já batido**, não só o atual | tabela `personal_record` → migração **v5** |
 
 Nota importante sobre o segundo: os recordes de **hoje** já funcionam e são **derivados** do

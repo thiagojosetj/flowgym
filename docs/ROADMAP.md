@@ -178,7 +178,7 @@ camada de compatibilidade: é o caso mais severo possível.
   título "Treinos" — no Robolectric o texto mede 1 px por caractere, então o teste prova que o
   rótulo está lá e **não** que ele cabe. E o Snackbar com "Desfazer" (o teste não o verifica: ver
   o comentário no topo do `TemplateFlowTest`).
-- ⬜ Técnicas de escopo exercício (pirâmides). **Bloqueado na v5**: `template_exercise` não tem
+- ⬜ Técnicas de escopo exercício (pirâmides). **Requer migração própria**: `template_exercise` não tem
   coluna de técnica, então PIR e PIV seguem sem uso.
 - ✅ Exercícios personalizados do usuário (implementado em 29/11/2026 — ver Fase 1, LIB-06). Sem
   migração.
@@ -465,10 +465,11 @@ achados ao implementar: **salvar** um treino desagrupava tudo (o rascunho não c
   - ⬜ **Validar no aparelho**: o Robolectric mede texto a 1 px por caractere, então o PNG prova
     a geometria do desenho e **não** prova que os rótulos cabem com fonte real. Checar com fonte
     ampliada e um exercício de ~50 sessões.
-- ⬜ **PRG-05** — peso corporal (tabelas novas → migração v5).
-- ⬜ **Histórico de recordes** (§10: "cada novo PR é um novo registro") — `personal_record`,
-  migração v5. Os recordes de **hoje** já estão prontos e derivados; o que falta é guardar cada PR
-  já batido, que é a única pergunta que o cálculo não responde.
+- ✅ **PRG-05** — registro, histórico textual, gráfico e exclusão confirmada de peso
+  corporal em kg ou lb. Banco v5. A suíte detectou a quebra da migração, a perda do
+  fuso e do isolamento por usuário e o dobro do peso salvo. A revisão identificou
+  e corrigiu perda do rascunho ao excluir uma medição. Validação em aparelho pendente.
+- ⬜ **Histórico de recordes** por exercício. A tela atual mostra os recordes vigentes.
 - ⬜ **Validar no aparelho**: a lista de grupos musculares com fonte ampliada a 360 dp, e o
   desempenho de um mês com muitas sessões (uma consulta por sessão).
 
@@ -490,7 +491,7 @@ achados ao implementar: **salvar** um treino desagrupava tudo (o rascunho não c
     meta quebrando na semana atual em aberto, meta contando antes de `startsOn` e lembrete
     disparando no limite exato `now == triggerAt` — todas matam `:domain:test`.
 - ⬜ **Persistência, UI e lembretes:** tabelas `routine`, `routine_slot`, `routine_adjustment` e
-  `goal` + colunas `workout_session.routine_id/.routine_date` (**bloqueado na migração v5**),
+  `goal` + colunas `workout_session.routine_id/.routine_date` (próxima migração),
   telas de criação/prévia na Home e agendamento via WorkManager (**a validar em aparelho** após UI/v5).
 
 ### Fase 7 — Conquistas ⬜
@@ -601,5 +602,5 @@ Levantadas pela revisão de 22/09/2026 e **não corrigidas às cegas**, porque d
 
 A verificação de 29/11 liberou a v5. Confira o teste de teclado no aparelho e abra
 a versão release assinada. Antes de qualquer teste instrumentado, proteja os dados
-conforme [DEVICE_TESTING.md](DEVICE_TESTING.md). Prossiga com PRG-05 e com a
+conforme [DEVICE_TESTING.md](DEVICE_TESTING.md). Prossiga com o histórico de recordes e a
 interface de rotinas seguindo a especificação de produto.

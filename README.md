@@ -17,13 +17,11 @@ apenas como referência conceitual: nenhum código, texto, imagem ou identidade 
 
 O ciclo completo funciona: montar um treino, iniciá-lo, registrar cada série, descansar com
 cronômetro, finalizar, ver o resumo e reabrir qualquer sessão passada pelo histórico. Tudo local,
-sem conta e sem internet. Falta validar em aparelho a notificação e o serviço em primeiro plano.
+sem conta e sem internet. A notificação e o serviço em primeiro plano foram verificados no Galaxy S24+ em 29/11. A migração para a v5 e a abertura do release ainda precisam de validação no telefone.
 Veja o [roadmap](docs/ROADMAP.md).
 
-## Screenshots
-
-_Em breve._ (Ainda não há aparelho/emulador neste ambiente de desenvolvimento; as telas são
-verificadas por testes de UI automatizados.)
+Para instalar ou atualizar, siga o [guia do aparelho](docs/DEVICE_SETUP.md).
+Confira o [procedimento de backup](docs/DEVICE_TESTING.md) antes de testar com dados reais.
 
 ## Funcionalidades
 
@@ -65,14 +63,17 @@ verificadas por testes de UI automatizados.)
   efetivo do período, e **séries por grupo muscular** separadas em *principal* e *auxiliar* — nunca
   somadas, porque não existe peso honesto para um músculo auxiliar. Aquecimento fora; drop-set conta
   como uma série. Sem kg por músculo: os 400 kg de um supino não se dividem entre peito e tríceps.
-- **Configurações da conta**: descanso padrão (90 s de fábrica, editável), som e vibração.
+- **Peso corporal** em Progresso. Registro em kg ou lb com hora local, histórico textual,
+  gráfico a partir da segunda medição e exclusão confirmada.
+- **Recordes e gráficos por exercício** com carga, repetições e volume.
+- **Configurações da conta** com descanso padrão, unidade, preenchimento anterior, som e vibração.
 - **Tema** claro, escuro ou seguindo o sistema; paleta própria (Material 3).
 - **Multiusuário desde o banco**: identidade local agora, pronta para contas e sincronização depois.
 
 ### Planejadas
-Recordes pessoais, gráficos (biblioteca a decidir), rotinas semanais e **cíclicas**,
+Histórico de recordes, rotinas semanais e **cíclicas**,
 metas e sequências de aderência, conquistas, contas + sincronização entre aparelhos, compartilhamento
-de treinos e dados corporais (peso e bioimpedância). Detalhes em
+de treinos e bioimpedância. Detalhes em
 [docs/PRODUCT_SPEC.md](docs/PRODUCT_SPEC.md).
 
 ## Arquitetura
@@ -109,7 +110,7 @@ Documentos: [Arquitetura](docs/ARCHITECTURE.md) · [Banco de dados](docs/DATABAS
 | Arquitetura | AndroidX ViewModel + LiveData, Navigation 2.10, Fragment Result API |
 | Dados | Room 2.8.5 (SQLite), schema exportado e versionado |
 | Build | Gradle 9.7.1 (wrapper com checksum), AGP 9.4.1, version catalog |
-| Testes | JUnit 4, Robolectric 4.17, Espresso, Room em memória |
+| Testes | JUnit 4, Robolectric 4.18.1, Espresso, Room em memória |
 | Backend (planejado) | Java 21, Spring Boot 4, PostgreSQL, Flyway, OpenAPI |
 
 ## Como executar
@@ -117,8 +118,8 @@ Documentos: [Arquitetura](docs/ARCHITECTURE.md) · [Banco de dados](docs/DATABAS
 **Pré-requisitos:** JDK 21 e Android SDK com a plataforma 37 (o Android Studio instala ambos).
 
 ```bash
-git clone <url-do-repositório>
-cd FlowGym/android-app
+git clone https://github.com/thiagojosetj/flowgym.git
+cd flowgym/android-app
 ```
 
 - **Android Studio:** abra a pasta `android-app`. O `local.properties` com o caminho do SDK é criado
@@ -138,13 +139,13 @@ release (o id de debug termina em `.debug`).
 ./gradlew :domain:test :app:testDebugUnitTest :app:lintDebug
 ```
 
-São **478 testes** (194 no `:domain`, 284 no `:app`), todos na JVM — nenhum emulador necessário.
+Os testes de `:domain` e `:app:testDebugUnitTest` rodam na JVM, sem emulador.
 
 - **`:domain`** — regras puras: padrões de treino, validações, cargas, UUID v7, normalização de busca,
   aritmética de tempo do treino (pausas, relógio andando para trás, descanso), volume (com as exclusões
   que a especificação exige) e a validação da finalização.
 - **`:app`** (Robolectric) — seed do catálogo, busca e filtros no SQLite real, ida e volta do agregado
-  de treino, migrations v1 → v4, ViewModels, o **fluxo completo pela interface** (biblioteca →
+  de treino, migrations v1 → v5, ViewModels, o **fluxo completo pela interface** (biblioteca →
   selecionar exercício → criar treino → editar séries → salvar → reabrir), o **treino em andamento**
   (iniciar → registrar série → descanso → pausar → finalizar) e o **histórico** (calendário, filtro
   por dia, detalhe, avaliação e exclusão), incluindo um teste que fecha o banco em arquivo e reabre
@@ -161,7 +162,7 @@ Com um aparelho conectado (depuração USB ligada) ou um emulador:
 
 - **Smoke test** do fluxo principal no SQLite real, com teclado e widgets reais: criar treino →
   adicionar exercício → ajustar o descanso → salvar → excluir (limpa o que criou).
-- **Migrations** com o `MigrationTestHelper` do Room (v1 → v4), que valida tabelas, colunas, índices e
+- **Migrations** com o `MigrationTestHelper` do Room (v1 → v5), que valida tabelas, colunas, índices e
   chaves estrangeiras contra o schema exportado.
 - **Treino em andamento no aparelho**: o serviço em primeiro plano realmente promovido com o tipo
   `health`, a notificação com cronômetro, e o treino sobrevivendo a sair do app.

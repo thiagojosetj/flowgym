@@ -14,9 +14,9 @@ fazer **uma vez**, antes de instalar a versão nova.
 
 ---
 
-## 0. ANTES DE INSTALAR — a migration v3 → v4 com dados reais
+## 0. ANTES DE INSTALAR — a migração para a v5 com dados reais
 
-Este PR sobe o banco da **versão 3 para a 4**. O teste automatizado (`MigrationOnDeviceTest`) prova
+A versão 0.4.0 atualiza o banco da **versão 4 para a 5**. O teste automatizado (`MigrationOnDeviceTest`) prova
 que a migration roda e que o Room valida o resultado, mas não prova nada sobre **os seus dados**.
 
 Se você já tem o FlowGym instalado com treinos e sessões reais, faça isto primeiro:
@@ -38,11 +38,11 @@ adb shell am force-stop io.github.thiagojosetj.flowgym.debug
 #    GUARDE OS ARQUIVOS FORA DA PASTA DO REPOSITÓRIO: eles contêm os seus treinos e o seu
 #    histórico, e o repositório é público. O .gitignore barra *.db como rede, não como permissão.
 adb exec-out run-as io.github.thiagojosetj.flowgym.debug \
-  cat databases/gym.db > gym-v3-backup.db
+  cat databases/gym.db > gym-v4-backup.db
 adb exec-out run-as io.github.thiagojosetj.flowgym.debug \
-  cat databases/gym.db-wal > gym-v3-backup.db-wal
+  cat databases/gym.db-wal > gym-v4-backup.db-wal
 adb exec-out run-as io.github.thiagojosetj.flowgym.debug \
-  cat databases/gym.db-shm > gym-v3-backup.db-shm
+  cat databases/gym.db-shm > gym-v4-backup.db-shm
 ```
 
 > ⚠️ **Nunca tire conclusão lendo o `gym.db` sozinho** - nem procurando um nome, nem lendo a
@@ -53,13 +53,12 @@ adb exec-out run-as io.github.thiagojosetj.flowgym.debug \
 > três arquivos e abra com o `sqlite3`, que aplica o WAL; ou confie na própria tela do app, que
 > lê os dois.
 
-Guarde esses arquivos. Se a migration der errado, você consegue voltar ao estado anterior:
-
-```bash
-adb shell am force-stop io.github.thiagojosetj.flowgym.debug
-cat gym-v3-backup.db | adb shell run-as io.github.thiagojosetj.flowgym.debug \
-  sh -c 'cat > databases/gym.db'
-```
+Guarde o conjunto original em pasta privada. Faça a verificação em outra cópia, com
+os três arquivos lado a lado. Confira `PRAGMA integrity_check;` e os dados esperados no
+SQLite. Se um arquivo não existir no aparelho, confirme isso antes de tratar a cópia
+como completa. Não restaure o arquivo principal sozinho sobre um banco com WAL de
+outra versão. Não faça testes de desinstalação em uma instalação com dados pessoais.
+O comando `run-as` deste roteiro só serve para o pacote de debug.
 
 **Antes de atualizar, anote** (ou tire print): quantos treinos você tem, quantas sessões no
 histórico, e o nome + o volume de uma sessão específica. É com isso que você compara depois.
@@ -142,14 +141,15 @@ cd android-app
 
 | Teste | O que prova |
 |---|---|
-| `MigrationOnDeviceTest.migratesFromVersion1KeepingThePlannedSets` | v1 → v4 no SQLite de verdade, preservando as séries |
-| `MigrationOnDeviceTest.migratesFromVersion2CreatingTheSessionTables` | v2 → v4 |
+| `MigrationOnDeviceTest.migratesFromVersion1KeepingThePlannedSets` | v1 → v5 no SQLite de verdade, preservando as séries |
+| `MigrationOnDeviceTest.migratesFromVersion2CreatingTheSessionTables` | v2 → v5 |
+| `MigrationOnDeviceTest.migratesVersion4KeepingExistingSessions` | v4 → v5, sessão preservada e definição de peso disponível |
 | `DeviceSmokeTest.createsATemplateWithOneExerciseAndRemovesIt` | o fluxo básico na UI real |
 | `ActiveWorkoutDeviceTest.startingAWorkoutPostsTheOngoingNotificationAndSurvivesLeavingTheApp` | **o foreground service `health` sobe e a notificação aparece** |
 
 O relatório sai em `android-app/app/build/reports/androidTests/connected/`.
 
-O quarto é o mais importante: é o único teste automatizado que exercita
+O teste de treino ativo exercita
 `startForeground(..., FOREGROUND_SERVICE_TYPE_HEALTH)` numa API 34+. Se ele falhar com
 `MissingForegroundServiceTypeException` ou `ForegroundServiceStartNotAllowedException`, o problema é
 de manifest/permissão e eu preciso ver o stack trace.
@@ -294,6 +294,13 @@ A quarta aba (Histórico) fazia o Material esconder o rótulo das outras três. 
 
 ---
 
+### Conferir o peso corporal
+
+Em **Progresso → Peso corporal**, registre duas medições de teste. Confira data, hora,
+gráfico e histórico. Troque a unidade em Ajustes e confirme que os registros antigos
+são convertidos. Feche e reabra. Cancele uma exclusão e confirme outra. Verifique
+que os volumes de treino permaneceram iguais.
+
 ## 4. O que me mandar
 
 Para qualquer coisa que falhar:
@@ -308,7 +315,7 @@ versão do Android).
 
 ## 5. Checklist
 
-- [ ] 0. Migration v3 → v4 com dados reais, sem perder nada
+- [ ] 0. Migração para a v5 com dados reais, sem perder nada
 - [ ] 2. `connectedDebugAndroidTest` — 4/4 verdes
 - [ ] 3.1 Notificação + serviço `health` em primeiro plano
 - [ ] 3.2 Notificação negada não perde série

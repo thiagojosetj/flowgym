@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:padding="@dimen/screen_margin" android:clipToPadding="false">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical">
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="@string/body_weight_intro" android:textAppearance="?attr/textAppearanceBodyLarge" />
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/weight_field" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:layout_marginTop="@dimen/space_m">
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/weight_input" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:inputType="numberDecimal"
+                android:saveEnabled="true" />
+        </com.google.android.material.textfield.TextInputLayout>
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/save_weight" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:minHeight="@dimen/touch_target_min"
+            android:enabled="false" android:text="@string/body_weight_save" />
+        <TextView style="@style/Widget.Gym.SectionTitle" android:layout_width="wrap_content"
+            android:layout_height="wrap_content" android:text="@string/body_weight_chart_title" />
+        <com.google.android.material.card.MaterialCardView android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:layout_marginTop="@dimen/space_s">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="vertical" android:padding="@dimen/space_m">
+                <TextView android:id="@+id/weight_chart_note" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:text="@string/body_weight_chart_note" />
+                <io.github.thiagojosetj.gym.ui.progress.SessionChartView
+                    android:id="@+id/weight_chart" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:visibility="gone" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+        <TextView style="@style/Widget.Gym.SectionTitle" android:layout_width="wrap_content"
+            android:layout_height="wrap_content" android:text="@string/body_weight_history" />
+        <TextView android:id="@+id/weight_invalid" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:visibility="gone"
+            android:textAppearance="?attr/textAppearanceBodyMedium" />
+        <TextView android:id="@+id/weight_empty" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:text="@string/body_weight_empty"
+            android:visibility="gone" />
+        <LinearLayout android:id="@+id/weight_rows" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:orientation="vertical" />
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>
