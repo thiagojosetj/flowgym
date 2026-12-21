@@ -30,6 +30,13 @@ final class CheckReleasePrivacy {
             throw new IllegalStateException("Could not verify the offline APK permissions");
         }
 
+        String badging = dump(aapt, apk, "badging");
+        if (badging.lines().noneMatch("application-label:'FlowGym'"::equals)
+                || badging.lines().noneMatch(line -> line.startsWith(
+                        "package: name='io.github.thiagojosetj.flowgym' "))) {
+            throw new IllegalStateException("Unexpected release identity");
+        }
+
         XmlNode manifestTree = parseXml(dump(aapt, apk, "xmltree", "AndroidManifest.xml"));
         if (!"manifest".equals(manifestTree.name)) {
             throw new IllegalStateException("Expected compiled Android manifest");

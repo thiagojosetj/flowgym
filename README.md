@@ -13,7 +13,7 @@ apenas como referência conceitual: nenhum código, texto, imagem ou identidade 
 
 ## Status
 
-🟡 **Em desenvolvimento — já dá para treinar com ele.**
+**Android offline · versão 0.9.1 (10) · banco v8**
 
 O ciclo completo funciona: montar um treino, iniciá-lo, registrar cada série, descansar com
 cronômetro, finalizar, ver o resumo e reabrir qualquer sessão passada pelo histórico. Tudo local,
@@ -23,7 +23,8 @@ opcionais. Em Progresso ficam o peso corporal, a bioimpedância, os recordes e a
 A notificação e o serviço em primeiro plano foram verificados no Galaxy S24+ em 29/11. A migração para a v8, os lembretes de rotina e a abertura do release ainda precisam de validação no telefone.
 Veja o [roadmap](docs/ROADMAP.md).
 
-Para instalar ou atualizar, siga o [guia do aparelho](docs/DEVICE_SETUP.md).
+Para uso diário, veja o [guia da versão assinada](docs/LOCAL_RELEASE.md).
+Para testes de desenvolvimento, veja o [guia do aparelho](docs/DEVICE_SETUP.md).
 O APK não pede acesso à internet. As regras excluem o backup automático em
 nuvem. Uma transferência direta entre aparelhos compatíveis pode incluir
 banco e preferências. Preserve a instalação antiga até verificar os dados.
@@ -141,13 +142,14 @@ cd flowgym/android-app
 ./gradlew assembleDebug
 ```
 
-O APK de debug fica em `app/build/outputs/apk/debug/` e pode ser instalado ao lado de uma versão de
+O APK **FlowGym Teste** fica em `app/build/outputs/apk/debug/` e pode ser instalado ao lado de uma versão de
 release (o id de debug termina em `.debug`).
 
 ## Testes
 
 ```bash
-./gradlew :domain:test :app:testDebugUnitTest :app:lintDebug
+./gradlew :domain:test :app:testDebugUnitTest :app:lintDebug assembleRelease :app:assembleDebugAndroidTest
+java ../tools/CheckReleasePrivacy.java
 ```
 
 Os testes de `:domain` e `:app:testDebugUnitTest` rodam na JVM, sem emulador.
