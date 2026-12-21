@@ -105,6 +105,17 @@ jobs:
           print(f"lint: 0 blocking findings ({len(issues) - len(blocking)} advisory)")
           PY
 
+      # A branch push already tests that head. Forks run on the pull_request event.
+      - name: Exercise SQLite migrations, workout UI and minified startup on API 35
+        if: github.event_name == 'push' || github.event.pull_request.head.repo.fork
+        timeout-minutes: 18
+        run: |
+          set -euo pipefail
+          sudo chgrp "$(id -gn)" /dev/kvm
+          sudo chmod g+rw /dev/kvm
+          ./gradlew --no-daemon :app:assembleDebug
+          bash ../tools/check_emulator.sh
+
       # ADR-0044: never offer an APK from an unmerged branch as an update.
       - name: Sign and verify the release from main
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -156,3 +167,6 @@ jobs:
             android-app/app/build/test-results/
             android-app/domain/build/reports/
             android-app/domain/build/test-results/
+            ${{ runner.temp }}/emulator.log
+            ${{ runner.temp }}/instrumentation.log
+            ${{ runner.temp }}/startup.log

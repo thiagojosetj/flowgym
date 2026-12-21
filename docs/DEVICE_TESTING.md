@@ -120,7 +120,19 @@ passar aí passa em qualquer coisa abaixo. (Medido em 29/11/2026 num S24+ report
 
 ---
 
-## 2. Testes instrumentados (automáticos, no aparelho)
+## 2. Testes instrumentados
+
+### No GitHub Actions
+
+O CI executa o conjunto de testes num emulador descartável de API 35 no Linux.
+O script `tools/check_emulator.sh` confere a quantidade de testes contra as anotações
+`@Test` do código e exige sucesso. Depois ele abre o APK reduzido pelo R8 e verifica
+a tela inicial com UI Automator. Essa cópia usa a chave de debug do executor e fica
+fora dos artefatos de instalação. Em caso de falha, confira os logs no artefato
+`reports`. O teste no CI não substitui a conferência física de notificações, bateria,
+teclado, acessibilidade, assinatura definitiva ou atualização com dados pessoais.
+
+### No aparelho
 
 > 🔴 **Isto DESINSTALA o app e apaga o banco.** O `connectedAndroidTest` do AGP instala o app e o
 > APK de teste, roda, e **remove os dois** no fim. Confirmado em 29/11/2026: depois da execução o
