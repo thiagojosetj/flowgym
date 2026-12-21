@@ -12,6 +12,14 @@
 
 ## Atualizado em
 
+21/12/2026 · `codex/routines` partiu do [PR #7](https://github.com/thiagojosetj/flowgym/pull/7).
+Versão 0.5.0 (5), banco v6. Foram integrados calendário, revisão de ajustes,
+metas, registro de treino planejado ou extra e lembretes opcionais (ADR-0046).
+As mutações de esquema, validação da sessão, meta, UI e lembrete falharam como
+previsto. A prova física de entrega dos lembretes está no roteiro de testes.
+
+### Emulador descartável
+
 21/12/2026 · `codex/android-emulator` partiu do [PR #6](https://github.com/thiagojosetj/flowgym/pull/6).
 O CI ganhou uma etapa de emulador API 35 antes da assinatura. O portão local e a compilação
 do APK debug passaram. Consulte a execução de Actions do commit para o resultado do emulador.
@@ -135,7 +143,7 @@ qualquer teste com dados reais, nunca depois. As duas coisas estão no `DEVICE_T
 
 - Abertura do release R8 com assinatura definitiva, restauração do backup, teclado,
   TalkBack e fonte ampliada em aparelho. Use o procedimento em [DEVICE_TESTING.md](DEVICE_TESTING.md).
-- A Fase 6 precisa de persistência e interface.
+- Validar a migração até a v6 e os lembretes de rotina com o telefone bloqueado.
 
 ## Decidido pelo dono em 29/11/2026
 

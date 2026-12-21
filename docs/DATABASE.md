@@ -303,6 +303,22 @@ O descanso fica no **grupo**, não em cada exercício: numa supersérie A1/A2 el
   usuário ativo. O app informa quantos valores inválidos omitiu. A exclusão lógica
   preserva os registros locais para a sincronização futura.
 
+## 2d. Rotinas e metas (v6)
+- `routine` (raiz): `id`, `owner_user_id`, `name`, `kind` (`WEEKLY`/`CYCLE`), `anchor_date`,
+  `is_active`, `reminder_enabled`, `reminder_time`, `reminder_lead_minutes`, sync.
+- `routine_slot`: `id`, `routine_id`, `day_index` (0–6 semanal; 0–N−1 ciclo), `template_id` NULL
+  (NULL = descanso), `label`.
+- `routine_adjustment` (append-only): `id`, `routine_id`, `kind` (`SHIFT`, `SKIP`, `SUBSTITUTE`),
+  `effective_date`, `days`, `template_id`, `session_id`, `created_at`. A posição no ciclo é
+  **calculada** a partir de âncora + ajustes + sessões, nunca armazenada como contador mutável.
+- `goal` (raiz): `id`, `owner_user_id`, `kind` (`SESSIONS_PER_WEEK`…), `target`, `starts_on`,
+  `ends_on`, `is_active`, sync.
+
+O vínculo opcional de `workout_session` com a rotina usa `routine_id` e `routine_date`.
+Ambos permanecem nulos nas sessões anteriores à v6. Um novo plano arquiva o
+anterior e conserva ajustes, sessões e meta. Só sessões concluídas e visíveis
+do usuário atual entram no cálculo do calendário.
+
 ## 3. Tabelas planejadas (próximas migrations)
 
 ### Fase 1 — mídia
@@ -315,27 +331,8 @@ O descanso fica no **grupo**, não em cada exercício: numa supersérie A1/A2 el
 - Ainda faltam: `template_exercise.technique_id` (esquema de séries, ex.: pirâmide),
   `.technique_params`; `template_set.technique_params`.
 
-### Fase 3 — o que ficou de fora da v3 (migrations futuras)
-As sessões **já existem** (ver §2). Continuam planejados, e **não foram criados** na v3:
-- `session_exercise_group` e `session_exercise.group_id` — entram com os grupos (supersérie), junto
-  com `template_exercise_group`.
-- `workout_session.routine_id` e `.routine_date` — entram com as rotinas (Fase 6).
-- Segmentos de drop-set/rest-pause: a coluna `set_log.parent_set_id` **existe**, e todas as consultas
-  filtram `parent_set_id IS NULL`; falta a interface para registrar as etapas.
-
 O histórico de recordes da Fase 5 é derivado de sessões concluídas, conforme o
 ADR-0045. A tabela `personal_record` prevista inicialmente deixou de ser necessária.
-
-### Fase 6 — rotinas e metas
-- `routine` (raiz): `id`, `owner_user_id`, `name`, `kind` (`WEEKLY`/`CYCLE`), `anchor_date`,
-  `is_active`, `reminder_enabled`, `reminder_time`, `reminder_lead_minutes`, sync.
-- `routine_slot`: `id`, `routine_id`, `day_index` (0–6 semanal; 0–N−1 ciclo), `template_id` NULL
-  (NULL = descanso), `label`.
-- `routine_adjustment` (append-only): `id`, `routine_id`, `kind` (`SHIFT`, `SKIP`, `SUBSTITUTE`),
-  `effective_date`, `days`, `template_id`, `session_id`, `created_at`. A posição no ciclo é
-  **calculada** a partir de âncora + ajustes + sessões, nunca armazenada como contador mutável.
-- `goal` (raiz): `id`, `owner_user_id`, `kind` (`SESSIONS_PER_WEEK`…), `target`, `starts_on`,
-  `ends_on`, `is_active`, sync.
 
 ### Fase 7 — conquistas
 - `achievement_definition`: `id`, `owner_user_id` NULL, `code`, `category`, `name`, `description`,
@@ -380,6 +377,9 @@ revogação), `change_log` (sequência monotônica por usuário para o pull).
 - **v4 → v5** cria as três tabelas de medições e seus índices (§2c), sem reescrever
   sessões ou planos. A JVM testa as rotas desde v1 e v4. O teste instrumentado usa
   `MigrationTestHelper` desde v1, v2 e v4 com o esquema exportado.
+- **v5 → v6** cria as quatro tabelas de rotina e meta e acrescenta as duas colunas
+  opcionais à sessão (§2d). Testes de migração desde v1, v4 e v5 verificam a
+  preservação do histórico. O instrumentado cobre também a rota desde v2.
 - **Nunca** `fallbackToDestructiveMigration` em builds de release: o usuário usa o app de verdade.
 
 ## 6. Correspondência com PostgreSQL (Fase 8)

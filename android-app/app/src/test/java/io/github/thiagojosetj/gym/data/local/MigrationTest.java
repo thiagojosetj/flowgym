@@ -59,8 +59,7 @@ public class MigrationTest {
         createVersionDatabase(file, 1);
 
         database = Room.databaseBuilder(context, AppDatabase.class, DB_NAME)
-                .addMigrations(AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3,
-                        AppDatabase.MIGRATION_3_4, AppDatabase.MIGRATION_4_5)
+                .addMigrations(AppDatabase.migrations())
                 .allowMainThreadQueries()
                 .build();
         // Opening runs every migration and validates the schema against the current version.
@@ -134,10 +133,34 @@ public class MigrationTest {
             old.close();
         }
         database = Room.databaseBuilder(context, AppDatabase.class, DB_NAME)
-                .addMigrations(AppDatabase.MIGRATION_4_5).allowMainThreadQueries().build();
+                .addMigrations(AppDatabase.migrations()).allowMainThreadQueries().build();
         assertEquals(1, count("SELECT COUNT(*) FROM workout_session WHERE id = 's-4'"));
         assertEquals(1, count("SELECT COUNT(*) FROM template_set WHERE id = '" + SET_ID + "'"));
         assertEquals(1, count("SELECT COUNT(*) FROM body_metric_definition WHERE code = 'WEIGHT'"));
+    }
+
+    @Test
+    public void migratesVersion5PreservingBodyMeasurements() throws Exception {
+        Context context = ApplicationProvider.getApplicationContext();
+        File file = context.getDatabasePath(DB_NAME);
+        createVersionDatabase(file, 5);
+        SQLiteDatabase old = SQLiteDatabase.openDatabase(file.getPath(), null, SQLiteDatabase.OPEN_READWRITE);
+        try {
+            old.execSQL("INSERT INTO body_metric_definition (id, code, name, unit, sort_order)"
+                    + " VALUES ('weight', 'WEIGHT', 'Peso corporal', 'g', 0)");
+            old.execSQL("INSERT INTO body_measurement (id, owner_user_id, measured_at, local_date,"
+                    + " offset_seconds, source, created_at, updated_at, sync_status)"
+                    + " VALUES ('m-1', 'user-1', 10, '2026-09-25', -10800, 'MANUAL', 10, 10, 'PENDING')");
+            old.execSQL("INSERT INTO body_metric_value (id, measurement_id, metric_id, value)"
+                    + " VALUES ('v-1', 'm-1', 'weight', 72345)");
+        } finally {
+            old.close();
+        }
+        database = Room.databaseBuilder(context, AppDatabase.class, DB_NAME)
+                .addMigrations(AppDatabase.migrations()).allowMainThreadQueries().build();
+        assertEquals(1, count("SELECT COUNT(*) FROM body_measurement WHERE offset_seconds = -10800"));
+        assertEquals(1, count("SELECT COUNT(*) FROM body_metric_value WHERE value = 72345"));
+        assertEquals(0, count("SELECT COUNT(*) FROM routine"));
     }
 
     /** Creates the requested database exactly as Room would have left it (schema + identity hash). */

@@ -23,6 +23,7 @@ import io.github.thiagojosetj.gym.ui.common.SafeNavigation;
 import io.github.thiagojosetj.gym.ui.common.ViewModelFactories;
 import io.github.thiagojosetj.gym.ui.session.ActiveSessionFragment;
 import io.github.thiagojosetj.gym.ui.templates.editor.TemplateEditorFragment;
+import io.github.thiagojosetj.gym.ui.routine.RoutineHome;
 
 /** Start screen: what to train next and shortcuts to templates and the library. */
 public class HomeFragment extends Fragment {
@@ -39,6 +40,7 @@ public class HomeFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         AppContainer app = ViewModelFactories.container(this);
+        RoutineHome.bind(this, binding, app);
         HomeViewModel viewModel = new ViewModelProvider(this,
                 ViewModelFactories.of(HomeViewModel.class,
                         () -> new HomeViewModel(app.templates, app.activeSessions)))

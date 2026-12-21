@@ -51,8 +51,7 @@ public class MigrationOnDeviceTest {
 
         // Validates every table, column, index and foreign key against the exported schema.
         SupportSQLiteDatabase migrated = helper.runMigrationsAndValidate(DB_NAME, AppDatabase.VERSION, true,
-                AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3, AppDatabase.MIGRATION_3_4,
-                AppDatabase.MIGRATION_4_5);
+                AppDatabase.migrations());
 
         try (Cursor cursor = migrated.query(
                 "SELECT target_reps_min, technique_id FROM template_set WHERE id = '" + SET_ID + "'")) {
@@ -72,7 +71,7 @@ public class MigrationOnDeviceTest {
                 + " time_zone, local_date, total_paused_ms, created_at, updated_at, sync_status)"
                 + " VALUES ('s-4', 'user-1', 'Push A', 'COMPLETED', 10, 'UTC', '2026-09-25', 0, 10, 20, 'PENDING')");
         db.close();
-        SupportSQLiteDatabase migrated = helper.runMigrationsAndValidate(name, AppDatabase.VERSION, true, AppDatabase.MIGRATION_4_5);
+        SupportSQLiteDatabase migrated = helper.runMigrationsAndValidate(name, AppDatabase.VERSION, true, AppDatabase.migrations());
         try (Cursor cursor = migrated.query("SELECT name FROM workout_session WHERE id = 's-4'")) {
             assertTrue(cursor.moveToFirst());
             assertEquals("Push A", cursor.getString(0));
@@ -80,6 +79,27 @@ public class MigrationOnDeviceTest {
         try (Cursor cursor = migrated.query("SELECT unit FROM body_metric_definition WHERE code = 'WEIGHT'")) {
             assertTrue(cursor.moveToFirst());
             assertEquals("g", cursor.getString(0));
+        }
+        migrated.close();
+    }
+
+    @Test
+    public void migratesVersion5KeepingBodyWeights() throws IOException {
+        String name = "migration-device-test-5.db";
+        SupportSQLiteDatabase db = helper.createDatabase(name, 5);
+        db.execSQL("INSERT INTO body_metric_definition (id, code, name, unit, sort_order)"
+                + " VALUES ('weight', 'WEIGHT', 'Peso corporal', 'g', 0)");
+        db.execSQL("INSERT INTO body_measurement (id, owner_user_id, measured_at, local_date,"
+                + " offset_seconds, source, created_at, updated_at, sync_status)"
+                + " VALUES ('m-1', 'user-1', 10, '2026-09-25', -10800, 'MANUAL', 10, 10, 'PENDING')");
+        db.execSQL("INSERT INTO body_metric_value (id, measurement_id, metric_id, value)"
+                + " VALUES ('v-1', 'm-1', 'weight', 72345)");
+        db.close();
+        SupportSQLiteDatabase migrated = helper.runMigrationsAndValidate(name, AppDatabase.VERSION, true,
+                AppDatabase.migrations());
+        try (Cursor cursor = migrated.query("SELECT value FROM body_metric_value WHERE id = 'v-1'")) {
+            assertTrue(cursor.moveToFirst());
+            assertEquals(72345, cursor.getInt(0));
         }
         migrated.close();
     }
@@ -93,8 +113,7 @@ public class MigrationOnDeviceTest {
         db.close();
 
         SupportSQLiteDatabase migrated =
-                helper.runMigrationsAndValidate(name, AppDatabase.VERSION, true, AppDatabase.MIGRATION_2_3,
-                        AppDatabase.MIGRATION_3_4, AppDatabase.MIGRATION_4_5);
+                helper.runMigrationsAndValidate(name, AppDatabase.VERSION, true, AppDatabase.migrations());
 
         // The session tables exist and the rows that were there are untouched.
         try (Cursor cursor = migrated.query("SELECT COUNT(*) FROM workout_session")) {

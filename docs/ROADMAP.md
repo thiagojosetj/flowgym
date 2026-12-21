@@ -495,9 +495,15 @@ achados ao implementar: **salvar** um treino desagrupava tudo (o rascunho não c
     `SKIPPED` deixando de quebrar aderência, percentuais inventando `0%` com 0 dias decididos,
     meta quebrando na semana atual em aberto, meta contando antes de `startsOn` e lembrete
     disparando no limite exato `now == triggerAt` — todas matam `:domain:test`.
-- ⬜ **Persistência, UI e lembretes:** tabelas `routine`, `routine_slot`, `routine_adjustment` e
-  `goal` + colunas `workout_session.routine_id/.routine_date` (próxima migração),
-  telas de criação/prévia na Home e agendamento via WorkManager (**a validar em aparelho** após UI/v5).
+- ✅ **Calendário no app e banco v6** (21/12/2026). A Home abre a rotina e
+  mostra o próximo treino. A tela separa consistência, aderência e meta semanal.
+  Ajustes têm prévia e confirmação. O treino extra preserva o planejamento.
+  A substituição do plano mantém os dados anteriores ao reabrir o banco.
+- 🟡 **Lembretes locais** via AlarmManager (ADR-0046). Testados em Robolectric.
+  Faltam reinício, troca de fuso, economia de bateria e tela bloqueada em aparelho.
+- As mutações de índice, validação transacional, meta, botão de pular, entrega
+  e privacidade foram detectadas pelos testes. Ainda falta validar a atualização
+  com dados reais em aparelho, sempre depois do backup.
 
 ### Fase 7 — Conquistas ⬜
 Definições como dados, níveis, progresso, modal de desbloqueio.

@@ -642,3 +642,27 @@ quantidade de séries do exercício. A versão do Room permaneceu em 5.
 **Alternativas.** Persistir uma tabela derivada exigiria migração, recomposição e
 tratamento próprio na sincronização. Registrar cada aumento intermediário dentro de
 um treino confundiria aquecimento progressivo com vários recordes do mesmo dia.
+
+## ADR-0046 — Rotinas versionadas e lembretes locais aproximados (21/12/2026)
+
+**Contexto.** O calendário do ADR-0043 precisa sobreviver ao encerramento do app.
+Alterar o plano ou mudar o fuso pode invalidar tanto uma tela aberta quanto um aviso
+já agendado. Um aviso de treino é opcional e pode revelar uma preferência pessoal.
+
+**Decisão.** Arquivar a rotina ao substituí-la, registrar ajustes como eventos
+e vincular a sessão planejada por identificador e data. Conferir a escolha
+na transação de início. Persistir a meta separadamente. Usar um único alarme
+inexato do Android, com receptor privado e nova leitura do banco na entrega.
+Recalcular ao reiniciar ou ajustar o relógio e usar conteúdo genérico na versão
+pública da notificação. O usuário ativa os avisos.
+
+**Por quê.** O histórico continua legível depois de uma troca de plano.
+O alarme atende a um horário local aproximado com a API já disponível no app.
+
+**Consequências.** A v6 acrescenta quatro tabelas e duas colunas opcionais.
+O app recebe o aviso de reinício do sistema. Restrições de bateria podem atrasar
+a entrega. A permissão e o canal de notificações precisam estar habilitados.
+
+**Alternativas.** Regravar a rotina ativa perderia a interpretação dos vínculos
+anteriores. WorkManager acrescentaria uma dependência para uma única entrega
+local. Alarmes exatos exigiriam acesso adicional sem necessidade de precisão.

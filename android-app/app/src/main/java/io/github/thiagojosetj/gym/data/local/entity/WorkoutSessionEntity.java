@@ -23,6 +23,8 @@ import io.github.thiagojosetj.gym.domain.session.SessionStatus;
         tableName = "workout_session",
         indices = {@Index("owner_user_id"), @Index({"owner_user_id", "local_date"})})
 public class WorkoutSessionEntity {
+    @androidx.room.ColumnInfo(name = "routine_id") public String routineId;
+    @androidx.room.ColumnInfo(name = "routine_date") public String routineDate;
 
     @PrimaryKey
     @NonNull
