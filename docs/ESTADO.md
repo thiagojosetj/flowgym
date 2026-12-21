@@ -12,19 +12,12 @@
 
 ## Atualizado em
 
-**29/11/2026** · por: Coordenador · correção dos 3 defeitos de teste instrumentado (**F8**, **F9**, **F10**) encontrados na 1ª execução no Galaxy S24+ (API 37)
-
-## Onde estamos
-
-| | |
-|---|---|
-| **Branch** | `claude/determined-mccarthy-u3ttk4`, **reiniciada da `main`** depois do merge (`b636565`) |
-| **PR** | **nenhum aberto.** O [#1](https://github.com/thiagojosetj/flowgym/pull/1) foi mesclado em 29/11/2026 (`d50e3fd`, merge commit) |
-| **`main`** | carrega o projeto inteiro, inclusive `AGENTS.md` e os docs. Trabalhe na branch; **nunca empurre para a `main`** |
-| **Último portão rodado** | **635 testes** (378 app + 257 domain), **0 falhas**, **0 ignorados**, lint com **zero achados** no `lint-results-debug.xml` exceto `AndroidGradlePluginVersion` (a régua do `AGENTS.md` §3; "bloqueante" não é categoria deste portão), `assembleDebugAndroidTest` OK, `assembleRelease` OK |
-| **Banco** | versão **4** |
-| **Último ADR** | **ADR-0043** (engine pura da Fase 6 no `:domain` antes da migração v5) |
-| **Quem desenvolve** | o Coordenador e seu time (este arquivo). O **Claude** entrou como **revisor** (`CLAUDE.md`) |
+20/12/2026 · A base foi `main` em `c219717` (já inclui o PR #2).
+A branch `codex/release-safety` aplicou o ADR-0044 e atualizou quatro bibliotecas AndroidX.
+O portão local passou com 637 testes (380 app, 257 domínio), sem falhas ou testes ignorados,
+lint sem achados bloqueantes, release R8 e compilação dos testes instrumentados.
+A versão do banco permaneceu em 4. O teste para Android 9–11 falhou com o XML anterior.
+A simulação da assinatura usou a chave descartável do SDK. A chave oficial não foi usada.
 
 ## O que está pronto e provado
 
@@ -88,26 +81,7 @@ em 29/11/2026:
     com o catálogo v3 (81 exercícios em ordem alfabética; `RecyclerView` só infla o topo visível).
     Corrigido para verificar o seeding pelo `result_count` (`containsString("exercícios")`) e usar
     a mesma espera pós-salvamento de F9.
-  - **Pendência mantida:** todos os 4 testes continuam **não validados no aparelho** até nova
-    execução de `:app:connectedDebugAndroidTest` no Galaxy S24+.
-
-O detalhe item por item, com todas as mutações e pendências de aparelho, está no
-[`ROADMAP.md`](ROADMAP.md). Não copie para cá: lá é a fonte.
-
-## Em andamento agora
-
-Correções de F8, F9 e F10 aplicadas e compilando em `:app:assembleDebugAndroidTest`; aguardando
-nova execução de `:app:connectedDebugAndroidTest` no Galaxy S24+ (API 37) para provar as
-migrações no SQLite real, o serviço `health` + notificação contínua e o smoke test.
-
-## Próximo passo recomendado
-
-1. **No dono (desbloqueia o projeto):** reexecutar `:app:connectedDebugAndroidTest` no Galaxy S24+
-   e seguir [`DEVICE_TESTING.md`](DEVICE_TESTING.md) — em especial a **migração v3 → v4 com dados
-   reais**, abrir o APK release (R8) e configurar a keystore ([`DEVICE_SETUP.md`](DEVICE_SETUP.md)),
-   liberando assim a **migração v5**.
-2. **Sem aparelho/v5 (se quiser priorizar antes disso):** estruturar `backend/` e `api/` (Fase 8,
-   Spring Boot + OpenAPI) ou definir licença das imagens de `LIB-05` ([`EXERCISE_ART.md`](EXERCISE_ART.md)).
+  - A segunda execução está registrada abaixo. O teste do teclado continua pendente.
 
 ## Verificado em aparelho — 29/11/2026 (o que mudou de verdade)
 
@@ -126,27 +100,12 @@ APARELHO". O essencial:
 **três** arquivos. E `connectedAndroidTest` **desinstala o app e apaga o banco** — rode-o antes de
 qualquer teste com dados reais, nunca depois. As duas coisas estão no `DEVICE_TESTING.md`.
 
-## Bloqueado, e em quem
+## O que falta validar
 
-**No dono** (nenhum agente consegue; não marque como feito):
-
-1. Rodar [`DEVICE_TESTING.md`](DEVICE_TESTING.md) desde o passo 0 — em especial a **migração
-   v3 → v4 com dados reais, com backup antes**.
-2. Criar a keystore de release e os 4 secrets do GitHub ([`DEVICE_SETUP.md`](DEVICE_SETUP.md)).
-3. Abrir o APK release (R8) pela primeira vez.
-4. Conferir com fonte ampliada e com TalkBack.
-5. ~~Revisar e mesclar o PR #1.~~ **Feito em 29/11/2026.**
-
-**Na migração v5** (que por sua vez espera o item 1 acima):
-
-- **PRG-05 (peso corporal)** e o **histórico** de recordes da §10.
-- **Técnicas de escopo exercício** (pirâmides, PIR/PIV): `template_exercise` não tem coluna de
-  técnica, então as duas técnicas seguem no catálogo sem uso.
-
-## Decisões deste chat que ainda não estão em ADR
-
-Nenhuma. As decisões de 27–28/11 estão no `PRODUCT_SPEC` (§6.3.1) e no `ROADMAP`; nenhuma delas
-contradiz ADR existente, então não houve ADR novo.
+- Abertura do release R8 com assinatura definitiva, restauração do backup, teclado,
+  TalkBack e fonte ampliada em aparelho. Use o procedimento em [DEVICE_TESTING.md](DEVICE_TESTING.md).
+- O resultado do Galaxy S24+ liberou a próxima migração. As funções pendentes da Fase 5
+  são PRG-05 e o histórico dos recordes. A Fase 6 ainda precisa de persistência e interface.
 
 ## Decidido pelo dono em 29/11/2026
 

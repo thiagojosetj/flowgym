@@ -44,6 +44,12 @@ são respondidos aqui quando mudam ou confirmam uma decisão.
 | 0036 | Sessão do histórico é carregada uma vez, não observada | Aceita |
 | 0037 | Segmento de drop-set soma volume, mas conta como uma série só | Aceita |
 | 0038 | Grupo é gravado na hora, fora do rascunho do editor | Aceita (com ressalva) |
+| 0039 | O APK que vai para o celular é o **release assinado**, e a chave mora fora do repositório | Aceita |
+| 0040 | As imagens de músculo são **nossas**, vetoriais e **geradas** de uma única fonte | Aceita |
+| 0041 | Excluir uma sessão **não** fere a imutabilidade do histórico | Aceita |
+| 0042 | Os gráficos são desenhados em `Canvas` neste projeto, sem biblioteca | Aceita |
+| 0043 | Engine de rotinas, aderência e metas da Fase 6 no `:domain` (estado derivado via eventos `SHIFT`) | Aceita |
+| 0044 | Proteger o histórico no backup e assinar somente após validar a main | Aceita |
 
 ---
 
@@ -228,6 +234,8 @@ Candidatos avaliados preliminarmente em 21/09/2026:
 Tendência: views próprias para linha/barra, a confirmar na Fase 5.
 
 ### ADR-0024 — Auto Backup
+> O ADR-0044 detalha a exigência de criptografia na API 28–30.
+
 **Decisão:** `allowBackup=true` com `dataExtractionRules` explícitas (banco e preferências; nada de
 cache).
 **Motivo:** até existir conta/sync (Fase 9), o backup do Android é a única proteção contra perda do
@@ -406,6 +414,8 @@ grupos no rascunho e reconciliar no salvar — é uma camada inteira a mais, e a
 existe, sem interface) e escolher a técnica do grupo (SS/BI/TRI/GS continuam sem uso).
 
 ### ADR-0039 — O APK que vai para o celular é o **release assinado**, e a chave mora fora do repositório
+> O ADR-0044 substitui a política de assinatura no CI deste ADR.
+
 **Contexto:** até aqui, pôr uma versão nova no aparelho exigia cabo e `./gradlew :app:installDebug`.
 O `assembleRelease` produzia `app-release-unsigned.apk`, que o Android recusa instalar.
 **Decisão:** o `build.gradle.kts` ganha um `signingConfig` de release lido de **variáveis de
@@ -578,3 +588,29 @@ ciclo (`cycleIndex`), mantendo rotinas semanais fixas imutáveis a `SHIFT`.
   puras de negócio que não precisam de Android nem de SQLite.
 - **Retornar `0%` ou `100%` quando não há dias decididos:** rejeitada por violar a regra de
   honestidade de dados (`AGENTS.md` §6).
+
+### ADR-0044 — Proteger o histórico no backup e assinar somente após validar a main
+
+**Contexto.** Nos Android 9 a 11, as regras incluíam banco e preferências sem exigir
+criptografia no cliente. No CI, o Gradle recebia o material de assinatura durante testes
+e builds de branches com acesso aos secrets.
+
+**Decisão.** Exigir `clientSideEncryption` para ambos os domínios na API 28–30.
+Na API 31+, manter a política de nuvem criptografada e a transferência direta separada.
+O fluxo de CI assina apenas em push para `main`, depois dos testes e do lint, com
+`apksigner`. A etapa verifica o APK, apaga a chave temporária mesmo em caso de erro
+e libera o artefato apenas após a verificação. A assinatura local opcional continua disponível.
+
+**Por quê.** O histórico é privado. A compilação e os testes não precisam da chave.
+Uma atualização instalada no telefone deve vir de um commit integrado.
+
+**Consequências.** Na API 28–30, transportes que não indicam criptografia no cliente
+podem não copiar os dados, inclusive em migrações entre aparelhos. Confira o histórico
+no destino antes de apagar a origem. Sem os quatro secrets configurados não há APK de
+instalação. Uma configuração parcial falha com diagnóstico. A regra no workflow reduz
+a exposição acidental. Para proteger a chave de alterações ao próprio workflow, o dono
+também pode restringir os secrets a um ambiente protegido no GitHub.
+
+**Alternativas.** Desativar todo backup eliminaria a recuperação após perda do telefone.
+Assinar em todo push distribuiria versões experimentais. A assinatura externa mantém
+a mesma chave do ADR-0039 sem fornecê-la ao Gradle do CI.

@@ -10,6 +10,7 @@ local.properties
 !.env.example
 *.keystore
 *.jks
+flowgym-release.b64
 !**/debug.keystore.example
 keystore.properties
 signing.properties

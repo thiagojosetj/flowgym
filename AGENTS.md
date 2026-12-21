@@ -94,7 +94,7 @@ Rode em `android-app/`:
 ./gradlew :domain:test :app:testDebugUnitTest :app:lintDebug assembleRelease
 ```
 
-É exatamente o que o CI roda (`.github/workflows/ci.yml`). Tem de passar **antes de cada commit**,
+O CI também compila `:app:assembleDebugAndroidTest` (`.github/workflows/ci.yml`). Tem de passar **antes de cada commit**,
 não só no fim.
 
 - **O job reprova em QUALQUER achado de lint**, não só em erro (ADR-0035). A única exceção é
@@ -165,9 +165,9 @@ Qualquer mudança no esquema exige, no mesmo commit:
 5. atualizar **todos** os lugares que fixam a versão (já foram 5; confira, não adivinhe);
 6. `docs/DATABASE.md` atualizado no mesmo passo.
 
-> ⚠️ **Hoje há um bloqueio real:** a migração **v3 → v4 ainda não foi verificada em aparelho com
-> dados reais**. Até o dono fazer isso, **não crie a v5.** Os dois itens que dependem dela estão
-> marcados no roadmap (peso corporal e o histórico de recordes).
+> O teste de 29/11/2026 no Galaxy S24+ liberou a v5 (commit `13564e9`, ROADMAP,
+> “Verificado em APARELHO”). A v4 foi verificada com dados de teste no SQLite real.
+> Toda migração seguinte ainda precisa de seus próprios testes e validação em aparelho.
 
 ---
 
@@ -294,7 +294,7 @@ versão do Java.
 | `docs/ROADMAP.md` | o que está feito **de verdade**, o que falta, e o que falta validar em aparelho |
 
 Sobre ADRs:
-- Numeração sequencial (`ADR-0001`…). O último hoje é **ADR-0042**.
+- Numeração sequencial (`ADR-0001`…). Consulte o último número em `docs/DECISIONS.md`.
 - Formato: **Contexto / Decisão / Por quê / Consequências / Alternativas**. Escreva as alternativas
   de verdade, com o motivo de cada uma não servir.
 - **Um ADR nunca é editado para mudar de ideia.** Escreva um novo e marque o antigo como
