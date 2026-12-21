@@ -43,9 +43,7 @@ public class RoutineLifecycleTest {
                 .allowMainThreadQueries()
                 .setQueryExecutor(Runnable::run)
                 .setTransactionExecutor(Runnable::run)
-                .addMigrations(AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3,
-                        AppDatabase.MIGRATION_3_4, AppDatabase.MIGRATION_4_5,
-                        AppDatabase.MIGRATION_5_6)
+                .addMigrations(AppDatabase.migrations())
                 .build();
         return TestContainers.create(db);
     }

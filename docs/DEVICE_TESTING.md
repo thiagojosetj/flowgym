@@ -124,6 +124,10 @@ passar aí passa em qualquer coisa abaixo. (Medido em 29/11/2026 num S24+ report
 
 ### No GitHub Actions
 
+Todos os bancos de teste usam a mesma cadeia de migrações da instalação
+(`AppDatabase.migrations()`). A execução de 21/12 encontrou um erro específico
+da cópia da lista no teste v2, que terminava em v5. A lista duplicada foi removida.
+
 Cada PR e cada push na main executam os testes num emulador descartável de API 35 no Linux.
 O script `tools/check_emulator.sh` confere a quantidade de testes contra as anotações
 `@Test` do código e exige sucesso. Depois ele abre o APK reduzido pelo R8 e verifica

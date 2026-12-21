@@ -308,13 +308,18 @@ public abstract class AppDatabase extends RoomDatabase {
         }
     };
 
+    /** Both the installed app and every migration fixture must use this exact chain. */
+    public static Migration[] migrations() {
+        return new Migration[] {MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6};
+    }
+
     /**
      * Opens the on-disk database. Called once by the AppContainer, which owns the only instance
      * (no static singleton here - ADR-0005).
      */
     public static AppDatabase open(Context context) {
         return Room.databaseBuilder(context.getApplicationContext(), AppDatabase.class, FILE_NAME)
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+                .addMigrations(migrations())
                 .build();
     }
 }

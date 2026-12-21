@@ -59,8 +59,7 @@ public class MigrationTest {
         createVersionDatabase(file, 1);
 
         database = Room.databaseBuilder(context, AppDatabase.class, DB_NAME)
-                .addMigrations(AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3,
-                        AppDatabase.MIGRATION_3_4, AppDatabase.MIGRATION_4_5, AppDatabase.MIGRATION_5_6)
+                .addMigrations(AppDatabase.migrations())
                 .allowMainThreadQueries()
                 .build();
         // Opening runs every migration and validates the schema against the current version.
@@ -134,7 +133,7 @@ public class MigrationTest {
             old.close();
         }
         database = Room.databaseBuilder(context, AppDatabase.class, DB_NAME)
-                .addMigrations(AppDatabase.MIGRATION_4_5, AppDatabase.MIGRATION_5_6).allowMainThreadQueries().build();
+                .addMigrations(AppDatabase.migrations()).allowMainThreadQueries().build();
         assertEquals(1, count("SELECT COUNT(*) FROM workout_session WHERE id = 's-4'"));
         assertEquals(1, count("SELECT COUNT(*) FROM template_set WHERE id = '" + SET_ID + "'"));
         assertEquals(1, count("SELECT COUNT(*) FROM body_metric_definition WHERE code = 'WEIGHT'"));
@@ -158,7 +157,7 @@ public class MigrationTest {
             old.close();
         }
         database = Room.databaseBuilder(context, AppDatabase.class, DB_NAME)
-                .addMigrations(AppDatabase.MIGRATION_5_6).allowMainThreadQueries().build();
+                .addMigrations(AppDatabase.migrations()).allowMainThreadQueries().build();
         assertEquals(1, count("SELECT COUNT(*) FROM body_measurement WHERE offset_seconds = -10800"));
         assertEquals(1, count("SELECT COUNT(*) FROM body_metric_value WHERE value = 72345"));
         assertEquals(0, count("SELECT COUNT(*) FROM routine"));
