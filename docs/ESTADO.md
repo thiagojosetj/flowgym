@@ -12,6 +12,20 @@
 
 ## Atualizado em
 
+21/12/2026 · `codex/windows-signing` partiu do [PR #19](https://github.com/thiagojosetj/flowgym/pull/19).
+Versão 0.9.1 (10), banco v8. A entrega separou FlowGym e FlowGym Teste no
+launcher e documentou o procedimento de [assinatura local](LOCAL_RELEASE.md).
+O ensaio com chave descartável verificou a cópia portátil, a recusa de
+sobrescrita, a assinatura e o bloqueio de um pacote divergente. A chave de
+release foi criada localmente com autorização. Ela não foi enviada ao CI.
+O [novo teste do PR #17](https://github.com/thiagojosetj/flowgym/actions/runs/50727707520)
+passou com oito testes no emulador e abertura do APK otimizado.
+A [execução do PR #18](https://github.com/thiagojosetj/flowgym/actions/runs/50727795489)
+passou com nove testes, incluindo exportação, restauração e recusa de senha
+inválida no Android. Na 0.9.1 passaram 723 testes locais e a inspeção dos APKs.
+
+### Integridade das rotinas
+
 21/12/2026 · `codex/routine-integrity` partiu do [PR #18](https://github.com/thiagojosetj/flowgym/pull/18).
 A revisão descobriu que adiar um ciclo podia transformar a sessão concluída
 em treino extra. As prévias e as escritas agora preservam dias cumpridos

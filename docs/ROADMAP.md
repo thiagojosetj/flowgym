@@ -14,10 +14,14 @@ Legenda: ✅ concluído · 🟡 em andamento/parcial · ⬜ não iniciado.
 ## Fases
 
 ### Fase 0 — Fundação 🟡
+- ✅ Assinatura local no Windows (ADR-0053). Os nomes de teste e release
+  identificam instalações com bancos separados. A verificação do nome
+  de teste falhou com os dois rótulos iguais. O release é inspecionado
+  no próprio APK. O aparelho físico permanece fora desta validação.
 - ✅ ADR-0044. Proteção do backup nas APIs 28–30 e assinatura verificada só após o portão
   em push para `main`. O novo teste falhou com o XML anterior. A etapa de assinatura foi
   exercitada localmente sem chave, com configuração parcial e com uma chave de teste.
-  A restauração em aparelho e a assinatura com a chave definitiva continuam pendentes.
+  A restauração em aparelho continua pendente. A assinatura local está no ADR-0053.
 - ✅ Inspeção do ambiente; instalação do Android SDK mínimo (autorizada).
 - ✅ Git, `.gitignore`, `.gitattributes`, `.editorconfig`.
 - ✅ Documentação: produto, arquitetura, banco, sync, roadmap, decisões.
@@ -556,6 +560,8 @@ Link, código, deep link e QR; importação como cópia; revogação.
 - ✅ Backup manual com senha e restauração em uma instalação vazia. A leitura
   após a gravação precisa coincidir com a cópia gerada. Testes com dois bancos
   cobrem preservação da identidade, vínculos, destino ocupado e rollback.
+  No emulador de API 35, o teste EncryptedSnapshotDeviceTest também passou
+  com o provedor criptográfico do Android e dois bancos em memória.
 - ⬜ Conferir o seletor de documentos e o fluxo debug → release com cópia de
   teste no aparelho. Preservar a instalação anterior até conferir o histórico.
 - ✅ ADR-0050. Exclusão da nuvem, regras de transferência direta e verificação

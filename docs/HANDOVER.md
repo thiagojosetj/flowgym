@@ -3,14 +3,15 @@
 Documento de passagem de bastão. Leia depois do [`AGENTS.md`](../AGENTS.md), que é o contrato; este
 aqui é o estado das coisas.
 
-**Última atualização:** 20/12/2026.
+**Atualizado em 21/12/2026.**
 
 ## 1. Em uma tela
 
-O app Android funciona offline em Java, Views/XML e Material 3. A base integrada inclui
-o PR #2. Consulte [ESTADO.md](ESTADO.md) para a entrega atual e [ROADMAP.md](ROADMAP.md)
-para o resultado dos testes no Galaxy S24+. O ADR-0044 restringiu a assinatura do CI
-a pushes para `main`. Trabalhe em uma branch, sem enviar commits diretamente para a principal.
+O FlowGym funciona offline em Java, Views/XML e Material 3. Versão 0.9.1
+(10), banco v8. Consulte [ESTADO.md](ESTADO.md) para a entrega atual,
+[ROADMAP.md](ROADMAP.md) para o que foi medido no Galaxy S24+ e
+[LOCAL_RELEASE.md](LOCAL_RELEASE.md) para a assinatura local. Trabalhe em
+branch, com revisão e CI antes de integrar.
 
 ## 2. Ambiente: do zero ao portão verde
 
@@ -26,7 +27,8 @@ echo "sdk.dir=/opt/android-sdk" > android-app/local.properties
 
 # 3. O portão.
 cd android-app
-./gradlew :domain:test :app:testDebugUnitTest :app:lintDebug assembleRelease
+./gradlew :domain:test :app:testDebugUnitTest :app:lintDebug assembleRelease :app:assembleDebugAndroidTest
+java ../tools/CheckReleasePrivacy.java
 ```
 
 A primeira execução baixa bastante coisa e demora. Depois disso, o portão completo leva cerca de
@@ -86,13 +88,16 @@ no [`PRODUCT_SPEC.md`](PRODUCT_SPEC.md).
 
 | Fase | Estado | O que tem |
 |---|---|---|
-| 0 — Fundação | 🟡 | Projeto, Room v1, navegação, Material 3 claro/escuro, R8, CI |
+| 0 — Fundação | 🟡 | Projeto, Room v8, navegação, Material 3 claro/escuro, R8, CI |
 | 1 — Biblioteca | 🟡 | 81 exercícios (v3), 13 grupos / 38 subgrupos, busca sem acento + apelidos, filtros, detalhe, **filtro de subgrupo por imagem** (51 silhuetas geradas de uma fonte só) |
 | 2 — Templates | 🟡 | Criar/editar/duplicar/excluir, série a série, 12 técnicas, grupos (supersérie) |
 | 3 — Treino ativo | 🟡 | Tela única, registro imediato, cronômetro por timestamps, descanso, notificação, registro **por lado**, **drop-set** em etapas, supersérie com descanso de rodada, finalização honesta |
 | 4 — Histórico | ✅ em código | Lista, calendário do mês, detalhe só de snapshots, comparação série a série, excluir, avaliar 1–5, observação |
-| 5 — Progresso | 🟡 | **PRG-01/02/03/04 prontos.** Falta só o que precisa de banco novo |
-| 6+ | ⬜ | Rotinas, conquistas, backend, sync, compartilhamento, dados corporais |
+| 5 — Progresso | ✅ em código | Recordes, histórico, filtros, períodos, gráficos e peso corporal |
+| 6 — Rotinas | ✅ em código | Rotinas semanais e cíclicas, ajustes, metas e lembretes |
+| 7 — Conquistas | ✅ em código | Catálogo, níveis e origem dos desbloqueios |
+| 8–10 | ⬜ | Backend, sincronização e compartilhamento ficam fora do escopo offline |
+| 11 — Bioimpedância | ✅ em código | Medições manuais opcionais e exclusão por conjunto |
 
 ### Mapa rápido do código que você provavelmente vai tocar
 
@@ -122,29 +127,21 @@ android-app/app/.../
 
 ## 4. Por onde começar
 
-Em ordem. O primeiro item é do **dono**, não seu.
+### 4.1 Verificação no aparelho
 
-### 4.1 Verificação de migração concluída para a v4
+O teste da migração para a v4 passou no Galaxy S24+ em 29/11/2026 (commit
+`13564e9`). A validação posterior da v8 no emulador não substitui o ensaio
+do [roteiro físico](DEVICE_TESTING.md). Preserve dados e identidade do app.
 
-O teste no Galaxy S24+ passou com dados de teste em 29/11/2026 (commit `13564e9`).
-A ausência de uma instalação antiga com dados pessoais foi registrada no ROADMAP.
-A próxima migração foi liberada. Ela precisa de novos testes e de verificação própria.
+### 4.2 Banco e backup
 
-### 4.2 Fase 5
+A versão 8 inclui rotinas, conquistas e pirâmides. Antes de mudar o banco ou o
+catálogo, revise o formato de backup e o teste de restauração (ADR-0052).
 
-O peso corporal está na v5. O histórico de recordes foi implementado sem outra tabela.
-O ADR-0045 descreve o agrupamento por sessão. Falta verificar as telas e a migração
-no aparelho seguindo [DEVICE_TESTING.md](DEVICE_TESTING.md).
+### 4.3 Ilustração do movimento
 
-### 4.3 Coisas que não precisam de aparelho nem de banco novo
-
-- **Fase 1**: ilustração do movimento por exercício (os 81 prompts já estão em
-  `docs/EXERCISE_ART.md`). Catálogo ampliado para v3 (81 exercícios) e **exercícios personalizados**
-  (LIB-06) já foram entregues em 29/11/2026 sem migração.
-- **Fase 2**: técnica do grupo, editar grupo depois de criado e **arquivar/desarquivar** já foram
-  feitos (27–28/11/2026). Sobra: técnicas de escopo **exercício** (pirâmides), e essa **precisa da
-  v5** — `template_exercise` não tem coluna de técnica, então PIR e PIV seguem sem uso.
-- **Fase 6 em diante**, se o dono quiser avançar em vez de fechar pendências.
+Os 81 prompts para as ilustrações dos exercícios estão em [EXERCISE_ART.md](EXERCISE_ART.md).
+O catálogo inclui texto explicativo e mapas de músculos.
 
 ### 4.4 Uma pendência de produto registrada, não resolvida
 
@@ -155,19 +152,13 @@ for para mudar a regra, **muda na §10 primeiro** — e isso é decisão do dono
 
 ---
 
-## 5. O que só o dono pode fazer
+## 5. Pendências com o dono
 
-Nenhum agente consegue estes. Não marque nenhum como feito.
-
-1. **Rodar `docs/DEVICE_TESTING.md` desde o passo 0** — em especial o backup antes de ensaiar uma atualização.
-2. **Criar a keystore de release e os 4 secrets do GitHub** (`docs/DEVICE_SETUP.md`). Sem a chave,
-   o CI não publica APK — e isso é o comportamento certo, porque o Android recusa instalar um APK
-   sem assinatura.
-3. **Abrir o APK release (R8) pela primeira vez** — uma regra de `keep` faltando só aparece aí.
-4. **Conferir com fonte ampliada e com TalkBack.**
-5. ~~Revisar e mesclar o PR #1.~~ **Feito em 29/11/2026** (`d50e3fd`, merge commit para preservar os corpos dos 68 commits).
-6. Decidir o que foi deixado como pergunta de produto (seção 4.4) e qualquer ADR com que ele
-   discorde.
+1. Guardar uma cópia portátil da chave local em lugar seguro. Para esta
+   instalação, preserve a chave existente. A assinatura do GitHub é opcional.
+2. Validar o APK assinado no aparelho quando decidir instalá-lo. Conferir
+   notificações, tela bloqueada, backup, fonte ampliada e TalkBack.
+3. Decidir as questões de produto ainda abertas na seção 4.4.
 
 ---
 

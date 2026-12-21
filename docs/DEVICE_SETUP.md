@@ -1,21 +1,17 @@
 # Do zero até o app rodando no Galaxy S24+
 
-Este documento é só o **caminho até conseguir testar**: instalar o que falta no computador, ligar a
-depuração no aparelho e pôr o app lá dentro. O que testar depois está em
-[`DEVICE_TESTING.md`](DEVICE_TESTING.md).
+**Para uso diário**, veja [APK assinado e cópia da chave](LOCAL_RELEASE.md).
+A versão de release funciona sem depuração USB. A assinatura local no Windows
+não exige enviar uma chave ao GitHub. A parte 8 descreve a opção separada de
+assinatura pelo GitHub Actions.
 
-Faça nesta ordem. Cada parte termina num **✅ confira** — se ele não der o resultado descrito, pare
-ali em vez de seguir, porque o problema só fica mais difícil de achar depois.
+**Para testar o desenvolvimento**, as partes 1 a 7 descrevem a instalação de
+debug por cabo. Um APK de release sem assinatura não serve para instalar.
+Debug e release usam bancos separados e podem conviver no mesmo aparelho.
+Novas compilações de debug se chamam **FlowGym Teste**.
 
-Dois avisos antes de começar:
-
-- **Instale a versão `debug`, não a `release`.** O `assembleRelease` existe para provar que o R8
-  consegue compilar o app encolhido, mas esse APK **não é assinado** — não versionamos keystore
-  porque o repositório é público — e um APK sem assinatura o Android recusa instalar. O `debug` é
-  assinado automaticamente pelo SDK.
-- **O passo 0 do `DEVICE_TESTING.md` só acontece uma vez.** Ele é o teste da migration do banco com
-  os seus dados reais, e só vale enquanto o celular ainda tem a versão antiga instalada. Então
-  termine este documento, e aí vá para o passo 0 **antes** de instalar a versão nova.
+Se já existem dados, siga o [passo 0 e a transferência](DEVICE_TESTING.md)
+antes de atualizar a instalação antiga. Preserve o app que contém o histórico.
 
 ---
 
@@ -101,14 +97,11 @@ desenvolvedor**, aparece no fim dos Ajustes (às vezes dentro de *Ajustes → Pr
 
 **Ajustes → Opções do desenvolvedor → Depuração USB** → ligar. Confirme o aviso.
 
-### 4.3 Desligar o Bloqueador automático (isto é específico da Samsung)
+### 4.3 Proteções do aparelho
 
-**Ajustes → Segurança e privacidade → Bloqueador automático** (busque por *"Bloqueador"*). Quando
-está ligado, ele **bloqueia comandos pelo cabo USB** — e aí o `adb` vê o aparelho mas não consegue
-instalar nada, com um erro que não explica o motivo. Desligue o Bloqueador automático, ou, se houver
-a opção separada, apenas **"Bloquear comandos USB"**.
-
-Pode religar depois de terminar os testes.
+Se o telefone bloquear comandos por cabo, mantenha a proteção e use o emulador
+para os testes de desenvolvimento. A instalação do APK assinado não exige
+liberar comandos USB. Não autorize computadores desconhecidos.
 
 ### 4.4 Conectar o cabo e autorizar
 
@@ -201,9 +194,9 @@ passo 0, diga isso, e siga do passo 1.
 
 ---
 
-## Parte 8 — Pegar versões novas sem cabo (configuração única)
+## Parte 8 — Assinatura opcional no GitHub Actions
 
-Após configurar a chave, cada push para a `main` que passa no CI gera um APK **assinado**. Baixe pelo
+Somente depois de configurar os secrets abaixo, cada push para a `main` que passa no CI gera um APK **assinado**. Baixe pelo
 navegador do próprio celular. Nada é automático no aparelho: ninguém empurra atualização para você,
 você é que vai buscar. Mas deixa de precisar de computador para isso.
 
@@ -217,11 +210,8 @@ keytool -genkeypair -v -keystore flowgym-release.jks -storetype PKCS12   -alias 
 ```
 
 Ele pergunta uma senha e alguns dados (nome, organização, país — pode ser o que você quiser).
-**Guarde a senha e faça backup do arquivo fora do GitHub.** Perder essa chave significa não
-conseguir mais atualizar por cima de um APK já instalado: a única saída seria desinstalar, apagando
-o histórico.
-
-Esse arquivo **nunca** entra no repositório. O `.gitignore` já barra `*.jks`.
+**Guarde uma cópia privada da chave e da senha.** Se a chave for perdida,
+preserve a instalação existente e exporte seus dados antes de qualquer outra ação.
 
 ### 8.2 Guardar a chave como *secret* do repositório
 
@@ -263,11 +253,9 @@ o `apksigner` confirma a assinatura (ADR-0044).
 2. Abra a execução mais recente que está verde, de um push para a `main`.
 3. Em **Artifacts**, baixe **`flowgym-apk-<sha>`** (vem num `.zip`; o nome traz o commit, então dá
    para saber qual versão é).
-4. Descompacte e toque no `app-release.apk`. O Android vai pedir para permitir **"instalar apps
-   desconhecidos"** para o navegador ou o gerenciador de arquivos — permita.
-5. Confirme que instalou o que você queria: **Ajustes do app → "Versão 0.7.0 (7)"**. O número entre
-   parênteses é o `versionCode`, e é ele que o Android compara ao instalar por cima. Duas compilações
-   podem ter o mesmo nome; se o código não mudou, você provavelmente está vendo a antiga.
+4. Confira a procedência e a assinatura antes de abrir o APK. Se for necessário
+   autorizar o aplicativo de arquivos, revogue a permissão temporária ao concluir.
+5. Confira o nome e o número da versão em Ajustes e compare com a compilação baixada.
 
 Baixar artefato do Actions **exige estar logado no GitHub** no navegador do celular, e o artefato
 expira depois de alguns meses. Se isso incomodar, dá para publicar em *Releases*, que é link
@@ -280,11 +268,10 @@ Esse APK é o **release**, não o debug. Então:
 - Ele instala como **`io.github.thiagojosetj.flowgym`**, sem o `.debug`, e **convive** com o build
   que você instala pelo cabo. São dois apps, com **bancos separados** — o treino que você registrar
   num não aparece no outro.
-- Ele passou pelo **R8** (código encolhido e renomeado). Isso é bom: é a única forma de descobrir
-  uma regra `keep` faltando. Também significa que, se algo quebrar só nele, o problema é do R8 e eu
-  preciso do `adb logcat`.
-- Atualizar é só baixar o APK novo e instalar por cima: **o banco é preservado**, porque o
-  `applicationId` e a assinatura são os mesmos.
+- Ele passou pelo R8. Se algo falhar apenas em release, registre os passos
+  para reproduzir o erro sem compartilhar dados pessoais ou logs completos.
+- Para atualizar, preserve o pacote e a assinatura originais e faça um backup
+  antes de qualquer mudança de versão.
 
 ---
 

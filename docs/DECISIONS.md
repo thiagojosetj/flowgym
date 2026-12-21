@@ -812,3 +812,18 @@ e o teste de restauração antes de publicar a atualização.
 O Robolectric usa o provedor do JDK na JVM de testes para evitar a colisão do
 Conscrypt simulado com a verificação dos JARs. O teste instrumentado usa o
 provedor real do Android e dois bancos temporários em memória.
+
+## ADR-0053 — Assinatura local e identificação da versão de teste (21/12/2026)
+
+A versão de uso diário pode ser assinada fora do GitHub. O utilitário para
+Windows cria uma chave PKCS12 fora do repositório, com senha gerada localmente
+e protegida por DPAPI para o perfil atual. A pasta tem uma lista de acesso
+restrita ao usuário. A senha é repassada ao processo filho pelo ambiente.
+A geração valida o arquivo antes de publicar a pasta, sem substituir uma chave
+existente. A cópia portátil requer uma nova senha escolhida pelo usuário.
+O [guia local](LOCAL_RELEASE.md) descreve guarda e recuperação.
+
+A assinatura verifica o pacote, o nome, a variante e a versão do APK.
+O apksigner valida a assinatura antes da publicação do arquivo. A opção do
+CI permanece independente. Nenhum upload de chave é necessário. Os nomes
+de launcher FlowGym e FlowGym Teste distinguem bancos que podem coexistir.
