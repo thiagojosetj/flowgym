@@ -4,6 +4,7 @@ import androidx.annotation.NonNull;
 
 import io.github.thiagojosetj.gym.AppContainer;
 import io.github.thiagojosetj.gym.GymApplication;
+import io.github.thiagojosetj.gym.service.ActiveWorkoutService;
 
 /**
  * Application for UI tests (use with {@code @Config(application = TestGymApplication.class)}):
@@ -26,6 +27,21 @@ public class TestGymApplication extends GymApplication {
     @Override
     protected AppContainer createContainer() {
         return TestContainers.create(this, TestContainers.inMemoryDatabase(this), clock);
+    }
+
+    @Override
+    public void onTerminate() {
+        try {
+            routineReminders().close();
+            ActiveWorkoutService.stop(this);
+            // Test containers execute writes synchronously; no queued disk write may outlive
+            // the database. Activities and manually created services close in their tests.
+            if (container().database.isOpen()) {
+                container().database.close();
+            }
+        } finally {
+            super.onTerminate();
+        }
     }
 
     /** The clock the whole app runs on in this test. */

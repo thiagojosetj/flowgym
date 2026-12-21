@@ -12,6 +12,13 @@
 
 ## Atualizado em
 
+21/12/2026 · `codex/test-isolation` partiu do [PR #11](https://github.com/thiagojosetj/flowgym/pull/11).
+Os testes que criam banco próprio passaram a usar uma aplicação neutra. No
+ambiente com interface, o encerramento de teste desliga a observação de rotina
+e fecha o banco. Os testes de isolamento falharam ao retirar essas proteções.
+
+### Observações da sessão
+
 21/12/2026 · `codex/session-notes` partiu do [PR #10](https://github.com/thiagojosetj/flowgym/pull/10).
 O treino ativo ganhou observações por exercício e série, exibidas separadamente
 no histórico. A revisão reduziu o espaço das ações e acrescentou cobertura de
