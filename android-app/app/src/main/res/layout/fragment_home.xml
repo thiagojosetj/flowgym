@@ -28,18 +28,6 @@
                 android:text="@string/home_greeting"
                 android:textAppearance="?attr/textAppearanceHeadlineSmall" />
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/open_routine" android:layout_width="match_parent"
-                android:layout_height="wrap_content" android:minHeight="@dimen/touch_target_min"
-                android:text="@string/routine_open" />
-            <TextView android:id="@+id/home_next_routine" android:layout_width="match_parent"
-                android:layout_height="wrap_content" android:visibility="gone"
-                android:textAppearance="?attr/textAppearanceBodyLarge" />
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/home_start_routine" android:layout_width="match_parent"
-                android:layout_height="wrap_content" android:visibility="gone"
-                android:text="@string/routine_start" />
-
             <!-- Recovery banner (ACT-08): shown whenever the database says a workout is running. -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/session_banner"
@@ -90,7 +78,7 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- Next workout (routines arrive in Phase 6) -->
+            <!-- Keep the resume banner above the current plan. -->
             <com.google.android.material.card.MaterialCardView
                 style="?attr/materialCardViewFilledStyle"
                 android:layout_width="match_parent"
@@ -115,10 +103,23 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:id="@+id/home_next_routine"
                         android:layout_marginTop="?attr/gym_space_xs"
                         android:text="@string/home_next_workout_empty"
                         android:textAppearance="?attr/textAppearanceBodyMedium"
                         android:textColor="?attr/colorOnPrimaryContainer" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/home_start_routine" android:layout_width="match_parent"
+                        android:layout_height="wrap_content" android:minHeight="@dimen/touch_target_min"
+                        android:layout_marginTop="?attr/gym_space_s" android:visibility="gone"
+                        android:text="@string/routine_start" />
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/open_routine" style="?attr/materialButtonOutlinedStyle"
+                        android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:layout_marginTop="?attr/gym_space_xs" android:minHeight="@dimen/touch_target_min"
+                        android:textColor="?attr/colorOnPrimaryContainer"
+                        android:text="@string/routine_open" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 

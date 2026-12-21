@@ -52,6 +52,11 @@ public record PlannedDay(
         return kind == DayKind.REST || kind == DayKind.RESCHEDULED_REST;
     }
 
+    /** A workout already completed or explicitly skipped must retain its plan and outcome. */
+    public boolean hasDecidedWorkout() {
+        return status == DayStatus.COMPLETED || status == DayStatus.SKIPPED;
+    }
+
     /** True when the day's plan was met (workout completed, rest honored, or rescheduled). */
     public boolean isAdherent() {
         return status == DayStatus.COMPLETED

@@ -177,6 +177,23 @@ public final class RoutineRepository {
             if (adjustment.effectiveDate().isBefore(today)) {
                 throw new IllegalArgumentException("Past days cannot be changed");
             }
+            WorkoutSessionEntity running = db.sessionDao().findActive();
+            if (running != null) {
+                // A routine workout already started belongs to its original plan until it ends.
+                LocalDate runningDate = routineId.equals(running.routineId) && running.routineDate != null
+                        ? LocalDate.parse(running.routineDate) : LocalDate.parse(running.localDate);
+                PlannedDay runningPlan = RoutineEngine.dayAt(snapshot.routine(), snapshot.adjustments(),
+                        snapshot.sessions(), runningDate, today);
+                boolean belongs = routineId.equals(running.routineId)
+                        || (running.routineId == null && running.templateId != null
+                            && running.templateId.equals(runningPlan.templateId()));
+                boolean affectsRunning = adjustment.effectiveDate().equals(runningDate)
+                        || (adjustment.kind() == RoutineAdjustment.Kind.SHIFT
+                            && adjustment.effectiveDate().isBefore(runningDate));
+                if (belongs && affectsRunning) {
+                    throw new IllegalArgumentException("Cannot change a workout in progress");
+                }
+            }
             RoutineEngine.previewAdjustment(snapshot.routine(), snapshot.adjustments(), adjustment,
                     snapshot.sessions(), today, adjustment.effectiveDate(), adjustment.effectiveDate());
             if (adjustment.templateId() != null) {

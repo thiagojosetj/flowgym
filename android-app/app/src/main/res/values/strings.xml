@@ -44,7 +44,8 @@
     <!-- Home -->
     <string name="home_greeting">Pronto para treinar?</string>
     <string name="home_next_workout_title">Próximo treino</string>
-    <string name="home_next_workout_empty">Rotinas semanais e cíclicas chegam em breve. Por enquanto, monte seus treinos e escolha qual fazer.</string>
+    <string name="home_next_workout_empty">Crie uma ficha e escolha os dias da semana ou a sequência do seu ciclo.</string>
+    <string name="home_planned_workout">%1$s · %2$s</string>
     <string name="home_templates_title">Meus treinos</string>
     <plurals name="home_templates_count">
         <item quantity="one">%d treino criado</item>

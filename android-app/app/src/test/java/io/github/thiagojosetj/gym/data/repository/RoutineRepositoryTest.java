@@ -125,4 +125,47 @@ public class RoutineRepositoryTest {
         app.routines.start("r-1", today, "tpl", id -> { throw new AssertionError(); }, error::set);
         assertNotNull(error.get());
     }
+
+    @Test public void adjustmentRevalidatesCompletedAndInProgressWorkoutsOnDisk() {
+        app.routines.save(routine(), null, reminder(), () -> {}, this::fail);
+        LocalDate today = LocalDate.of(2026, 9, 21);
+        AtomicReference<String> session = new AtomicReference<>();
+        app.routines.start("r-1", today, "tpl", session::set, this::fail);
+        assertNotNull(session.get());
+        AtomicReference<Throwable> error = new AtomicReference<>();
+        app.routines.adjust("r-1", RoutineAdjustment.skip("while-active", today, 1),
+                () -> { throw new AssertionError(); }, error::set);
+        assertNotNull(error.get());
+        assertTrue(app.routines.readSnapshot().adjustments().isEmpty());
+
+        app.activeSessions.finish(session.get(), summary -> {}, this::fail);
+        error.set(null);
+        app.routines.adjust("r-1", RoutineAdjustment.shift("after-finish", today, 1, 2),
+                () -> { throw new AssertionError(); }, error::set);
+        assertNotNull(error.get());
+        assertTrue(app.routines.readSnapshot().adjustments().isEmpty());
+        RoutineAdjustment tomorrow = RoutineAdjustment.shift("future", today.plusDays(1), 1, 3);
+        app.routines.adjust("r-1", tomorrow, () -> {}, this::fail);
+        RoutineRepository.Snapshot snapshot = app.routines.readSnapshot();
+        assertEquals(Collections.singletonList(tomorrow), snapshot.adjustments());
+        assertEquals(PlannedDay.DayStatus.COMPLETED, RoutineEngine.dayAt(snapshot.routine(),
+                snapshot.adjustments(), snapshot.sessions(), today, today).status());
+    }
+
+    @Test public void aSkippedWorkoutCannotBeRewrittenButTomorrowCanShift() {
+        app.routines.save(routine(), null, reminder(), () -> {}, this::fail);
+        LocalDate today = LocalDate.of(2026, 9, 21);
+        RoutineAdjustment skip = RoutineAdjustment.skip("skip", today, 1);
+        app.routines.adjust("r-1", skip, () -> {}, this::fail);
+        AtomicReference<Throwable> error = new AtomicReference<>();
+        app.routines.adjust("r-1", RoutineAdjustment.shift("bad-shift", today, 1, 2),
+                () -> { throw new AssertionError(); }, error::set);
+        assertNotNull(error.get());
+        RoutineAdjustment tomorrow = RoutineAdjustment.shift("future", today.plusDays(1), 1, 3);
+        app.routines.adjust("r-1", tomorrow, () -> {}, this::fail);
+        RoutineRepository.Snapshot snapshot = app.routines.readSnapshot();
+        assertEquals(PlannedDay.DayStatus.SKIPPED, RoutineEngine.dayAt(snapshot.routine(),
+                snapshot.adjustments(), snapshot.sessions(), today, today).status());
+        assertEquals(2, snapshot.adjustments().size());
+    }
 }

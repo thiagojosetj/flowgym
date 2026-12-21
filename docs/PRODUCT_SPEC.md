@@ -640,10 +640,15 @@ Todos são **eventos** registrados (append-only), nunca edição destrutiva do c
 | Ação | Efeito |
 |---|---|
 | Iniciar o planejado | Cumpre o slot do dia. |
-| Adiantar | Faz o próximo treino hoje; o cronograma a partir de hoje é deslocado −k dias. |
-| Remarcar / adiar | Desloca o cronograma +k dias a partir de hoje. |
+| Adiantar | Traz o próximo treino para o primeiro dia disponível do ciclo, com deslocamento de −k dias. |
+| Remarcar / adiar | Desloca o ciclo +k dias a partir do primeiro dia disponível. |
 | Pular | Marca o slot de hoje como pulado; o cronograma não se move. |
 | Treino diferente | Executa outro treino; o usuário escolhe se **substitui** o planejado (slot cumprido) ou é **extra** (slot continua pendente). |
+
+Nos ciclos, o primeiro dia disponível é hoje ou, se o treino de hoje já foi
+concluído ou pulado, amanhã. A prévia e a confirmação rejeitam alterações que
+reescreveriam um dia já concluído ou pulado. A gravação também verifica se
+algum treino em andamento seria afetado.
 
 ### 12.3 Métricas
 - **Consistência:** fatos brutos (dias treinados seguidos, treinos por semana, meta semanal).

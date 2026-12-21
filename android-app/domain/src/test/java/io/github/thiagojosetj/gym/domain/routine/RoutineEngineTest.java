@@ -332,4 +332,65 @@ public class RoutineEngineTest {
 
         assertNull(cycle.baseSlotFor(MONDAY_ANCHOR.minusDays(1)));
     }
+
+    @Test
+    public void completedOrSkippedTodayCanShiftOnlyFromTomorrowAndRetainsItsOutcome() {
+        Routine cycle = threeDayCycle();
+        LocalDate today = MONDAY_ANCHOR;
+        LocalDate tomorrow = today.plusDays(1);
+        List<RoutineSession> completed = Collections.singletonList(
+                RoutineSession.forRoutine("done", today, "tpl-a", cycle.id(), today));
+        List<RoutineAdjustment> skipped = Collections.singletonList(
+                RoutineAdjustment.skip("skip", today, 1));
+
+        NextWorkoutSummary doneSummary = RoutineEngine.nextWorkout(
+                cycle, Collections.emptyList(), completed, today);
+        NextWorkoutSummary skippedSummary = RoutineEngine.nextWorkout(
+                cycle, skipped, Collections.emptyList(), today);
+        assertEquals(tomorrow, doneSummary.shiftDate());
+        assertEquals(tomorrow, skippedSummary.shiftDate());
+        assertTrue(doneSummary.canReschedule());
+        assertFalse(doneSummary.canAdvance()); // tomorrow may no longer be advanced into today
+        assertFalse(skippedSummary.canAdvance());
+
+        for (RoutineAdjustment candidate : Arrays.asList(
+                RoutineAdjustment.shift("delay-today", today, 1, 10),
+                RoutineAdjustment.shift("advance-today", today, -1, 10),
+                RoutineAdjustment.skip("skip-today", today, 10),
+                RoutineAdjustment.substitute("sub-today", today, "tpl-b", null, 10))) {
+            assertThrows(IllegalArgumentException.class, () -> RoutineEngine.previewAdjustment(
+                    cycle, Collections.emptyList(), candidate, completed, today, today, tomorrow));
+            assertThrows(IllegalArgumentException.class, () -> RoutineEngine.previewAdjustment(
+                    cycle, skipped, candidate, Collections.emptyList(), today, today, tomorrow));
+        }
+
+        RoutineAdjustment delayTomorrow = RoutineAdjustment.shift("delay-tomorrow", tomorrow, 1, 10);
+        SchedulePreview donePreview = RoutineEngine.previewAdjustment(cycle, Collections.emptyList(),
+                delayTomorrow, completed, today, today, tomorrow.plusDays(1));
+        assertEquals(PlannedDay.DayStatus.COMPLETED, donePreview.after().get(0).status());
+        assertEquals(0, donePreview.after().get(0).extraSessionCount());
+        assertEquals("tpl-b", donePreview.after().get(2).templateId());
+        SchedulePreview skippedPreview = RoutineEngine.previewAdjustment(cycle, skipped,
+                delayTomorrow, Collections.emptyList(), today, today, tomorrow.plusDays(1));
+        assertEquals(PlannedDay.DayStatus.SKIPPED, skippedPreview.after().get(0).status());
+
+        RoutineReminderPolicy.NextReminder reminder = RoutineReminderPolicy.nextReminder(cycle,
+                Collections.singletonList(delayTomorrow), completed,
+                new RoutineReminderConfig(true, java.time.LocalTime.of(18, 0), 0),
+                today.atTime(20, 0));
+        assertNotNull(reminder);
+        assertEquals(tomorrow.plusDays(1), reminder.workoutDate());
+        assertEquals("tpl-b", reminder.templateId());
+    }
+
+    @Test
+    public void aShiftCannotSilentlyEraseAnAlreadySkippedFutureWorkout() {
+        Routine cycle = threeDayCycle();
+        LocalDate today = MONDAY_ANCHOR;
+        RoutineAdjustment skipTomorrow = RoutineAdjustment.skip("future-skip", today.plusDays(1), 1);
+        RoutineAdjustment delay = RoutineAdjustment.shift("delay-today", today, 2, 10);
+        assertThrows(IllegalArgumentException.class, () -> RoutineEngine.previewAdjustment(
+                cycle, Collections.singletonList(skipTomorrow), delay, Collections.emptyList(),
+                today, today, today.plusDays(3)));
+    }
 }

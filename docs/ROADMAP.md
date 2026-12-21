@@ -511,6 +511,9 @@ achados ao implementar: **salvar** um treino desagrupava tudo (o rascunho não c
   mostra o próximo treino. A tela separa consistência, aderência e meta semanal.
   Ajustes têm prévia e confirmação. O treino extra preserva o planejamento.
   A substituição do plano mantém os dados anteriores ao reabrir o banco.
+- ✅ O reagendamento do ciclo preserva as sessões concluídas e os dias
+  pulados. Um treino em andamento não pode perder seu dia por uma alteração.
+  O cartão inicial mostra o plano atual ou explica como montar a rotina.
 - 🟡 **Lembretes locais** via AlarmManager (ADR-0046). Testados em Robolectric.
   Faltam reinício, troca de fuso, economia de bateria e tela bloqueada em aparelho.
 - As mutações de índice, validação transacional, meta, botão de pular, entrega

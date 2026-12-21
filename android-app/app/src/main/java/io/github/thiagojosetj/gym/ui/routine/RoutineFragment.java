@@ -169,8 +169,8 @@ public class RoutineFragment extends Fragment {
         }
         if (next.canSkip()) button(box, getString(R.string.rt_skip), () -> preview(RoutineAdjustment.skip(RoutineViewModel.id(), today(), app.clock.millis())));
         if (next.canReschedule()) {
-            button(box, getString(R.string.rt_delay), () -> shift(false, 1));
-            if (next.canAdvance()) button(box, getString(R.string.rt_advance), () -> shift(true, Math.max(1, next.daysUntilNextWorkout())));
+            button(box, getString(R.string.rt_delay), () -> shift(next.shiftDate(), false, 1));
+            if (next.canAdvance()) button(box, getString(R.string.rt_advance), () -> shift(next.shiftDate(), true, next.daysUntilNextWorkoutFromShiftDate()));
         }
         if (next.todayPlan().isWorkoutDay() && next.todayPlan().status() == PlannedDay.DayStatus.PENDING) {
             button(box, getString(R.string.rt_sub_today), () -> chooseTemplate(false));
@@ -349,15 +349,26 @@ public class RoutineFragment extends Fragment {
         try { return Integer.parseInt(field.getText().toString()); }
         catch (NumberFormatException e) { return -1; }
     }
-    private void shift(boolean advance, int initial) {
+    private void shift(LocalDate date, boolean advance, int initial) {
+        if (snapshot == null || snapshot.routine() == null) {
+            message(getString(R.string.rt_stale));
+            return;
+        }
+        LocalDate chosenToday = today();
+        String routineId = snapshot.routine().id();
         LinearLayout box = column();
         EditText days = field(box, getString(R.string.rt_shift_hint), String.valueOf(initial), 2);
         new MaterialAlertDialogBuilder(requireContext()).setTitle(advance ? getString(R.string.rt_advance) : getString(R.string.rt_delay_title))
                 .setView(box).setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(getString(R.string.rt_preview), (d, w) -> {
+                    if (!chosenToday.equals(today()) || snapshot == null || snapshot.routine() == null
+                            || !routineId.equals(snapshot.routine().id())) {
+                        message(getString(R.string.rt_stale));
+                        return;
+                    }
                     int n = integer(days);
                     if (n < 1 || n > RoutineRules.MAX_SHIFT_DAYS) { message(getString(R.string.rt_range_days_message)); return; }
-                    preview(RoutineAdjustment.shift(RoutineViewModel.id(), today(), advance ? -n : n, app.clock.millis()));
+                    preview(RoutineAdjustment.shift(RoutineViewModel.id(), date, advance ? -n : n, app.clock.millis()));
                 }).show();
     }
     private void chooseTemplate(boolean extra) {
