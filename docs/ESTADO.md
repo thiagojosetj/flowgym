@@ -12,6 +12,13 @@
 
 ## Atualizado em
 
+21/12/2026 · `codex/compiled-privacy` partiu do [PR #16](https://github.com/thiagojosetj/flowgym/pull/16).
+A revisão apontou que uma configuração exclusiva de release poderia mudar os
+XMLs de backup. O portão agora resolve os IDs pelo manifesto compilado e lê
+cada variante empacotada usando aapt2. O teste foi feito sobre o APK encolhido.
+
+### Dados corporais
+
 21/12/2026 · `codex/body-composition` partiu do [PR #15](https://github.com/thiagojosetj/flowgym/pull/15).
 Versão 0.8.0 (8), banco v8. A tela de bioimpedância reutilizou as tabelas de
 medição. A revisão e os testes encontraram três problemas no desenvolvimento.
