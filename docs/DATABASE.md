@@ -323,11 +323,8 @@ As sessões **já existem** (ver §2). Continuam planejados, e **não foram cria
 - Segmentos de drop-set/rest-pause: a coluna `set_log.parent_set_id` **existe**, e todas as consultas
   filtram `parent_set_id IS NULL`; falta a interface para registrar as etapas.
 
-### Fase 5 — recordes e peso corporal
-- `personal_record`: `id`, `owner_user_id`, `exercise_id`, `record_type` (`MAX_WEIGHT`,
-  `MAX_REPS_AT_WEIGHT`, `MAX_SET_VOLUME`, `MAX_SESSION_VOLUME`, `EST_1RM`), `value` INTEGER,
-  `weight_g`, `reps`, `session_id`, `set_log_id`, `achieved_at`, `is_baseline`. Um registro por novo
-  PR (histórico preservado). Dado **derivado**: pode ser recalculado a partir das sessões.
+O histórico de recordes da Fase 5 é derivado de sessões concluídas, conforme o
+ADR-0045. A tabela `personal_record` prevista inicialmente deixou de ser necessária.
 
 ### Fase 6 — rotinas e metas
 - `routine` (raiz): `id`, `owner_user_id`, `name`, `kind` (`WEEKLY`/`CYCLE`), `anchor_date`,

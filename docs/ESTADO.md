@@ -12,6 +12,13 @@
 
 ## Atualizado em
 
+21/12/2026 · `codex/record-history` partiu do [PR #5](https://github.com/thiagojosetj/flowgym/pull/5).
+O histórico de recordes usa os treinos encerrados (ADR-0045), agrupa blocos por sessão
+e separa a primeira marca de uma melhora. O portão local passou com 657 testes, lint
+sem bloqueios, release e testes instrumentados compilados. A versão do banco continuou em 5.
+
+### Peso corporal
+
 21/12/2026 · `codex/body-weight` partiu do [PR #4](https://github.com/thiagojosetj/flowgym/pull/4).
 Versão 0.4.0 (4), banco v5. PRG-05 ganhou registro em kg ou lb, histórico textual, gráfico
 e exclusão confirmada. O portão local aprovou 648 testes (390 app e 258 domínio), lint
@@ -122,7 +129,7 @@ qualquer teste com dados reais, nunca depois. As duas coisas estão no `DEVICE_T
 
 - Abertura do release R8 com assinatura definitiva, restauração do backup, teclado,
   TalkBack e fonte ampliada em aparelho. Use o procedimento em [DEVICE_TESTING.md](DEVICE_TESTING.md).
-- A Fase 5 ainda precisa do histórico dos recordes. A Fase 6 precisa de persistência e interface.
+- A Fase 6 precisa de persistência e interface.
 
 ## Decidido pelo dono em 29/11/2026
 

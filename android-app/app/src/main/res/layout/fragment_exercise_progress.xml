@@ -123,6 +123,29 @@
                 tools:text="E mais 4 cargas, fora desta lista."
                 tools:visibility="visible" />
 
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/record_history_toggle"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:minHeight="@dimen/touch_target_min"
+                android:text="@string/record_history_show" />
+            <LinearLayout android:id="@+id/record_history_panel"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="vertical" android:visibility="gone">
+                <LinearLayout android:id="@+id/record_history_rows"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+                <TextView android:id="@+id/record_history_page"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:accessibilityLiveRegion="polite" />
+                <Button android:id="@+id/record_history_newer"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:text="@string/record_history_newer" />
+                <Button android:id="@+id/record_history_older"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:text="@string/record_history_older" />
+            </LinearLayout>
+
             <!--
                 The window filter of PRG-02. Below the records on purpose: it scopes the list (and
                 the chart of PRG-01 that comes next), and never the records above it - "your best

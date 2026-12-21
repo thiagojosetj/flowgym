@@ -40,6 +40,7 @@ import io.github.thiagojosetj.gym.domain.progress.TrainingPeriod;
 import io.github.thiagojosetj.gym.domain.session.ActiveSession;
 import io.github.thiagojosetj.gym.domain.session.LoggedSet;
 import io.github.thiagojosetj.gym.domain.session.SetValues;
+import io.github.thiagojosetj.gym.domain.session.SessionExercise;
 import io.github.thiagojosetj.gym.domain.template.ExerciseRef;
 import io.github.thiagojosetj.gym.domain.template.TemplateDefaults;
 import io.github.thiagojosetj.gym.domain.template.TemplateDraft;
@@ -316,18 +317,24 @@ public class ProgressRepositoryTest {
     }
 
     @Test
-    public void twoAppearancesInOneSessionStayTwoAppearances() throws Exception {
-        // The same exercise twice in one workout - a second block, lighter. They must not be
-        // merged: the mapper groups by runs of session_exercise_id, and interleaved rows would
-        // add the two blocks' sets together into one impossible appearance.
+    public void twoDistinctExerciseBlocksProduceOneSessionTotalWithoutLosingSets() throws Exception {
         String templateId = createTemplate("Push duplo", SUPINO, SUPINO);
         performWorkoutOf(templateId, 40, 10);
 
-        ExerciseProgress progress = progressOf(idOfSync(SUPINO));
+        // Keep both snapshots distinct through mapping; only the per-session metrics combine them.
+        String exerciseId = idOfSync(SUPINO);
+        List<SessionExercise> blocks = SessionMapper.toExercises(
+                database.sessionDao().findSetsOfExercise(exerciseId), null);
+        assertEquals(2, blocks.size());
+        assertEquals(3, blocks.get(0).sets().size());
+        assertEquals(3, blocks.get(1).sets().size());
 
-        assertEquals(2, progress.sessions().size());
-        assertEquals(3, progress.sessions().get(0).performedSets());
-        assertEquals(3, progress.sessions().get(1).performedSets());
+        ExerciseProgress progress = progressOf(exerciseId);
+        assertEquals(1, progress.sessions().size());
+        assertEquals(6, progress.sessions().get(0).performedSets());
+        assertEquals(60, progress.sessions().get(0).totalReps());
+        assertEquals(2_400_000L, progress.sessions().get(0).volumeGrams());
+        assertEquals(2_400_000L, progress.records().maxSessionVolume().value());
     }
 
     @Test

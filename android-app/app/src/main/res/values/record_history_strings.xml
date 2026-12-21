@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="record_history_show">Mostrar histórico de recordes</string>
+    <string name="record_history_hide">Ocultar histórico de recordes</string>
+    <string name="record_history_newer">Mais recentes</string>
+    <string name="record_history_older">Mais antigos</string>
+    <string name="record_history_reps">Repetições com %1$s</string>
+    <string name="record_history_record">Recorde</string>
+    <string name="record_history_value">%1$s · %2$s · %3$s</string>
+    <string name="record_history_page">Exibindo %1$d–%2$d de %3$d</string>
+</resources>

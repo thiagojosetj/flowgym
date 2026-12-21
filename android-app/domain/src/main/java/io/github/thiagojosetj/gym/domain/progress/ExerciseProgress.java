@@ -34,6 +34,7 @@ public record ExerciseProgress(String exerciseId, String name, List<Point> sessi
      *                     body-weight or timed exercise, which is not the same as "no work": the
      *                     repetitions are right there beside it
      * @param performedSets counted sets, warm-ups excluded - a warm-up is not a result (6.2)
+     * @param mixedLoadBases true when different blocks recorded loads on incompatible bases
      * @param loadPerImplement whether {@code maxLoadGrams} is the weight of ONE implement, as
      *                         section 6.4 requires it to be stated. Carried per session because
      *                         it belongs to that session's snapshot: the same movement can be a
@@ -42,7 +43,7 @@ public record ExerciseProgress(String exerciseId, String name, List<Point> sessi
      */
     public record Point(String sessionId, String localDate, long startedAt, int performedSets,
                         int totalReps, long maxLoadGrams, long volumeGrams,
-                        boolean loadPerImplement) {
+                        boolean loadPerImplement, boolean mixedLoadBases) {
 
         public boolean hasLoad() {
             return maxLoadGrams != 0L;
@@ -75,37 +76,48 @@ public record ExerciseProgress(String exerciseId, String name, List<Point> sessi
     public static ExerciseProgress of(String exerciseId, String name,
                                       List<ExerciseAppearance> appearances) {
         List<Point> points = new ArrayList<>(appearances == null ? 0 : appearances.size());
-        if (appearances != null) {
-            for (ExerciseAppearance appearance : appearances) {
-                points.add(pointOf(appearance));
-            }
+        for (List<ExerciseAppearance> session : SessionAppearances.group(appearances)) {
+            points.add(pointOf(session));
         }
         return new ExerciseProgress(exerciseId, name, points,
                 ExercisePersonalRecords.of(appearances));
     }
 
-    private static Point pointOf(ExerciseAppearance appearance) {
-        SessionExercise exercise = appearance.exercise();
-        SessionVolume.Totals totals = SessionVolume.ofExercise(exercise);
+    private static Point pointOf(List<ExerciseAppearance> session) {
+        ExerciseAppearance first = session.get(0);
         int performed = 0;
+        int reps = 0;
+        long volume = 0L;
         long maxLoad = 0L;
         boolean anyLoad = false;
-        for (LoggedSet set : exercise.sets()) {
-            if (!set.isCompleted() || set.isWarmUp()) {
-                continue;
-            }
-            performed++;
-            for (LoggedSet stage : set.completedWorkingStages()) {
-                Weight typed = stage.values().weight();
-                if (typed != null && exercise.trackingType().usesWeight()) {
-                    // Assistance is negative, so the first value must win over the initial zero.
-                    maxLoad = anyLoad ? Math.max(maxLoad, typed.grams()) : typed.grams();
-                    anyLoad = true;
+        boolean perImplement = first.exercise().isLoadPerImplement();
+        boolean mixedBases = false;
+        for (ExerciseAppearance appearance : session) {
+            SessionExercise exercise = appearance.exercise();
+            SessionVolume.Totals totals = SessionVolume.ofExercise(exercise);
+            reps += totals.totalReps();
+            volume += totals.loadGrams();
+            for (LoggedSet set : exercise.sets()) {
+                if (!set.isCompleted() || set.isWarmUp()) {
+                    continue;
+                }
+                performed++;
+                for (LoggedSet stage : set.completedWorkingStages()) {
+                    Weight typed = stage.values().weight();
+                    // Timed holds also have a measured load, even without reps for a PR.
+                    if (typed != null && exercise.trackingType().usesWeight()) {
+                        mixedBases |= anyLoad && perImplement != exercise.isLoadPerImplement();
+                        // Assistance is negative, so the first value must win over the initial zero.
+                        if (!anyLoad || typed.grams() > maxLoad) {
+                            maxLoad = typed.grams();
+                            perImplement = exercise.isLoadPerImplement();
+                        }
+                        anyLoad = true;
+                    }
                 }
             }
         }
-        return new Point(appearance.sessionId(), appearance.localDate(), appearance.startedAt(),
-                performed, totals.totalReps(), maxLoad, totals.loadGrams(),
-                exercise.isLoadPerImplement());
+        return new Point(first.sessionId(), first.localDate(), first.startedAt(),
+                performed, reps, maxLoad, volume, perImplement, mixedBases);
     }
 }
