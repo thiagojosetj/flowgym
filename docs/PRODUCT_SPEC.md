@@ -272,11 +272,12 @@ que param onde o treino para.
 **PRG-03 implementado (26/11/2026)**, alcançado pelo botão **"Ver meu progresso"** no detalhe do
 exercício. Um exercício por vez, do primeiro dia ao último.
 
-- **Recordes derivados, sem tabela.** §10 diz que um PR sempre pode ser recalculado do histórico, e
-  é o que acontece: não há `personal_record` e não há nada para manter em sincronia. O que uma
-  tabela acrescentaria é o **histórico de recordes** — cada PR já batido, guardado como linha — e
-  essa é a única pergunta que esta tela não responde. Ela responde quais são os recordes **hoje** e
-  em que dia cada um foi feito.
+- **Histórico de recordes.** A tela deriva os recordes atuais e sua evolução das mesmas
+  sessões. O botão “Mostrar histórico de recordes” abre dez entradas por página, mais novas
+  primeiro. A janela do gráfico não restringe essa lista. Um exercício repetido no mesmo
+  treino contribui com todos os blocos para um único ponto e um único volume de sessão.
+  A primeira medição elegível de cada métrica é uma base. Só uma melhora estrita gera
+  outro registro. Os empates preservam a data anterior (ADR-0045).
 - **A carga é dita na base em que foi registrada** (§6.4): "20 kg/halter" e "20 kg" são o mesmo
   número e trabalhos diferentes. Por isso a base viaja com o recorde e com cada sessão — ela é do
   snapshot daquela sessão, e o mesmo movimento pode ser halteres num mês e barra no outro. Os
@@ -610,7 +611,9 @@ repetições e carga adicional):
 - **Empate não é PR.** A primeira ocorrência de um exercício cria uma **linha de base** (sem
   celebração).
 - PRs são **derivados** do histórico e podem ser recalculados; o histórico de PRs é preservado
-  (cada novo PR é um novo registro).
+  (cada novo PR é um novo registro calculado sobre as sessões disponíveis).
+- A maior carga compara o número registrado em gramas e sempre informa a base. Uma carga
+  maior nesse critério, sozinha, não demonstra ganho de força ou volume entre equipamentos.
 
 ## 11. Comparação com o anterior
 

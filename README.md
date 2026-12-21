@@ -65,13 +65,14 @@ Confira o [procedimento de backup](docs/DEVICE_TESTING.md) antes de testar com d
   como uma série. Sem kg por músculo: os 400 kg de um supino não se dividem entre peito e tríceps.
 - **Peso corporal** em Progresso. Registro em kg ou lb com hora local, histórico textual,
   gráfico a partir da segunda medição e exclusão confirmada.
-- **Recordes e gráficos por exercício** com carga, repetições e volume.
+- **Recordes e gráficos por exercício** com carga, repetições e volume. O histórico
+  mostra a primeira marca e as melhorias, inclusive fora da janela do gráfico.
 - **Configurações da conta** com descanso padrão, unidade, preenchimento anterior, som e vibração.
 - **Tema** claro, escuro ou seguindo o sistema; paleta própria (Material 3).
 - **Multiusuário desde o banco**: identidade local agora, pronta para contas e sincronização depois.
 
 ### Planejadas
-Histórico de recordes, rotinas semanais e **cíclicas**,
+Rotinas semanais e **cíclicas**,
 metas e sequências de aderência, conquistas, contas + sincronização entre aparelhos, compartilhamento
 de treinos e bioimpedância. Detalhes em
 [docs/PRODUCT_SPEC.md](docs/PRODUCT_SPEC.md).

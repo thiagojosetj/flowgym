@@ -270,6 +270,84 @@ public class ExerciseProgressTest {
     }
 
     @Test
+    public void historyRecordsOnlyFinalSessionBestsAndStrictImprovements() {
+        ExercisePersonalRecords records = ExercisePersonalRecords.of(Arrays.asList(
+                appearance("s1", "2026-09-21", bench(working("a", kg(20), 5),
+                        working("b", kg(30), 6))),
+                appearance("s2", "2026-09-22", bench(working("c", kg(30), 6))),
+                appearance("s3", "2026-09-23", bench(working("d", kg(40), 8),
+                        working("e", kg(30), 7)))));
+
+        long loadEvents = records.history().stream()
+                .filter(c -> c.kind() == ExercisePersonalRecords.Kind.MAX_LOAD).count();
+        assertEquals(2L, loadEvents);
+        assertTrue(records.history().stream().noneMatch(c -> c.sessionId().equals("s2")));
+        assertTrue(records.history().stream().filter(c -> c.sessionId().equals("s1"))
+                .allMatch(ExercisePersonalRecords.Change::isBaseline));
+        assertTrue(records.history().stream().filter(c -> c.sessionId().equals("s3"))
+                .filter(c -> !Long.valueOf(40_000L).equals(c.loadGrams()))
+                .noneMatch(ExercisePersonalRecords.Change::isBaseline));
+        assertTrue(records.history().stream().anyMatch(c -> c.sessionId().equals("s3")
+                && Long.valueOf(40_000L).equals(c.loadGrams()) && c.isBaseline()));
+        assertTrue(records.history().stream().anyMatch(c -> c.kind()
+                == ExercisePersonalRecords.Kind.REPS_AT_LOAD && Long.valueOf(30_000L).equals(c.loadGrams())
+                && c.value() == 7 && c.sessionId().equals("s3")));
+        assertThrows(UnsupportedOperationException.class, () -> records.history().clear());
+    }
+
+    @Test
+    public void historyUsesCompletedWorkingStagesAndKeepsLoadBasesSeparate() {
+        LoggedSet drop = withSegments(working("a", kg(20), 8),
+                working("b", kg(30), 4), skipped("c", kg(90)));
+        ExercisePersonalRecords records = ExercisePersonalRecords.of(Arrays.asList(
+                appearance("s1", "2026-09-21", bench(warmUp("w", kg(100), 10), drop)),
+                appearance("s2", "2026-09-22", dumbbells(working("d", kg(30), 4)))));
+        assertEquals(30_000L, records.maxLoad().value());
+        assertTrue(records.history().stream().anyMatch(c -> c.kind()
+                == ExercisePersonalRecords.Kind.REPS_AT_LOAD && c.loadPerImplement()
+                && Long.valueOf(30_000L).equals(c.loadGrams()) && c.isBaseline()));
+        assertTrue(records.history().stream().noneMatch(c -> c.value() == 90_000L
+                || c.value() == 100_000L));
+    }
+
+    @Test
+    public void assistedLoadsCanImproveFromNegativeValues() {
+        ExercisePersonalRecords records = ExercisePersonalRecords.of(Arrays.asList(
+                appearance("s1", "2026-09-21", pullUps(working("a", kg(-30), 8))),
+                appearance("s2", "2026-09-22", pullUps(working("b", kg(-20), 6)))));
+        assertEquals(-20_000L, records.maxLoad().value());
+        assertEquals(2L, records.history().stream()
+                .filter(c -> c.kind() == ExercisePersonalRecords.Kind.MAX_LOAD).count());
+        assertNull(records.maxSessionVolume());
+    }
+
+    @Test
+    public void repeatedBlocksAreOneSessionEvenWhenRowsInterleave() {
+        List<ExerciseAppearance> appearances = Arrays.asList(
+                appearance("warm", "2026-09-20", bench(warmUp("w", kg(100), 10))),
+                appearance("s1", "2026-09-21", bench(working("a", kg(20), 5))),
+                appearance("s2", "2026-09-22", bench(working("b", kg(30), 5))),
+                appearance("s1", "2026-09-21", dumbbells(working("c", kg(25), 4))));
+        ExerciseProgress progress = ExerciseProgress.of("ex", "Exercise", appearances);
+        assertEquals(3, progress.sessions().size());
+        assertEquals(300_000L, progress.sessions().get(1).volumeGrams());
+        assertEquals(2, progress.sessions().get(1).performedSets());
+        assertEquals(25_000L, progress.sessions().get(1).maxLoadGrams());
+        assertTrue(progress.sessions().get(1).loadPerImplement());
+        assertTrue(progress.sessions().get(1).mixedLoadBases());
+        assertFalse(progress.sessions().get(2).mixedLoadBases());
+        ExercisePersonalRecords records = progress.records();
+        assertEquals(300_000L, records.maxSessionVolume().value());
+        assertEquals("s1", records.maxSessionVolume().sessionId());
+        assertTrue(records.maxSessionVolume().isBaseline());
+        assertTrue(records.history().stream().filter(c -> c.sessionId().equals("s1"))
+                .allMatch(ExercisePersonalRecords.Change::isBaseline));
+        assertTrue(records.history().stream().noneMatch(c -> c.sessionId().equals("warm")));
+        assertEquals(1L, records.history().stream().filter(c -> c.sessionId().equals("s1")
+                && c.kind() == ExercisePersonalRecords.Kind.MAX_LOAD).count());
+    }
+
+    @Test
     public void theSessionVolumeRecordIsTheWholeExerciseInThatSession() {
         ExerciseProgress progress = ExerciseProgress.of("ex-bench", "Supino", Arrays.asList(
                 appearance("s1", "2026-09-21", bench(working("a", kg(40), 10),
@@ -294,6 +372,29 @@ public class ExerciseProgressTest {
         assertTrue(progress.records().repsAtLoad().isEmpty());
         assertFalse(progress.sessions().get(0).hasLoad());
         assertEquals(20, progress.sessions().get(0).totalReps());
+    }
+
+    @Test
+    public void aWarmupAloneDoesNotChangeTheDumbbellBasis() {
+        ExerciseProgress progress = ExerciseProgress.of("db", "Supino", Collections.singletonList(
+                appearance("s1", "2026-09-21", dumbbells(warmUp("w", kg(10), 5)))));
+        assertTrue(progress.sessions().get(0).loadPerImplement());
+        assertFalse(progress.sessions().get(0).hasLoad());
+        assertTrue(progress.records().history().isEmpty());
+    }
+
+    @Test
+    public void timedHoldsKeepTheirChartLoadWithoutInventingARepetitionRecord() {
+        LoggedSet hold = new LoggedSet("hold", 0, 1, null, null, true, null, null, 30, 90,
+                new SetValues(kg(22), null, null, null, 30), SetStatus.COMPLETED, 1L, null,
+                null, Collections.emptyList());
+        SessionExercise carry = exercise("carry", "Caminhada", TrackingType.WEIGHT_DURATION,
+                LoadBasis.PER_IMPLEMENT, 2, hold);
+        ExerciseProgress progress = ExerciseProgress.of("carry", "Caminhada",
+                Collections.singletonList(appearance("s1", "2026-09-21", carry)));
+        assertEquals(22_000L, progress.sessions().get(0).maxLoadGrams());
+        assertTrue(progress.sessions().get(0).loadPerImplement());
+        assertTrue(progress.records().history().isEmpty());
     }
 
     @Test

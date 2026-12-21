@@ -12,9 +12,11 @@ import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
 import static androidx.test.espresso.matcher.ViewMatchers.isEnabled;
 import static androidx.test.espresso.matcher.ViewMatchers.withEffectiveVisibility;
 import static androidx.test.espresso.matcher.ViewMatchers.withContentDescription;
+import static androidx.test.espresso.matcher.ViewMatchers.isDescendantOfA;
 import static androidx.test.espresso.matcher.ViewMatchers.withId;
 import static androidx.test.espresso.matcher.ViewMatchers.withText;
 import static org.hamcrest.Matchers.allOf;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
@@ -70,6 +72,61 @@ public class ExerciseProgressFlowTest {
     private static final String BARBELL_BENCH = "Supino reto com barra";
     private static final String DUMBBELL_BENCH = "Supino reto com halteres";
     private static final String PUSH_UPS = "Flexão de braços";
+
+    @Test
+    public void recordHistoryDistinguishesBaselineAndImprovementOutsideTheWindow() {
+        try (ActivityScenario<MainActivity> ignored = ActivityScenario.launch(MainActivity.class)) {
+            performWorkout(BARBELL_BENCH, 40d, 10);
+            for (int i = 0; i < 5; i++) {
+                aWeekLater();
+                performWorkout(BARBELL_BENCH, 45d, 10);
+            }
+            openProgressOf(BARBELL_BENCH);
+            onView(withId(R.id.window_5)).perform(scrollTo(), click());
+            onView(withId(R.id.record_history_toggle))
+                    .perform(scrollTo(), click());
+            onView(allOf(isDescendantOfA(withId(R.id.record_history_rows)),
+                    withContentDescription(allOf(containsString("Maior carga"),
+                    containsString("40 kg"), containsString("primeira vez")))))
+                    .check(matches(withEffectiveVisibility(Visibility.VISIBLE)));
+            onView(allOf(isDescendantOfA(withId(R.id.record_history_rows)),
+                    withContentDescription(allOf(containsString("Maior carga"),
+                    containsString("45 kg"), containsString("Recorde")))))
+                    .check(matches(withEffectiveVisibility(Visibility.VISIBLE)));
+        }
+    }
+
+    @Test
+    public void olderRecordPagesAreReachableAndSurviveRotation() {
+        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+            for (int i = 0; i < 3; i++) {
+                performWorkout(BARBELL_BENCH, 40d + i, 10);
+                aWeekLater();
+            }
+            openProgressOf(BARBELL_BENCH);
+            onView(withId(R.id.record_history_toggle)).perform(scrollTo(), click());
+            onView(withId(R.id.record_history_page)).check(matches(withText("Exibindo 1–10 de 12")));
+            onView(withId(R.id.record_history_older)).perform(scrollTo(), click());
+            scenario.recreate();
+            onView(withId(R.id.record_history_page)).check(matches(withText("Exibindo 11–12 de 12")));
+            onView(withId(R.id.record_history_newer)).perform(scrollTo(), click());
+            onView(withId(R.id.record_history_page)).check(matches(withText("Exibindo 1–10 de 12")));
+        }
+    }
+
+    @Test
+    public void recordHistoryStatesTheLoadPerDumbbell() {
+        try (ActivityScenario<MainActivity> ignored = ActivityScenario.launch(MainActivity.class)) {
+            performWorkout(DUMBBELL_BENCH, 20d, 10);
+            openProgressOf(DUMBBELL_BENCH);
+            onView(withId(R.id.record_history_toggle))
+                    .perform(scrollTo(), click());
+            onView(allOf(isDescendantOfA(withId(R.id.record_history_rows)),
+                    withContentDescription(allOf(containsString("Maior carga"),
+                    containsString("20 kg/halter"), containsString("primeira vez")))))
+                    .check(matches(withEffectiveVisibility(Visibility.VISIBLE)));
+        }
+    }
 
     @Test
     public void anExerciseNeverPerformedSaysSoInsteadOfShowingEmptyRecords() {

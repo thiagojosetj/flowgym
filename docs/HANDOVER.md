@@ -130,17 +130,11 @@ O teste no Galaxy S24+ passou com dados de teste em 29/11/2026 (commit `13564e9`
 A ausência de uma instalação antiga com dados pessoais foi registrada no ROADMAP.
 A próxima migração foi liberada. Ela precisa de novos testes e de verificação própria.
 
-### 4.2 Depois que a v4 estiver provada: Fase 5, o resto
+### 4.2 Fase 5
 
-| item | o que é | por que está parado |
-|---|---|---|
-| **PRG-05** | registro de peso corporal + gráfico | implementado na v5, falta validar em aparelho |
-| **Histórico de recordes** (§10) | guardar **cada PR já batido**, não só o atual | tabela `personal_record` → migração **v5** |
-
-Nota importante sobre o segundo: os recordes de **hoje** já funcionam e são **derivados** do
-histórico, sem tabela nenhuma — é o que `ExercisePersonalRecords` faz. O que falta é só o
-**histórico** deles ("cada novo PR é um novo registro"), que é a única pergunta que o cálculo não
-consegue responder.
+O peso corporal está na v5. O histórico de recordes foi implementado sem outra tabela.
+O ADR-0045 descreve o agrupamento por sessão. Falta verificar as telas e a migração
+no aparelho seguindo [DEVICE_TESTING.md](DEVICE_TESTING.md).
 
 ### 4.3 Coisas que não precisam de aparelho nem de banco novo
 

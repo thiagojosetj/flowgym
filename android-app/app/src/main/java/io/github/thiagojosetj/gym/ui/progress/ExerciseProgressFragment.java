@@ -53,6 +53,9 @@ public class ExerciseProgressFragment extends Fragment {
      * silence.
      */
     private static final int MAX_REPS_ROWS = 5;
+    private static final int HISTORY_PAGE_SIZE = 10;
+    private static final String STATE_HISTORY_OPEN = "historyOpen";
+    private static final String STATE_HISTORY_PAGE = "historyPage";
 
     /** Material's own disabled opacity, so a dimmed window button matches the rest of the app. */
     private static final float DISABLED_ALPHA = 0.38f;
@@ -61,6 +64,24 @@ public class ExerciseProgressFragment extends Fragment {
     private ExerciseProgressViewModel viewModel;
     /** Set while the stored window is applied, so checking a button does not report a tap. */
     private boolean applyingState;
+    private boolean historyOpen;
+    private int historyPage;
+
+    @Override
+    public void onCreate(@Nullable Bundle state) {
+        super.onCreate(state);
+        if (state != null) {
+            historyOpen = state.getBoolean(STATE_HISTORY_OPEN);
+            historyPage = state.getInt(STATE_HISTORY_PAGE);
+        }
+    }
+
+    @Override
+    public void onSaveInstanceState(@NonNull Bundle state) {
+        super.onSaveInstanceState(state);
+        state.putBoolean(STATE_HISTORY_OPEN, historyOpen);
+        state.putInt(STATE_HISTORY_PAGE, historyPage);
+    }
 
     /** Navigation arguments for this screen (ADR-0018: no Safe Args plugin). */
     public static Bundle args(String exerciseId) {
@@ -98,6 +119,18 @@ public class ExerciseProgressFragment extends Fragment {
             viewModel.show(measureOf(checkedId));
         });
         binding.chart.setOnPointSelectedListener(this::readOut);
+        binding.recordHistoryToggle.setOnClickListener(v -> {
+            historyOpen = !historyOpen;
+            renderHistoryFromState();
+        });
+        binding.recordHistoryNewer.setOnClickListener(v -> {
+            if (historyPage > 0) historyPage--;
+            renderHistoryFromState();
+        });
+        binding.recordHistoryOlder.setOnClickListener(v -> {
+            historyPage++;
+            renderHistoryFromState();
+        });
 
         viewModel.state().observe(getViewLifecycleOwner(), this::render);
     }
@@ -126,9 +159,70 @@ public class ExerciseProgressFragment extends Fragment {
         WeightUnit unit = state.weightUnit();
         binding.span.setText(spanOf(progress));
         renderRecords(progress.records(), unit);
+        renderHistory(progress.records(), unit);
         renderWindow(state.window(), progress.sessions().size(), state.shown().size());
         renderChart(state.measure(), state.shown(), progress.records(), unit);
         renderSessions(state.shown(), progress.records(), unit);
+    }
+
+    private void renderHistoryFromState() {
+        ExerciseProgressViewModel.State state = viewModel.state().getValue();
+        if (binding != null && state != null && state.progress() != null) {
+            renderHistory(state.progress().records(), state.weightUnit());
+        }
+    }
+
+    /** Records are calculated over the whole history, independent of the window below. */
+    private void renderHistory(ExercisePersonalRecords records, WeightUnit unit) {
+        List<ExercisePersonalRecords.Change> changes = records.history();
+        binding.recordHistoryToggle.setVisibility(changes.isEmpty() ? View.GONE : View.VISIBLE);
+        binding.recordHistoryToggle.setText(historyOpen
+                ? R.string.record_history_hide : R.string.record_history_show);
+        binding.recordHistoryPanel.setVisibility(historyOpen && !changes.isEmpty()
+                ? View.VISIBLE : View.GONE);
+        binding.recordHistoryRows.removeAllViews();
+        if (!historyOpen || changes.isEmpty()) return;
+        int pages = (changes.size() - 1) / HISTORY_PAGE_SIZE + 1;
+        historyPage = Math.max(0, Math.min(historyPage, pages - 1));
+        int start = historyPage * HISTORY_PAGE_SIZE;
+        int end = Math.min(start + HISTORY_PAGE_SIZE, changes.size());
+        for (int i = start; i < end; i++) {
+            ExercisePersonalRecords.Change change = changes.get(changes.size() - 1 - i);
+            String label;
+            String value;
+            switch (change.kind()) {
+                case MAX_LOAD:
+                    label = getString(R.string.exercise_progress_record_max_load);
+                    value = loadText(change.value(), change.loadPerImplement(), unit);
+                    break;
+                case MAX_SET_VOLUME:
+                    label = getString(R.string.exercise_progress_record_set_volume);
+                    value = loadText(change.value(), false, unit);
+                    break;
+                case MAX_SESSION_VOLUME:
+                    label = getString(R.string.exercise_progress_record_session_volume);
+                    value = loadText(change.value(), false, unit);
+                    break;
+                case REPS_AT_LOAD:
+                    label = getString(R.string.record_history_reps,
+                            loadText(change.loadGrams(), change.loadPerImplement(), unit));
+                    value = getResources().getQuantityString(R.plurals.exercise_progress_reps,
+                            (int) change.value(), change.value());
+                    break;
+                default:
+                    throw new IllegalStateException("Unknown record kind");
+            }
+            value = getString(R.string.record_history_value, value, dayOf(change.localDate()),
+                    getString(change.isBaseline() ? R.string.exercise_progress_record_baseline
+                            : R.string.record_history_record));
+            addLabelled(binding.recordHistoryRows, label, value);
+        }
+        binding.recordHistoryPage.setText(getString(R.string.record_history_page,
+                start + 1, end, changes.size()));
+        binding.recordHistoryNewer.setEnabled(historyPage > 0);
+        binding.recordHistoryOlder.setEnabled(historyPage + 1 < pages);
+        binding.recordHistoryNewer.setVisibility(pages > 1 ? View.VISIBLE : View.GONE);
+        binding.recordHistoryOlder.setVisibility(pages > 1 ? View.VISIBLE : View.GONE);
     }
 
     /**
@@ -222,7 +316,7 @@ public class ExerciseProgressFragment extends Fragment {
     private static boolean mixesBases(List<ExerciseProgress.Point> points) {
         boolean first = points.get(0).loadPerImplement();
         for (ExerciseProgress.Point point : points) {
-            if (point.loadPerImplement() != first) {
+            if (point.mixedLoadBases() || point.loadPerImplement() != first) {
                 return true;
             }
         }

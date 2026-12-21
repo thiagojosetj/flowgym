@@ -50,6 +50,7 @@ são respondidos aqui quando mudam ou confirmam uma decisão.
 | 0042 | Os gráficos são desenhados em `Canvas` neste projeto, sem biblioteca | Aceita |
 | 0043 | Engine de rotinas, aderência e metas da Fase 6 no `:domain` (estado derivado via eventos `SHIFT`) | Aceita |
 | 0044 | Proteger o histórico no backup e assinar somente após validar a main | Aceita |
+| 0045 | Derivar a evolução dos recordes de sessões completas | Aceita |
 
 ---
 
@@ -614,3 +615,30 @@ também pode restringir os secrets a um ambiente protegido no GitHub.
 **Alternativas.** Desativar todo backup eliminaria a recuperação após perda do telefone.
 Assinar em todo push distribuiria versões experimentais. A assinatura externa mantém
 a mesma chave do ADR-0039 sem fornecê-la ao Gradle do CI.
+
+### ADR-0045 — Histórico de recordes calculado a partir dos treinos
+
+**Contexto.** O histórico de exercícios já contém cada carga, repetição e dia local.
+Um exercício pode ocorrer em vários blocos do mesmo treino. A tela contava blocos como
+sessões e podia subestimar o volume máximo de uma sessão.
+
+**Decisão.** Preservar os blocos no mapeamento e agrupá-los por identificador da sessão
+ao calcular os pontos e os recordes. Para cada métrica, emitir o primeiro valor elegível
+como base e depois uma linha por melhora estrita, considerando o melhor resultado final
+da sessão. Para repetições, cada par (gramas, base de carga) tem seu próprio histórico.
+A maior carga continua sendo o maior número registrado, na unidade de registro (§10).
+O volume usa a carga efetiva. O gráfico de carga omite comparações entre bases distintas,
+inclusive em blocos de um mesmo treino, com uma explicação.
+
+**Por quê.** Uma tabela de recordes precisaria ser reconstruída após a exclusão de um
+treino. O cálculo sobre os dados originais obtém a mesma sequência ao reabrir a tela
+e preserva as bases, os empates e o dia das sessões sem duplicar dados pessoais.
+
+**Consequências.** A lista de recordes considera todo o histórico e mostra dez entradas
+por página. Excluir um treino altera o conjunto de dados para o próximo cálculo.
+Esse histórico acompanha as sessões disponíveis. O custo de leitura cresce com a
+quantidade de séries do exercício. A versão do Room permaneceu em 5.
+
+**Alternativas.** Persistir uma tabela derivada exigiria migração, recomposição e
+tratamento próprio na sincronização. Registrar cada aumento intermediário dentro de
+um treino confundiria aquecimento progressivo com vários recordes do mesmo dia.

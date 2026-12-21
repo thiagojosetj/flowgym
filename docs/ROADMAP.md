@@ -469,7 +469,11 @@ achados ao implementar: **salvar** um treino desagrupava tudo (o rascunho não c
   corporal em kg ou lb. Banco v5. A suíte detectou a quebra da migração, a perda do
   fuso e do isolamento por usuário e o dobro do peso salvo. A revisão identificou
   e corrigiu perda do rascunho ao excluir uma medição. Validação em aparelho pendente.
-- ⬜ **Histórico de recordes** por exercício. A tela atual mostra os recordes vigentes.
+- ✅ **Histórico de recordes** por exercício (ADR-0045). Testes de empates, blocos repetidos,
+  primeira medição elegível, halteres, assistência, filtro, paginação e rotação. Aceitar
+  empate ou ocultar as entradas com o painel aberto fez a suíte falhar. A revisão
+  também identificou a necessidade de bloquear o gráfico quando há bases diferentes
+  no mesmo treino. Conferir o painel com fonte ampliada no aparelho.
 - ⬜ **Validar no aparelho**: a lista de grupos musculares com fonte ampliada a 360 dp, e o
   desempenho de um mês com muitas sessões (uma consulta por sessão).
 
@@ -602,5 +606,5 @@ Levantadas pela revisão de 22/09/2026 e **não corrigidas às cegas**, porque d
 
 A verificação de 29/11 liberou a v5. Confira o teste de teclado no aparelho e abra
 a versão release assinada. Antes de qualquer teste instrumentado, proteja os dados
-conforme [DEVICE_TESTING.md](DEVICE_TESTING.md). Prossiga com o histórico de recordes e a
+conforme [DEVICE_TESTING.md](DEVICE_TESTING.md). Prossiga com a
 interface de rotinas seguindo a especificação de produto.
