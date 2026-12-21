@@ -36,6 +36,7 @@ final class SessionRowAdapter extends ListAdapter<SessionRow, RecyclerView.ViewH
 
     /** What the screen can do to a row. */
     interface Callbacks {
+        void onNote(boolean exercise, String id);
         void onToggleExercise(String sessionExerciseId);
 
         // The typed, focus, confirm and undo callbacks are keyed by the id of whichever ROW holds
@@ -75,6 +76,21 @@ final class SessionRowAdapter extends ListAdapter<SessionRow, RecyclerView.ViewH
     private static final int TYPE_SEGMENT = 3;
 
     private final Callbacks callbacks;
+
+    private static void bindNote(com.google.android.material.button.MaterialButton button,
+                                 android.widget.TextView preview, int description,
+                                 String name, String note, Runnable action) {
+        android.content.Context context = button.getContext();
+        button.setContentDescription(context.getString(description, name == null ? "" : name));
+        button.setOnClickListener(v -> action.run());
+        preview.setText(note == null ? null : context.getString(R.string.active_note_preview_text, note));
+        preview.setVisibility(note == null ? View.GONE : View.VISIBLE);
+        button.setSelected(note != null);
+        int color = com.google.android.material.color.MaterialColors.getColor(button,
+                note == null ? com.google.android.material.R.attr.colorOnSurfaceVariant
+                        : androidx.appcompat.R.attr.colorPrimary);
+        button.setIconTint(android.content.res.ColorStateList.valueOf(color));
+    }
 
     SessionRowAdapter(Callbacks callbacks, Executor diffExecutor) {
         super(ListDiffing.config(DIFF, diffExecutor));
@@ -143,7 +159,8 @@ final class SessionRowAdapter extends ListAdapter<SessionRow, RecyclerView.ViewH
                     ? progress
                     : progress + separator + views.getRoot().getContext()
                     .getString(R.string.session_rest_title) + " " + header.restLabel());
-            views.permanentNotes.setText(header.permanentNotes());
+            views.permanentNotes.setText(header.permanentNotes() == null ? null
+                    : views.getRoot().getContext().getString(R.string.active_note_template, header.permanentNotes()));
             views.permanentNotes.setVisibility(header.permanentNotes() == null ? View.GONE : View.VISIBLE);
             views.collapseIcon.setRotation(header.collapsed() ? 0f : 180f);
             // The action is spoken, not inferred from an icon rotation. A grouped exercise reads
@@ -154,6 +171,9 @@ final class SessionRowAdapter extends ListAdapter<SessionRow, RecyclerView.ViewH
                     header.collapsed() ? R.string.session_expand : R.string.session_collapse,
                     spoken));
             String exerciseId = header.id().substring("header:".length());
+            bindNote(views.activeNoteExerciseButton, views.activeNotePreview,
+                    R.string.active_note_exercise_for, spoken, header.notes(),
+                    () -> callbacks.onNote(true, exerciseId));
             views.header.setOnClickListener(v -> callbacks.onToggleExercise(exerciseId));
         }
     }
@@ -242,6 +262,10 @@ final class SessionRowAdapter extends ListAdapter<SessionRow, RecyclerView.ViewH
         void bind(SessionRow.SetRow row) {
             binding = true;
             setId = row.id();
+            bindNote(views.activeNoteSetButton, views.activeNotePreview,
+                    R.string.active_note_set_for,
+                    row.number() == null ? row.badge() : String.valueOf(row.number()), row.notes(),
+                    () -> { if (setId != null) callbacks.onNote(false, setId); });
             sessionExerciseId = row.sessionExerciseId();
             View root = views.getRoot();
 

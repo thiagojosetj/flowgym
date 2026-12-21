@@ -505,10 +505,17 @@ public final class ActiveSessionRepository {
         }, onDone, onError);
     }
 
+    private static void validateNote(@Nullable String text) {
+        if (text != null && text.length() > io.github.thiagojosetj.gym.domain.template.TemplateRules.MAX_NOTES_LENGTH) {
+            throw new IllegalArgumentException("Session note too long");
+        }
+    }
+
     public void setSetNotes(String sessionId, String setLogId, @Nullable String notes, Runnable onDone,
                             Consumer<Throwable> onError) {
         write(sessionId, (session, now) -> {
             requireActiveSet(session.id, setLogId);
+            validateNote(notes);
             dao.updateSetNotes(setLogId, notes);
         }, onDone, onError);
     }
@@ -517,6 +524,7 @@ public final class ActiveSessionRepository {
                                  Runnable onDone, Consumer<Throwable> onError) {
         write(sessionId, (session, now) -> {
             requireActiveExercise(session.id, sessionExerciseId);
+            validateNote(notes);
             dao.updateExerciseNotes(sessionExerciseId, notes);
         }, onDone, onError);
     }

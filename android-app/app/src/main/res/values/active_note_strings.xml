@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="active_note_exercise">Observação do exercício</string>
+    <string name="active_note_set">Observação da série</string>
+    <string name="active_note_exercise_for">Observação do exercício %1$s</string>
+    <string name="active_note_set_for">Observação da série %1$s</string>
+    <string name="active_note_hint">Escreva uma observação para este treino</string>
+    <string name="active_note_preview_text">Nota deste treino · %1$s</string>
+    <string name="active_note_save">Salvar observação</string>
+    <string name="active_note_remove">Remover observação</string>
+    <string name="active_note_remove_title">Remover esta observação?</string>
+    <string name="active_note_template">Nota da ficha · %1$s</string>
+    <item type="id" name="active_note_input" />
+</resources>

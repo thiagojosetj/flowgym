@@ -154,8 +154,8 @@ public class SessionDetailFragment extends Fragment implements SessionDetailAdap
         rows.add(summaryRow(detail, unit));
         addComparisonRows(rows, detail, state, unit);
         for (SessionExerciseSummary summary : detail.exercises()) {
-            rows.add(exerciseRow(summary, unit));
             SessionExercise exercise = detail.session().exerciseById(summary.sessionExerciseId());
+            rows.add(exerciseRow(summary, exercise, unit));
             if (exercise == null) {
                 continue; // cannot happen: the summary was built from this very exercise
             }
@@ -424,7 +424,8 @@ public class SessionDetailFragment extends Fragment implements SessionDetailAdap
 
     // ------------------------------------------------------------------ exercises and sets
 
-    private DetailRow.ExerciseHeader exerciseRow(SessionExerciseSummary summary, WeightUnit unit) {
+    private DetailRow.ExerciseHeader exerciseRow(SessionExerciseSummary summary,
+                                                 @Nullable SessionExercise exercise, WeightUnit unit) {
         // Performed out of everything the exercise had, so the skipped sets show in the gap.
         int total = summary.performedSets() + summary.skippedSets();
         String sets = getResources().getQuantityString(R.plurals.session_progress, total,
@@ -433,7 +434,11 @@ public class SessionDetailFragment extends Fragment implements SessionDetailAdap
                 ? getString(R.string.summary_volume, loadText(summary.totals().loadGrams(), unit))
                 : getString(R.string.history_exercise_no_volume);
         return new DetailRow.ExerciseHeader("exercise:" + summary.sessionExerciseId(),
-                summary.name(), sets, volume);
+                summary.name(), sets, volume,
+                exercise == null || exercise.permanentNotes() == null ? null
+                        : getString(R.string.history_plan_note, exercise.permanentNotes()),
+                exercise == null || exercise.notes() == null ? null
+                        : getString(R.string.history_exercise_note, exercise.notes()));
     }
 
     private DetailRow.SetRow setRow(SessionExercise exercise, LoggedSet set, WeightUnit unit) {
@@ -446,7 +451,8 @@ public class SessionDetailFragment extends Fragment implements SessionDetailAdap
                 ? performedText(exercise, set.values(), unit)
                 : getString(R.string.history_set_skipped);
         return new DetailRow.SetRow("set:" + set.id(), number, performed,
-                plannedText(exercise, set, unit));
+                plannedText(exercise, set, unit),
+                set.notes() == null ? null : getString(R.string.history_set_note, set.notes()));
     }
 
     /** What was actually done, slot by slot: a slot nobody filled in is a dash, never a zero. */

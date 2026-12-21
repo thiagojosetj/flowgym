@@ -461,7 +461,7 @@ public class ActiveWorkoutFlowTest {
     // ------------------------------------------------------------------ helpers
 
     /** Creates a template with one exercise through the UI and returns to the list. */
-    private void createTemplate(String name, String exerciseName) {
+    void createTemplate(String name, String exerciseName) {
         createTemplate(name, "supino reto", exerciseName);
     }
 
@@ -506,7 +506,7 @@ public class ActiveWorkoutFlowTest {
         }
     }
 
-    private void startWorkout() {
+    void startWorkout() {
         onView(withId(R.id.templateListFragment)).perform(click());
         onView(withId(R.id.button_more)).perform(click());
         onView(withText(R.string.session_start)).perform(click());
@@ -537,7 +537,7 @@ public class ActiveWorkoutFlowTest {
     }
 
     /** Targets a view inside the Nth set row of the workout list. */
-    private static Matcher<View> setRow(int index, int viewId) {
+    static Matcher<View> setRow(int index, int viewId) {
         return allOf(withId(viewId), isDescendantOfA(
                 allOf(withParent(withId(R.id.list)), withParentIndex(index + 1))));
     }

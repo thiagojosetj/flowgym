@@ -65,7 +65,8 @@ public interface DetailRow {
      * @param sets   performed out of the sets it had ("3 de 4 series"), so skipped ones show
      * @param volume this exercise's load volume, or the reason there is none
      */
-    record ExerciseHeader(String id, String name, String sets, String volume) implements DetailRow {
+    record ExerciseHeader(String id, String name, String sets, String volume,
+                          String permanentNote, String sessionNote) implements DetailRow {
     }
 
     /** Title of a section, and nothing else. */
@@ -110,7 +111,7 @@ public interface DetailRow {
      * @param performed what was done ("10 reps - 40 kg"), or that the set was not done
      * @param planned   what the session's snapshot planned, or null when it planned nothing
      */
-    record SetRow(String id, String number, String performed, String planned)
+    record SetRow(String id, String number, String performed, String planned, String note)
             implements DetailRow {
     }
 }

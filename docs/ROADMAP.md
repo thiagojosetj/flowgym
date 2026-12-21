@@ -185,6 +185,11 @@ camada de compatibilidade: é o caso mais severo possível.
   migração.
 
 ### Fase 3 — Treino ativo 🟡
+- ✅ **ACT-04** (21/12/2026). As notas da sessão entram no exercício e na série.
+  O histórico separa nota da ficha, do exercício e da série. Testes cobrem o
+  caminho da ficha ao histórico, rotação, limite de tamanho, remoção confirmada
+  e reaproveitamento de uma linha. As colunas já existiam.
+- ⬜ Validar os botões e o teclado em uma sessão longa, com TalkBack e fonte grande.
 - ✅ **ACT-06 e ACT-07** (21/12/2026). Opção de aviso silencioso ao terminar o
   descanso, independente de som e vibração. A confirmação do vencimento confere
   a série e o instante no banco. A notificação pública oculta o nome e os

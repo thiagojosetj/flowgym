@@ -12,6 +12,15 @@
 
 ## Atualizado em
 
+21/12/2026 · `codex/session-notes` partiu do [PR #10](https://github.com/thiagojosetj/flowgym/pull/10).
+O treino ativo ganhou observações por exercício e série, exibidas separadamente
+no histórico. A revisão reduziu o espaço das ações e acrescentou cobertura de
+rotação e limite de tamanho. As execuções de emulador da [v6](https://github.com/thiagojosetj/flowgym/actions/runs/50721987378)
+e da [v7](https://github.com/thiagojosetj/flowgym/actions/runs/50722252952) passaram
+respectivamente com seis e sete testes e a abertura do release.
+
+### Alertas de descanso
+
 21/12/2026 · `codex/rest-alerts` partiu do [PR #9](https://github.com/thiagojosetj/flowgym/pull/9).
 O aviso de fim de descanso passou a ser opcional nos Ajustes. A notificação do
 treino usa conteúdo público genérico. Uma ação antiga não pode mais pausar um
