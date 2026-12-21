@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Backup rules for Android 9-11 (API 28-30). Require encryption even on transports without a separate transfer policy. -->
+<!-- Android 9-11: include only database and preferences for device-to-device transfer. -->
 <full-backup-content>
-    <include domain="database" path="." requireFlags="clientSideEncryption" />
-    <include domain="sharedpref" path="." requireFlags="clientSideEncryption" />
+    <include domain="database" path="." requireFlags="deviceToDeviceTransfer" />
+    <include domain="sharedpref" path="." requireFlags="deviceToDeviceTransfer" />
 </full-backup-content>

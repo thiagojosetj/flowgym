@@ -295,7 +295,7 @@ Esse APK é o **release**, não o debug. Então:
 | `adb devices` vazio | cabo só de carga, ou Bloqueador automático | troque o cabo; refaça 4.3 |
 | `adb devices` diz `unauthorized` | o diálogo RSA não foi aceito | reconecte e olhe a tela do celular |
 | `INSTALL_FAILED_USER_RESTRICTED` | Bloqueador automático / instalação por USB bloqueada | refaça 4.3 |
-| `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | já existe um app com o mesmo id, assinado com outra chave | `adb uninstall io.github.thiagojosetj.flowgym.debug` — **isso apaga o banco**, então faça o backup do passo 0 antes |
+| `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | já existe um app com o mesmo id, assinado com outra chave | preserve a instalação e o banco. Confirme o pacote e use a chave original para atualizar |
 | `SDK location not found` | falta `local.properties` | Parte 6 |
 | `Unsupported Android Gradle Plugin version` | Studio mais velho que o projeto | atualize o Studio, ou compile pelo terminal |
 | `Failed to install the following SDK components: platforms;android-37` | plataforma não instalada | Parte 2, item 3 |

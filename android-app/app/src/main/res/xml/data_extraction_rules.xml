@@ -1,11 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 12+ backup rules (ADR-0024). Cache is never backed up. -->
+<!-- Android 12+: no automatic cloud backup; device-to-device transfer is restricted. -->
 <data-extraction-rules>
-    <!-- ADR-0024: training data only leaves the device when the backup can be encrypted
-         (client-side encryption needs a screen lock). Device-to-device transfer still works. -->
     <cloud-backup disableIfNoEncryptionCapabilities="true">
-        <include domain="database" path="." />
-        <include domain="sharedpref" path="." />
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
+        <exclude domain="device_root" path="." />
+        <exclude domain="device_file" path="." />
+        <exclude domain="device_database" path="." />
+        <exclude domain="device_sharedpref" path="." />
     </cloud-backup>
     <device-transfer>
         <include domain="database" path="." />

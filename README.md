@@ -24,6 +24,9 @@ A notificação e o serviço em primeiro plano foram verificados no Galaxy S24+ 
 Veja o [roadmap](docs/ROADMAP.md).
 
 Para instalar ou atualizar, siga o [guia do aparelho](docs/DEVICE_SETUP.md).
+O APK não pede acesso à internet. As regras excluem o backup automático em
+nuvem. Uma transferência direta entre aparelhos compatíveis pode incluir
+banco e preferências. Preserve a instalação antiga até verificar os dados.
 Confira o [procedimento de backup](docs/DEVICE_TESTING.md) antes de testar com dados reais.
 
 ## Funcionalidades

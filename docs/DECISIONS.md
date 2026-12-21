@@ -235,7 +235,7 @@ Candidatos avaliados preliminarmente em 21/09/2026:
 Tendência: views próprias para linha/barra, a confirmar na Fase 5.
 
 ### ADR-0024 — Auto Backup
-> O ADR-0044 detalha a exigência de criptografia na API 28–30.
+> A política de backup foi substituída pelo ADR-0050 em 21/12/2026.
 
 **Decisão:** `allowBackup=true` com `dataExtractionRules` explícitas (banco e preferências; nada de
 cache).
@@ -596,6 +596,8 @@ ciclo (`cycleIndex`), mantendo rotinas semanais fixas imutáveis a `SHIFT`.
 criptografia no cliente. No CI, o Gradle recebia o material de assinatura durante testes
 e builds de branches com acesso aos secrets.
 
+> O ADR-0050 substituiu a parte de backup desta decisão. A assinatura continua valendo.
+
 **Decisão.** Exigir `clientSideEncryption` para ambos os domínios na API 28–30.
 Na API 31+, manter a política de nuvem criptografada e a transferência direta separada.
 O fluxo de CI assina apenas em push para `main`, depois dos testes e do lint, com
@@ -738,3 +740,26 @@ antigas abrem sem pirâmide. O editor exige rolagem em telas menores.
 **Alternativas.** Repetir o método em cada série conflitaria com a escolha
 individual de aquecimento ou drop-set. Consultar o catálogo ao mostrar o
 histórico permitiria que uma renomeação alterasse treinos anteriores.
+
+## ADR-0050 — Manter dados locais e excluir o backup automático em nuvem (21/12/2026)
+
+**Contexto.** O dono escolheu priorizar o Android offline sem enviar dados.
+O app não usa internet. O transporte de backup do sistema é independente
+dessa permissão. A política anterior permitia cópias na nuvem com criptografia.
+
+**Decisão.** Excluir todos os domínios do backup em nuvem no Android 12+.
+No Android 9 a 11, exigir o sinal de transferência direta entre aparelhos.
+Em ambos os casos, limitar a transferência a banco e preferências. O CI
+inspeciona as referências no manifesto de release e as permissões do APK.
+A configuração segue as [regras de backup do Android](https://developer.android.com/identity/data/autobackup).
+
+**Por quê.** O modo de uso deve respeitar a escolha de manter treinos,
+observações e medições com o usuário até uma transferência intencional.
+
+**Consequências.** Não contar com restauração em nuvem ao perder o telefone.
+A transferência entre aparelhos depende do sistema e do fabricante. A mudança
+só vale após atualizar e não apaga cópias prévias. O comportamento em aparelhos
+reais ainda precisa de verificação.
+
+**Alternativas.** Exigir criptografia continuaria permitindo envio. Desativar
+todo backup com um único atributo poderia impedir uma migração local esperada.
