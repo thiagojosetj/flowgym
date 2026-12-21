@@ -12,6 +12,12 @@
 
 ## Atualizado em
 
+21/12/2026 · `codex/android-emulator` partiu do [PR #6](https://github.com/thiagojosetj/flowgym/pull/6).
+O CI ganhou uma etapa de emulador API 35 antes da assinatura. O portão local e a compilação
+do APK debug passaram. Consulte a execução de Actions do commit para o resultado do emulador.
+
+### Histórico dos recordes
+
 21/12/2026 · `codex/record-history` partiu do [PR #5](https://github.com/thiagojosetj/flowgym/pull/5).
 O histórico de recordes usa os treinos encerrados (ADR-0045), agrupa blocos por sessão
 e separa a primeira marca de uma melhora. O portão local passou com 657 testes, lint

@@ -29,7 +29,8 @@ Legenda: ✅ concluído · 🟡 em andamento/parcial · ⬜ não iniciado.
 - ✅ CI (GitHub Actions): `push` e `pull_request` rodam `:domain:test`, `:app:testDebugUnitTest`,
   `:app:lintDebug`, `assembleRelease` e `:app:assembleDebugAndroidTest`, com cache do Gradle e a plataforma `android-37.0` instalada
   explicitamente. O job **reprova em qualquer achado de lint**, não só em erro (ADR-0035). Badge no
-  README. Ainda não observado rodando no GitHub — ver pendências.
+  README. Execução confirmada nos PRs #3, #4 e #5. A etapa nova de emulador de API 35
+  testa migrações, interface e abertura do release com chave descartável.
 - 🟡 **Testes instrumentados (`androidTest`):** `MigrationOnDeviceTest` (1 → 4 e 2 → 4),
   `ActiveWorkoutDeviceTest` (serviço `health` + notificação na API 34+) e `DeviceSmokeTest`. Na
   1ª execução no Galaxy S24+ (API 37), os 4 falharam por defeitos nos próprios testes/classpath
