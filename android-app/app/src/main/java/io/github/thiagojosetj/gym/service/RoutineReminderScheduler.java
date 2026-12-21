@@ -10,9 +10,12 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Build;
 
+import androidx.annotation.MainThread;
 import androidx.annotation.Nullable;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
+import androidx.lifecycle.LiveData;
+import androidx.lifecycle.Observer;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -49,6 +52,9 @@ public final class RoutineReminderScheduler {
     @Nullable private Alarm scheduled;
     @Nullable private Posted posted;
     private boolean notificationStateKnown;
+    @Nullable private LiveData<Snapshot> observations;
+    private volatile boolean closed;
+    private final Observer<Snapshot> routineObserver = this::onSnapshot;
 
     public RoutineReminderScheduler(Context context, AppContainer app) {
         this.context = context.getApplicationContext();
@@ -57,7 +63,11 @@ public final class RoutineReminderScheduler {
         notifications = context.getSystemService(NotificationManager.class);
     }
 
+    @MainThread
     public void start() {
+        if (closed || observations != null) {
+            return;
+        }
         if (notifications != null) {
             NotificationChannel channel = new NotificationChannel(CHANNEL_ID,
                     context.getString(R.string.routine_reminder_channel),
@@ -71,11 +81,28 @@ public final class RoutineReminderScheduler {
         }
         // Each observable value comes from the repository's transactional disk read.
         // Delivery and external time changes still perform fresh reads before acting.
-        app.routines.observe().observeForever(snapshot -> {
-            if (snapshot != null) {
-                app.executors.diskIO().execute(() -> reconcile(snapshot, false));
-            }
-        });
+        observations = app.routines.observe();
+        observations.observeForever(routineObserver);
+    }
+
+    private void onSnapshot(@Nullable Snapshot snapshot) {
+        if (snapshot != null && !closed) {
+            app.executors.diskIO().execute(() -> {
+                if (!closed) {
+                    reconcile(snapshot, false);
+                }
+            });
+        }
+    }
+
+    /** Detaches the process-lifetime observer when its owning container is disposed. */
+    @MainThread
+    public void close() {
+        closed = true;
+        if (observations != null) {
+            observations.removeObserver(routineObserver);
+            observations = null;
+        }
     }
 
     public static boolean notificationsAllowed(Context context) {
@@ -97,13 +124,22 @@ public final class RoutineReminderScheduler {
     }
 
     public void refresh() {
-        app.executors.diskIO().execute(() -> reconcile(app.routines.readSnapshot(), false));
+        if (!closed) {
+            app.executors.diskIO().execute(() -> {
+                if (!closed) {
+                    reconcile(app.routines.readSnapshot(), false);
+                }
+            });
+        }
     }
 
     /** Broadcasts must stay active until the fresh database read and alarm update have finished. */
     void onBroadcast(Intent intent, Runnable finished) {
         app.executors.diskIO().execute(() -> {
             try {
+                if (closed) {
+                    return;
+                }
                 Snapshot snapshot = app.routines.readSnapshot();
                 if (ACTION_FIRE.equals(intent.getAction())) {
                     Alarm received = new Alarm(intent.getLongExtra(EXTRA_DATE, Long.MIN_VALUE),

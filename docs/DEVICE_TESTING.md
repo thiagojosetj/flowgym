@@ -14,6 +14,15 @@ fazer **uma vez**, antes de instalar a versão nova.
 
 ---
 
+### Isolamento dos testes locais
+
+O Robolectric usa `android.app.Application` por padrão. Testes que precisam da
+interface do FlowGym selecionam `TestGymApplication` explicitamente e usam o
+banco em memória. Ao encerrar o ambiente de teste, a aplicação de teste
+desconecta o observador de lembretes e fecha o banco. As migrações e a
+simulação de reabertura continuam usando seus próprios arquivos temporários.
+Não há dependência de `onTerminate` no Android instalado.
+
 ## 0. ANTES DE INSTALAR — a migração para a v7 com dados reais
 
 A versão 0.6.0 atualiza o banco das **versões 4, 5 ou 6 para a 7**, em etapas. O teste automatizado (`MigrationOnDeviceTest`) prova
