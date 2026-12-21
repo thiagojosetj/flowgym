@@ -71,6 +71,9 @@ jobs:
       - name: Run the gate
         run: ./gradlew --no-daemon :domain:test :app:testDebugUnitTest :app:lintDebug assembleRelease :app:assembleDebugAndroidTest
 
+      - name: Verify offline policy in the release manifest and APK
+        run: java ../tools/CheckReleasePrivacy.java
+
       # abortOnError only fails the build on lint *errors*. The project's bar is zero
       # findings of any severity, so the job asserts that itself instead of turning
       # warnings into errors globally (which would also change local builds).

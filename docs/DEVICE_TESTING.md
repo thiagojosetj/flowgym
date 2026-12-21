@@ -28,7 +28,17 @@ Não há dependência de `onTerminate` no Android instalado.
 A versão 0.7.0 atualiza o banco das **versões 4 a 7 para a 8**, em etapas. O teste automatizado (`MigrationOnDeviceTest`) prova
 que a migration roda e que o Room valida o resultado, mas não prova nada sobre **os seus dados**.
 
-Se você já tem o FlowGym instalado com treinos e sessões reais, faça isto primeiro:
+**Privacidade e limite deste procedimento.** Desde o ADR-0050, as regras do app
+excluem o backup automático em nuvem. A transferência direta de aparelho para
+aparelho ainda depende do Android e pode levar o banco e as preferências.
+Esta mudança não apaga backups antigos.
+
+Os comandos com `run-as` abaixo servem para **debug**. Em uma instalação
+**release**, mantenha o app e os dados intactos. Uma reinstalação ou a troca
+de chave pode tornar o histórico inacessível. Não desinstale para contornar
+uma falha de assinatura.
+
+Se você já tem a versão debug instalada com dados reais, faça isto primeiro:
 
 ```bash
 # 1. Confirme que o app atual está instalado e qual é o applicationId

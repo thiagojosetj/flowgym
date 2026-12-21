@@ -22,7 +22,7 @@
          advancing while the device is suspended, so without it a 90 s rest could ring late. -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
-    <!-- ADR-0024: backup enabled with explicit rules (database + preferences, never cache). -->
+    <!-- ADR-0050: the database and preferences are eligible only for local device transfer. -->
     <application
         android:name=".GymApplication"
         android:allowBackup="true"

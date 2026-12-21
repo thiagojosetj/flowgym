@@ -544,6 +544,12 @@ Métricas flexíveis sobre o modelo de medições da Fase 5.
 - ⬜ Conferir a combinação de fonte grande e espaçamento ampliado no treino ativo
   em tela estreita e com o teclado aberto.
 
+### Privacidade offline
+- ✅ ADR-0050. Exclusão da nuvem, regras de transferência direta e verificação
+  do manifesto de release e das permissões do APK no CI.
+- ⬜ Verificar uma transferência local entre aparelhos compatíveis, usando
+  dados de teste e conferindo a instalação de origem antes de qualquer limpeza.
+
 ## Pendências conhecidas (precisam de aparelho/emulador para validar)
 
 - **Ordem do histórico depende do relógio do aparelho, e fica assim de propósito.** `started_at` é

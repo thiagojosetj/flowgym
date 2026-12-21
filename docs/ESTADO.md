@@ -12,6 +12,14 @@
 
 ## Atualizado em
 
+21/12/2026 · `codex/offline-backup` partiu do [PR #14](https://github.com/thiagojosetj/flowgym/pull/14).
+O dono escolheu Android offline, sem envio de dados, e autorizou integrar PRs
+após revisão e CI. A instalação no telefone ficou fora do escopo. As regras
+de backup agora excluem a nuvem e permitem transferência local de banco e
+preferências (ADR-0050). O portão inclui a inspeção do APK de release.
+
+### Pirâmides
+
 21/12/2026 · `codex/pyramids` partiu do [PR #13](https://github.com/thiagojosetj/flowgym/pull/13).
 Versão 0.7.0 (7), banco v8. O treino aceita pirâmide crescente ou invertida
 por exercício (ADR-0049). A revisão tratou a edição de uma ficha com técnica
