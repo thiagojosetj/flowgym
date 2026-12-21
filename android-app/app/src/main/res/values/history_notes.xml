@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="history_plan_note">Observação do plano: %1$s</string>
+    <string name="history_exercise_note">Observação do exercício neste treino: %1$s</string>
+    <string name="history_set_note">Observação da série: %1$s</string>
+</resources>

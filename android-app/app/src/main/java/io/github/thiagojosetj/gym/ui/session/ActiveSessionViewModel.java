@@ -299,6 +299,11 @@ public final class ActiveSessionViewModel extends ViewModel {
         sessions.setSetTechnique(sessionId, setId, techniqueId, this::noop, this::onActionFailed);
     }
 
+    public void note(boolean exercise, String id, @Nullable String text) {
+        if (exercise) sessions.setExerciseNotes(sessionId, id, text, this::noop, this::onActionFailed);
+        else sessions.setSetNotes(sessionId, id, text, this::noop, this::onActionFailed);
+    }
+
     public void pause() {
         flushAllDrafts();
         sessions.pause(sessionId, this::noop, this::onActionFailed);

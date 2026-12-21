@@ -258,6 +258,8 @@ final class SessionDetailAdapter extends ListAdapter<DetailRow, RecyclerView.Vie
             views.name.setText(row.name());
             views.sets.setText(row.sets());
             views.volume.setText(row.volume());
+            setOptional(views.permanentNote, row.permanentNote());
+            setOptional(views.sessionNote, row.sessionNote());
         }
     }
 
@@ -273,6 +275,7 @@ final class SessionDetailAdapter extends ListAdapter<DetailRow, RecyclerView.Vie
             views.setNumber.setText(row.number());
             views.performed.setText(row.performed());
             setOptional(views.planned, row.planned());
+            setOptional(views.setNote, row.note());
         }
     }
 

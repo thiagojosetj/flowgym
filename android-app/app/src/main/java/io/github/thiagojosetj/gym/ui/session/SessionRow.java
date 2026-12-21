@@ -28,6 +28,7 @@ public interface SessionRow {
             int totalSets,
             boolean collapsed,
             String permanentNotes,
+            String notes,
             String restLabel) implements SessionRow {
     }
 
@@ -63,6 +64,7 @@ public interface SessionRow {
             String repsLeftHint,
             String repsRightHint,
             boolean done,
+            String notes,
             boolean removable) implements SessionRow {
     }
 

@@ -54,6 +54,10 @@ public class ActiveSessionFragment extends Fragment implements SessionRowAdapter
     private SessionRowAdapter adapter;
     @Nullable
     private AlertDialog openDialog;
+    private static final String NOTE_DRAFT = "session_note_draft";
+    @Nullable private Bundle restoredNote;
+    @Nullable private String editingNoteId;
+    private boolean editingExercise;
     private int lastAnnouncedSecond = -1;
 
     public static Bundle args(String sessionId) {
@@ -71,6 +75,7 @@ public class ActiveSessionFragment extends Fragment implements SessionRowAdapter
 
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        restoredNote = savedInstanceState == null ? null : savedInstanceState.getBundle(NOTE_DRAFT);
         AppContainer app = ViewModelFactories.container(this);
         String sessionId = requireArguments().getString(ARG_SESSION_ID);
         viewModel = new ViewModelProvider(this, ViewModelFactories.of(ActiveSessionViewModel.class,
@@ -107,6 +112,20 @@ public class ActiveSessionFragment extends Fragment implements SessionRowAdapter
             }
         });
 
+    }
+
+    @Override
+    public void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        if (restoredNote != null) outState.putBundle(NOTE_DRAFT, restoredNote);
+        if (openDialog == null || !openDialog.isShowing() || editingNoteId == null) return;
+        android.widget.EditText input = openDialog.findViewById(R.id.active_note_input);
+        if (input == null) return;
+        Bundle draft = new Bundle();
+        draft.putString("item", editingNoteId);
+        draft.putBoolean("exercise", editingExercise);
+        draft.putString("text", input.getText().toString());
+        outState.putBundle(NOTE_DRAFT, draft);
     }
 
     @Override
@@ -151,6 +170,20 @@ public class ActiveSessionFragment extends Fragment implements SessionRowAdapter
                 leave();
             }
             return;
+        }
+        if (restoredNote != null) {
+            Bundle draft = restoredNote;
+            restoredNote = null;
+            String item = draft.getString("item");
+            if (item != null) {
+                onNote(draft.getBoolean("exercise"), item);
+                android.widget.EditText input = openDialog == null ? null
+                        : openDialog.findViewById(R.id.active_note_input);
+                if (input != null) {
+                    input.setText(draft.getString("text"));
+                    input.setSelection(input.length());
+                }
+            }
         }
         binding.buttonPause.setEnabled(true);
         binding.buttonFinish.setEnabled(true);
@@ -296,6 +329,66 @@ public class ActiveSessionFragment extends Fragment implements SessionRowAdapter
     @Override
     public void onAddSet(String sessionExerciseId) {
         viewModel.addSet(sessionExerciseId);
+    }
+
+    @Override
+    public void onNote(boolean exercise, String id) {
+        ActiveSession session = viewModel.session().getValue();
+        if (session == null || !session.header().isActive()) return;
+        String current = null;
+        boolean found = false;
+        for (io.github.thiagojosetj.gym.domain.session.SessionExercise item : session.exercises()) {
+            if (exercise && item.id().equals(id)) {
+                current = item.notes();
+                found = true;
+            } else if (!exercise) {
+                for (io.github.thiagojosetj.gym.domain.session.LoggedSet set : item.sets()) {
+                    if (set.id().equals(id)) {
+                        current = set.notes();
+                        found = true;
+                    }
+                }
+            }
+        }
+        if (!found) return;
+        com.google.android.material.textfield.TextInputLayout field =
+                new com.google.android.material.textfield.TextInputLayout(requireContext());
+        field.setHint(getString(R.string.active_note_hint));
+        com.google.android.material.textfield.TextInputEditText input =
+                new com.google.android.material.textfield.TextInputEditText(field.getContext());
+        editingNoteId = id;
+        editingExercise = exercise;
+        input.setId(R.id.active_note_input);
+        input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(
+                io.github.thiagojosetj.gym.domain.template.TemplateRules.MAX_NOTES_LENGTH)});
+        input.setText(current);
+        field.addView(input);
+        final boolean currentNoteExists = current != null && !current.isEmpty();
+        MaterialAlertDialogBuilder dialog = new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(exercise ? R.string.active_note_exercise : R.string.active_note_set)
+                .setView(field)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.active_note_save, (d, which) -> {
+                    String value = input.getText() == null ? "" : input.getText().toString().trim();
+                    if (value.isEmpty() && currentNoteExists) {
+                        confirmRemoveNote(exercise, id);
+                    } else {
+                        viewModel.note(exercise, id, value.isEmpty() ? null : value);
+                    }
+                });
+        if (current != null && !current.isEmpty()) {
+            dialog.setNeutralButton(R.string.active_note_remove, (d, which) ->
+                    confirmRemoveNote(exercise, id));
+        }
+        openDialog = dialog.show();
+    }
+
+    private void confirmRemoveNote(boolean exercise, String id) {
+        openDialog = new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.active_note_remove_title)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.active_note_remove, (confirm, button) ->
+                        viewModel.note(exercise, id, null)).show();
     }
 
     @Override

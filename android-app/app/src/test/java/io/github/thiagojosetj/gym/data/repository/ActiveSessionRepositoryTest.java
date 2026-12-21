@@ -73,6 +73,25 @@ public class ActiveSessionRepositoryTest {
     }
 
     @Test
+    public void oversizedNotesFailBeforeReplacingSavedText() throws Exception {
+        String sessionId = start(createTemplate("Push", "Supino reto com barra"));
+        SessionExercise exercise = loadSession(sessionId).exercises().get(0);
+        String set = exercise.sets().get(0).id();
+        String limit = "a".repeat(io.github.thiagojosetj.gym.domain.template.TemplateRules.MAX_NOTES_LENGTH);
+        app.activeSessions.setExerciseNotes(sessionId, exercise.id(), limit, () -> {}, this::fail);
+        app.activeSessions.setSetNotes(sessionId, set, "short", () -> {}, this::fail);
+        AtomicReference<Throwable> error = new AtomicReference<>();
+        app.activeSessions.setSetNotes(sessionId, set, limit + "b", () -> {}, error::set);
+        assertTrue(error.get() instanceof IllegalArgumentException);
+        error.set(null);
+        app.activeSessions.setExerciseNotes(sessionId, exercise.id(), limit + "c", () -> {}, error::set);
+        assertTrue(error.get() instanceof IllegalArgumentException);
+        SessionExercise saved = loadSession(sessionId).exercises().get(0);
+        assertEquals(limit, saved.notes());
+        assertEquals("short", saved.sets().get(0).notes());
+    }
+
+    @Test
     public void startingCopiesThePlanSoLaterTemplateEditsDoNotRewriteHistory() throws Exception {
         String templateId = createTemplate("Push A", "Supino reto com barra");
         String sessionId = start(templateId);

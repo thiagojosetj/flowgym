@@ -107,6 +107,10 @@ Os IDs abaixo são usados no ROADMAP, nos commits e nos testes. Estado atualizad
 - **ACT-02** Por série: planejado, anterior (discreto/translúcido) e atual (campos editáveis).
 - **ACT-03** Pré-preenchimento com a última sessão (configurável), distinguindo sugerido de confirmado.
 - **ACT-04** Adicionar/remover séries, marcar concluída, aquecimento, técnica, observação da série e do exercício na sessão.
+  A observação da ficha permanece separada da anotação feita naquele treino.
+  Cada exercício e série aceita até 1.000 caracteres. O ícone mostra a presença
+  de uma nota, a remoção pede confirmação e o rascunho é preservado ao girar
+  a tela. O histórico exibe as anotações da sessão encerrada em modo de leitura.
 - **ACT-05** Cronômetro geral baseado em timestamps; pausa/retomada com intervalos registrados.
 - **ACT-06** Descanso automático ao concluir série; +15 s / +30 s / −15 s; alerta configurável (som, vibração, notificação).
 - **ACT-07** Notificação persistente de treino em andamento com cronômetro e ações Pausar/Abrir.

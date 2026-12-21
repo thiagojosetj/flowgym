@@ -39,6 +39,15 @@
             tools:text="1/4 · descanso 1:30" />
 
         <TextView
+                android:id="@+id/active_note_preview"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:maxLines="2"
+                android:ellipsize="end"
+                android:textAppearance="?attr/textAppearanceBodySmall"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:visibility="gone" />
+        <TextView
             android:id="@+id/permanent_notes"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -50,7 +59,16 @@
             tools:visibility="visible" />
     </LinearLayout>
 
-    <ImageView
+    <com.google.android.material.button.MaterialButton
+            android:id="@+id/active_note_exercise_button"
+            style="@style/Widget.Material3.Button.IconButton"
+            android:layout_width="@dimen/touch_target_min"
+            android:layout_height="@dimen/touch_target_min"
+            app:icon="@drawable/ic_active_note"
+            app:iconGravity="textStart"
+            app:iconPadding="0dp" />
+
+        <ImageView
         android:id="@+id/collapse_icon"
         android:layout_width="@dimen/touch_target_min"
         android:layout_height="@dimen/touch_target_min"
