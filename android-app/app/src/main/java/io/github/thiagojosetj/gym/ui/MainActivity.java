@@ -37,6 +37,7 @@ import io.github.thiagojosetj.gym.service.ActiveWorkoutService;
  */
 public class MainActivity extends AppCompatActivity implements TabNavigator {
 
+    private static final String NOTIFICATION_PERMISSION_ASKED = "notificationPermissionAsked";
     /** Destinations reachable from the bottom navigation (no "up" arrow, bottom bar visible). */
     private static final Set<Integer> TOP_LEVEL = new HashSet<>(Arrays.asList(
             R.id.homeFragment, R.id.templateListFragment, R.id.exerciseLibraryFragment,
@@ -55,6 +56,8 @@ public class MainActivity extends AppCompatActivity implements TabNavigator {
         // Required behaviour for targetSdk 35+: draw behind the system bars, then pad with insets.
         EdgeToEdge.enable(this);
         super.onCreate(savedInstanceState);
+        notificationPermissionAsked = savedInstanceState != null
+                && savedInstanceState.getBoolean(NOTIFICATION_PERMISSION_ASKED);
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
         setSupportActionBar(binding.toolbar);
@@ -76,6 +79,12 @@ public class MainActivity extends AppCompatActivity implements TabNavigator {
                     // Either way the workout keeps logging; only the notification depends on this.
                 });
         observeActiveWorkout();
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putBoolean(NOTIFICATION_PERMISSION_ASKED, notificationPermissionAsked);
     }
 
     /**

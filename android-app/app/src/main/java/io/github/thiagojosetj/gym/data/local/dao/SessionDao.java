@@ -214,6 +214,16 @@ public interface SessionDao {
     @Query("SELECT * FROM set_log WHERE id = :setId")
     SetLogEntity findSet(String setId);
 
+    @Nullable
+    @Query("SELECT sl.* FROM set_log sl JOIN session_exercise se ON se.id = sl.session_exercise_id"
+            + " JOIN workout_session s ON s.id = se.session_id WHERE sl.id = :setId"
+            + " AND s.id = :sessionId AND s.status = 'ACTIVE' AND " + MINE_SQL)
+    SetLogEntity findActiveSet(String sessionId, String setId);
+
+    @Query("SELECT COUNT(*) FROM session_exercise se JOIN workout_session s ON s.id = se.session_id"
+            + " WHERE se.id = :exerciseId AND s.id = :sessionId AND s.status = 'ACTIVE' AND " + MINE_SQL)
+    int countActiveExercise(String sessionId, String exerciseId);
+
     /** The group a session exercise is in, or null when it stands alone. */
     @Nullable
     @Query("SELECT group_id FROM session_exercise WHERE id = :sessionExerciseId")
@@ -393,7 +403,10 @@ public interface SessionDao {
      */
     @Query("UPDATE set_log SET weight_g = :weightGrams, reps = :reps, reps_left = :repsLeft,"
             + " reps_right = :repsRight, duration_s = :durationSeconds"
-            + " WHERE id = :setId AND status = 'PENDING'")
+            + " WHERE id = :setId AND status = 'PENDING'"
+            + " AND session_exercise_id IN (SELECT se.id FROM session_exercise se"
+            + " JOIN workout_session s ON s.id = se.session_id"
+            + " WHERE s.status = 'ACTIVE' AND " + MINE_SQL + ")")
     int updateTypedValues(String setId, @Nullable Long weightGrams, @Nullable Integer reps,
                           @Nullable Integer repsLeft, @Nullable Integer repsRight,
                           @Nullable Integer durationSeconds);

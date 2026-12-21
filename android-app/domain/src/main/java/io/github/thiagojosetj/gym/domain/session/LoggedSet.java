@@ -48,6 +48,21 @@ public record LoggedSet(
                 : Collections.unmodifiableList(new ArrayList<>(segments));
     }
 
+    /** Completed stages of a working set, each with its own load and repetitions. */
+    public List<LoggedSet> completedWorkingStages() {
+        if (!isCompleted() || isWarmUp()) {
+            return Collections.emptyList();
+        }
+        List<LoggedSet> stages = new ArrayList<>();
+        stages.add(this);
+        for (LoggedSet segment : segments) {
+            if (segment.isCompleted()) {
+                stages.add(segment);
+            }
+        }
+        return Collections.unmodifiableList(stages);
+    }
+
     /** True when this set was taken past failure in drops (PRODUCT_SPEC section 9.1). */
     public boolean hasSegments() {
         return !segments.isEmpty();

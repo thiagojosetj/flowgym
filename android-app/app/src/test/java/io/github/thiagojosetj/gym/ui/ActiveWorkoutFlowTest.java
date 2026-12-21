@@ -21,12 +21,16 @@ import static androidx.test.espresso.matcher.ViewMatchers.isEnabled;
 import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.containsString;
+import static org.junit.Assert.assertArrayEquals;
+import static org.junit.Assert.assertNull;
 import static org.robolectric.Shadows.shadowOf;
 
+import android.Manifest;
 import android.os.Looper;
 import android.view.View;
 
 import androidx.test.core.app.ActivityScenario;
+import androidx.test.core.app.ApplicationProvider;
 import androidx.test.espresso.contrib.RecyclerViewActions;
 import androidx.test.espresso.matcher.ViewMatchers.Visibility;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -56,6 +60,23 @@ public class ActiveWorkoutFlowTest {
     private static final String UNILATERAL_EXERCISE = "Remada unilateral com halter (serrote)";
     /** An alias, so the field never holds the full name (see createTemplate). */
     private static final String UNILATERAL_SEARCH = "serrote";
+
+    @Test
+    public void recreatingTheWorkoutDoesNotAskForNotificationPermissionAgain() {
+        TestGymApplication app = ApplicationProvider.getApplicationContext();
+        shadowOf(app).denyPermissions(Manifest.permission.POST_NOTIFICATIONS);
+        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+            createTemplate("Push A", "Supino reto com barra");
+            scenario.onActivity(activity -> assertNull(shadowOf(activity).getLastRequestedPermission()));
+            startWorkout();
+            scenario.onActivity(activity -> assertArrayEquals(
+                    new String[]{Manifest.permission.POST_NOTIFICATIONS},
+                    shadowOf(activity).getLastRequestedPermission().requestedPermissions));
+            scenario.recreate();
+            onView(withId(R.id.progress)).check(matches(withText("0 de 3 séries")));
+            scenario.onActivity(activity -> assertNull(shadowOf(activity).getLastRequestedPermission()));
+        }
+    }
 
     @Test
     public void startLogASetRestAndFinish() {
