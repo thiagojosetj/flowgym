@@ -149,6 +149,38 @@ public class ActiveSessionRepositoryTest {
     }
 
     @Test
+    public void anotherActiveSessionCannotRewriteFinishedSets() throws Exception {
+        String template = createTemplate("Push A", "Supino reto com barra");
+        String finished = start(template);
+        LoggedSet original = loadSession(finished).exercises().get(0).sets().get(0);
+        confirm(finished, original.id(), new SetValues(kg(40), 10, null, null, null));
+        finish(finished);
+        String active = start(template);
+
+        AtomicReference<Throwable> error = new AtomicReference<>();
+        app.activeSessions.confirmSet(active, original.id(),
+                new SetValues(kg(90), 20, null, null, null),
+                () -> { throw new AssertionError("Foreign set must be rejected"); }, error::set);
+        assertNotNull(error.get());
+        LoggedSet after = loadSession(finished).exercises().get(0).sets().get(0);
+        assertEquals(kg(40), after.values().weight());
+        assertEquals(Integer.valueOf(10), after.values().reps());
+    }
+
+    @Test
+    public void typedValuesCannotChangePendingRowsOfFinishedSessions() throws Exception {
+        String finished = start(createTemplate("Push A", "Supino reto com barra"));
+        String setId = loadSession(finished).exercises().get(0).sets().get(0).id();
+        finish(finished);
+        // Simulate a restored database with a pending row in a completed session.
+        database.getOpenHelper().getWritableDatabase().execSQL(
+                "UPDATE set_log SET status = 'PENDING' WHERE id = ?", new Object[]{setId});
+        app.activeSessions.saveTypedValues(setId, new SetValues(kg(90), 20, null, null, null));
+        assertEquals(0, count("SELECT COUNT(*) FROM set_log WHERE id = '" + setId
+                + "' AND weight_g IS NOT NULL"));
+    }
+
+    @Test
     public void pausingFreezesTheRestAndResumingGivesItBack() throws Exception {
         String sessionId = start(createTemplate("Push A", "Supino reto com barra"));
         LoggedSet set = loadSession(sessionId).exercises().get(0).sets().get(0);

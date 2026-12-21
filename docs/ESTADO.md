@@ -19,6 +19,16 @@ lint sem achados bloqueantes, release R8 e compilação dos testes instrumentado
 A versão do banco permaneceu em 4. O teste para Android 9–11 falhou com o XML anterior.
 A simulação da assinatura usou a chave descartável do SDK. A chave oficial não foi usada.
 
+### Correções do treino
+
+A branch `codex/workout-correctness` partiu do [PR #3](https://github.com/thiagojosetj/flowgym/pull/3).
+As ações em séries e exercícios conferem a sessão ativa e o proprietário dentro da transação.
+Os recordes e o gráfico passaram a ler as etapas concluídas do drop-set. A Activity preserva
+a solicitação de permissão ao ser recriada. O teste do teclado passou a aguardar o retorno
+ao editor. A execução desse teste no aparelho continua pendente.
+O portão local aprovou 641 testes (383 app, 258 domínio), lint sem achados bloqueantes,
+release e compilação de testes de aparelho. As quatro mutações falharam como esperado.
+
 ## O que está pronto e provado
 
 Fases 0 a 4 inteiras, Fase 5 em tudo que não toca no banco, **exercícios personalizados do

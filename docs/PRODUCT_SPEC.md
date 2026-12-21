@@ -566,7 +566,7 @@ números. Decisão:
 | **Séries** | **Uma.** O drop-set inteiro conta como **1 série** | Um drop-set é uma série levada além da falha em quedas, não três séries. Contar três infla "séries feitas" e estragaria as séries por grupo muscular por semana (Fase 5), que é métrica de treino de verdade. O banco já diz isso: `parent_set_id` faz do segmento um **filho** da série, não um irmão. |
 | **Repetições** | **Soma de todos os segmentos** (24) | Foram executadas. |
 | **"N séries não incluídas no volume"** | Conta **séries-pai**. Uma série só entra na linha quando o conjunto inteiro (pai + segmentos) deu volume zero | Senão um drop-set com um segmento sem carga apareceria **dentro e fora** do volume ao mesmo tempo. |
-| **Recordes (Fase 5)** | O segmento de **maior carga** é o que vale para "maior carga" | Anotado agora para o dia em que os PRs entrarem; não implementado aqui. |
+| **Recordes** | Cada segmento concluído concorre com sua própria carga e suas próprias reps | O segmento de maior carga vale para "maior carga". Cada etapa usa as repetições da sua própria carga. O gráfico de carga também considera todos os segmentos concluídos. |
 
 A primeira etapa **é** a própria série (a linha com `parent_set_id IS NULL`); as etapas seguintes são
 filhas dela. Por isso toda consulta que conta séries continua filtrando `parent_set_id IS NULL` e

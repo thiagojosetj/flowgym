@@ -14,9 +14,14 @@ import static androidx.test.espresso.matcher.ViewMatchers.withText;
 import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.containsString;
 
+import android.content.res.Configuration;
+import android.os.SystemClock;
 import android.view.View;
 
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.test.core.app.ActivityScenario;
+import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.LargeTest;
 
@@ -55,9 +60,11 @@ public class DeviceSmokeTest {
             onView(withId(R.id.templateListFragment)).perform(click());
             onView(withId(R.id.fab_new)).perform(click());
             onView(withId(R.id.name_input)).perform(replaceText(TEMPLATE_NAME), closeSoftKeyboard());
+            awaitIme(R.id.name_input, false, false);
             onView(withId(R.id.button_add)).perform(click());
 
             onView(withId(R.id.search_input)).perform(replaceText("supino reto"), closeSoftKeyboard());
+            awaitIme(R.id.search_input, false, false);
             await(withText("Supino reto com barra"));
             onView(withText("Supino reto com barra")).perform(click());
             onView(withText("Adicionar 1 exercício")).perform(click());
@@ -65,9 +72,16 @@ public class DeviceSmokeTest {
             // Default plan, then one edited set with a technique.
             await(withText("3 séries × 12 reps"));
             onView(withText("3 séries × 12 reps")).perform(click());
+            onView(withId(R.id.rest_input)).inRoot(isDialog()).perform(click());
+            Configuration config = ApplicationProvider.getApplicationContext().getResources().getConfiguration();
+            if (config.keyboard == Configuration.KEYBOARD_NOKEYS) {
+                awaitIme(R.id.rest_input, true, true);
+            }
             onView(withId(R.id.rest_input)).inRoot(isDialog()).perform(replaceText("120"), closeSoftKeyboard());
+            awaitIme(R.id.rest_input, true, false);
             onView(withId(R.id.button_apply)).inRoot(isDialog()).perform(click());
             await(withText("descanso 2:00 min"));
+            awaitIme(R.id.action_save, false, false);
 
             onView(withId(R.id.action_save)).perform(click());
             // Wait for views that only exist on TemplateListFragment after leaving the editor.
@@ -82,6 +96,34 @@ public class DeviceSmokeTest {
             onView(withText(R.string.action_delete)).inRoot(isDialog()).perform(click());
             awaitAbsent(withText(TEMPLATE_NAME));
         }
+    }
+
+    /** Closing the real IME is asynchronous even after Espresso's close action returns. */
+    private static void awaitIme(int viewId, boolean dialog, boolean visible) {
+        long deadline = SystemClock.uptimeMillis() + TIMEOUT_MS;
+        AssertionError last = null;
+        while (SystemClock.uptimeMillis() < deadline) {
+            try {
+                var interaction = onView(withId(viewId));
+                if (dialog) {
+                    interaction = interaction.inRoot(isDialog());
+                }
+                interaction.check((view, missing) -> {
+                    if (missing != null) {
+                        throw missing;
+                    }
+                    WindowInsetsCompat insets = ViewCompat.getRootWindowInsets(view);
+                    if (insets == null || insets.isVisible(WindowInsetsCompat.Type.ime()) != visible) {
+                        throw new AssertionError("Waiting for keyboard visible=" + visible + " or insets unavailable");
+                    }
+                });
+                return;
+            } catch (AssertionError | RuntimeException e) {
+                last = new AssertionError(e);
+                sleep();
+            }
+        }
+        throw last == null ? new AssertionError("Keyboard visibility did not settle") : last;
     }
 
     /** Waits for a view to show up, for the delays Espresso does not know about. */

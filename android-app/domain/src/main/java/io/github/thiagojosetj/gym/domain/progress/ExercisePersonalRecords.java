@@ -111,15 +111,17 @@ public record ExercisePersonalRecords(
                 if (!set.isCompleted() || set.isWarmUp()) {
                     continue;
                 }
-                Integer reps = exercise.totalRepsOf(set);
-                Weight typed = set.values().weight();
-                if (typed != null && reps != null && reps >= 1 && exercise.trackingType().usesWeight()) {
-                    // A tie is not a record, here and everywhere below.
-                    maxLoad = better(maxLoad, typed.grams(), appearance, baseline, perImplement);
-                    bestRepsByLoad.merge(new LoadKey(typed.grams(), perImplement),
-                            new RepsAtLoad(typed.grams(), reps, appearance.sessionId(),
-                                    appearance.localDate(), baseline, perImplement),
-                            (old, fresh) -> fresh.reps() > old.reps() ? fresh : old);
+                for (LoggedSet stage : set.completedWorkingStages()) {
+                    Integer reps = exercise.totalRepsOf(stage);
+                    Weight typed = stage.values().weight();
+                    if (typed != null && reps != null && reps >= 1 && exercise.trackingType().usesWeight()) {
+                        // Each stage has its own load and reps; the parent still counts as one set.
+                        maxLoad = better(maxLoad, typed.grams(), appearance, baseline, perImplement);
+                        bestRepsByLoad.merge(new LoadKey(typed.grams(), perImplement),
+                                new RepsAtLoad(typed.grams(), reps, appearance.sessionId(),
+                                        appearance.localDate(), baseline, perImplement),
+                                (old, fresh) -> fresh.reps() > old.reps() ? fresh : old);
+                    }
                 }
                 long setVolume = SessionVolume.ofSet(exercise, set).loadGrams();
                 if (setVolume > 0L) {

@@ -95,13 +95,13 @@ public record ExerciseProgress(String exerciseId, String name, List<Point> sessi
                 continue;
             }
             performed++;
-            Weight typed = set.values().weight();
-            if (typed != null && exercise.trackingType().usesWeight()) {
-                // Assistance on a body-weight exercise is a negative load, so the first value
-                // seen has to win outright: starting the maximum at zero would report "0 kg" for
-                // someone still using the band.
-                maxLoad = anyLoad ? Math.max(maxLoad, typed.grams()) : typed.grams();
-                anyLoad = true;
+            for (LoggedSet stage : set.completedWorkingStages()) {
+                Weight typed = stage.values().weight();
+                if (typed != null && exercise.trackingType().usesWeight()) {
+                    // Assistance is negative, so the first value must win over the initial zero.
+                    maxLoad = anyLoad ? Math.max(maxLoad, typed.grams()) : typed.grams();
+                    anyLoad = true;
+                }
             }
         }
         return new Point(appearance.sessionId(), appearance.localDate(), appearance.startedAt(),

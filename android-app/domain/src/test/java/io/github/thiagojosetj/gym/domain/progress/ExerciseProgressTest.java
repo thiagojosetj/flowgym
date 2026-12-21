@@ -253,6 +253,23 @@ public class ExerciseProgressTest {
     }
 
     @Test
+    public void completedDropsContributeTheirOwnLoadAndRepsToRecordsAndChart() {
+        LoggedSet parent = withSegments(working("a", kg(20), 8),
+                working("drop", kg(30), 4), skipped("skipped", kg(50)));
+        ExerciseProgress progress = ExerciseProgress.of("ex-bench", "Supino",
+                Collections.singletonList(appearance("s1", "2026-09-21", bench(parent))));
+
+        assertEquals(30_000L, progress.records().maxLoad().value());
+        assertEquals(30_000L, progress.sessions().get(0).maxLoadGrams());
+        assertEquals(1, progress.sessions().get(0).performedSets());
+        assertEquals(2, progress.records().repsAtLoad().size());
+        assertEquals(30_000L, progress.records().repsAtLoad().get(0).loadGrams());
+        assertEquals(4, progress.records().repsAtLoad().get(0).reps());
+        assertEquals(20_000L, progress.records().repsAtLoad().get(1).loadGrams());
+        assertEquals(8, progress.records().repsAtLoad().get(1).reps());
+    }
+
+    @Test
     public void theSessionVolumeRecordIsTheWholeExerciseInThatSession() {
         ExerciseProgress progress = ExerciseProgress.of("ex-bench", "Supino", Arrays.asList(
                 appearance("s1", "2026-09-21", bench(working("a", kg(40), 10),

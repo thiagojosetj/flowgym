@@ -184,6 +184,16 @@ camada de compatibilidade: é o caso mais severo possível.
   migração.
 
 ### Fase 3 — Treino ativo 🟡
+
+- ✅ Uma sessão ativa não autoriza corrigir outra. A gravação do rascunho exige sessão ativa
+  do usuário na mesma instrução SQL. As demais operações conferem exercício e série na
+  transação. Testes rejeitaram os dois casos de regressão ao retirar as guardas.
+- ✅ A recriação da tela durante um treino mantém o estado do pedido de notificação. O teste
+  observou uma solicitação inicial e falhou ao retirar a restauração. Uma nova abertura
+  independente pode pedir novamente se o Android permitir.
+- 🟡 O teste instrumentado de edição de plano espera o teclado abrir no telefone sem teclado
+  físico, fechar no diálogo e permanecer fechado ao voltar ao editor. Falta repetir no S24+.
+
 - ✅ Banco na versão 3: `workout_session`, `session_pause`, `session_exercise`, `set_log`, com
   migration que só cria tabelas e teste que vai de v1 a v3.
 - ✅ Iniciar do treino salvo, copiando **snapshot** do plano (editar o template depois não muda o
@@ -358,6 +368,10 @@ achados ao implementar: **salvar** um treino desagrupava tudo (o rascunho não c
 - ⬜ **Validar no aparelho**: a lista com muitas sessões e a rolagem do detalhe de uma sessão longa.
 
 ### Fase 5 — Progresso 🟡
+- ✅ A carga máxima da sessão, o recorde e as repetições por carga incluem cada etapa
+  concluída de um drop-set. A série continua contando uma vez. Retirar os segmentos
+  do cálculo fez o teste falhar.
+
 - ✅ **PRG-04 — aba Progresso** com estatísticas de uma semana ou de um mês: treinos, séries,
   repetições, volume de carga, tempo efetivo, e **séries por grupo muscular** separadas em
   *principal* e *auxiliar*. Setas limitadas pelos dados (do primeiro ao último dia treinado), e o

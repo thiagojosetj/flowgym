@@ -339,10 +339,7 @@ public final class ActiveSessionRepository {
     public void confirmSet(String sessionId, String setLogId, SetValues values, Runnable onDone,
                            Consumer<Throwable> onError) {
         write(sessionId, (session, now) -> {
-            SetLogEntity set = dao.findSet(setLogId);
-            if (set == null) {
-                throw new IllegalStateException("Set not found: " + setLogId);
-            }
+            SetLogEntity set = requireActiveSet(session.id, setLogId);
             dao.completeSet(setLogId, grams(values), values.reps(), values.repsLeft(),
                     values.repsRight(), values.durationSeconds(), now);
             startRest(session, set, now);
@@ -352,6 +349,7 @@ public final class ActiveSessionRepository {
     /** Undoes a confirmation. The typed values stay; the rest of that set is cleared. */
     public void unconfirmSet(String sessionId, String setLogId, Runnable onDone, Consumer<Throwable> onError) {
         write(sessionId, (session, now) -> {
+            requireActiveSet(session.id, setLogId);
             dao.uncompleteSet(setLogId);
             // The drops go back with their set: a drop is part of it (ADR-0037), and a drop left
             // marked as performed under a set that is not would count for nothing while the
@@ -370,6 +368,7 @@ public final class ActiveSessionRepository {
     public void addSet(String sessionId, String sessionExerciseId, Runnable onDone,
                        Consumer<Throwable> onError) {
         write(sessionId, (session, now) -> {
+            requireActiveExercise(session.id, sessionExerciseId);
             List<ActiveSetRow> rows = dao.findRows(sessionId);
             ActiveSetRow last = null;
             for (ActiveSetRow row : rows) {
@@ -403,13 +402,20 @@ public final class ActiveSessionRepository {
     public void removeSet(String sessionId, String sessionExerciseId, String setLogId, Runnable onDone,
                           Consumer<Throwable> onError) {
         write(sessionId, (session, now) -> {
+            requireActiveExercise(session.id, sessionExerciseId);
+            SetLogEntity set = dao.findActiveSet(session.id, setLogId);
+            if (set == null) {
+                return; // repeated removal after an asynchronous refresh
+            }
+            if (!set.sessionExerciseId.equals(sessionExerciseId)) {
+                throw new IllegalArgumentException("Set belongs to another exercise: " + setLogId);
+            }
             if (dao.countSets(sessionExerciseId) <= 1) {
                 return;
             }
-            SetLogEntity set = dao.findSet(setLogId);
             // A segment is removed with removeSegment. Getting here with one would shift the SETS
             // after its position, and that position only orders it among its own siblings.
-            if (set == null || set.parentSetId != null) {
+            if (set.parentSetId != null) {
                 return;
             }
             dao.deleteSet(setLogId);
@@ -442,9 +448,9 @@ public final class ActiveSessionRepository {
     public void addSegment(String sessionId, String setLogId, Runnable onDone,
                            Consumer<Throwable> onError) {
         write(sessionId, (session, now) -> {
-            SetLogEntity parent = dao.findSet(setLogId);
+            SetLogEntity parent = dao.findActiveSet(session.id, setLogId);
             if (parent == null || parent.parentSetId != null) {
-                return; // unknown, or already a segment
+                return; // stale target or already a segment
             }
             SetLogEntity segment = new SetLogEntity();
             segment.id = ids.newId();
@@ -465,9 +471,9 @@ public final class ActiveSessionRepository {
     public void removeSegment(String sessionId, String setLogId, Runnable onDone,
                               Consumer<Throwable> onError) {
         write(sessionId, (session, now) -> {
-            SetLogEntity segment = dao.findSet(setLogId);
+            SetLogEntity segment = dao.findActiveSet(session.id, setLogId);
             if (segment == null || segment.parentSetId == null) {
-                return; // unknown, or a set
+                return; // stale target or a parent set
             }
             dao.deleteSet(setLogId);
             dao.shiftSegmentsAfter(segment.parentSetId, segment.position);
@@ -480,17 +486,26 @@ public final class ActiveSessionRepository {
 
     public void setSetTechnique(String sessionId, String setLogId, @Nullable String techniqueId,
                                 Runnable onDone, Consumer<Throwable> onError) {
-        write(sessionId, (session, now) -> dao.updateSetTechnique(setLogId, techniqueId), onDone, onError);
+        write(sessionId, (session, now) -> {
+            requireActiveSet(session.id, setLogId);
+            dao.updateSetTechnique(setLogId, techniqueId);
+        }, onDone, onError);
     }
 
     public void setSetNotes(String sessionId, String setLogId, @Nullable String notes, Runnable onDone,
                             Consumer<Throwable> onError) {
-        write(sessionId, (session, now) -> dao.updateSetNotes(setLogId, notes), onDone, onError);
+        write(sessionId, (session, now) -> {
+            requireActiveSet(session.id, setLogId);
+            dao.updateSetNotes(setLogId, notes);
+        }, onDone, onError);
     }
 
     public void setExerciseNotes(String sessionId, String sessionExerciseId, @Nullable String notes,
                                  Runnable onDone, Consumer<Throwable> onError) {
-        write(sessionId, (session, now) -> dao.updateExerciseNotes(sessionExerciseId, notes), onDone, onError);
+        write(sessionId, (session, now) -> {
+            requireActiveExercise(session.id, sessionExerciseId);
+            dao.updateExerciseNotes(sessionExerciseId, notes);
+        }, onDone, onError);
     }
 
     // ------------------------------------------------------------------ rest
@@ -566,6 +581,20 @@ public final class ActiveSessionRepository {
             });
             return null;
         }, ignored -> onDone.run(), error -> onError.accept(unwrap(error)));
+    }
+
+    private SetLogEntity requireActiveSet(String sessionId, String setId) {
+        SetLogEntity set = dao.findActiveSet(sessionId, setId);
+        if (set == null) {
+            throw new IllegalArgumentException("Set not in active session: " + setId);
+        }
+        return set;
+    }
+
+    private void requireActiveExercise(String sessionId, String exerciseId) {
+        if (dao.countActiveExercise(sessionId, exerciseId) == 0) {
+            throw new IllegalArgumentException("Exercise not in active session: " + exerciseId);
+        }
     }
 
     private SessionHeaderRow requireHeader(String sessionId) {
