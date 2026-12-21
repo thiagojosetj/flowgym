@@ -534,8 +534,13 @@ Conforme [SYNC.md](SYNC.md).
 ### Fase 10 — Compartilhamento ⬜
 Link, código, deep link e QR; importação como cópia; revogação.
 
-### Fase 11 — Bioimpedância ⬜
-Métricas flexíveis sobre o modelo de medições da Fase 5.
+### Fase 11 — Bioimpedância 🟡
+- ✅ Registro manual de oito métricas opcionais e histórico, com horário local,
+  conversão kg/lb para massas e exclusão confirmada do conjunto completo.
+  A tela de peso corporal também mostra o peso da medição e protege o conjunto
+  contra exclusão acidental. A rotação preserva os campos em edição.
+- ⬜ Validar a digitação no teclado virtual do aparelho, fonte ampliada e TalkBack.
+  Não há pareamento com balanças nem interpretação médica.
 
 ### Ajustes e acessibilidade
 - ✅ A preferência local de espaçamento altera margens e intervalos dos layouts.

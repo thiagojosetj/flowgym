@@ -763,3 +763,16 @@ reais ainda precisa de verificação.
 
 **Alternativas.** Exigir criptografia continuaria permitindo envio. Desativar
 todo backup com um único atributo poderia impedir uma migração local esperada.
+
+## ADR-0051 — Uma medição para todos os valores informados (21/12/2026)
+
+Um registro de bioimpedância usa a origem `MANUAL_COMPOSITION` e uma linha por
+métrica disponível. O banco v8 já suporta essa estrutura. As duas telas usam
+a definição WEIGHT em gramas. A conversão de lb arredonda ao grama mais próximo.
+Os percentuais usam centésimos de ponto percentual e o índice visceral é inteiro.
+A coluna REAL só recebe inteiros representáveis exatamente, conferidos antes
+da gravação. A leitura informa quantos registros incompatíveis omitiu.
+
+A exclusão lógica do registro apaga o conjunto da exibição. Para evitar que
+uma ação sobre o peso retire também as demais medidas, a exclusão em Peso
+aceita apenas a origem MANUAL. A tela de bioimpedância confirma o conjunto.

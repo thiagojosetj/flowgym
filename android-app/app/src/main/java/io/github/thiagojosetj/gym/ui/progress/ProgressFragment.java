@@ -62,6 +62,7 @@ public class ProgressFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         AppContainer app = ViewModelFactories.container(this);
+        binding.openComposition.setOnClickListener(v -> SafeNavigation.navigate(this, R.id.action_progress_to_composition));
         binding.openBodyWeight.setOnClickListener(v ->
                 SafeNavigation.navigate(this, R.id.action_progress_to_body_weight));
         binding.openAchievements.setOnClickListener(v ->

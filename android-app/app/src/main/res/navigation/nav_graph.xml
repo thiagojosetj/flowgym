@@ -47,6 +47,7 @@
         android:id="@+id/progressFragment"
         android:name="io.github.thiagojosetj.gym.ui.progress.ProgressFragment"
         android:label="@string/nav_progress">
+        <action android:id="@+id/action_progress_to_composition" app:destination="@id/bodyCompositionFragment" />
         <action android:id="@+id/action_progress_to_body_weight"
             app:destination="@id/bodyWeightFragment" />
         <action android:id="@+id/action_progress_to_achievements"
@@ -56,6 +57,8 @@
     <fragment android:id="@+id/achievementsFragment"
         android:name="io.github.thiagojosetj.gym.ui.achievement.AchievementsFragment"
         android:label="@string/achievement_title" />
+
+    <fragment android:id="@+id/bodyCompositionFragment" android:name="io.github.thiagojosetj.gym.ui.progress.BodyCompositionFragment" android:label="@string/composition_title" />
 
     <fragment android:id="@+id/bodyWeightFragment"
         android:name="io.github.thiagojosetj.gym.ui.progress.BodyWeightFragment"

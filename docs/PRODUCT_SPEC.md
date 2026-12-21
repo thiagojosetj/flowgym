@@ -682,6 +682,14 @@ Medição com data/hora e métricas opcionais (peso, % gordura, massa gorda, mas
 magra, água, gordura visceral e outras). Valores ausentes são aceitos. Métricas são definidas como
 dados, pois cada equipamento de bioimpedância fornece um conjunto diferente.
 
+**Progresso → Bioimpedância** aceita uma ou mais leituras preenchidas manualmente.
+Registra o horário e fuso local, sem estimar os campos em branco. Peso, massa de
+gordura, massa muscular, massa magra e água usam kg ou lb. Os percentuais de
+gordura e água aceitam até duas casas, de 0 a 100. O índice visceral é um
+inteiro sem unidade. O peso da medição aparece também no histórico de peso.
+Só a tela de bioimpedância permite remover o conjunto, após confirmação.
+A tela reproduz medições, sem avaliar saúde ou prescrever metas.
+
 ## 16. Configurações
 
 Tema (claro/escuro/sistema), unidade (kg padrão; lb suportado), som, vibração, descanso padrão,

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:clipToPadding="false"
+    android:paddingHorizontal="?attr/gym_screen_margin"
+    android:paddingVertical="?attr/gym_space_s">
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical">
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="@string/composition_intro" android:textAppearance="?attr/textAppearanceBodyMedium" />
+        <LinearLayout android:id="@+id/composition_fields"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/composition_save"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:minHeight="@dimen/touch_target_min" android:text="@string/composition_save" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="@string/composition_history" android:textAppearance="?attr/textAppearanceTitleMedium"
+            android:layout_marginTop="?attr/gym_space_m" />
+        <TextView android:id="@+id/composition_status"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:accessibilityLiveRegion="polite" />
+        <LinearLayout android:id="@+id/composition_rows"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" />
+    </LinearLayout>
+</ScrollView>

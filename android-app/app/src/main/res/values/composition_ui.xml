@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="composition_title">Bioimpedância</string>
+    <string name="composition_intro">Registro manual de valores medidos. Preencha somente os campos disponíveis.</string>
+    <string name="composition_save">Salvar medição</string>
+    <string name="composition_history">Histórico de medições</string>
+    <string name="composition_empty">Nenhuma medição registrada.</string>
+    <string name="composition_invalid">Confira os valores informados.</string>
+    <string name="composition_error">Não foi possível concluir a operação.</string>
+    <string name="composition_omitted">Registros omitidos por erro de leitura: %1$d. Os registros foram preservados no banco.</string>
+    <string name="composition_delete">Excluir medição</string>
+    <string name="composition_confirm">Excluir este registro inteiro, inclusive o peso, se informado?</string>
+    <string name="composition_date">%1$s · %2$s</string>
+    <string name="composition_field">%1$s (%2$s)</string>
+    <string name="composition_index">índice</string>
+    <string name="composition_too_long">Valor muito longo.</string>
+    <string name="composition_weight_source">%1$s · Para excluir a medição completa, abra Bioimpedância.</string>
+    <string name="composition_saved">Medição salva.</string>
+</resources>
