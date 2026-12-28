@@ -591,6 +591,12 @@ Link, código, deep link e QR; importação como cópia; revogação.
   formatadores.
 - **Supersérie no aparelho.** O descanso por rodada, o rótulo A1/A2 com fonte grande, e a folha de
   agrupar com muitos exercícios na lista — nada disso roda em Robolectric de forma que prove a tela.
+- **Linhas do editor de série no aparelho, depois dos alvos de 48 dp.** O `item_plan_set` cresceu
+  8 dp em altura quando os dois `ImageButton` de 40 dp subiram para `@dimen/touch_target_min`
+  (PR #24, 28/12/2026). O `LayoutAccessibilityTest` prova a **dimensão declarada**, não a tela: o
+  Robolectric mede texto a 1 px por caractere, então quantas séries cabem sem rolar, e se a linha
+  ainda respira a 360 dp com fonte ampliada, continua sendo coisa de aparelho. Ver também se o
+  ícone de 24 dp dentro do alvo maior não ficou solto do rótulo.
 - **Etapas de drop-set no aparelho:** os dois campos da etapa com teclado real, e a linha da série
   com quatro botões no cabeçalho a 360 dp com fonte ampliada.
 - **Calendário no aparelho:** a grade de 42 quadrados a 360 dp com fonte ampliada, e o **foco do
