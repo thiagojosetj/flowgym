@@ -290,6 +290,28 @@ versão do Java.
 - Mês abreviado em pt já termina em ponto ("set."), então frase que continua depois dele fica com
   dois pontos finais. Em texto falado isso é pior.
 
+### 8.5 Isolamento de usuário no SQL — **leitura filtrada não protege a escrita**
+
+A ADR-0006 separa usuários locais, e as **leituras** cumprem isso: `SessionDao.MINE_SQL`,
+`TemplateDao.findById`, `ExerciseDao`. As **escritas** não cumpriam, e o javadoc afirmava que sim —
+`softDeleteSession`, `rateSession`, `noteSession`, `softDelete` e `setArchived` filtravam só o id.
+Isolamento que ninguém aplica não é isolamento, e documentação que o promete é pior que silêncio.
+
+- Escrita nova num DAO: ou ela traz `owner_user_id = CURRENT_USER_ID_SQL`, ou o caminho até ela
+  passa por uma leitura que traz — e nesse caso **diga qual**, no javadoc da escrita.
+- Remover uma sessão também exige `status = 'COMPLETED'`. Sem isso a mesma chamada que apaga um
+  treino terminado apaga o que está acontecendo agora, e o serviço em primeiro plano fica apontando
+  para uma sessão que o histórico nega.
+- **Nem toda escrita pode ganhar o filtro.** `TemplateDao.touch` é a última instrução de transações
+  cujas outras (`setGroupDetails`, `deleteGroup`, `assignToGroup`) são escopadas só por
+  `template_id`. Filtrar o dono só no `touch` deixaria as outras passarem e a linha ficar sem
+  `sync_status = 'PENDING'`: alteração gravada que nunca sincroniza, pior que o alcance que o
+  filtro fecharia. Lá o alcance é fechado uma camada acima, no `requireTemplate`. **Guarda parcial
+  dentro de uma transação é pior que nenhuma** — se for pôr, ponha em todas as instruções dela.
+- Prova de que a guarda vale: um teste que troque o usuário corrente
+  (`UPDATE app_metadata SET meta_value = '...' WHERE meta_key = 'current_user_id'`) e verifique
+  pela tabela que nada mudou. Sem a troca de usuário o teste passa com ou sem o filtro.
+
 ---
 
 ## 9. Documentação e ADRs

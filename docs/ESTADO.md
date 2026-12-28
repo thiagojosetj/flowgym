@@ -44,9 +44,10 @@ O que isso significa na prática, para você:
 ## Atualizado em
 
 28/12/2026 · `claude/migration-step-tests`. Banco **v8, sem mudança de esquema** — só testes e
-documentação. **Portão rodado pelo Claude nesta branch: 725 testes (453 app + 272 domain), 0 falhas,
-0 erros; lint com 3 achados, todos `AndroidGradlePluginVersion`; APK de release de 4.036.109 bytes.**
-A base dava 723; os 2 novos são os testes de migração das v2 e v3.
+documentação. **Portão rodado pelo Claude depois de trazer a `main` para dentro da branch: 730 testes
+(458 app + 272 domain), 0 falhas, 0 erros; lint com 3 achados, todos `AndroidGradlePluginVersion`;
+`assembleRelease` verde.** Os 2 a mais que os 728 do tronco são os testes de migração das v2 e v3.
+(Antes do merge, sozinha, a branch dava 725 sobre uma base de 723.)
 
 O `MigrationTest` cobria as partidas da v1, v4, v5, v6 e v7. Faltavam a **v2 e a v3** — e a v3 é a
 que carrega treino gravado, com `workout_session`, `session_exercise` e `set_log`. Agora todo degrau
@@ -63,6 +64,32 @@ novo da v3.
 A regra foi endurecida junto, no mesmo commit: `AGENTS.md` §5 agora exige partir **da versão N**, não
 só da 1, e cobrar as duas metades; `docs/DATABASE.md` §5 traz a matriz de cobertura e a lista das
 colunas que têm de chegar `NULL`.
+
+28/12/2026 · `claude/sql-user-isolation`, primeiro item resgatado da branch parada (ADR-0054,
+consequência 5). Versão 0.9.1 (10), banco **v8 sem mudança de esquema** — só `@Query`, que não entra
+no `identityHash`, então não há migração a fazer. **Portão rodado pelo Claude nesta branch: 728
+testes (456 app + 272 domain), 0 falhas, 0 erros; lint com 3 achados, todos
+`AndroidGradlePluginVersion`; `assembleRelease` gerou APK de 4.036.605 bytes.** A base, antes da
+mudança, dava 723 — os 5 novos são os testes de isolamento.
+
+O que foi corrigido: as leituras cumpriam a ADR-0006 e as escritas não. `softDeleteSession`,
+`rateSession`, `noteSession`, `TemplateDao.softDelete` e `setArchived` filtravam só o id, enquanto o
+javadoc de duas camadas (DAO e `HistoryRepository.delete`) afirmava que outro usuário local
+recebia 0. Além disso `softDeleteSession` não exigia `status = 'COMPLETED'`, então a mesma chamada
+que remove um treino terminado removia o que estava em andamento. As seis mutações foram tentadas e
+cinco morreram, cada uma pelo teste escrito para ela.
+
+**Uma correção da branch parada foi recusada, de propósito:** lá o `TemplateDao.touch` também ganhou
+filtro de dono. Aqui não ganhou, porque ele é a última instrução de transações cujas outras são
+escopadas só por `template_id` — filtrar só o `touch` deixaria o grupo alterado sem
+`sync_status = 'PENDING'`, alteração que nunca sincroniza. O alcance está fechado no
+`requireTemplate`, uma camada acima. O porquê está no javadoc do método e na nova **`AGENTS.md`
+§8.5**, para ninguém "consertar" isso depois.
+
+**Achado refutado no caminho:** suspeitei que outro usuário pudesse editar os grupos do treino
+alheio, porque `findGroup`, `setGroupDetails` e `deleteGroup` não filtram dono. Não pode:
+`TemplateRepository.updateGroup`, `removeGroup` e `createGroup` chamam `requireTemplate` antes, e
+ele lê pelo `findById`, que filtra. Fica registrado para não virar achado de novo.
 
 21/12/2026 · `codex/windows-signing` partiu do [PR #19](https://github.com/thiagojosetj/flowgym/pull/19).
 Versão 0.9.1 (10), banco v8. A entrega separou FlowGym e FlowGym Teste no

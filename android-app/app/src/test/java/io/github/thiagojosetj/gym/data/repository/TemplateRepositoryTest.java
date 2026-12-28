@@ -369,6 +369,32 @@ public class TemplateRepositoryTest {
 
     // ------------------------------------------------------------------ helpers
 
+    @Test
+    public void aTemplateOfAnotherLocalUserIsNeitherRemovedNorArchived() throws Exception {
+        // TemplateDao.softDelete, setArchived and touch filtered only the id, while every read
+        // filters the owner. ADR-0006 keeps local users apart; a write that ignores the owner
+        // reaches rows the same user can never see.
+        String id = save(newPushTemplate());
+        switchToAnotherLocalUser();
+
+        templates.delete(id, () -> { }, e -> { throw new AssertionError(e); });
+        archive(id, true);
+
+        assertEquals("o treino do dono tinha de continuar ativo e nao arquivado", 1,
+                count("SELECT COUNT(*) FROM workout_template WHERE id = '" + id
+                        + "' AND deleted_at IS NULL AND archived_at IS NULL"));
+    }
+
+    /**
+     * Switches which local user the DAOs consider current. CURRENT_USER_ID_SQL is a subselect on
+     * app_metadata, so this is the same switch a future account change performs.
+     */
+    private void switchToAnotherLocalUser() {
+        database.getOpenHelper().getWritableDatabase().execSQL(
+                "UPDATE app_metadata SET meta_value = 'another-local-user'"
+                        + " WHERE meta_key = 'current_user_id'");
+    }
+
     private TemplateDraft newPushTemplate() throws Exception {
         List<ExerciseSummary> library = LiveDataTestUtil.getOrAwaitValue(
                 container.exercises.observeLibrary(ExerciseFilter.none()));

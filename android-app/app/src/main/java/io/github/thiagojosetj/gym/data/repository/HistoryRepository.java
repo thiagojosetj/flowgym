@@ -98,8 +98,9 @@ public final class HistoryRepository {
      * hides it. The caller is expected to have asked first - this method does not confirm anything.
      *
      * @param onDone receives true when a session was removed, false when there was nothing to
-     *               remove (unknown id, another user's, or already gone). Said rather than thrown:
-     *               deleting twice is not an error, and the screen has nothing different to do.
+     *               remove (unknown id, another user's, still running, or already gone). Said
+     *               rather than thrown: deleting twice is not an error, and the screen has nothing
+     *               different to do.
      */
     public void delete(String sessionId, Consumer<Boolean> onDone, Consumer<Throwable> onError) {
         executors.runOnDisk(() -> dao.softDeleteSession(sessionId, clock.millis()) > 0,
