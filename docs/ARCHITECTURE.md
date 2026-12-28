@@ -288,6 +288,16 @@ dispositivo real complementam quando houver aparelho/emulador.
 Cores com contraste AA nos dois temas; ícones com `contentDescription`; alvos ≥ 48 dp mesmo no modo
 compacto; textos em `sp`; estados com ícone + texto, nunca só cor; ordem de foco lógica para TalkBack.
 
+**O mínimo de 48 dp é conferido, não lembrado** (28/12/2026). O `LayoutAccessibilityTest` lê os XMLs
+de `res/layout*/` e reprova um controle tocável com largura ou altura fixa abaixo de 48 dp que não
+seja levantada por um `minWidth`/`minHeight`. A regra estava escrita aqui, na `PRODUCT_SPEC` §17 e no
+próprio `@dimen/touch_target_min`, e mesmo assim dois botões do `item_plan_set` ficaram em 40 dp —
+escrever a regra em três lugares não a cumpre.
+
+O que ele **não** cobre, de propósito: `0dp` não é alvo de zero pixel, é "o pai decide" por peso ou
+restrição, então é aceito; controle dimensionado em código não é visto, porque o teste lê o XML; e
+contraste, ordem de foco e TalkBack continuam **pendentes de aparelho** (`docs/ROADMAP.md`).
+
 ## 14. Tema e design system
 
 A preferência local de espaçamento aplica atributos do tema em `MainActivity`

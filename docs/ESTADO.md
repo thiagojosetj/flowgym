@@ -43,6 +43,32 @@ O que isso significa na prática, para você:
 
 ## Atualizado em
 
+28/12/2026 · `claude/touch-targets-48dp`. Banco **v8, sem mudança de esquema**. **Portão rodado pelo
+Claude nesta branch, depois de trazer a `main`: 737 testes (465 app + 272 domain), 0 falhas, 0 erros;
+lint com 3 achados, todos `AndroidGradlePluginVersion`; `assembleRelease` verde.** Os 3 a mais que os
+734 do tronco são o guardião novo.
+
+Achado de **documento × código**: `PRODUCT_SPEC` §17, `ARCHITECTURE` §13 e o próprio
+`@dimen/touch_target_min` dizem **≥ 48 dp**, e os dois `ImageButton` do `item_plan_set.xml`
+(`button_technique_info` e `button_remove_set`) estavam em **40 dp**. O ícone dentro deles continua
+com os mesmos 24 dp — só a área de toque cresceu, porque o padding subiu junto de `gym_space_s`
+(8 dp) para `gym_space_m` (12 dp): 48 − 2×12 = 24 = 40 − 2×8.
+
+A regra agora é **conferida, não lembrada**: o `LayoutAccessibilityTest` varre `res/layout*/` e
+reprova controle tocável com dimensão fixa abaixo de 48 dp sem `minWidth`/`minHeight` que a levante.
+Revertendo o conserto, ele acusa com nome e dimensão:
+`controls below 48dp: [item_plan_set.xml:button_technique_info layout_width=40dp]`.
+
+**Dois achados refutados aqui**, registrados para não voltarem:
+
+- Os `0dp` de 23 outros controles **não são violação**: em peso ou `ConstraintLayout`, `0dp`
+  significa "o pai decide". Um guardião que os acusasse seria apagado na primeira semana, e o teste
+  tem um caso provando que ele os aceita.
+- O `tools:ignore="ContentDescription"` nesses dois botões **é legítimo**: o
+  `ExercisePlanSheet` chama `setContentDescription` neles (linhas 307 e 326) com texto por linha
+  ("remover série N"), o que é melhor que descrição fixa no XML.
+
+Ainda **pendente de aparelho** (não mudou): contraste AA medido, ordem de foco e TalkBack.
 28/12/2026 · `claude/api28-guard`. Banco **v8, sem mudança de esquema** — só teste e documentação.
 **Portão rodado pelo Claude nesta branch, depois de trazer a `main`: 734 testes (462 app + 272
 domain), 0 falhas, 0 erros; lint com 3 achados, todos `AndroidGradlePluginVersion`;
