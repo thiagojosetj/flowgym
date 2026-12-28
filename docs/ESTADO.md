@@ -43,6 +43,33 @@ O que isso significa na prática, para você:
 
 ## Atualizado em
 
+28/12/2026 · `claude/estado-mutacoes-regras`. Banco **v8, sem mudança de esquema**. **Portão
+rodado pelo Claude na `main` depois dos seis PRs do dia: 737 testes (465 app + 272 domain), 0
+falhas, 0 erros; lint com 3 achados, todos `AndroidGradlePluginVersion`; `assembleRelease` verde.**
+
+**Ataque de mutação às quatro regras centrais de honestidade de dados — nenhuma sobreviveu.**
+Registro aqui para o próximo chat **não refazer**: estas regras já estão provadas, e teste que
+morre é teste que vale.
+
+| regra quebrada de propósito | testes que mataram |
+|---|---|
+| peso corporal passa a contar no volume de carga | 2 · `bodyWeightIsExcludedFromLoadVolumeOnPurpose`, `bodyWeightCountsForRepsAndAddedLoadButNotForVolume` |
+| halter deixa de multiplicar pelo par | 6 · entre eles `dumbbellsCountBothWhileTheScreenStillShowsThePerDumbbellLoad` e `theLoadRecordIsTheWeightThatWasTypedAndNotTheOneVolumeMultiplies` |
+| série pela metade vira resultado concluído | 1 · `weightWithoutRepsIsPartialAndIsNeverInvented` |
+| série pela metade some como pendente em silêncio | 1 · o mesmo teste, que cobre as duas direções |
+| história volta a aceitar escrita (`write()` sem a guarda de `ACTIVE`) | 1 · `aFinishedSessionCannotBeChangedAnyMore` |
+
+**Observação estrutural, não achado:** a imutabilidade do histórico depende de **toda** escrita de
+sessão passar por `ActiveSessionRepository.write()`, que é o ponto único com a guarda. Nada impede
+estruturalmente que um método novo escreva direto pelo DAO e passe por fora. É a mesma classe de
+risco que a §8.5 do `AGENTS.md` fechou para as escritas de histórico — ali a guarda foi para o SQL.
+Se um dia alguém adicionar escrita de sessão ativa, a guarda tem de ir junto, ou descer para o SQL.
+
+**Achado menor, para o Coordenador:** `AchievementRepository.java:90` tem
+`catch (JSONException) { continue; }` sem log nem contagem. É catálogo do app, não dado do usuário,
+então **não fere** a regra de honestidade — mas um erro de digitação no `rule_params` faria a
+conquista sumir sem sinal nenhum, inclusive em desenvolvimento. Uma linha de `Log.w` resolve.
+
 28/12/2026 · `claude/roadmap-touch-targets-device`. Banco **v8, sem mudança de esquema**. Mudança
 **só de documento**: o portão passou verde em 969 ms porque o Gradle pulou tudo como atualizado —
 nada compilável mudou. Os números seguem os da `main`: 737 testes (465 app + 272 domain), 0 falhas,
