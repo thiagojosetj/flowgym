@@ -610,6 +610,40 @@ public class HistoryRepositoryTest {
         assertEquals(first, onlyEntry().sessionId());
     }
 
+    @Test
+    public void aSessionOfAnotherLocalUserIsNotRemoved() throws Exception {
+        // The javadoc of both HistoryRepository.delete and SessionDao.softDeleteSession promised
+        // "another user's" would answer 0, but the SQL filtered only the id: every read goes
+        // through MINE_SQL and every write did not. Isolation nobody enforces is not isolation.
+        String sessionId = start(createTemplate("Push A", "Supino reto com barra"));
+        confirm(sessionId, firstSetOf(sessionId).id(), lifted(40, 10));
+        finish(sessionId);
+        switchToAnotherLocalUser();
+
+        assertFalse("a sessao e de outro usuario local: nada podia ser removido",
+                delete(sessionId));
+
+        // Without this the assertion above could pass for the wrong reason.
+        assertEquals("a linha tinha de continuar intacta", 1,
+                count("SELECT COUNT(*) FROM workout_session WHERE id = '" + sessionId
+                        + "' AND deleted_at IS NULL"));
+    }
+
+    @Test
+    public void aWorkoutStillRunningCannotBeRemoved() throws Exception {
+        // Rating and annotating already required status = 'COMPLETED'; removing did not, so the
+        // same call that drops a finished workout could drop the one happening right now, leaving
+        // the foreground service and its notification pointing at a session the history denies.
+        String sessionId = start(createTemplate("Push A", "Supino reto com barra"));
+        confirm(sessionId, firstSetOf(sessionId).id(), lifted(40, 10));
+
+        assertFalse("um treino em andamento nao e um resultado para remover", delete(sessionId));
+
+        assertEquals("a sessao em andamento tinha de continuar ativa e inteira", 1,
+                count("SELECT COUNT(*) FROM workout_session WHERE id = '" + sessionId
+                        + "' AND status = 'ACTIVE' AND deleted_at IS NULL"));
+    }
+
     private boolean delete(String sessionId) {
         AtomicReference<Boolean> removed = new AtomicReference<>();
         AtomicReference<Throwable> error = new AtomicReference<>();
@@ -676,6 +710,20 @@ public class HistoryRepositoryTest {
         return sessionId;
     }
 
+    @Test
+    public void aSessionOfAnotherLocalUserIsNotRated() throws Exception {
+        String sessionId = finishedSessionForRating();
+        rate(sessionId, 4);
+        switchToAnotherLocalUser();
+
+        assertFalse("avaliar a sessao de outro usuario local nao podia mudar nada",
+                rate(sessionId, 1));
+
+        assertEquals("a nota do dono tinha de continuar a dele", 1,
+                count("SELECT COUNT(*) FROM workout_session WHERE id = '" + sessionId
+                        + "' AND rating = 4"));
+    }
+
     private boolean rate(String sessionId, Integer rating) {
         AtomicReference<Boolean> done = new AtomicReference<>();
         AtomicReference<Throwable> error = new AtomicReference<>();
@@ -725,6 +773,20 @@ public class HistoryRepositoryTest {
         // Said, not thrown: writing twice on a session someone deleted meanwhile is not an error,
         // and the screen has nothing different to do about it.
         assertFalse(note("nao-existe", "qualquer coisa"));
+    }
+
+    @Test
+    public void aSessionOfAnotherLocalUserIsNotAnnotated() throws Exception {
+        String sessionId = finishedSessionForRating();
+        note(sessionId, "senti o ombro");
+        switchToAnotherLocalUser();
+
+        assertFalse("anotar a sessao de outro usuario local nao podia mudar nada",
+                note(sessionId, "sobrescrito"));
+
+        assertEquals("a anotacao do dono tinha de continuar a dele", 1,
+                count("SELECT COUNT(*) FROM workout_session WHERE id = '" + sessionId
+                        + "' AND notes = 'senti o ombro'"));
     }
 
     private boolean note(String sessionId, String text) {
@@ -875,6 +937,17 @@ public class HistoryRepositoryTest {
 
     private static Weight kg(double value) {
         return Weight.of(value, WeightUnit.KILOGRAM);
+    }
+
+    /**
+     * Switches which local user the DAOs consider current. CURRENT_USER_ID_SQL is a subselect on
+     * app_metadata, so this is the same switch a future account change performs, with no Java
+     * state to keep in step.
+     */
+    private void switchToAnotherLocalUser() {
+        database.getOpenHelper().getWritableDatabase().execSQL(
+                "UPDATE app_metadata SET meta_value = 'another-local-user'"
+                        + " WHERE meta_key = 'current_user_id'");
     }
 
     private long count(String sql) {

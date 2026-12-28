@@ -244,7 +244,8 @@ public abstract class TemplateDao {
 
     /** Logical delete (tombstone for sync). Sessions are never touched. */
     @Query("UPDATE workout_template SET deleted_at = :now, updated_at = :now, sync_status = 'PENDING'"
-            + " WHERE id = :id AND deleted_at IS NULL")
+            + " WHERE id = :id AND owner_user_id = " + CURRENT_USER_ID_SQL
+            + " AND deleted_at IS NULL")
     public abstract int softDelete(String id, long now);
 
     /**
@@ -255,7 +256,8 @@ public abstract class TemplateDao {
      * sessions already trained from it - the history keeps its own snapshots (ADR-0036).
      */
     @Query("UPDATE workout_template SET archived_at = :archivedAt, updated_at = :now,"
-            + " sync_status = 'PENDING' WHERE id = :id AND deleted_at IS NULL")
+            + " sync_status = 'PENDING' WHERE id = :id"
+            + " AND owner_user_id = " + CURRENT_USER_ID_SQL + " AND deleted_at IS NULL")
     public abstract int setArchived(String id, Long archivedAt, long now);
 
     @Insert
@@ -306,7 +308,17 @@ public abstract class TemplateDao {
             + " WHERE id = :groupId")
     abstract int updateGroupOrder(String groupId, String label, int position);
 
-    /** Children travel with their root (docs/SYNC.md section 3): changing one is changing it. */
+    /**
+     * Children travel with their root (docs/SYNC.md section 3): changing one is changing it.
+     *
+     * <p>No owner filter here, deliberately, unlike every other write in this class. touch is the
+     * last statement of transactions whose others (setGroupDetails, deleteGroup, assignToGroup)
+     * are scoped to template_id alone; an owner filter on this one would let those succeed while
+     * the row is left without sync_status = 'PENDING', which is a change that never syncs - worse
+     * than the reach it would close. The reach is closed one layer up instead: every path in
+     * TemplateRepository calls requireTemplate first, and that reads through findById, which does
+     * filter the owner.
+     */
     @Query("UPDATE workout_template SET updated_at = :now, sync_status = 'PENDING'"
             + " WHERE id = :templateId")
     abstract int touch(String templateId, long now);

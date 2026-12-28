@@ -444,10 +444,17 @@ public interface SessionDao {
      * synced, exactly as a discard does, and every read already filters {@code deleted_at IS NULL}
      * through MINE_SQL. Nothing recorded is rewritten - the session leaves whole (ADR-0041).
      *
-     * @return 0 when the session does not exist, is not this user's, or was already removed
+     * <p>The owner and {@code status = 'COMPLETED'} are in the SQL, not only in this sentence:
+     * reads filter the owner through MINE_SQL, so a write that filtered the id alone could reach a
+     * row the same user can never see, and could drop the workout happening right now.
+     *
+     * @return 0 when the session does not exist, is not this user's, is still running, or was
+     *         already removed
      */
     @Query("UPDATE workout_session SET deleted_at = :now, updated_at = :now,"
-            + " sync_status = 'PENDING' WHERE id = :sessionId AND deleted_at IS NULL")
+            + " sync_status = 'PENDING' WHERE id = :sessionId"
+            + " AND owner_user_id = " + CURRENT_USER_ID_SQL
+            + " AND status = 'COMPLETED' AND deleted_at IS NULL")
     int softDeleteSession(String sessionId, long now);
 
     /**
@@ -457,8 +464,9 @@ public interface SessionDao {
      * @return 0 when there was nothing to rate
      */
     @Query("UPDATE workout_session SET rating = :rating, updated_at = :now,"
-            + " sync_status = 'PENDING' WHERE id = :sessionId AND deleted_at IS NULL"
-            + " AND status = 'COMPLETED'")
+            + " sync_status = 'PENDING' WHERE id = :sessionId"
+            + " AND owner_user_id = " + CURRENT_USER_ID_SQL
+            + " AND deleted_at IS NULL AND status = 'COMPLETED'")
     int rateSession(String sessionId, Integer rating, long now);
 
     /**
@@ -470,8 +478,9 @@ public interface SessionDao {
      * @return 0 when there was nothing to write to
      */
     @Query("UPDATE workout_session SET notes = :notes, updated_at = :now,"
-            + " sync_status = 'PENDING' WHERE id = :sessionId AND deleted_at IS NULL"
-            + " AND status = 'COMPLETED'")
+            + " sync_status = 'PENDING' WHERE id = :sessionId"
+            + " AND owner_user_id = " + CURRENT_USER_ID_SQL
+            + " AND deleted_at IS NULL AND status = 'COMPLETED'")
     int noteSession(String sessionId, String notes, long now);
 
 
