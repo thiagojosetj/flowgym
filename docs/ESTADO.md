@@ -44,9 +44,9 @@ O que isso significa na prática, para você:
 ## Atualizado em
 
 28/12/2026 · `claude/touch-targets-48dp`. Banco **v8, sem mudança de esquema**. **Portão rodado pelo
-Claude nesta branch, depois de trazer a `main`: 733 testes (461 app + 272 domain), 0 falhas, 0 erros;
+Claude nesta branch, depois de trazer a `main`: 737 testes (465 app + 272 domain), 0 falhas, 0 erros;
 lint com 3 achados, todos `AndroidGradlePluginVersion`; `assembleRelease` verde.** Os 3 a mais que os
-730 do tronco são o guardião novo.
+734 do tronco são o guardião novo.
 
 Achado de **documento × código**: `PRODUCT_SPEC` §17, `ARCHITECTURE` §13 e o próprio
 `@dimen/touch_target_min` dizem **≥ 48 dp**, e os dois `ImageButton` do `item_plan_set.xml`
@@ -69,6 +69,33 @@ Revertendo o conserto, ele acusa com nome e dimensão:
   ("remover série N"), o que é melhor que descrição fixa no XML.
 
 Ainda **pendente de aparelho** (não mudou): contraste AA medido, ordem de foco e TalkBack.
+28/12/2026 · `claude/api28-guard`. Banco **v8, sem mudança de esquema** — só teste e documentação.
+**Portão rodado pelo Claude nesta branch, depois de trazer a `main`: 734 testes (462 app + 272
+domain), 0 falhas, 0 erros; lint com 3 achados, todos `AndroidGradlePluginVersion`;
+`assembleRelease` verde.** Os 4 a mais que os 730 do tronco são o guardião novo.
+
+A `AGENTS.md` §8.1 media desde 26/11/2026 que **o portão não protegia** contra API nova: um
+`List.of(...)` no `:domain` dava `BUILD SUCCESSFUL` e zero achados de lint, e virava
+`NoSuchMethodError` em API 28–33 no aparelho. O `LocalDate.ofInstant` já derrubou este app uma vez.
+A regra estava escrita e continuava sendo cumprida só pela memória de quem lia.
+
+Agora o `ApiCompatibilityTest` varre `src/main/java` dos **dois** módulos e reprova a lista
+conhecida, dizendo arquivo, linha e o que escrever no lugar. Plantando a mesma armadilha que a §8.1
+descreve, ele acusa:
+
+```
+ExerciseDetail.java:12 uses List.of( - write Collections.unmodifiableList(new ArrayList<>(...))
+```
+
+**O limite dele está dito na §8.1 e aqui, de propósito:** ele só sabe o que está na lista. Um método
+de `java.time` que ninguém listou passa igual. Quem descobrir um novo **acrescenta à lista**, não só
+conserta a chamada.
+
+Os dois módulos estavam limpos quando o guardião entrou — ele é preventivo, não corrigiu bug vivo.
+Um falso positivo foi refutado no caminho: o `day.isBlank()` do `TrainingCalendarView` **não** é
+`String.isBlank`, é método do próprio projeto declarado em `TrainingCalendar.java:36`. Ele está na
+lista de exceções do teste, amarrado ao arquivo, com o motivo escrito.
+
 28/12/2026 · `claude/migration-step-tests`. Banco **v8, sem mudança de esquema** — só testes e
 documentação. **Portão rodado pelo Claude depois de trazer a `main` para dentro da branch: 730 testes
 (458 app + 272 domain), 0 falhas, 0 erros; lint com 3 achados, todos `AndroidGradlePluginVersion`;

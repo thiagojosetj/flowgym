@@ -243,11 +243,25 @@ marque como feito.
 
 Cada uma destas custou um bug real neste repositório. Não repita.
 
-### 8.1 `java.time` e APIs novas no `:domain` — **o portão NÃO te protege**
+### 8.1 `java.time` e APIs novas — **o portão te protege de uma lista, não de tudo**
 
 Medido em 26/11/2026: pôr `java.util.List.of(...)` num arquivo do `:domain` e rodar o portão
-inteiro dá **BUILD SUCCESSFUL e zero achados de lint**. O *core library desugaring* está
-**desligado** neste projeto, então isso vira `NoSuchMethodError` num celular em API 28–33.
+inteiro dava **BUILD SUCCESSFUL e zero achados de lint**. O *core library desugaring* está
+**desligado** neste projeto, então isso vira `NoSuchMethodError` num celular em API 28–33, e o
+`LocalDate.ofInstant` já derrubou este app uma vez.
+
+Desde 28/12/2026 o `ApiCompatibilityTest` varre os fontes de `src/main/java` dos **dois** módulos e
+reprova a lista abaixo, dizendo arquivo, linha e o que escrever no lugar. A mesma armadilha
+plantada de novo hoje acusa:
+
+```
+ExerciseDetail.java:12 uses List.of( - write Collections.unmodifiableList(new ArrayList<>(...))
+```
+
+**Mas ele só sabe o que está na lista.** Um método de `java.time` que ninguém pensou em listar passa
+igual, e o `:domain` continua sendo o lugar onde isso dói. Então a regra abaixo continua valendo
+com você, não com o teste — e quando descobrir um método novo, **acrescente-o à lista** em vez de
+só consertar a chamada.
 
 Proibidos no `:domain` (e cuidado no `:app`):
 - `List.of`, `List.copyOf`, `Map.of`, `Set.of` → use `Collections.unmodifiableList(new ArrayList<>(...))`
