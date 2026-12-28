@@ -43,6 +43,27 @@ O que isso significa na prática, para você:
 
 ## Atualizado em
 
+28/12/2026 · `claude/migration-step-tests`. Banco **v8, sem mudança de esquema** — só testes e
+documentação. **Portão rodado pelo Claude nesta branch: 725 testes (453 app + 272 domain), 0 falhas,
+0 erros; lint com 3 achados, todos `AndroidGradlePluginVersion`; APK de release de 4.036.109 bytes.**
+A base dava 723; os 2 novos são os testes de migração das v2 e v3.
+
+O `MigrationTest` cobria as partidas da v1, v4, v5, v6 e v7. Faltavam a **v2 e a v3** — e a v3 é a
+que carrega treino gravado, com `workout_session`, `session_exercise` e `set_log`. Agora todo degrau
+de onde o banco de alguém pode sair tem teste (a v8 é a atual).
+
+**O que a mutação revelou, e é o motivo real deste PR:** os cinco testes que já existiam conferiam
+**presença** (o dado chegou), não **ausência** (o que não existia continua vazio). Pôr
+`DEFAULT 'tec-1'` no `ALTER TABLE session_exercise ADD COLUMN exercise_technique_id` — o jeito
+"prestativo" de preencher linha antiga, e o erro mais fácil de cometer ali — **passava por cinco dos
+sete testes sem acusar nada**. Uma migração assim faz o banco afirmar que um treino anterior às
+rotinas pertencia a uma rotina, o que a `AGENTS.md` §6 proíbe. As duas mutações morreram só no teste
+novo da v3.
+
+A regra foi endurecida junto, no mesmo commit: `AGENTS.md` §5 agora exige partir **da versão N**, não
+só da 1, e cobrar as duas metades; `docs/DATABASE.md` §5 traz a matriz de cobertura e a lista das
+colunas que têm de chegar `NULL`.
+
 21/12/2026 · `codex/windows-signing` partiu do [PR #19](https://github.com/thiagojosetj/flowgym/pull/19).
 Versão 0.9.1 (10), banco v8. A entrega separou FlowGym e FlowGym Teste no
 launcher e documentou o procedimento de [assinatura local](LOCAL_RELEASE.md).

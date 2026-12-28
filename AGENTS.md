@@ -163,9 +163,18 @@ Qualquer mudança no esquema exige, no mesmo commit:
 1. `@Database(version = N+1)`;
 2. uma `Migration` **explícita** (nada de destrutivo);
 3. o `N+1.json` exportado;
-4. um **teste de migração** que vai de 1 até N+1 com `MigrationTestHelper`;
+4. um **teste de migração** em `MigrationTest`, que parte **da versão N**, não só da 1 — o celular
+   de alguém está parado em alguma versão do meio, e é desse degrau que o dado dele sai;
 5. atualizar **todos** os lugares que fixam a versão (já foram 5; confira, não adivinhe);
 6. `docs/DATABASE.md` atualizado no mesmo passo.
+
+> **O teste tem de cobrar as duas metades, e a segunda é a esquecida.** Preservação é "o que foi
+> gravado chegou igual". A outra metade é **ausência**: coluna que não existia na versão de origem
+> tem de chegar `NULL`. Medido em 28/12/2026 — pôr `DEFAULT 'x'` num `ALTER TABLE ... ADD COLUMN`
+> (o jeito "prestativo" de preencher linha antiga, e o erro mais fácil de cometer aqui) passava por
+> cinco dos sete testes de migração sem acusar nada: eles conferiam presença, não invenção. Uma
+> migração assim afirma que um treino anterior às rotinas pertencia a uma rotina, o que a §6
+> proíbe.
 
 > O teste de 29/11/2026 no Galaxy S24+ liberou a v5 (commit `13564e9`, ROADMAP,
 > “Verificado em APARELHO”). A v4 foi verificada com dados de teste no SQLite real.
