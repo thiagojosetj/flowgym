@@ -43,6 +43,23 @@ O que isso significa na prática, para você:
 
 ## Atualizado em
 
+28/12/2026 · `claude/roadmap-touch-targets-device`. Banco **v8, sem mudança de esquema**. Mudança
+**só de documento**: o portão passou verde em 969 ms porque o Gradle pulou tudo como atualizado —
+nada compilável mudou. Os números seguem os da `main`: 737 testes (465 app + 272 domain), 0 falhas,
+lint com os 3 `AndroidGradlePluginVersion`. Registro isso em vez de apresentar como medição nova.
+
+Achado **contra o próprio Claude**: o PR #24 subiu dois alvos de toque de 40 para 48 dp e, com isso,
+deixou cada linha do `item_plan_set` 8 dp mais alta — mas **não registrou nada na lista "Validar no
+aparelho"**. A regra do `AGENTS.md` §7 diz que o Robolectric não prova nada sobre layout, e a de
+documentação no mesmo commit que o código vale para quem revisa também. Item agora registrado no
+`ROADMAP`: quantas séries cabem sem rolar, se a linha respira a 360 dp com fonte ampliada, e se o
+ícone de 24 dp não ficou solto do rótulo dentro do alvo maior.
+
+**Para o próximo chat:** a `main` tem 5 PRs de 28/12 (#21 a #25). A fila de resgate da branch parada
+`claude/determined-mccarthy-u3ttk4` está **esgotada** para o lado Android — encerramento duplo,
+cronômetro de descanso, guardas de rotina e CSV foram todos conferidos e **já estão certos na `main`
+ou não existem nela**. Não vale mais abrir branch para resgatar aquilo.
+
 28/12/2026 · `claude/touch-targets-48dp`. Banco **v8, sem mudança de esquema**. **Portão rodado pelo
 Claude nesta branch, depois de trazer a `main`: 737 testes (465 app + 272 domain), 0 falhas, 0 erros;
 lint com 3 achados, todos `AndroidGradlePluginVersion`; `assembleRelease` verde.** Os 3 a mais que os
