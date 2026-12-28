@@ -827,3 +827,56 @@ A assinatura verifica o pacote, o nome, a variante e a versão do APK.
 O apksigner valida a assinatura antes da publicação do arquivo. A opção do
 CI permanece independente. Nenhum upload de chave é necessário. Os nomes
 de launcher FlowGym e FlowGym Teste distinguem bancos que podem coexistir.
+
+## ADR-0054 — A `main` é o tronco; a linha paralela não mescla (28/12/2026)
+
+O repositório bifurcou. Até o banco **v4**, mesclado pelo
+[PR #2](https://github.com/thiagojosetj/flowgym/pull/2) em 30/11/2026, as duas linhas eram a mesma
+coisa. Depois disso a `main` cresceu por 18 PRs vindos de branches `codex/*` e chegou à **v8**,
+enquanto a branch `claude/determined-mccarthy-u3ttk4` seguiu sozinha até a **v9**, somando 67
+commits, 518 arquivos e cerca de 76 mil linhas que nunca entraram no tronco. O último commit dela é
+de 17/12/2026.
+
+As duas linhas não são complementares: elas se contradizem. As versões **v5, v6, v7 e v8 existem dos
+dois lados com esquemas diferentes**, cada uma com `identityHash` próprio. O Room guarda esse hash no
+`room_master_table` e o confere ao abrir; com o mesmo número de versão ele **não roda migração
+nenhuma**, encontra o hash diferente e lança exceção. Como não existe
+`fallbackToDestructiveMigration` em lugar algum deste repositório — e isso está certo —, instalar um
+APK da outra linha por cima de um banco existente **quebra o app ao abrir, e a única saída é
+desinstalar**, perdendo o histórico. É o oposto do que o `PRODUCT_SPEC` exige.
+
+Pior que a numeração: as mesmas funcionalidades foram desenhadas de formas incompatíveis. Em
+`session_exercise`, a `main` guarda o snapshot da técnica em três colunas
+(`exercise_technique_code`, `exercise_technique_id`, `exercise_technique_name`) e a branch guarda uma
+referência única (`technique_id`). Em `achievement_definition`, uma tem `rule_params` e a outra
+`exercise_id`. Um merge de teste em memória (`git merge-tree`) acusa **75 arquivos em conflito**, 23
+deles em `data/` e 14 em `ui/`. Isso não se resolve escolhendo um lado: são decisões de modelagem
+diferentes sobre o mesmo problema.
+
+**A decisão do dono, em 28/12/2026: a `main` é o tronco.** Ela é a linha publicada — versão
+0.9.1 (10), 20 PRs mesclados, assinatura local de release (ADR-0053), backup offline com restauração
+transacional (ADR-0052) e, desde o PR #17, testes em **emulador real na API 35** exercitando as
+migrações SQLite no CI. Nada disso se abre mão para absorver a outra linha.
+
+Em consequência:
+
+1. **A branch `claude/determined-mccarthy-u3ttk4` não será mesclada.** Ela não é apagada: fica como
+   arquivo histórico e como fonte de resgate. Nenhum PR deve ser aberto a partir dela.
+2. **As migrações v5 a v9 daquela branch estão descartadas.** O tronco mantém a sua própria v5..v8.
+   Qualquer esquema novo continua a partir da **v9 da `main`**, com migração explícita e teste de
+   migração, como sempre.
+3. **Nenhum APK daquela branch pode ser instalado num aparelho que já rodou o tronco**, nem o
+   contrário. A ADR-0044 já proíbe o CI de oferecer APK de branch não mesclada; esta ADR estende a
+   proibição à instalação manual.
+4. **As Fases 8, 9 e 10 (backend, sincronização e compartilhamento) voltam a ser não começadas no
+   tronco.** Se o dono quiser backend, ele recomeça sobre a v8 da `main`, com ADR própria — o código
+   da branch serve de referência de desenho, não de base para merge.
+5. **O endurecimento do lado Android daquela branch deve ser resgatado**, commit a commit, naquilo
+   que não toca em esquema: isolamento de usuário nas escritas de SQL, guardas de reenvio em
+   ViewModel, consumo atômico de token de uso único e as guardas contra linha corrompida. Cada
+   resgate é um PR próprio contra a `main`, com portão verde e mutação, não um merge em bloco. O que
+   toca no backend evapora junto com o item 4.
+
+O custo desta decisão é conhecido e aceito: perdem-se as migrações e o backend daquela linha. O custo
+da alternativa — renumerar v5..v9 sobre a v8 e reconciliar os dois desenhos — era de semanas e crescia
+a cada PR novo no tronco.
