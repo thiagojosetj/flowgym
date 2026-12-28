@@ -23,7 +23,9 @@ flowgym/
 │   └── domain/         Java puro, sem Android nenhum: as regras
 ├── docs/               a especificação, as decisões e o roadmap. Leia antes de codar.
 ├── tools/              scripts Python que GERAM assets (não são parte do app)
-├── api/, backend/      só README. Planejados, não começados.
+├── api/, backend/      só README **neste tronco**. Um backend Spring Boot completo existe,
+│                      mas FORA da `main`, numa branch que não mescla — leia a ADR-0054
+│                      antes de supor qualquer coisa sobre ele.
 └── .github/workflows/  o portão de CI
 ```
 

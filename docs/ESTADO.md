@@ -10,6 +10,37 @@
 
 ---
 
+## A bifurcação, e por que a `main` é o tronco (ADR-0054, 28/12/2026)
+
+**Leia isto antes de qualquer coisa, porque ele contradiz o que você pode supor olhando as
+branches.** O repositório tem uma segunda linha de desenvolvimento, `claude/determined-mccarthy-u3ttk4`,
+com **67 commits, 518 arquivos e ~76 mil linhas** que **nunca entraram na `main`** — entre elas um
+backend Spring Boot inteiro (147 arquivos), sincronização e compartilhamento por link. O último
+commit dela é de 17/12/2026.
+
+**Ela não vai ser mesclada.** O dono decidiu em 28/12/2026 que a `main` é o tronco. O motivo técnico
+está na [ADR-0054](DECISIONS.md): as versões **v5 a v8 existem nos dois lados com esquemas
+diferentes**, cada uma com `identityHash` próprio, e as mesmas funcionalidades foram modeladas de
+formas incompatíveis (`session_exercise` com três colunas de snapshot aqui contra uma referência lá;
+`achievement_definition` com `rule_params` aqui contra `exercise_id` lá). Um merge de teste acusa
+**75 arquivos em conflito**.
+
+O que isso significa na prática, para você:
+
+- **O banco continua da v8 do tronco.** Esquema novo começa na **v9 da `main`**, com migração
+  explícita e teste. As migrações v5..v9 daquela branch estão descartadas.
+- **As Fases 8, 9 e 10 voltam a ser NÃO COMEÇADAS no tronco.** O `api/` e o `backend/` aqui têm só
+  README. Se for para ter backend, ele recomeça sobre a v8, com ADR nova.
+- **Nunca instale um APK daquela branch** num aparelho que rodou o tronco, nem o contrário: mesmo
+  número de versão com hash diferente faz o Room lançar exceção ao abrir, e como não há
+  `fallbackToDestructiveMigration` a única saída é desinstalar, perdendo o histórico.
+- **Há trabalho a resgatar de lá**, e isso é tarefa aberta: o endurecimento do lado Android que não
+  toca em esquema (isolamento de usuário nas escritas de SQL, guardas de reenvio em ViewModel,
+  consumo atômico de token de uso único, guardas contra linha corrompida). Cada item é um PR próprio
+  contra a `main`, com portão verde e mutação — **nunca** um merge em bloco.
+
+---
+
 ## Atualizado em
 
 21/12/2026 · `codex/windows-signing` partiu do [PR #19](https://github.com/thiagojosetj/flowgym/pull/19).
