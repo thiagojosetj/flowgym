@@ -400,6 +400,16 @@ revogação), `change_log` (sequência monotônica por usuário para o pull).
 - **v7 → v8** acrescenta quatro campos opcionais e o índice da técnica do
   exercício. As fichas existentes continuam com esse campo nulo. A cadeia comum
   atende a instalação e os testes de migração em JVM e Android.
+- **Cobertura em JVM, por degrau de partida** (28/12/2026): o `MigrationTest` monta o banco a partir
+  do schema exportado e abre com o Room em **v1, v2, v3, v4, v5, v6 e v7** — toda versão de onde o
+  banco de alguém pode sair, já que a v8 é a atual. Antes faltavam a v2 e a v3, e a v3 é a que
+  carrega treino gravado.
+- **Cada teste cobra as duas metades.** Preservação: o que foi gravado chegou igual (peso, repetições,
+  `completed_at`, fuso e `local_date` da sessão). **Ausência**: coluna que não existia na versão de
+  partida chega `NULL` — `exercise_technique_id/_code/_name` e `group_id` em `session_exercise`,
+  `routine_id` e `routine_date` em `workout_session`. Sem a segunda metade, um `ALTER TABLE ... ADD
+  COLUMN ... DEFAULT 'x'` passa no teste e faz o banco afirmar que um treino anterior às rotinas
+  pertencia a uma rotina. Medido: essa mutação passou por cinco dos sete testes.
 - **Nunca** `fallbackToDestructiveMigration` em builds de release: o usuário usa o app de verdade.
 
 ## 6. Correspondência com PostgreSQL (Fase 8)

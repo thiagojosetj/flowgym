@@ -119,6 +119,74 @@ public class MigrationTest {
     }
 
     @Test
+    public void migratesVersion2PreservingTemplatesWithoutInventingSessions() throws Exception {
+        // v2 had no session tables at all. A template from it must arrive whole, and the workout
+        // tables that did not exist yet must arrive empty: a migration that filled them in would be
+        // claiming workouts the person never performed.
+        Context context = ApplicationProvider.getApplicationContext();
+        createVersionDatabase(context.getDatabasePath(DB_NAME), 2);
+
+        database = Room.databaseBuilder(context, AppDatabase.class, DB_NAME)
+                .addMigrations(AppDatabase.migrations()).allowMainThreadQueries().build();
+
+        assertEquals(1, count("SELECT COUNT(*) FROM workout_template WHERE id = '" + TEMPLATE_ID + "'"));
+        assertEquals(1, count("SELECT COUNT(*) FROM template_set WHERE id = '" + SET_ID + "'"));
+        assertEquals(0, count("SELECT COUNT(*) FROM workout_session"));
+        assertEquals(0, count("SELECT COUNT(*) FROM set_log"));
+    }
+
+    @Test
+    public void migratesVersion3PreservingARecordedWorkoutWithoutInventingAnything() throws Exception {
+        // The one that matters most: a workout recorded at v3 crosses five migrations to reach the
+        // current version, including the one that added the technique snapshot to session_exercise
+        // and the one that added routines. History is immutable (ADR-0041), so the numbers must
+        // arrive exactly as they were performed, and the columns that did not exist then must
+        // arrive null - a workout from before routines existed belonged to no routine, and saying
+        // it did would be inventing a fact nobody recorded.
+        Context context = ApplicationProvider.getApplicationContext();
+        File file = context.getDatabasePath(DB_NAME);
+        createVersionDatabase(file, 3);
+        SQLiteDatabase old = SQLiteDatabase.openDatabase(file.getPath(), null, SQLiteDatabase.OPEN_READWRITE);
+        try {
+            old.execSQL("INSERT INTO workout_session (id, owner_user_id, template_id, name, status,"
+                    + " started_at, ended_at, time_zone, local_date, total_paused_ms, created_at,"
+                    + " updated_at, sync_status) VALUES ('s-3', 'user-1', '" + TEMPLATE_ID + "',"
+                    + " 'Push A', 'COMPLETED', 10, 3610, 'America/Sao_Paulo', '2026-09-25', 0, 10,"
+                    + " 20, 'PENDING')");
+            old.execSQL("INSERT INTO session_exercise (id, session_id, exercise_id,"
+                    + " template_exercise_id, position, exercise_name, tracking_type, load_basis,"
+                    + " implement_count, laterality, side_mode, rest_seconds)"
+                    + " VALUES ('se-3', 's-3', 'ex-1', 'te-1', 0, 'Supino', 'WEIGHT_REPS', 'TOTAL',"
+                    + " 1, 'BILATERAL', 'COMBINED', 90)");
+            old.execSQL("INSERT INTO set_log (id, session_exercise_id, position,"
+                    + " planned_rest_seconds, weight_g, reps, status, completed_at)"
+                    + " VALUES ('sl-3', 'se-3', 0, 90, 60500, 8, 'COMPLETED', 3600)");
+        } finally {
+            old.close();
+        }
+
+        database = Room.databaseBuilder(context, AppDatabase.class, DB_NAME)
+                .addMigrations(AppDatabase.migrations()).allowMainThreadQueries().build();
+
+        // What was performed, exactly as performed.
+        assertEquals(1, count("SELECT COUNT(*) FROM set_log WHERE id = 'sl-3'"
+                + " AND weight_g = 60500 AND reps = 8 AND status = 'COMPLETED'"
+                + " AND completed_at = 3600"));
+        assertEquals(1, count("SELECT COUNT(*) FROM session_exercise WHERE id = 'se-3'"
+                + " AND exercise_name = 'Supino' AND session_id = 's-3'"));
+        assertEquals(1, count("SELECT COUNT(*) FROM workout_session WHERE id = 's-3'"
+                + " AND status = 'COMPLETED' AND ended_at = 3610"
+                + " AND time_zone = 'America/Sao_Paulo' AND local_date = '2026-09-25'"));
+
+        // What did not exist yet stays empty. Each of these columns arrived in a later version.
+        assertEquals(1, count("SELECT COUNT(*) FROM session_exercise WHERE id = 'se-3'"
+                + " AND group_id IS NULL AND exercise_technique_id IS NULL"
+                + " AND exercise_technique_code IS NULL AND exercise_technique_name IS NULL"));
+        assertEquals(1, count("SELECT COUNT(*) FROM workout_session WHERE id = 's-3'"
+                + " AND routine_id IS NULL AND routine_date IS NULL"));
+    }
+
+    @Test
     public void migratesVersion4PreservingExistingSessions() throws Exception {
         Context context = ApplicationProvider.getApplicationContext();
         File file = context.getDatabasePath(DB_NAME);
