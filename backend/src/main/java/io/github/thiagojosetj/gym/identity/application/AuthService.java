@@ -38,6 +38,7 @@ public class AuthService {
     private final EmailVerificationTokenRepository emailVerificationTokenRepository;
     private final PasswordResetTokenRepository passwordResetTokenRepository;
     private final RefreshTokenRevocationService revocationService;
+    private final GoogleAccountProvisioner googleAccountProvisioner;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final GoogleIdTokenVerifier googleIdTokenVerifier;
@@ -53,6 +54,7 @@ public class AuthService {
             EmailVerificationTokenRepository emailVerificationTokenRepository,
             PasswordResetTokenRepository passwordResetTokenRepository,
             RefreshTokenRevocationService revocationService,
+            GoogleAccountProvisioner googleAccountProvisioner,
             PasswordEncoder passwordEncoder,
             JwtService jwtService,
             GoogleIdTokenVerifier googleIdTokenVerifier,
@@ -65,6 +67,7 @@ public class AuthService {
         this.emailVerificationTokenRepository = emailVerificationTokenRepository;
         this.passwordResetTokenRepository = passwordResetTokenRepository;
         this.revocationService = revocationService;
+        this.googleAccountProvisioner = googleAccountProvisioner;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.googleIdTokenVerifier = googleIdTokenVerifier;
@@ -135,7 +138,6 @@ public class AuthService {
         return issueSession(user, Ids.newUuid(clock), normalizeOptional(deviceLabel), now);
     }
 
-    @Transactional
     public AuthResult loginWithGoogle(String rawIdToken, String deviceLabel) {
         GoogleIdentity identity = googleIdTokenVerifier.verify(rawIdToken);
         if (!identity.emailVerified()) {
@@ -143,47 +145,12 @@ public class AuthService {
         }
 
         EmailAddress email = EmailAddress.parse(identity.email());
-        Instant now = clock.instant();
-
-        Optional<UserCredentialEntity> existingGoogle = credentialRepository
-                .findByProviderAndProviderSubject(AuthProvider.GOOGLE, identity.subject());
-
-        AppUserEntity user;
-        if (existingGoogle.isPresent()) {
-            user = userRepository.findByIdAndDeletedAtIsNull(existingGoogle.get().getUserId())
-                    .orElseThrow(IdentityErrorCode.INVALID_CREDENTIALS::exception);
-            user.markEmailVerified(now);
-            user.setDisplayNameIfMissing(identity.displayName(), now);
-        } else {
-            Optional<AppUserEntity> existingByEmail = userRepository
-                    .findByEmailNormalizedAndDeletedAtIsNull(email.normalized());
-            if (existingByEmail.isPresent()) {
-                user = existingByEmail.get();
-                user.markEmailVerified(now);
-                user.setDisplayNameIfMissing(identity.displayName(), now);
-            } else {
-                if (userRepository.existsByEmailNormalized(email.normalized())) {
-                    throw IdentityErrorCode.INVALID_CREDENTIALS.exception();
-                }
-                user = new AppUserEntity(
-                        Ids.newUuid(clock),
-                        email.raw(),
-                        email.normalized(),
-                        true,
-                        now,
-                        normalizeOptional(identity.displayName()),
-                        now,
-                        now);
-                userRepository.save(user);
-            }
-            credentialRepository.save(UserCredentialEntity.google(
-                    Ids.newUuid(clock),
-                    user.getId(),
-                    identity.subject(),
-                    now));
+        String normalizedDevice = normalizeOptional(deviceLabel);
+        try {
+            return googleAccountProvisioner.loginOrProvision(identity, email, normalizedDevice);
+        } catch (DataIntegrityViolationException ex) {
+            return googleAccountProvisioner.loginOrProvision(identity, email, normalizedDevice);
         }
-
-        return issueSession(user, Ids.newUuid(clock), normalizeOptional(deviceLabel), now);
     }
 
     @Transactional

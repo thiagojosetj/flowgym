@@ -1,16 +1,27 @@
 package io.github.thiagojosetj.gym;
 
+import io.github.thiagojosetj.gym.identity.persistence.AppUserRepository;
+import io.github.thiagojosetj.gym.sync.application.SyncService;
+import io.github.thiagojosetj.gym.sync.domain.SyncPushStatus;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -34,6 +45,15 @@ class SyncPayloadHardeningIntegrationTest extends IntegrationTestSupport {
 
     @Autowired
     private ObjectMapper objectMapper;
+
+    @Autowired
+    private SyncService syncService;
+
+    @Autowired
+    private AppUserRepository appUserRepository;
+
+    @Autowired
+    private TransactionTemplate transactionTemplate;
 
     @Test
     void rejectsArrayAndScalarPayloadsWithInvalidSyncPayload() throws Exception {
@@ -247,6 +267,138 @@ class SyncPayloadHardeningIntegrationTest extends IntegrationTestSupport {
                 .andExpect(jsonPath("$.resyncRequired").value(true))
                 .andExpect(jsonPath("$.nextCursor").value(0))
                 .andExpect(jsonPath("$.changes").isEmpty());
+    }
+
+    @Test
+    void locksUserRowDuringPushAndDetectsConcurrentUpdateConflictWithoutLostUpdate() throws Exception {
+        registerAndGetToken("sync-lock@flowgym.example");
+        UUID userId = jdbcTemplate.queryForObject(
+                "SELECT id FROM app_user WHERE email = ?",
+                UUID.class,
+                "sync-lock@flowgym.example");
+        assertThat(userId).isNotNull();
+
+        String entityId = UUID.randomUUID().toString();
+        var initial = syncService.push(userId, List.of(new SyncService.PushItemCommand(
+                "workout_template",
+                entityId,
+                null,
+                testClock.instant(),
+                false,
+                objectMapper.readTree("{\"id\":\"" + entityId + "\",\"name\":\"v1\"}"))));
+        assertThat(initial.get(0).status()).isEqualTo(SyncPushStatus.ACCEPTED);
+
+        // Part A (deterministic): push must wait until an active FOR NO KEY UPDATE lock releases.
+        CountDownLatch lockAcquired = new CountDownLatch(1);
+        AtomicLong lockReleasedAtNanos = new AtomicLong(0);
+        AtomicLong pushCompletedAtNanos = new AtomicLong(0);
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            Future<?> holder = pool.submit(() -> transactionTemplate.executeWithoutResult(status -> {
+                appUserRepository.lockUserRowForUpdate(userId);
+                lockAcquired.countDown();
+                try {
+                    Thread.sleep(300L);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+                lockReleasedAtNanos.set(System.nanoTime());
+            }));
+            assertThat(lockAcquired.await(5, TimeUnit.SECONDS)).isTrue();
+            Future<List<SyncService.PushItemResult>> blockedPush = pool.submit(() -> {
+                List<SyncService.PushItemResult> res = syncService.push(userId, List.of(
+                        new SyncService.PushItemCommand(
+                                "workout_template",
+                                entityId,
+                                1L,
+                                testClock.instant().plusSeconds(1),
+                                false,
+                                objectMapper.readTree("{\"id\":\"" + entityId + "\",\"name\":\"v2-lock\"}"))));
+                pushCompletedAtNanos.set(System.nanoTime());
+                return res;
+            });
+            holder.get(10, TimeUnit.SECONDS);
+            List<SyncService.PushItemResult> blockedRes = blockedPush.get(10, TimeUnit.SECONDS);
+            assertThat(blockedRes.get(0).status()).isEqualTo(SyncPushStatus.ACCEPTED);
+            assertThat(blockedRes.get(0).serverVersion()).isEqualTo(2L);
+            assertThat(pushCompletedAtNanos.get()).isGreaterThanOrEqualTo(lockReleasedAtNanos.get());
+
+            // Part B (real race): two concurrent updates on baseVersion=2 produce 1 ACCEPTED and 1 CONFLICT.
+            CyclicBarrier barrier = new CyclicBarrier(2);
+            Future<SyncService.PushItemResult> racerA = pool.submit(() -> {
+                barrier.await(5, TimeUnit.SECONDS);
+                return syncService.push(userId, List.of(new SyncService.PushItemCommand(
+                        "workout_template",
+                        entityId,
+                        2L,
+                        testClock.instant().plusSeconds(2),
+                        false,
+                        objectMapper.readTree("{\"id\":\"" + entityId + "\",\"name\":\"race-A\"}")))).get(0);
+            });
+            Future<SyncService.PushItemResult> racerB = pool.submit(() -> {
+                barrier.await(5, TimeUnit.SECONDS);
+                return syncService.push(userId, List.of(new SyncService.PushItemCommand(
+                        "workout_template",
+                        entityId,
+                        2L,
+                        testClock.instant().plusSeconds(3),
+                        false,
+                        objectMapper.readTree("{\"id\":\"" + entityId + "\",\"name\":\"race-B\"}")))).get(0);
+            });
+
+            SyncService.PushItemResult resA = racerA.get(10, TimeUnit.SECONDS);
+            SyncService.PushItemResult resB = racerB.get(10, TimeUnit.SECONDS);
+            List<SyncPushStatus> statuses = List.of(resA.status(), resB.status());
+            assertThat(statuses).containsExactlyInAnyOrder(SyncPushStatus.ACCEPTED, SyncPushStatus.CONFLICT);
+            SyncService.PushItemResult loser = resA.status() == SyncPushStatus.CONFLICT ? resA : resB;
+            assertThat(loser.serverVersion()).isEqualTo(3L);
+            assertThat(loser.serverRecord()).isNotNull();
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    @Test
+    void serializesConcurrentCreatesOfSameEntityWithoutHttp500() throws Exception {
+        registerAndGetToken("sync-create-race@flowgym.example");
+        UUID userId = jdbcTemplate.queryForObject(
+                "SELECT id FROM app_user WHERE email = ?",
+                UUID.class,
+                "sync-create-race@flowgym.example");
+        assertThat(userId).isNotNull();
+
+        String entityId = UUID.randomUUID().toString();
+        CyclicBarrier barrier = new CyclicBarrier(2);
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            Future<SyncService.PushItemResult> racerA = pool.submit(() -> {
+                barrier.await(5, TimeUnit.SECONDS);
+                return syncService.push(userId, List.of(new SyncService.PushItemCommand(
+                        "workout_template",
+                        entityId,
+                        null,
+                        testClock.instant(),
+                        false,
+                        objectMapper.readTree("{\"id\":\"" + entityId + "\",\"name\":\"create-A\"}")))).get(0);
+            });
+            Future<SyncService.PushItemResult> racerB = pool.submit(() -> {
+                barrier.await(5, TimeUnit.SECONDS);
+                return syncService.push(userId, List.of(new SyncService.PushItemCommand(
+                        "workout_template",
+                        entityId,
+                        null,
+                        testClock.instant().plusSeconds(1),
+                        false,
+                        objectMapper.readTree("{\"id\":\"" + entityId + "\",\"name\":\"create-B\"}")))).get(0);
+            });
+
+            List<SyncPushStatus> statuses = List.of(
+                    racerA.get(10, TimeUnit.SECONDS).status(),
+                    racerB.get(10, TimeUnit.SECONDS).status());
+            assertThat(statuses).containsExactlyInAnyOrder(SyncPushStatus.ACCEPTED, SyncPushStatus.CONFLICT);
+        } finally {
+            pool.shutdownNow();
+        }
     }
 
     private String registerAndGetToken(String email) throws Exception {

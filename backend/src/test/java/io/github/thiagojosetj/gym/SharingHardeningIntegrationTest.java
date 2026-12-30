@@ -1,9 +1,12 @@
 package io.github.thiagojosetj.gym;
 
+import io.github.thiagojosetj.gym.identity.persistence.AppUserRepository;
+import io.github.thiagojosetj.gym.shared.domain.DomainException;
 import io.github.thiagojosetj.gym.sharing.application.ShareLinkWriter;
 import io.github.thiagojosetj.gym.sharing.application.SharingProperties;
 import io.github.thiagojosetj.gym.sharing.application.SharingService;
 import io.github.thiagojosetj.gym.sharing.domain.ShareKind;
+import io.github.thiagojosetj.gym.sharing.domain.SharingErrorCode;
 import io.github.thiagojosetj.gym.sharing.persistence.ShareLinkEntity;
 import io.github.thiagojosetj.gym.sharing.persistence.ShareLinkRepository;
 import io.github.thiagojosetj.gym.sharing.web.CreateShareRequest;
@@ -26,8 +29,15 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -63,6 +73,12 @@ class SharingHardeningIntegrationTest extends IntegrationTestSupport {
 
     @Autowired
     private ShareLinkRepository shareLinkRepository;
+
+    @Autowired
+    private AppUserRepository appUserRepository;
+
+    @Autowired
+    private SharingService sharingService;
 
     @Autowired
     private ShareLinkWriter shareLinkWriter;
@@ -305,6 +321,7 @@ class SharingHardeningIntegrationTest extends IntegrationTestSupport {
         List<String> codes = List.of("COLLIDE1", "FRESH234");
         AtomicInteger codeIdx = new AtomicInteger(0);
         SharingService service = new SharingService(
+                appUserRepository,
                 racingRepository,
                 trackingWriter,
                 sharingProperties,
@@ -328,6 +345,77 @@ class SharingHardeningIntegrationTest extends IntegrationTestSupport {
         assertEquals(2, attemptedIds.size());
         assertNotEquals(attemptedIds.get(0), attemptedIds.get(1));
         assertTrue(shareLinkRepository.findByShareCode("FRESH234").isPresent());
+    }
+
+    @Test
+    void locksUserRowForQuotaAndRejectsConcurrentShareAboveLimitWithoutDeadlock() throws Exception {
+        registerAndGetToken("share-quota-race@flowgym.example");
+        UUID ownerUserId = jdbcTemplate.queryForObject(
+                "SELECT id FROM app_user WHERE email = ?",
+                UUID.class,
+                "share-quota-race@flowgym.example");
+        assertNotNull(ownerUserId);
+
+        CreateShareRequest req1 = objectMapper.readValue(shareBody("Treino 1", null), CreateShareRequest.class);
+        CreateShareRequest req2 = objectMapper.readValue(shareBody("Treino 2", null), CreateShareRequest.class);
+        CreateShareRequest req3 = objectMapper.readValue(shareBody("Treino 3", null), CreateShareRequest.class);
+
+        // Part A (deterministic): createShare waits for FOR NO KEY UPDATE and succeeds with REQUIRES_NEW child insert.
+        CountDownLatch lockAcquired = new CountDownLatch(1);
+        AtomicLong lockReleasedAtNanos = new AtomicLong(0);
+        AtomicLong createCompletedAtNanos = new AtomicLong(0);
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            Future<?> holder = pool.submit(() -> transactionTemplate.executeWithoutResult(status -> {
+                appUserRepository.lockUserRowForUpdate(ownerUserId);
+                lockAcquired.countDown();
+                try {
+                    Thread.sleep(300L);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+                lockReleasedAtNanos.set(System.nanoTime());
+            }));
+            assertTrue(lockAcquired.await(5, TimeUnit.SECONDS));
+            Future<ShareSummaryResponse> blockedCreate = pool.submit(() -> {
+                ShareSummaryResponse created = sharingService.createShare(ownerUserId, req1);
+                createCompletedAtNanos.set(System.nanoTime());
+                return created;
+            });
+            holder.get(10, TimeUnit.SECONDS);
+            assertNotNull(blockedCreate.get(10, TimeUnit.SECONDS));
+            assertTrue(createCompletedAtNanos.get() >= lockReleasedAtNanos.get());
+
+            // Part B (real race): quota is 2, 1 share already exists -> 2 concurrent creates produce 1 OK and 1 429.
+            CyclicBarrier barrier = new CyclicBarrier(2);
+            Future<String> racerA = pool.submit(() -> {
+                barrier.await(5, TimeUnit.SECONDS);
+                try {
+                    sharingService.createShare(ownerUserId, req2);
+                    return "OK";
+                } catch (DomainException ex) {
+                    return ex.code();
+                }
+            });
+            Future<String> racerB = pool.submit(() -> {
+                barrier.await(5, TimeUnit.SECONDS);
+                try {
+                    sharingService.createShare(ownerUserId, req3);
+                    return "OK";
+                } catch (DomainException ex) {
+                    return ex.code();
+                }
+            });
+
+            List<String> outcomes = List.of(
+                    racerA.get(10, TimeUnit.SECONDS),
+                    racerB.get(10, TimeUnit.SECONDS));
+            assertTrue(outcomes.contains("OK"));
+            assertTrue(outcomes.contains(SharingErrorCode.ACTIVE_SHARE_LIMIT_REACHED));
+            assertEquals(2L, shareLinkRepository.countActiveByOwnerUserId(ownerUserId, testClock.instant()));
+        } finally {
+            pool.shutdownNow();
+        }
     }
 
     @Test

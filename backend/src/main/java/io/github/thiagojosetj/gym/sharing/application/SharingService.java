@@ -1,5 +1,6 @@
 package io.github.thiagojosetj.gym.sharing.application;
 
+import io.github.thiagojosetj.gym.identity.persistence.AppUserRepository;
 import io.github.thiagojosetj.gym.shared.domain.DomainException;
 import io.github.thiagojosetj.gym.shared.domain.Ids;
 import io.github.thiagojosetj.gym.sharing.domain.ShareCodeGenerator;
@@ -55,6 +56,7 @@ public class SharingService {
     private static final Set<String> VALID_SIDE_MODES = Set.of("COMBINED", "PER_SIDE");
     private static final Set<String> VALID_ROUTINE_KINDS = Set.of("WEEKLY", "CYCLE");
 
+    private final AppUserRepository appUserRepository;
     private final ShareLinkRepository repository;
     private final ShareLinkWriter shareLinkWriter;
     private final SharingProperties properties;
@@ -65,11 +67,13 @@ public class SharingService {
 
     @Autowired
     public SharingService(
+            AppUserRepository appUserRepository,
             ShareLinkRepository repository,
             ShareLinkWriter shareLinkWriter,
             SharingProperties properties,
             ObjectMapper objectMapper,
             Clock clock) {
+        this.appUserRepository = appUserRepository;
         this.repository = repository;
         this.shareLinkWriter = shareLinkWriter;
         this.properties = properties;
@@ -79,12 +83,14 @@ public class SharingService {
     }
 
     public SharingService(
+            AppUserRepository appUserRepository,
             ShareLinkRepository repository,
             ShareLinkWriter shareLinkWriter,
             SharingProperties properties,
             ObjectMapper objectMapper,
             Clock clock,
             Supplier<String> shortCodeSupplier) {
+        this.appUserRepository = appUserRepository;
         this.repository = repository;
         this.shareLinkWriter = shareLinkWriter;
         this.properties = properties;
@@ -131,6 +137,7 @@ public class SharingService {
                     SharingErrorCode.SHARE_PAYLOAD_TOO_LARGE,
                     "Shared snapshot exceeds max size of " + properties.maxSnapshotBytes() + " bytes.");
         }
+        appUserRepository.lockUserRowForUpdate(ownerUserId);
         long activeShares = repository.countActiveByOwnerUserId(ownerUserId, now);
         if (activeShares >= properties.maxActiveSharesPerUser()) {
             throw new DomainException(

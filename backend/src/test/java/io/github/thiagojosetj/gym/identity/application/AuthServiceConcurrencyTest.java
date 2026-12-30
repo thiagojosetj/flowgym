@@ -76,6 +76,8 @@ class AuthServiceConcurrencyTest {
                 emailVerificationTokenRepository,
                 passwordResetTokenRepository,
                 new RefreshTokenRevocationService(refreshTokenRepository),
+                new GoogleAccountProvisioner(
+                        userRepository, credentialRepository, refreshTokenRepository, jwtService, props, clock),
                 PasswordEncoderFactories.createDelegatingPasswordEncoder(),
                 jwtService,
                 googleIdTokenVerifier,

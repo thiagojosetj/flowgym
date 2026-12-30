@@ -1,12 +1,24 @@
 package io.github.thiagojosetj.gym;
 
+import io.github.thiagojosetj.gym.identity.application.AuthProperties;
 import io.github.thiagojosetj.gym.identity.application.AuthService;
+import io.github.thiagojosetj.gym.identity.application.GoogleAccountProvisioner;
+import io.github.thiagojosetj.gym.identity.application.JwtService;
+import io.github.thiagojosetj.gym.identity.application.RefreshTokenRevocationService;
+import io.github.thiagojosetj.gym.identity.domain.EmailAddress;
 import io.github.thiagojosetj.gym.identity.domain.GoogleIdentity;
 import io.github.thiagojosetj.gym.identity.domain.TokenHasher;
+import io.github.thiagojosetj.gym.identity.persistence.AppUserRepository;
+import io.github.thiagojosetj.gym.identity.persistence.EmailVerificationTokenRepository;
+import io.github.thiagojosetj.gym.identity.persistence.PasswordResetTokenRepository;
+import io.github.thiagojosetj.gym.identity.persistence.RefreshTokenRepository;
+import io.github.thiagojosetj.gym.identity.persistence.UserCredentialRepository;
 import io.github.thiagojosetj.gym.shared.domain.DomainException;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.MediaType;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import tools.jackson.databind.JsonNode;
@@ -23,6 +35,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -40,6 +53,36 @@ class AuthFlowIntegrationTest extends IntegrationTestSupport {
 
     @Autowired
     private AuthService authService;
+
+    @Autowired
+    private AppUserRepository appUserRepository;
+
+    @Autowired
+    private UserCredentialRepository userCredentialRepository;
+
+    @Autowired
+    private RefreshTokenRepository refreshTokenRepository;
+
+    @Autowired
+    private EmailVerificationTokenRepository emailVerificationTokenRepository;
+
+    @Autowired
+    private PasswordResetTokenRepository passwordResetTokenRepository;
+
+    @Autowired
+    private RefreshTokenRevocationService revocationService;
+
+    @Autowired
+    private GoogleAccountProvisioner googleAccountProvisioner;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
+    @Autowired
+    private JwtService jwtService;
+
+    @Autowired
+    private AuthProperties authProperties;
 
     @Test
     void registersUserHashesRefreshTokenInDatabaseAndReadsMe() throws Exception {
@@ -532,6 +575,90 @@ class AuthFlowIntegrationTest extends IntegrationTestSupport {
         } finally {
             pool.shutdownNow();
         }
+    }
+
+    @Test
+    void handlesConcurrentFirstTimeGoogleLoginWithoutHttp500OrDuplicateRows() throws Exception {
+        googleIdTokenVerifier.registerToken(
+                "race-google-token",
+                new GoogleIdentity("google-race-sub-1", "race-google@flowgym.app", true, "Race User"));
+
+        CyclicBarrier barrier = new CyclicBarrier(2);
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            Future<AuthService.AuthResult> first = pool.submit(() -> {
+                barrier.await(5, TimeUnit.SECONDS);
+                return authService.loginWithGoogle("race-google-token", "Phone 1");
+            });
+            Future<AuthService.AuthResult> second = pool.submit(() -> {
+                barrier.await(5, TimeUnit.SECONDS);
+                return authService.loginWithGoogle("race-google-token", "Phone 2");
+            });
+
+            AuthService.AuthResult res1 = first.get(10, TimeUnit.SECONDS);
+            AuthService.AuthResult res2 = second.get(10, TimeUnit.SECONDS);
+            assertThat(res1.user().id()).isEqualTo(res2.user().id());
+            assertThat(jdbcTemplate.queryForObject(
+                    "SELECT COUNT(*) FROM app_user WHERE email_normalized = ?",
+                    Integer.class,
+                    "race-google@flowgym.app")).isEqualTo(1);
+            assertThat(jdbcTemplate.queryForObject(
+                    "SELECT COUNT(*) FROM user_credential WHERE provider = 'GOOGLE' AND provider_subject = ?",
+                    Integer.class,
+                    "google-race-sub-1")).isEqualTo(1);
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    @Test
+    void retriesOnceWhenGoogleProvisionerHitsDataIntegrityViolation() {
+        googleIdTokenVerifier.registerToken(
+                "retry-google-token",
+                new GoogleIdentity("google-retry-sub-1", "retry-google@flowgym.app", true, "Retry User"));
+
+        AtomicBoolean threwOnce = new AtomicBoolean(false);
+        GoogleAccountProvisioner flakyOnce = new GoogleAccountProvisioner(
+                appUserRepository,
+                userCredentialRepository,
+                refreshTokenRepository,
+                jwtService,
+                authProperties,
+                testClock) {
+            @Override
+            public AuthService.AuthResult loginOrProvision(
+                    GoogleIdentity identity,
+                    EmailAddress email,
+                    String deviceLabel) {
+                if (threwOnce.compareAndSet(false, true)) {
+                    throw new DataIntegrityViolationException("Simulated concurrent Google insert");
+                }
+                return googleAccountProvisioner.loginOrProvision(identity, email, deviceLabel);
+            }
+        };
+
+        AuthService testAuthService = new AuthService(
+                appUserRepository,
+                userCredentialRepository,
+                refreshTokenRepository,
+                emailVerificationTokenRepository,
+                passwordResetTokenRepository,
+                revocationService,
+                flakyOnce,
+                passwordEncoder,
+                jwtService,
+                googleIdTokenVerifier,
+                emailDispatcher,
+                authProperties,
+                testClock);
+
+        AuthService.AuthResult result = testAuthService.loginWithGoogle("retry-google-token", "Device A");
+        assertThat(threwOnce.get()).isTrue();
+        assertThat(result.user().email()).isEqualTo("retry-google@flowgym.app");
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM user_credential WHERE provider = 'GOOGLE' AND provider_subject = ?",
+                Integer.class,
+                "google-retry-sub-1")).isEqualTo(1);
     }
 
     private JsonNode register(String email, String password) throws Exception {

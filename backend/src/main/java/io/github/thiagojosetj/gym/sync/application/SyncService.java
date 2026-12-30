@@ -1,5 +1,6 @@
 package io.github.thiagojosetj.gym.sync.application;
 
+import io.github.thiagojosetj.gym.identity.persistence.AppUserRepository;
 import io.github.thiagojosetj.gym.shared.domain.DomainException;
 import io.github.thiagojosetj.gym.sync.domain.SyncEntityType;
 import io.github.thiagojosetj.gym.sync.domain.SyncPushStatus;
@@ -42,6 +43,7 @@ public class SyncService {
 
     private static final Logger log = LoggerFactory.getLogger(SyncService.class);
 
+    private final AppUserRepository appUserRepository;
     private final SyncAggregateRepository aggregateRepository;
     private final SyncEventRepository eventRepository;
     private final ChangeLogRepository changeLogRepository;
@@ -51,6 +53,7 @@ public class SyncService {
     private final Clock clock;
 
     public SyncService(
+            AppUserRepository appUserRepository,
             SyncAggregateRepository aggregateRepository,
             SyncEventRepository eventRepository,
             ChangeLogRepository changeLogRepository,
@@ -58,6 +61,7 @@ public class SyncService {
             SyncProperties properties,
             ObjectMapper objectMapper,
             Clock clock) {
+        this.appUserRepository = appUserRepository;
         this.aggregateRepository = aggregateRepository;
         this.eventRepository = eventRepository;
         this.changeLogRepository = changeLogRepository;
@@ -81,6 +85,8 @@ public class SyncService {
                     "BATCH_TOO_LARGE",
                     "Push batch exceeds max size of " + properties.maxBatchSize() + ".");
         }
+
+        appUserRepository.lockUserRowForUpdate(ownerUserId);
 
         List<PushItemResult> results = new ArrayList<>(changes.size());
         int acceptedCount = 0;
