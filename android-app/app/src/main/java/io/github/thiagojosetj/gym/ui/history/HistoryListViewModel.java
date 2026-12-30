@@ -60,6 +60,7 @@ public final class HistoryListViewModel extends ViewModel {
     private final MutableLiveData<DayOfWeek> firstDayOfWeek = new MutableLiveData<>();
     private final MediatorLiveData<List<SessionHistoryEntry>> visible = new MediatorLiveData<>();
     private final MediatorLiveData<CalendarState> calendar = new MediatorLiveData<>();
+    private boolean deleting;
 
     public HistoryListViewModel(HistoryRepository history, Clock clock, ZoneId zone) {
         this.history = history;
@@ -153,11 +154,19 @@ public final class HistoryListViewModel extends ViewModel {
      * happen.
      */
     public void delete(String sessionId) {
+        if (deleting) {
+            return;
+        }
+        deleting = true;
         history.delete(sessionId, removed -> {
+            deleting = false;
             if (!Boolean.TRUE.equals(removed)) {
                 failures.setValue(new Event<>(true));
             }
-        }, error -> failures.setValue(new Event<>(true)));
+        }, error -> {
+            deleting = false;
+            failures.setValue(new Event<>(true));
+        });
     }
 
     private void clearSelection() {

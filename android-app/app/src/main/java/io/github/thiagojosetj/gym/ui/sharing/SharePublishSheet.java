@@ -24,6 +24,7 @@ import java.util.List;
 import io.github.thiagojosetj.gym.AppContainer;
 import io.github.thiagojosetj.gym.R;
 import io.github.thiagojosetj.gym.data.remote.FlowGymApiClient.ShareLinkRecord;
+import io.github.thiagojosetj.gym.data.repository.ShareRepository;
 import io.github.thiagojosetj.gym.data.repository.ShareRepository.ShareException;
 import io.github.thiagojosetj.gym.data.repository.ShareRepository.ShareFailure;
 import io.github.thiagojosetj.gym.databinding.SheetSharePublishBinding;
@@ -50,6 +51,8 @@ public class SharePublishSheet extends BottomSheetDialogFragment {
     private ShareLinkRecord currentShare;
     @Nullable
     private AlertDialog confirmDialog;
+    private boolean busy;
+    private long shareGeneration;
 
     public static SharePublishSheet forTemplate(String templateId, String title) {
         return create(ShareKind.WORKOUT_TEMPLATE, templateId, title);
@@ -107,9 +110,14 @@ public class SharePublishSheet extends BottomSheetDialogFragment {
         loadExistingActiveShare();
     }
 
+    ShareRepository shareRepository() {
+        return app.sharing;
+    }
+
     private void loadExistingActiveShare() {
-        app.sharing.listActiveShares(kind, sourceId, items -> {
-            if (!isAdded() || binding == null) {
+        final long generation = ++shareGeneration;
+        shareRepository().listActiveShares(kind, sourceId, items -> {
+            if (!isAdded() || binding == null || generation != shareGeneration || busy) {
                 return;
             }
             if (!items.isEmpty()) {
@@ -122,31 +130,42 @@ public class SharePublishSheet extends BottomSheetDialogFragment {
     }
 
     private void publish() {
+        if (busy) {
+            return;
+        }
+        busy = true;
+        final long generation = ++shareGeneration;
         setBusy(true);
         clearMessage();
         boolean includeWeights = binding.switchIncludeWeights.isChecked();
         boolean includeNotes = binding.switchIncludeNotes.isChecked();
         if (kind == ShareKind.WORKOUT_TEMPLATE) {
-            app.sharing.publishTemplate(sourceId, includeWeights, includeNotes, null,
-                    this::onPublished, this::onError);
+            shareRepository().publishTemplate(sourceId, includeWeights, includeNotes, null,
+                    record -> onPublished(generation, record),
+                    error -> onError(generation, error));
         } else {
-            app.sharing.publishRoutine(sourceId, includeWeights, includeNotes, null,
-                    this::onPublished, this::onError);
+            shareRepository().publishRoutine(sourceId, includeWeights, includeNotes, null,
+                    record -> onPublished(generation, record),
+                    error -> onError(generation, error));
         }
     }
 
-    private void onPublished(ShareLinkRecord record) {
-        if (!isAdded() || binding == null) {
+    private void onPublished(long generation, ShareLinkRecord record) {
+        if (!isAdded() || binding == null || generation != shareGeneration) {
+            busy = false;
             return;
         }
+        busy = false;
         setBusy(false);
         renderShare(record);
     }
 
-    private void onError(Throwable throwable) {
-        if (!isAdded() || binding == null) {
+    private void onError(long generation, Throwable throwable) {
+        if (!isAdded() || binding == null || generation != shareGeneration) {
+            busy = false;
             return;
         }
+        busy = false;
         setBusy(false);
         showError(mapErrorMessage(throwable));
     }
@@ -220,16 +239,23 @@ public class SharePublishSheet extends BottomSheetDialogFragment {
     }
 
     private void revoke(String shareId) {
+        if (busy) {
+            return;
+        }
+        busy = true;
+        final long generation = ++shareGeneration;
         setBusy(true);
         clearMessage();
-        app.sharing.revokeShare(shareId, () -> {
-            if (!isAdded() || binding == null) {
+        shareRepository().revokeShare(shareId, () -> {
+            if (!isAdded() || binding == null || generation != shareGeneration) {
+                busy = false;
                 return;
             }
+            busy = false;
             setBusy(false);
             renderShare(null);
             showInfo(getString(R.string.share_revoked_feedback));
-        }, this::onError);
+        }, error -> onError(generation, error));
     }
 
     private void setBusy(boolean busy) {
@@ -294,6 +320,8 @@ public class SharePublishSheet extends BottomSheetDialogFragment {
 
     @Override
     public void onDestroyView() {
+        shareGeneration++;
+        busy = false;
         dismissConfirmDialog();
         binding = null;
         super.onDestroyView();

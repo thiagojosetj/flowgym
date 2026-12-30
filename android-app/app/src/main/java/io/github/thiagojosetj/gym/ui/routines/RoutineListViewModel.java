@@ -16,6 +16,7 @@ public final class RoutineListViewModel extends ViewModel {
     private final RoutineRepository routines;
     private final LiveData<List<RoutineRepository.SavedRoutine>> list;
     private final MutableLiveData<Event<Integer>> message = new MutableLiveData<>();
+    private boolean actionBusy;
 
     public RoutineListViewModel(RoutineRepository routines) {
         this.routines = routines;
@@ -31,17 +32,37 @@ public final class RoutineListViewModel extends ViewModel {
     }
 
     public void setActive(String routineId, boolean active) {
+        if (actionBusy) {
+            return;
+        }
+        actionBusy = true;
         if (active) {
-            routines.setActive(routineId, () -> { },
-                    e -> message.setValue(new Event<>(R.string.routine_error_action_failed)));
+            routines.setActive(routineId,
+                    () -> actionBusy = false,
+                    e -> {
+                        actionBusy = false;
+                        message.setValue(new Event<>(R.string.routine_error_action_failed));
+                    });
         } else {
-            routines.deactivateActive(() -> { },
-                    e -> message.setValue(new Event<>(R.string.routine_error_action_failed)));
+            routines.deactivateActive(
+                    () -> actionBusy = false,
+                    e -> {
+                        actionBusy = false;
+                        message.setValue(new Event<>(R.string.routine_error_action_failed));
+                    });
         }
     }
 
     public void delete(String routineId) {
-        routines.deleteRoutine(routineId, ignored -> { },
-                e -> message.setValue(new Event<>(R.string.routine_error_action_failed)));
+        if (actionBusy) {
+            return;
+        }
+        actionBusy = true;
+        routines.deleteRoutine(routineId,
+                ignored -> actionBusy = false,
+                e -> {
+                    actionBusy = false;
+                    message.setValue(new Event<>(R.string.routine_error_action_failed));
+                });
     }
 }

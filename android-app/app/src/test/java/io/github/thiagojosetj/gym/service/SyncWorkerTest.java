@@ -168,4 +168,44 @@ public class SyncWorkerTest {
         assertEquals(ListenableWorker.Result.failure(), SyncWorker.mapOutcome(SyncEngine.Outcome.AUTH_EXPIRED));
         assertEquals(ListenableWorker.Result.failure(), SyncWorker.mapOutcome(SyncEngine.Outcome.FAILED_PERMANENT));
     }
+
+    @Test
+    public void workerCatchesUnexpectedRuntimeExceptionAndReturnsFailure() throws Exception {
+        SecureTokenStore tokenStore = new SecureTokenStore(
+                new File(temp.getRoot(), "tokens3.enc"),
+                TestContainers.robolectricTestCipherBox());
+        tokenStore.save(new AuthSession("u1", "a@b.c", null, "acc", "ref",
+                Long.MAX_VALUE, "S24", "https://api.flowgym.app"));
+        CatalogSeeder seeder = new CatalogSeeder(
+                database,
+                () -> context.getAssets().open(CatalogSeeder.ASSET_PATH),
+                TestContainers.FIXED_CLOCK);
+        SyncEngine engine = new SyncEngine(
+                database,
+                tokenStore,
+                new FlowGymApiClient(req -> {
+                    throw new IOException("No network");
+                }),
+                seeder,
+                TestContainers.FIXED_CLOCK,
+                IdGenerator.UUID_V7);
+        // Closing the database forces a RuntimeException (IllegalStateException) inside syncNow().
+        database.close();
+
+        SyncWorker failingWorker = TestWorkerBuilder.from(
+                context,
+                SyncWorker.class,
+                Executors.newSingleThreadExecutor())
+                .setWorkerFactory(new WorkerFactory() {
+                    @Override
+                    public ListenableWorker createWorker(
+                            Context appContext,
+                            String workerClassName,
+                            WorkerParameters workerParameters) {
+                        return new SyncWorker(appContext, workerParameters, engine);
+                    }
+                })
+                .build();
+        assertEquals(ListenableWorker.Result.failure(), failingWorker.doWork());
+    }
 }

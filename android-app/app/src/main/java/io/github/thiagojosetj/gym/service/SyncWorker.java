@@ -1,6 +1,7 @@
 package io.github.thiagojosetj.gym.service;
 
 import android.content.Context;
+import android.util.Log;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -17,6 +18,8 @@ import io.github.thiagojosetj.gym.data.sync.SyncEngine;
  * (docs/SYNC.md §2).
  */
 public final class SyncWorker extends Worker {
+
+    private static final String TAG = "SyncWorker";
 
     @Nullable
     private final SyncEngine overrideEngine;
@@ -45,8 +48,13 @@ public final class SyncWorker extends Worker {
             AppContainer container = gymApp.container();
             engine = container.syncEngine;
         }
-        SyncEngine.SyncResult result = engine.syncNow();
-        return mapOutcome(result.outcome);
+        try {
+            SyncEngine.SyncResult result = engine.syncNow();
+            return mapOutcome(result.outcome);
+        } catch (RuntimeException e) {
+            Log.e(TAG, "Unexpected error during background sync", e);
+            return Result.failure();
+        }
     }
 
     @VisibleForTesting

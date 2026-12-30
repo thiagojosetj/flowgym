@@ -23,6 +23,9 @@ public final class ExerciseDetailViewModel extends ViewModel {
     private final String exerciseId;
     private final MutableLiveData<State> state = new MutableLiveData<>(State.loadingState());
     private final MutableLiveData<Event<DeleteOutcome>> deleteOutcome = new MutableLiveData<>();
+    private long loadGeneration;
+    private boolean deleting;
+    private boolean deleted;
 
     public ExerciseDetailViewModel(ExerciseRepository exercises, String exerciseId) {
         this.exercises = exercises;
@@ -31,16 +34,45 @@ public final class ExerciseDetailViewModel extends ViewModel {
     }
 
     public void reload() {
+        if (deleting || deleted) {
+            return;
+        }
+        final long generation = ++loadGeneration;
         exercises.loadDetail(exerciseId,
-                detail -> state.setValue(new State(false, detail)),
-                error -> state.setValue(new State(false, null)));
+                detail -> {
+                    if (generation != loadGeneration || deleted) {
+                        return;
+                    }
+                    state.setValue(new State(false, detail));
+                },
+                error -> {
+                    if (generation != loadGeneration || deleted) {
+                        return;
+                    }
+                    state.setValue(new State(false, null));
+                });
     }
 
     public void delete() {
+        if (deleting || deleted) {
+            return;
+        }
+        deleting = true;
+        loadGeneration++;
         exercises.delete(exerciseId,
-                deleted -> deleteOutcome.setValue(new Event<>(
-                        deleted ? DeleteOutcome.DELETED : DeleteOutcome.FAILED)),
-                error -> deleteOutcome.setValue(new Event<>(DeleteOutcome.FAILED)));
+                removed -> {
+                    deleting = false;
+                    boolean ok = Boolean.TRUE.equals(removed);
+                    if (ok) {
+                        deleted = true;
+                    }
+                    deleteOutcome.setValue(new Event<>(
+                            ok ? DeleteOutcome.DELETED : DeleteOutcome.FAILED));
+                },
+                error -> {
+                    deleting = false;
+                    deleteOutcome.setValue(new Event<>(DeleteOutcome.FAILED));
+                });
     }
 
     public LiveData<State> state() {

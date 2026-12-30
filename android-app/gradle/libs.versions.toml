@@ -4,7 +4,7 @@
 agp = "9.4.1"
 
 # AndroidX
-activity = "1.13.0"
+activity = "1.13.1"
 appcompat = "1.8.0"
 constraintlayout = "2.2.2"
 core = "1.20.0"
