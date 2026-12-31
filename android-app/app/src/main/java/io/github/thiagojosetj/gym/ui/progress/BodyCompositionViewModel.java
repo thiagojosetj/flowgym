@@ -16,6 +16,31 @@ public final class BodyCompositionViewModel extends ViewModel {
     final MutableLiveData<Boolean> busy = new MutableLiveData<>(false);
     final MutableLiveData<Boolean> result = new MutableLiveData<>();
     WeightUnit draftUnit;
+    BodyCompositionMetric selectedMetric;
+
+    /** The repository orders newest first. Each chart reads oldest first, without filling gaps. */
+    List<BodyCompositionMetric> availableMetrics(BodyCompositionRepository.History data) {
+        List<BodyCompositionMetric> available = new ArrayList<>();
+        for (BodyCompositionMetric metric : BodyCompositionMetric.all()) {
+            for (BodyCompositionRepository.Entry entry : data.entries()) {
+                if (entry.values().containsKey(metric.code())) {
+                    available.add(metric);
+                    break;
+                }
+            }
+        }
+        return available;
+    }
+
+    List<BodyCompositionRepository.Entry> readings(BodyCompositionRepository.History data) {
+        List<BodyCompositionRepository.Entry> result = new ArrayList<>();
+        for (BodyCompositionRepository.Entry entry : data.entries()) {
+            if (entry.values().containsKey(selectedMetric.code())) result.add(entry);
+        }
+        Collections.reverse(result);
+        return result;
+    }
+
     public BodyCompositionViewModel(BodyCompositionRepository repository, SettingsRepository settings) {
         this.repository = repository;
         history = repository.observe();

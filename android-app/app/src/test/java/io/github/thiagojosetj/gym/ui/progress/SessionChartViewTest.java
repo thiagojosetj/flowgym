@@ -7,6 +7,7 @@ import static org.junit.Assert.assertTrue;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.Paint;
 import android.view.ContextThemeWrapper;
 import android.view.MotionEvent;
 import android.view.View;
@@ -129,6 +130,42 @@ public class SessionChartViewTest {
 
         assertTrue("a linha devia estar la", countOf(bitmap, LIGHT_SERIES) > 100);
         assertNothingOutside(bitmap, LIGHT_SURFACE, chart.getMeasuredHeight());
+    }
+
+    @Test
+    public void nearbyMaximumNeverOverprintsLatestButDistantLabelsStayVisible() {
+        // Neither reading is an axis tick. With 400 columns, the final two markers are less
+        // than one pixel apart, even with Robolectric's narrow text measurements.
+        assertEquals(java.util.Collections.singletonList("69,998"),
+                directLabels(398, 69_998L));
+        assertEquals(java.util.Arrays.asList("69,998", "69,999"),
+                directLabels(1, 69_998L));
+        assertEquals(java.util.Arrays.asList("60,001", "69,999"),
+                directLabels(398, 60_001L));
+    }
+
+    private static List<String> directLabels(int maximumIndex, long last) {
+        SessionChartView chart = new SessionChartView(context());
+        List<SessionChartView.Point> points = new ArrayList<>();
+        for (int i = 0; i < 399; i++) {
+            points.add(new SessionChartView.Point(i == maximumIndex ? 69_999L : 60_000L, "dia", false));
+        }
+        points.add(new SessionChartView.Point(last, "dia", false));
+        chart.setPoints(points, value -> java.math.BigDecimal.valueOf(value, 3)
+                .toPlainString().replace('.', ','));
+        measureAndLayout(chart);
+        List<String> drawn = new ArrayList<>();
+        Canvas canvas = new Canvas(Bitmap.createBitmap(WIDTH, chart.getMeasuredHeight(), Bitmap.Config.ARGB_8888)) {
+            @Override public void drawText(String text, float x, float y, Paint paint) {
+                if (text.equals("69,999") || text.equals("69,998") || text.equals("60,001")) {
+                    drawn.add(text);
+                }
+                super.drawText(text, x, y, paint);
+            }
+        };
+        chart.draw(canvas);
+        java.util.Collections.sort(drawn);
+        return drawn;
     }
 
     // ------------------------------------------------------------------ helpers

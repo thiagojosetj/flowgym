@@ -695,6 +695,12 @@ inteiro sem unidade. O peso da medição aparece também no histórico de peso.
 Só a tela de bioimpedância permite remover o conjunto, após confirmação.
 A tela reproduz medições, sem avaliar saúde ou prescrever metas.
 
+A evolução mostra uma medida por vez, em ordem cronológica, com um ponto por
+leitura válida. Com uma leitura, mostra o valor e a data. A partir da segunda,
+o gráfico permite selecionar a leitura e começa pela mais recente. O histórico
+mantém todas as datas, horários, unidades e valores em texto. A tela conta
+separadamente as medições sem o campo escolhido e os registros inválidos.
+
 ## 16. Configurações
 
 **Backup local.** Exportação e restauração iniciadas pelo usuário. O arquivo

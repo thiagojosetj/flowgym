@@ -546,6 +546,9 @@ Link, código, deep link e QR; importação como cópia; revogação.
   conversão kg/lb para massas e exclusão confirmada do conjunto completo.
   A tela de peso corporal também mostra o peso da medição e protege o conjunto
   contra exclusão acidental. A rotação preserva os campos em edição.
+- ✅ Evolução de uma métrica por vez, com data e valor selecionáveis, histórico
+  textual e contagem separada de ausências e medições inválidas. A legenda do
+  valor mais recente tem prioridade quando faltaria espaço para a do máximo.
 - ⬜ Validar a digitação no teclado virtual do aparelho, fonte ampliada e TalkBack.
   Não há pareamento com balanças nem interpretação médica.
 

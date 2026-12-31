@@ -16,4 +16,10 @@
     <string name="composition_too_long">Valor muito longo.</string>
     <string name="composition_weight_source">%1$s · Para excluir a medição completa, abra Bioimpedância.</string>
     <string name="composition_saved">Medição salva.</string>
+    <string name="composition_trend">Evolução por medição</string>
+    <string name="composition_choose">Escolher medida</string>
+    <string name="composition_metric">Medida · %1$s</string>
+    <string name="composition_readout">%1$s · %2$s %3$s\n%4$s</string>
+    <string name="composition_missing">Medições sem esse campo · %1$d</string>
+    <string name="composition_description">%1$s em %2$s, da medição mais antiga à mais recente. Datas e valores no histórico abaixo.</string>
 </resources>
