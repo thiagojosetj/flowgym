@@ -880,3 +880,15 @@ Em consequência:
 O custo desta decisão é conhecido e aceito: perdem-se as migrações e o backend daquela linha. O custo
 da alternativa — renumerar v5..v9 sobre a v8 e reconciliar os dois desenhos — era de semanas e crescia
 a cada PR novo no tronco.
+
+## ADR-0055 — Publicar APK assinado de cada main verificada (31/12/2026)
+
+**Contexto.** O uso diário precisa de um endereço estável e de atualizações compatíveis com a versão 0.9.1 mesmo quando o PC está desligado. O responsável autorizou a guarda da chave existente e da senha como segredos do Actions exclusivamente neste repositório.
+
+**Decisão.** Substituir a distribuição por artefato temporário da ADR-0044 por [GitHub Releases](ATUALIZACOES.md). A versão acompanha o primeiro pai da main. O portão de testes entrega um artefato sem assinatura. A assinatura usa o ambiente restrito à main num executor separado, sem checkout nem acesso de escrita. Só o executor de publicação tem permissão de escrita. Ele confere o certificado fixo, o pacote, a versão e o estado da main antes de publicar. O link também é testado depois da entrega.
+
+**Por quê.** A identidade comum permite atualizar o pacote instalado. O código cresce mesmo com merges e reexecuções. A separação reduz a exposição da chave a ferramentas de build.
+
+**Consequências.** As versões e seus resumos são públicos. É preciso revisar alterações de workflow, proteger o acesso à main e conservar a chave original. O procedimento local da ADR-0053 continua disponível. Uma entrega ultrapassada cede a vez à atual. Um erro mantém a versão já publicada disponível.
+
+**Alternativas.** Assinar apenas no PC exigiria que ele estivesse ligado a cada entrega. Guardar chaves no repositório ou embutir credenciais no app exporia a identidade de assinatura.

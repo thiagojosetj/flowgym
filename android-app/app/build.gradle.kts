@@ -15,10 +15,12 @@ android {
         applicationId = "io.github.thiagojosetj.flowgym"
         minSdk = 28
         targetSdk = 37
-        // Bumped with each batch of work that can land on a phone, so a sideloaded build can be
-        // told apart from the one already installed: Settings shows both the name and the code.
-        versionCode = 10
-        versionName = "0.9.1"
+        // Official releases use the main first-parent distance calculated by tools/release.py.
+        // An exported source tree can still run the development gate without Git.
+        val code = providers.environmentVariable("FLOWGYM_RELEASE_CODE").orElse("11").get().toInt()
+        require(code in 11..2_100_000_000) { "Invalid FlowGym version code" }
+        versionCode = code
+        versionName = "0.10.${code - 11}"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 

@@ -194,86 +194,18 @@ passo 0, diga isso, e siga do passo 1.
 
 ---
 
-## Parte 8 — Assinatura opcional no GitHub Actions
+## Parte 8 — Publicação no GitHub Actions
 
-Somente depois de configurar os secrets abaixo, cada push para a `main` que passa no CI gera um APK **assinado**. Baixe pelo
-navegador do próprio celular. Nada é automático no aparelho: ninguém empurra atualização para você,
-você é que vai buscar. Mas deixa de precisar de computador para isso.
+[Guia de atualização e QR](ATUALIZACOES.md). O endereço público continua igual quando a versão muda.
 
-### 8.1 Criar a chave de assinatura (uma vez, na sua máquina)
+Para manter a identidade da versão 0.9.1, use a chave original com o alias `flowgym`. Antes de habilitar entregas, revise o workflow e confirme que apenas código de confiança pode entrar na `main`.
 
-Se já existe uma instalação release, preserve a chave original. Para a primeira versão,
-abra uma pasta privada fora do repositório para todos os passos de geração e conversão.
+1. No repositório oficial, crie o ambiente `flowgym-release` com uma única regra de implantação para a **branch** `main`. Não inclua tags ou curingas.
+2. Restrinja os segredos do Actions a esse ambiente. Use `FLOWGYM_KEYSTORE_BASE64` para o PKCS12 codificado em Base64 e `FLOWGYM_KEYSTORE_PASSWORD` para a senha. Configure em um canal privado. Nunca coloque os valores em arquivos de projeto, argumentos de terminal, relatórios, issues ou capturas.
+3. Ative a variável de repositório `FLOWGYM_CLOUD_SIGNING` com valor `true`. Confira o próximo push aprovado em Actions e a versão em Releases. Para suspender novas assinaturas, altere a variável para `false`.
+4. Mantenha a [cópia portátil privada](LOCAL_RELEASE.md). O Actions não substitui a guarda da chave.
 
-```bash
-keytool -genkeypair -v -keystore flowgym-release.jks -storetype PKCS12   -alias flowgym -keyalg RSA -keysize 2048 -validity 10000
-```
-
-Ele pergunta uma senha e alguns dados (nome, organização, país — pode ser o que você quiser).
-**Guarde uma cópia privada da chave e da senha.** Se a chave for perdida,
-preserve a instalação existente e exporte seus dados antes de qualquer outra ação.
-
-### 8.2 Guardar a chave como *secret* do repositório
-
-Na mesma pasta privada, converta a chave em texto. O arquivo gerado permite recuperar
-a chave e precisa da mesma proteção. No PowerShell, execute o comando abaixo.
-
-```powershell
-[IO.File]::WriteAllText("$PWD/flowgym-release.b64", [Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD/flowgym-release.jks")))
-```
-
-Em Linux ou macOS, use a linha correspondente ao sistema.
-
-```bash
-base64 -w0 flowgym-release.jks > flowgym-release.b64     # Linux
-base64 -i flowgym-release.jks | tr -d '\n' > flowgym-release.b64   # macOS
-```
-
-No GitHub: **Settings → Secrets and variables → Actions → New repository secret**, e crie quatro:
-
-| Nome | Valor |
-|---|---|
-| `FLOWGYM_KEYSTORE_BASE64` | o conteúdo de `flowgym-release.b64` |
-| `FLOWGYM_KEYSTORE_PASSWORD` | a senha do keystore |
-| `FLOWGYM_KEY_ALIAS` | `flowgym` |
-| `FLOWGYM_KEY_PASSWORD` | a senha da chave (igual à do keystore, se você só deu uma) |
-
-Apague o `.b64` depois e mantenha a chave original em lugar seguro.
-A condição de branch do workflow evita assinaturas acidentais. Se outras pessoas podem
-editar workflows, restrinja o acesso aos secrets com um ambiente de publicação protegido
-no GitHub e vincule a ele um job exclusivo de assinatura antes de compartilhar a escrita.
-PRs e outras branches passam pelos testes sem publicar APK.
-Se todos os secrets estiverem ausentes, a compilação da `main` também segue sem publicar.
-Uma configuração incompleta interrompe a assinatura. O artefato só aparece depois que
-o `apksigner` confirma a assinatura (ADR-0044).
-
-### 8.3 Baixar no celular
-
-1. No celular, abra o repositório no GitHub e entre em **Actions**.
-2. Abra a execução mais recente que está verde, de um push para a `main`.
-3. Em **Artifacts**, baixe **`flowgym-apk-<sha>`** (vem num `.zip`; o nome traz o commit, então dá
-   para saber qual versão é).
-4. Confira a procedência e a assinatura antes de abrir o APK. Se for necessário
-   autorizar o aplicativo de arquivos, revogue a permissão temporária ao concluir.
-5. Confira o nome e o número da versão em Ajustes e compare com a compilação baixada.
-
-Baixar artefato do Actions **exige estar logado no GitHub** no navegador do celular, e o artefato
-expira depois de alguns meses. Se isso incomodar, dá para publicar em *Releases*, que é link
-público e não expira — me peça.
-
-### 8.4 O que esperar no aparelho
-
-Esse APK é o **release**, não o debug. Então:
-
-- Ele instala como **`io.github.thiagojosetj.flowgym`**, sem o `.debug`, e **convive** com o build
-  que você instala pelo cabo. São dois apps, com **bancos separados** — o treino que você registrar
-  num não aparece no outro.
-- Ele passou pelo R8. Se algo falhar apenas em release, registre os passos
-  para reproduzir o erro sem compartilhar dados pessoais ou logs completos.
-- Para atualizar, preserve o pacote e a assinatura originais e faça um backup
-  antes de qualquer mudança de versão.
-
----
+O SHA-256 do certificado esperado é `9f15544fca484d8a8666698e8a6e0f8bf82cfe24e822b987627eaf9416117048`. Essa impressão identifica a chave pública e permanece igual a cada entrega. O SHA-256 do arquivo APK muda a cada versão.
 
 ## Quando der errado
 
@@ -286,14 +218,9 @@ Esse APK é o **release**, não o debug. Então:
 | `SDK location not found` | falta `local.properties` | Parte 6 |
 | `Unsupported Android Gradle Plugin version` | Studio mais velho que o projeto | atualize o Studio, ou compile pelo terminal |
 | `Failed to install the following SDK components: platforms;android-37` | plataforma não instalada | Parte 2, item 3 |
-| APK baixado: "app não instalado" | é o `app-release-unsigned.apk`, ou a chave mudou | baixe o artefato `flowgym-apk-…`, não o APK do seu próprio build; se a chave mudou, recupere a chave original antes de atualizar |
-| Actions verde mas **sem seção Artifacts** | é PR, outra branch ou faltam os quatro secrets | Parte 8.1 e 8.2; até lá, instale por cabo (Parte 6) |
-| Instalou mas parece a versão antiga | duas compilações com o mesmo nome | confira o `versionCode` entre parênteses em Ajustes |
-| O release abre e fecha, mas o debug funciona | regra `keep` faltando no R8 | `adb logcat -d \| grep -iE "AndroidRuntime"` e me mande o stack trace |
-| O app instala mas fecha ao abrir | pode ser a migration do banco | `adb logcat -d \| grep -iE "room\|migration\|flowgym" \| tail -40` e me mande esse trecho |
+| APK recusado pelo Android | arquivo errado, versão anterior ou assinatura incompatível | preserve a instalação e confira o [APK oficial](ATUALIZACOES.md) |
+| CI verde sem nova versão | PR, branch diferente, commit ultrapassado ou publicação suspensa | confira os trabalhos de assinatura e publicação da última execução na main |
+| Versão parece antiga | duas instalações com nomes parecidos | confira o número entre parênteses em Ajustes |
+| Falha ao abrir | possível erro de inicialização, migração ou minificação | registre a versão do app, o Android e os passos com dados fictícios |
 
-Para qualquer falha que não esteja na tabela, junte o log e me mande:
-
-```bash
-adb logcat -d > logcat.txt
-```
+Ao abrir uma issue, remova informações pessoais de qualquer exemplo. Evite anexar logs completos, cópias de treino e arquivos de assinatura.

@@ -47,6 +47,27 @@ public class SettingsVersionFlowTest {
         }
     }
 
+    @Test
+    public void onlyAnExplicitTapOpensTheOfficialDownloadWithoutAnyUserData() {
+        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+            openSettings();
+            onView(withId(R.id.update_hint)).check(matches(withText(R.string.update_debug_hint)));
+            scenario.onActivity(a -> org.junit.Assert.assertNull(
+                    org.robolectric.Shadows.shadowOf(a).getNextStartedActivity()));
+            onView(withId(R.id.open_release)).perform(scrollTo(), click());
+            scenario.onActivity(a -> {
+                android.content.Intent intent = org.robolectric.Shadows.shadowOf(a).getNextStartedActivity();
+                org.junit.Assert.assertEquals(android.content.Intent.ACTION_VIEW, intent.getAction());
+                org.junit.Assert.assertEquals(
+                        "https://github.com/thiagojosetj/flowgym/releases/latest/download/FlowGym.apk",
+                        intent.getDataString());
+                org.junit.Assert.assertNull(intent.getExtras());
+                org.junit.Assert.assertNull(intent.getClipData());
+                org.junit.Assert.assertEquals(0, intent.getFlags());
+            });
+        }
+    }
+
     /** The gear in the app bar: an icon-only action, so it is found by what it announces. */
     private static void openSettings() {
         onView(withContentDescription(R.string.action_settings)).perform(click());

@@ -625,9 +625,9 @@ Link, código, deep link e QR; importação como cópia; revogação.
   passou em cinco testes instrumentados no emulador API 35 e abriu a tela inicial
   do APK R8 com chave descartável. Ainda falta testar a atualização no telefone
   com a assinatura definitiva e concluir uma sessão nessa instalação.
-- **A publicação do APK pelo CI depende de secrets que só o dono do repositório pode criar.** Até
-  que `FLOWGYM_KEYSTORE_BASE64` e as três senhas existam, o passo anuncia no log que não há chave e
-  o release continua saindo sem assinatura. Os comandos estão em `docs/DEVICE_SETUP.md` §8.
+- O [canal de distribuição](ATUALIZACOES.md) usa a identidade original de assinatura e
+  um link permanente. A publicação depende do ambiente restrito da main e da verificação
+  do pacote, versão e certificado. Consulte o resultado de cada entrega no GitHub Actions.
 
 Levantadas pela revisão de 22/09/2026 e **não corrigidas às cegas**, porque dependem de ver a tela:
 

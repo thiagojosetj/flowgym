@@ -162,6 +162,10 @@ try {
         throw 'Os metadados de release não correspondem ao APK sem assinatura.'
     }
     $version = $metadata.elements[0]
+    $currentCode = & py -3 -B (Join-Path $PSScriptRoot 'release.py')
+    if ($LASTEXITCODE -ne 0 -or [string]$version.versionCode -cne [string]$currentCode) {
+        throw 'Compile a revisão correta com FLOWGYM_RELEASE_CODE antes de assinar.'
+    }
     $expected = "package: name='$($metadata.applicationId)' versionCode='$($version.versionCode)' versionName='$($version.versionName)' "
     $aapt = Join-Path $AndroidHome 'build-tools/37.0.0/aapt2.exe'
     $badging = & $aapt dump badging $unsigned
@@ -177,8 +181,12 @@ try {
         Invoke-FlowGymSigningTool $java @('-jar', $signer, 'sign', '--ks', $store,
             '--ks-key-alias', $aliasName, '--ks-pass', 'env:FG_STORE_PASS', '--key-pass', 'env:FG_STORE_PASS',
             '--v4-signing-enabled', 'false', '--out', $stageApk, $unsigned) $secret
-        & $java -jar $signer verify --verbose --print-certs $stageApk
-        if ($LASTEXITCODE -ne 0) { throw 'Falha ao verificar a assinatura do APK.' }
+        $previousSdk = $env:ANDROID_HOME
+        try {
+            $env:ANDROID_HOME = $AndroidHome
+            $null = & py -3 -B (Join-Path $PSScriptRoot 'release.py') --apk $stageApk
+            if ($LASTEXITCODE -ne 0) { throw 'Falha ao verificar a versão ou a identidade do APK.' }
+        } finally { $env:ANDROID_HOME = $previousSdk }
         [IO.File]::Move($stageApk, $out)
     } finally {
         if (Test-Path -LiteralPath $stageApk -PathType Leaf) { Remove-Item -LiteralPath $stageApk }
