@@ -1,0 +1,339 @@
+package io.github.thiagojosetj.gym.ui;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+
+import androidx.arch.core.executor.testing.InstantTaskExecutorRule;
+import androidx.test.core.app.ApplicationProvider;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+import java.time.ZoneOffset;
+import java.util.ArrayDeque;
+import java.util.Collections;
+import java.util.Queue;
+import java.util.concurrent.atomic.AtomicReference;
+
+import io.github.thiagojosetj.gym.AppContainer;
+import io.github.thiagojosetj.gym.core.AppExecutors;
+import io.github.thiagojosetj.gym.data.local.AppDatabase;
+import io.github.thiagojosetj.gym.data.repository.ActiveSessionRepository;
+import io.github.thiagojosetj.gym.data.repository.ExerciseRepository;
+import io.github.thiagojosetj.gym.data.repository.HistoryRepository;
+import io.github.thiagojosetj.gym.data.repository.TemplateRepository;
+import io.github.thiagojosetj.gym.domain.library.ExerciseFilter;
+import io.github.thiagojosetj.gym.domain.library.ExerciseSummary;
+import io.github.thiagojosetj.gym.domain.session.SessionExercise;
+import io.github.thiagojosetj.gym.ui.history.SessionDetailViewModel;
+import io.github.thiagojosetj.gym.ui.session.ActiveSessionViewModel;
+import io.github.thiagojosetj.gym.ui.templates.editor.TemplateEditorState;
+import io.github.thiagojosetj.gym.ui.templates.editor.TemplateEditorViewModel;
+import io.github.thiagojosetj.gym.testutil.LiveDataTestUtil;
+import io.github.thiagojosetj.gym.testutil.TestContainers;
+
+@RunWith(AndroidJUnit4.class)
+public class SessionAndEditorCallbacksTest {
+    @Rule public InstantTaskExecutorRule instant = new InstantTaskExecutorRule();
+    private final Queue<Runnable> callbacks = new ArrayDeque<>();
+    private AppDatabase db;
+    private AppContainer app;
+    private AppExecutors delayed;
+
+    @Before public void setUp() {
+        db = TestContainers.inMemoryDatabase();
+        app = TestContainers.create(db);
+        app.start();
+        // Run real repository writes immediately and hold their main-thread callbacks.
+        delayed = new AppExecutors(Runnable::run, callbacks::add);
+    }
+
+    @After public void tearDown() { db.close(); }
+
+    private void drain() {
+        while (!callbacks.isEmpty()) callbacks.remove().run();
+    }
+
+    private String template() throws Exception {
+        String exercise = null;
+        for (ExerciseSummary item : LiveDataTestUtil.getOrAwaitValue(
+                app.exercises.observeLibrary(ExerciseFilter.none()))) {
+            if (item.name().equals("Supino reto com barra")) exercise = item.id();
+        }
+        assertNotNull(exercise);
+        TemplateEditorViewModel vm = new TemplateEditorViewModel(app.templates, app.exercises,
+                app.techniques, app.settings, app.ids, null);
+        vm.rename("Push");
+        vm.addExercises(Collections.singletonList(exercise));
+        vm.save();
+        return LiveDataTestUtil.getOrAwaitValue(app.templates.observeTemplates()).get(0).id();
+    }
+
+    private String start(String template) {
+        AtomicReference<String> id = new AtomicReference<>();
+        app.activeSessions.startFromTemplate(template, id::set, e -> { throw new AssertionError(e); });
+        assertNotNull(id.get());
+        return id.get();
+    }
+
+    private ActiveSessionViewModel active(String id) {
+        ActiveSessionRepository repo = new ActiveSessionRepository(db, app.users, delayed,
+                app.clock, () -> ZoneOffset.UTC, app.ids, app.achievements);
+        ActiveSessionViewModel vm = new ActiveSessionViewModel(repo, app.techniques, app.history,
+                app.settings, app.clock, ApplicationProvider.getApplicationContext().getResources(), id);
+        vm.session().observeForever(ignored -> { });
+        assertNotNull(vm.session().getValue());
+        return vm;
+    }
+
+    @Test public void endingIsExclusiveUntilFailureOrNavigation() throws Exception {
+        String id = start(template());
+        ActiveSessionViewModel vm = active(id);
+        vm.finish();
+        vm.discard();
+        vm.finish();
+        assertEquals(1, callbacks.size());
+        drain();
+        assertEquals(ActiveSessionViewModel.SessionEvent.FINISHED, vm.events().getValue().peek());
+        vm.discard();
+        assertTrue(callbacks.isEmpty());
+    }
+
+    @Test public void removingBothRowsKeepsTheLastRowsDraftAndAllowsConfirmation() throws Exception {
+        String id = start(template());
+        ActiveSessionViewModel vm = active(id);
+        vm.rows().observeForever(ignored -> { });
+        SessionExercise exercise = vm.session().getValue().exercises().get(0);
+        for (int index = exercise.sets().size() - 1; index >= 2; index--) {
+            vm.removeSet(exercise.id(), exercise.sets().get(index).id());
+        }
+        drain();
+        assertEquals(2, vm.session().getValue().exercises().get(0).sets().size());
+        String survivor = exercise.sets().get(1).id();
+        vm.onRepsTyped(survivor, "7");
+        vm.removeSet(exercise.id(), exercise.sets().get(0).id());
+        vm.removeSet(exercise.id(), survivor);
+        assertEquals(2, callbacks.size());
+        drain();
+        assertEquals(1, vm.session().getValue().exercises().get(0).sets().size());
+        vm.confirmSet(survivor);
+        assertEquals(1, callbacks.size());
+        drain();
+        assertEquals(Integer.valueOf(7), vm.session().getValue().exercises().get(0)
+                .sets().get(0).values().reps());
+    }
+
+    @Test public void failedRemovalKeepsTypedDraftAndAllowsRetry() throws Exception {
+        String id = start(template());
+        ActiveSessionViewModel vm = active(id);
+        String set = vm.session().getValue().exercises().get(0).sets().get(0).id();
+        vm.onRepsTyped(set, "7");
+        vm.removeSet("wrong-exercise", set);
+        vm.removeSet("wrong-exercise", set);
+        assertEquals(1, callbacks.size());
+        drain();
+        assertEquals(ActiveSessionViewModel.SessionEvent.ACTION_FAILED, vm.events().getValue().peek());
+        vm.confirmSet(set);
+        vm.confirmSet(set);
+        assertEquals(1, callbacks.size());
+        drain();
+        vm.confirmSet(set);
+        assertTrue(callbacks.isEmpty());
+        AtomicReference<io.github.thiagojosetj.gym.domain.session.ActiveSession> saved = new AtomicReference<>();
+        app.activeSessions.loadSession(id, saved::set, e -> { throw new AssertionError(e); });
+        assertEquals(Integer.valueOf(7), saved.get().exercises().get(0).sets().get(0).values().reps());
+    }
+
+    @Test public void undoingTheParentAllowsConfirmingItsDropAgain() throws Exception {
+        String id = start(template());
+        ActiveSessionViewModel vm = active(id);
+        vm.rows().observeForever(ignored -> { });
+        String parent = vm.session().getValue().exercises().get(0).sets().get(0).id();
+        vm.addSegment(parent);
+        drain();
+        String drop = vm.session().getValue().exercises().get(0).sets().get(0).segments().get(0).id();
+        vm.confirmSet(parent);
+        drain();
+        vm.onRepsTyped(drop, "6");
+        vm.confirmSet(drop);
+        drain();
+        vm.undoSet(parent);
+        drain();
+        vm.confirmSet(parent);
+        drain();
+        vm.confirmSet(drop);
+        drain();
+        assertTrue(vm.session().getValue().exercises().get(0).sets().get(0)
+                .segments().get(0).isCompleted());
+    }
+
+    @Test public void failedConfirmationKeepsDraftAndFailedEndingCanBeRetried() throws Exception {
+        String id = start(template());
+        ActiveSessionViewModel vm = active(id);
+        String set = vm.session().getValue().exercises().get(0).sets().get(0).id();
+        vm.onRepsTyped(set, "9");
+        db.getOpenHelper().getWritableDatabase().execSQL(
+                "CREATE TRIGGER reject_session BEFORE UPDATE ON workout_session "
+                + "BEGIN SELECT RAISE(FAIL, 'test'); END");
+        vm.confirmSet(set);
+        drain();
+        assertEquals(ActiveSessionViewModel.SessionEvent.ACTION_FAILED, vm.events().getValue().peek());
+        vm.finish();
+        drain();
+        assertEquals(ActiveSessionViewModel.SessionEvent.FINISH_FAILED, vm.events().getValue().peek());
+        db.getOpenHelper().getWritableDatabase().execSQL("DROP TRIGGER reject_session");
+        vm.confirmSet(set);
+        drain();
+        AtomicReference<io.github.thiagojosetj.gym.domain.session.ActiveSession> saved = new AtomicReference<>();
+        app.activeSessions.loadSession(id, saved::set, e -> { throw new AssertionError(e); });
+        assertEquals(Integer.valueOf(9), saved.get().exercises().get(0).sets().get(0).values().reps());
+        vm.finish();
+        drain();
+        assertEquals(ActiveSessionViewModel.SessionEvent.FINISHED, vm.events().getValue().peek());
+    }
+
+    @Test public void oldRatingAndNoteFailuresCannotUndoNewerValues() throws Exception {
+        String id = start(template());
+        app.activeSessions.finish(id, ignored -> { }, e -> { throw new AssertionError(e); });
+        HistoryRepository history = new HistoryRepository(db, delayed, app.clock);
+        SessionDetailViewModel vm = new SessionDetailViewModel(history, app.settings, id);
+        vm.state().observeForever(ignored -> { });
+        drain();
+        db.getOpenHelper().getWritableDatabase().execSQL(
+                "CREATE TRIGGER reject_old BEFORE UPDATE ON workout_session "
+                + "WHEN NEW.rating = 2 OR NEW.notes = 'bad' BEGIN SELECT RAISE(FAIL, 'test'); END");
+        vm.rate(2);
+        vm.rate(5);
+        vm.rate(5); // A repeated tap while the latest write is pending must not enqueue a duplicate.
+        vm.note("bad");
+        vm.note("good");
+        assertEquals(4, callbacks.size());
+        callbacks.remove().run();
+        assertEquals(Integer.valueOf(5), vm.state().getValue().detail().rating());
+        callbacks.remove().run();
+        callbacks.remove().run();
+        assertEquals("good", vm.state().getValue().detail().notes());
+        drain();
+        assertEquals(Integer.valueOf(5), vm.state().getValue().detail().rating());
+        assertEquals("good", vm.state().getValue().detail().notes());
+        vm.rate(6);
+        assertTrue(callbacks.isEmpty());
+        assertEquals(Integer.valueOf(5), vm.state().getValue().detail().rating());
+        assertNotNull(vm.ratingFailures().getValue());
+    }
+
+    @Test public void failedLatestWriteRestoresLastPersistedValue() throws Exception {
+        String id = start(template());
+        app.activeSessions.finish(id, ignored -> { }, e -> { throw new AssertionError(e); });
+        SessionDetailViewModel vm = new SessionDetailViewModel(new HistoryRepository(db, delayed, app.clock),
+                app.settings, id);
+        vm.state().observeForever(ignored -> { });
+        drain();
+        db.getOpenHelper().getWritableDatabase().execSQL(
+                "CREATE TRIGGER reject_rating BEFORE UPDATE OF rating ON workout_session "
+                + "WHEN NEW.rating = 4 BEGIN SELECT RAISE(FAIL, 'test'); END");
+        vm.rate(3);
+        vm.rate(4);
+        drain();
+        assertEquals(Integer.valueOf(3), vm.state().getValue().detail().rating());
+    }
+
+    @Test public void editorWaitsForLoadAndSaveAndPreservesDraftOnFailure() throws Exception {
+        String id = template();
+        TemplateRepository templates = new TemplateRepository(db, app.users, delayed, app.clock, app.ids);
+        TemplateEditorViewModel vm = new TemplateEditorViewModel(templates, app.exercises,
+                app.techniques, app.settings, app.ids, id);
+        assertEquals(TemplateEditorState.Status.LOADING, vm.state().getValue().status());
+        vm.save();
+        assertEquals(1, callbacks.size());
+        drain();
+        assertEquals(TemplateEditorState.Status.READY, vm.state().getValue().status());
+        vm.rename("Changed");
+        db.getOpenHelper().getWritableDatabase().execSQL(
+                "CREATE TRIGGER reject_template BEFORE UPDATE ON workout_template "
+                + "BEGIN SELECT RAISE(FAIL, 'test'); END");
+        vm.save();
+        vm.save();
+        assertEquals(1, callbacks.size());
+        assertEquals(TemplateEditorState.Status.SAVING, vm.state().getValue().status());
+        drain();
+        assertEquals(TemplateEditorState.Status.READY, vm.state().getValue().status());
+        assertEquals("Changed", vm.state().getValue().name());
+        assertTrue(vm.hasUnsavedChanges());
+        assertFalse(vm.state().getValue().isNew());
+    }
+
+    @Test public void failedLoadNeverBecomesAnEditableEmptyTemplate() {
+        TemplateRepository templates = new TemplateRepository(db, app.users, delayed, app.clock, app.ids);
+        TemplateEditorViewModel vm = new TemplateEditorViewModel(templates, app.exercises,
+                app.techniques, app.settings, app.ids, "missing");
+        drain();
+        assertEquals(TemplateEditorState.Status.LOAD_FAILED, vm.state().getValue().status());
+        vm.rename("replacement");
+        vm.save();
+        assertTrue(callbacks.isEmpty());
+        assertNull(vm.state().getValue().notes());
+    }
+
+    private String benchId() throws Exception {
+        String exercise = null;
+        for (ExerciseSummary item : LiveDataTestUtil.getOrAwaitValue(
+                app.exercises.observeLibrary(ExerciseFilter.none()))) {
+            if (item.name().equals("Supino reto com barra")) exercise = item.id();
+        }
+        assertNotNull(exercise);
+        return exercise;
+    }
+
+    @Test public void backWhileAddingCancelsTheQueuedSaveButKeepsTheDraftForAnotherTap() throws Exception {
+        String id = template();
+        ExerciseRepository exercises = new ExerciseRepository(db, app.users, delayed, app.clock);
+        TemplateEditorViewModel vm = new TemplateEditorViewModel(app.templates, exercises,
+                app.techniques, app.settings, app.ids, id);
+        assertFalse(vm.hasUnsavedChanges());
+        vm.addExercises(Collections.singletonList(benchId()));
+        assertTrue(vm.hasUnsavedChanges());
+        vm.setNotes("private draft");
+        vm.save();
+        vm.cancelDeferredSave(); // Back, before answering the discard dialog.
+        drain();
+        assertEquals(TemplateEditorState.Status.READY, vm.state().getValue().status());
+        assertTrue(vm.hasUnsavedChanges());
+        try (android.database.Cursor rows = db.query("SELECT notes FROM workout_template WHERE id = ?",
+                new Object[]{id})) {
+            assertTrue(rows.moveToFirst());
+            assertTrue(rows.isNull(0));
+        }
+        // Keep editing, then explicitly save.
+        vm.save();
+        assertFalse(vm.hasUnsavedChanges());
+        assertEquals("private draft", vm.state().getValue().notes());
+    }
+
+    @Test public void saveWaitsForAnAlreadyRequestedExercise() throws Exception {
+        String exercise = benchId();
+        TemplateRepository templates = new TemplateRepository(db, app.users, delayed, app.clock, app.ids);
+        ExerciseRepository exercises = new ExerciseRepository(db, app.users, delayed, app.clock);
+        TemplateEditorViewModel vm = new TemplateEditorViewModel(templates, exercises,
+                app.techniques, app.settings, app.ids, null);
+        vm.rename("Queued");
+        vm.addExercises(Collections.singletonList(exercise));
+        vm.save();
+        vm.save();
+        assertEquals(1, callbacks.size());
+        callbacks.remove().run(); // exercise read, then save is submitted
+        assertEquals(TemplateEditorState.Status.SAVING, vm.state().getValue().status());
+        drain();
+        assertEquals(1, vm.state().getValue().exercises().size());
+        assertFalse(vm.hasUnsavedChanges());
+        assertEquals("Queued", LiveDataTestUtil.getOrAwaitValue(app.templates.observeTemplates())
+                .get(0).name());
+    }
+}

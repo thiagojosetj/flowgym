@@ -73,6 +73,9 @@ public final class ActiveSessionViewModel extends ViewModel {
     private SessionSummary summary;
     /** True once the summary has been shown, so a rotation does not pop it up again forever. */
     private boolean summaryShown;
+    private boolean ending;
+    private final Set<String> pendingRows = new HashSet<>();
+    private final Set<String> confirmedRows = new HashSet<>();
 
     public ActiveSessionViewModel(ActiveSessionRepository sessions, TechniqueRepository techniqueRepository,
                                   HistoryRepository history, SettingsRepository settingsRepository,
@@ -85,7 +88,15 @@ public final class ActiveSessionViewModel extends ViewModel {
         this.session = sessions.observeSession(sessionId);
         this.settings = settingsRepository.observeSettings();
         this.ticker = new TickerLiveData(clock);
-        rows.addSource(session, ignored -> rebuildRows());
+        rows.addSource(session, current -> {
+            // A successful callback can also mean "keep the last set". Only the database
+            // snapshot tells us which drafts were actually deleted, including cascaded drops.
+            if (current != null) {
+                drafts.keySet().removeIf(id -> locate(current, id) == null);
+                confirmedRows.removeIf(id -> !awaitingConfirmation(current, id));
+            }
+            rebuildRows();
+        });
         rows.addSource(settings, this::onSettingsChanged);
         rows.addSource(localChanges, ignored -> rebuildRows());
         techniqueRepository.loadCatalog(techniques::setValue, error -> techniques.setValue(null));
@@ -228,6 +239,7 @@ public final class ActiveSessionViewModel extends ViewModel {
         }
         SessionExercise exercise = row.exercise();
         LoggedSet set = row.set();
+        if (ending || set.isCompleted() || confirmedRows.contains(setId)) return;
         SetValues typed = parse(exercise, set, drafts.get(setId), currentWeightUnit());
         if (typed == null) {
             events.setValue(new Event<>(SessionEvent.ACTION_FAILED));
@@ -253,12 +265,21 @@ public final class ActiveSessionViewModel extends ViewModel {
             return;
         }
         SetValues values = withSuggestion(typed, set.suggestion(prefillFromPrevious()), exercise);
-        drafts.remove(setId);
-        sessions.confirmSet(sessionId, setId, values, this::noop, this::onActionFailed);
+        if (!pendingRows.add(setId)) return;
+        SetDraft submitted = drafts.get(setId);
+        sessions.confirmSet(sessionId, setId, values, () -> {
+            pendingRows.remove(setId);
+            if (awaitingConfirmation(session.getValue(), setId)) confirmedRows.add(setId);
+            forgetDraft(setId, submitted);
+        }, error -> rowFailed(setId, error));
     }
 
     public void undoSet(String setId) {
-        sessions.unconfirmSet(sessionId, setId, this::noop, this::onActionFailed);
+        if (ending || !pendingRows.add(setId)) return;
+        sessions.unconfirmSet(sessionId, setId, () -> {
+            pendingRows.remove(setId);
+            confirmedRows.remove(setId);
+        }, error -> rowFailed(setId, error));
     }
 
     public void addSet(String sessionExerciseId) {
@@ -266,16 +287,9 @@ public final class ActiveSessionViewModel extends ViewModel {
     }
 
     public void removeSet(String sessionExerciseId, String setId) {
-        drafts.remove(setId);
-        // Its drops go with it (the foreign key cascades), and so does whatever was typed into them.
-        ActiveSession current = session.getValue();
-        Located row = current == null ? null : locate(current, setId);
-        if (row != null) {
-            for (LoggedSet segment : row.set().segments()) {
-                drafts.remove(segment.id());
-            }
-        }
-        sessions.removeSet(sessionId, sessionExerciseId, setId, this::noop, this::onActionFailed);
+        if (ending || !pendingRows.add(setId)) return;
+        sessions.removeSet(sessionId, sessionExerciseId, setId,
+                () -> pendingRows.remove(setId), error -> rowFailed(setId, error));
     }
 
     /**
@@ -291,8 +305,9 @@ public final class ActiveSessionViewModel extends ViewModel {
      * larger delete, and the repository refuses it. The set and its other drops stay.
      */
     public void removeSegment(String segmentId) {
-        drafts.remove(segmentId);
-        sessions.removeSegment(sessionId, segmentId, this::noop, this::onActionFailed);
+        if (ending || !pendingRows.add(segmentId)) return;
+        sessions.removeSegment(sessionId, segmentId,
+                () -> pendingRows.remove(segmentId), error -> rowFailed(segmentId, error));
     }
 
     public void setTechnique(String setId, @Nullable String techniqueId) {
@@ -329,11 +344,13 @@ public final class ActiveSessionViewModel extends ViewModel {
     }
 
     public void finish() {
+        if (ending) return;
+        ending = true;
         flushAllDrafts();
         sessions.finish(sessionId, result -> {
             summary = result;
             events.setValue(new Event<>(SessionEvent.FINISHED));
-        }, error -> events.setValue(new Event<>(SessionEvent.FINISH_FAILED)));
+        }, error -> endingFailed());
     }
 
     /**
@@ -352,8 +369,32 @@ public final class ActiveSessionViewModel extends ViewModel {
     }
 
     public void discard() {
+        if (ending) return;
+        ending = true;
         sessions.discard(sessionId, () -> events.setValue(new Event<>(SessionEvent.DISCARDED)),
-                error -> events.setValue(new Event<>(SessionEvent.FINISH_FAILED)));
+                error -> endingFailed());
+    }
+
+    private void endingFailed() {
+        ending = false;
+        events.setValue(new Event<>(SessionEvent.FINISH_FAILED));
+    }
+
+    // Keep the duplicate-tap guard only until Room shows the confirmation. Undoing a
+    // parent set can make its segments pending again without a separate undo callback.
+    private static boolean awaitingConfirmation(@Nullable ActiveSession current, String id) {
+        Located row = current == null ? null : locate(current, id);
+        return row != null && !row.set().isCompleted();
+    }
+
+    private void forgetDraft(String id, SetDraft submitted) {
+        // A user may have typed again while the write was in flight.
+        if (drafts.get(id) == submitted) drafts.remove(id);
+    }
+
+    private void rowFailed(String id, Throwable error) {
+        pendingRows.remove(id);
+        onActionFailed(error);
     }
 
     // ------------------------------------------------------------------ internals

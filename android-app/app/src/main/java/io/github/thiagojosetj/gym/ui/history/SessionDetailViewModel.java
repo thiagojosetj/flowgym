@@ -57,6 +57,11 @@ public final class SessionDetailViewModel extends ViewModel {
     private final HistoryRepository history;
     private final String sessionId;
 
+    // Disk writes and callbacks are delivered in submission order by AppExecutors.
+    private long ratingVersion;
+    private long noteVersion;
+    @Nullable private Integer storedRating;
+    @Nullable private String storedNote;
     private boolean detailDone;
     @Nullable
     private SessionDetail loadedDetail;
@@ -79,6 +84,8 @@ public final class SessionDetailViewModel extends ViewModel {
         // rotation does not hit the database again and there is no second emission to wait for.
         history.loadDetail(sessionId, detail -> {
             loadedDetail = detail;
+            storedRating = detail.rating();
+            storedNote = detail.notes();
             detailFailed = false;
             detailDone = true;
             publish();
@@ -117,13 +124,23 @@ public final class SessionDetailViewModel extends ViewModel {
         if (current == null || current.detail() == null) {
             return;
         }
-        Integer previous = current.detail().rating();
+        if (rating != null && (rating < HistoryRepository.MIN_RATING
+                || rating > HistoryRepository.MAX_RATING)) {
+            ratingFailures.setValue(new Event<>(true));
+            return;
+        }
+        if (Objects.equals(current.detail().rating(), rating)) return;
+        long version = ++ratingVersion;
         show(current, rating);
         history.rate(sessionId, rating, saved -> {
-            if (!Boolean.TRUE.equals(saved)) {
-                failed(previous);
+            if (Boolean.TRUE.equals(saved)) {
+                storedRating = rating;
+            } else if (version == ratingVersion) {
+                failed(storedRating);
             }
-        }, error -> failed(previous));
+        }, error -> {
+            if (version == ratingVersion) failed(storedRating);
+        });
     }
 
     /**
@@ -149,13 +166,18 @@ public final class SessionDetailViewModel extends ViewModel {
         if (Objects.equals(wanted, stored)) {
             return;
         }
+        long version = ++noteVersion;
         loadedDetail = current.detail().withNotes(wanted);
         publish();
         history.note(sessionId, wanted, saved -> {
-            if (!Boolean.TRUE.equals(saved)) {
-                noteFailed(stored);
+            if (Boolean.TRUE.equals(saved)) {
+                storedNote = wanted;
+            } else if (version == noteVersion) {
+                noteFailed(storedNote);
             }
-        }, error -> noteFailed(stored));
+        }, error -> {
+            if (version == noteVersion) noteFailed(storedNote);
+        });
     }
 
     private void noteFailed(String previous) {
