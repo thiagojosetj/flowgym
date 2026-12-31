@@ -14,6 +14,7 @@ import io.github.thiagojosetj.gym.data.local.dao.UserSettingDao;
 import io.github.thiagojosetj.gym.data.local.entity.UserSettingEntity;
 import io.github.thiagojosetj.gym.domain.model.WeightUnit;
 import io.github.thiagojosetj.gym.domain.settings.AppSettings;
+import io.github.thiagojosetj.gym.domain.template.TemplateRules;
 
 /**
  * Account-level preferences stored as key/value rows (docs/DATABASE.md). Unknown or corrupt values
@@ -45,37 +46,62 @@ public final class SettingsRepository {
     }
 
     public void setDefaultRestSeconds(int seconds) {
-        put(UserSettingEntity.KEY_REST_DEFAULT_SECONDS, Integer.toString(seconds));
+        setDefaultRestSeconds(seconds, this::saveFailed);
+    }
+
+    public void setDefaultRestSeconds(int seconds, Consumer<Throwable> onError) {
+        if (seconds < 0 || seconds > TemplateRules.MAX_REST_SECONDS) {
+            onError.accept(new IllegalArgumentException("Invalid rest duration"));
+            return;
+        }
+        put(UserSettingEntity.KEY_REST_DEFAULT_SECONDS, Integer.toString(seconds), onError);
     }
 
     public void setRestSoundEnabled(boolean enabled) {
-        put(UserSettingEntity.KEY_REST_SOUND, Boolean.toString(enabled));
+        setRestSoundEnabled(enabled, this::saveFailed);
+    }
+
+    public void setRestSoundEnabled(boolean enabled, Consumer<Throwable> onError) {
+        put(UserSettingEntity.KEY_REST_SOUND, Boolean.toString(enabled), onError);
     }
 
     public void setRestVibrationEnabled(boolean enabled) {
-        put(UserSettingEntity.KEY_REST_VIBRATION, Boolean.toString(enabled));
+        setRestVibrationEnabled(enabled, this::saveFailed);
+    }
+
+    public void setRestVibrationEnabled(boolean enabled, Consumer<Throwable> onError) {
+        put(UserSettingEntity.KEY_REST_VIBRATION, Boolean.toString(enabled), onError);
     }
 
     public void setWeightUnit(WeightUnit unit) {
+        setWeightUnit(unit, this::saveFailed);
+    }
+
+    public void setWeightUnit(WeightUnit unit, Consumer<Throwable> onError) {
         if (unit == null) {
-            throw new IllegalArgumentException("weightUnit is required");
+            onError.accept(new IllegalArgumentException("weightUnit is required"));
+            return;
         }
-        put(UserSettingEntity.KEY_WEIGHT_UNIT, unit.name());
+        put(UserSettingEntity.KEY_WEIGHT_UNIT, unit.name(), onError);
     }
 
     public void setPrefillFromPrevious(boolean enabled) {
-        put(UserSettingEntity.KEY_PREFILL_FROM_PREVIOUS, Boolean.toString(enabled));
+        setPrefillFromPrevious(enabled, this::saveFailed);
     }
 
-    private void put(String key, String value) {
-        executors.diskIO().execute(() -> {
-            try {
-                dao.upsert(new UserSettingEntity(users.requireCurrentUserId(), key, value, clock.millis()));
-            } catch (RuntimeException e) {
-                // Only the key is logged: values are never private, but keep the habit (§49).
-                Log.e(TAG, "Could not save setting " + key, e);
-            }
-        });
+    public void setPrefillFromPrevious(boolean enabled, Consumer<Throwable> onError) {
+        put(UserSettingEntity.KEY_PREFILL_FROM_PREVIOUS, Boolean.toString(enabled), onError);
+    }
+
+    private void put(String key, String value, Consumer<Throwable> onError) {
+        executors.runOnDisk(() -> {
+            dao.upsert(new UserSettingEntity(users.requireCurrentUserId(), key, value, clock.millis()));
+            return null;
+        }, ignored -> { }, onError);
+    }
+
+    private void saveFailed(Throwable ignored) {
+        Log.w(TAG, "Could not save setting");
     }
 
     /** Pure mapping; runs on the disk executor (loadSettings) and on the main thread (observeSettings). */
@@ -87,9 +113,9 @@ public final class SettingsRepository {
                     case UserSettingEntity.KEY_REST_DEFAULT_SECONDS ->
                             settings = settings.withDefaultRestSeconds(Integer.parseInt(row.value));
                     case UserSettingEntity.KEY_REST_SOUND ->
-                            settings = settings.withRestSoundEnabled(Boolean.parseBoolean(row.value));
+                            settings = settings.withRestSoundEnabled(parseStrictBoolean(row.value));
                     case UserSettingEntity.KEY_REST_VIBRATION ->
-                            settings = settings.withRestVibrationEnabled(Boolean.parseBoolean(row.value));
+                            settings = settings.withRestVibrationEnabled(parseStrictBoolean(row.value));
                     case UserSettingEntity.KEY_WEIGHT_UNIT ->
                             settings = settings.withWeightUnit(parseWeightUnit(row.value));
                     case UserSettingEntity.KEY_PREFILL_FROM_PREVIOUS ->

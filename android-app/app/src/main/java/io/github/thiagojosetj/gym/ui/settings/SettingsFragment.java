@@ -13,6 +13,7 @@ import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.google.android.material.chip.Chip;
+import com.google.android.material.snackbar.Snackbar;
 
 import io.github.thiagojosetj.gym.AppContainer;
 import io.github.thiagojosetj.gym.BuildConfig;
@@ -65,6 +66,15 @@ public class SettingsFragment extends Fragment {
                 BuildConfig.VERSION_CODE));
 
         viewModel.settings().observe(getViewLifecycleOwner(), this::render);
+        for (SettingsViewModel.Field field : SettingsViewModel.Field.values()) {
+            viewModel.failures(field).observe(getViewLifecycleOwner(), event -> {
+                SettingsViewModel.Failure failure = event == null ? null : event.consume();
+                if (failure != null) {
+                    restore(failure);
+                    Snackbar.make(binding.getRoot(), R.string.settings_save_failed, Snackbar.LENGTH_LONG).show();
+                }
+            });
+        }
     }
 
     private void setUpTheme(UiPreferences preferences) {
@@ -182,6 +192,7 @@ public class SettingsFragment extends Fragment {
             seconds = null;
         }
         if (seconds == null || seconds > TemplateRules.MAX_REST_SECONDS) {
+            viewModel.invalidRestDraft();
             // Blank counts as invalid here: an empty field is a moment of typing, not a value.
             binding.restLayout.setError(getString(R.string.settings_rest_invalid, TemplateRules.MAX_REST_SECONDS));
             return;
@@ -205,6 +216,25 @@ public class SettingsFragment extends Fragment {
         int unitButton = settings.weightUnit() == WeightUnit.POUND ? R.id.unit_lb : R.id.unit_kg;
         if (binding.unitGroup.getCheckedRadioButtonId() != unitButton) {
             binding.unitGroup.check(unitButton);
+        }
+        updatingViews = false;
+    }
+
+    private void restore(SettingsViewModel.Failure failure) {
+        AppSettings stored = failure.stored();
+        if (stored == null) return;
+        // Restore only the failed control. Other controls may have writes in flight.
+        updatingViews = true;
+        switch (failure.field()) {
+            case REST -> {
+                binding.restLayout.setError(null);
+                binding.restInput.setText(String.valueOf(stored.defaultRestSeconds()));
+            }
+            case SOUND -> binding.switchSound.setChecked(stored.restSoundEnabled());
+            case VIBRATION -> binding.switchVibration.setChecked(stored.restVibrationEnabled());
+            case PREFILL -> binding.switchPrefillPrevious.setChecked(stored.prefillFromPrevious());
+            case UNIT -> binding.unitGroup.check(stored.weightUnit() == WeightUnit.POUND
+                    ? R.id.unit_lb : R.id.unit_kg);
         }
         updatingViews = false;
     }
