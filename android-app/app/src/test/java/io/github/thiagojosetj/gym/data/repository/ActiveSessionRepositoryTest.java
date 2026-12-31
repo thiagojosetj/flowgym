@@ -362,6 +362,47 @@ public class ActiveSessionRepositoryTest {
     }
 
     @Test
+    public void clockCorrectionDuringTheLastPauseDoesNotShortenEarlierPauses() throws Exception {
+        String sessionId = start(createTemplate("Push A", "Supino reto com barra"));
+        clock.advanceMinutes(5);
+        pause(sessionId);
+        clock.advanceMinutes(3);
+        resume(sessionId);
+        clock.advanceMinutes(5);
+        pause(sessionId);
+        clock.set(clock.instant().minusSeconds(2 * 60));
+
+        SessionSummary summary = finish(sessionId);
+        assertEquals(11 * MINUTE, summary.totalMs());
+        assertEquals(8 * MINUTE, summary.effectiveMs());
+        assertEquals(0, count("SELECT COUNT(*) FROM session_pause WHERE ended_at < started_at"));
+        assertEquals(3 * MINUTE, count("SELECT total_paused_ms FROM workout_session WHERE id = '"
+                + sessionId + "'"));
+    }
+
+    @Test
+    public void readingAnOldNegativePauseKeepsTheOtherIntervals() throws Exception {
+        String sessionId = start(createTemplate("Push A", "Supino reto com barra"));
+        clock.advanceMinutes(5);
+        pause(sessionId);
+        clock.advanceMinutes(3);
+        resume(sessionId);
+        clock.advanceMinutes(2);
+        pause(sessionId);
+        clock.advanceMinutes(1);
+        resume(sessionId);
+        database.getOpenHelper().getWritableDatabase().execSQL(
+                "UPDATE session_pause SET ended_at = started_at - 60000"
+                        + " WHERE started_at = (SELECT MAX(started_at) FROM session_pause)");
+
+        assertEquals(3 * MINUTE, loadSession(sessionId).header().clock().pausedMs(clock.millis()));
+        assertEquals(8 * MINUTE, finish(sessionId).effectiveMs());
+        assertEquals(3 * MINUTE, database.sessionDao().findCompletedSessions().get(0).closedPausedMs);
+        assertEquals(3 * MINUTE, count("SELECT total_paused_ms FROM workout_session WHERE id = '"
+                + sessionId + "'"));
+    }
+
+    @Test
     public void finishingWhilePausedClosesThePause() throws Exception {
         String sessionId = start(createTemplate("Push A", "Supino reto com barra"));
         clock.advanceMinutes(5);

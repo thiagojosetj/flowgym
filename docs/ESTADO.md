@@ -43,6 +43,8 @@ O que isso significa na prática, para você:
 
 ## Atualizado em
 
+31/12/2026 · `codex/pause-clock-correction` (#74). O fim de uma pausa não retrocede antes do início. O cabeçalho, o histórico e o total gravado somam cada duração válida mesmo com uma linha antiga negativa. Quatro mutações detectadas. Portão com 755 testes, lint sem bloqueios, release, privacidade e compilação instrumentada verdes. Sem migração.
+
 31/12/2026 · `codex/safe-editor-callbacks` (#67). O treino bloqueia encerramento repetido, preserva a última série e permite repetir uma ação com falha. Retornos antigos do histórico respeitam o valor mais recente. O editor espera a seleção de exercícios e cancela o salvamento pendente ao voltar. Onze cenários com callbacks controlados e SQLite. Sete mutações detectadas. Portão com 753 testes, lint sem bloqueios, release, privacidade e compilação instrumentada verdes. Testes de teclado e rotação no telefone pendentes.
 
 31/12/2026 · `codex/backup-consistency` (#66). Room v8. O snapshot valida nota de treino, faixa de repetições, lembrete, rotina ativa, técnica e meta antes de concluir a transação. Cópia adulterada falhou com reversão integral. Um limite opcional e uma técnica desativada sobreviveram à ida e volta. Oito mutações detectadas. Portão local com 742 testes, lint sem bloqueios, release, privacidade e compilação do APK de testes verdes. Seletor de documentos e migração física continuam em #71.

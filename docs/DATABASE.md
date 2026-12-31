@@ -184,6 +184,12 @@ faz a validação de esquema falhar ao abrir o banco (ADR-0032).
 `id` TEXT PK · `session_id` FK CASCADE · `started_at` INTEGER NOT NULL · `ended_at` INTEGER NULL
 (`NULL` = pausa aberta, ou seja, a sessão está pausada agora).
 
+Ao retomar, encerrar ou descartar, o fim gravado da pausa fica no mínimo no instante
+em que ela começou. O relógio do aparelho pode ter voltado durante o intervalo.
+As consultas da sessão, do histórico e do total em cache limitam **cada** intervalo
+fechado a pelo menos zero antes de somar. Uma linha antiga com duração negativa
+continua intacta e não reduz outras pausas válidas. O esquema permanece na v8.
+
 ### `session_exercise` (v3)
 `id` TEXT PK · `session_id` FK CASCADE · `exercise_id` FK (o catálogo só é desativado, nunca apagado)
 · `template_exercise_id` TEXT NULL · `position` · **snapshots**: `exercise_name`, `tracking_type`,
