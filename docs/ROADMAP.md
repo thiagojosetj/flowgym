@@ -553,6 +553,10 @@ Link, código, deep link e QR; importação como cópia; revogação.
   Não há pareamento com balanças nem interpretação médica.
 
 ### Ajustes e acessibilidade
+- ✅ Falha de gravação mostra um aviso e recupera a preferência persistida daquele
+  controle. Cada campo mantém a própria resposta enquanto a tela está inativa.
+  Uma edição mais recente de descanso mantém sua digitação, mesmo se inválida.
+  Som e vibração usam o padrão se o valor armazenado for desconhecido.
 - ✅ A preferência local de espaçamento altera margens e intervalos dos layouts.
   O teste seleciona cada modo e mede a margem do conteúdo de Ajustes após recriar
   a tela (12, 16 e 20 dp). Confere também alvos de pelo menos 48 dp nos seletores.

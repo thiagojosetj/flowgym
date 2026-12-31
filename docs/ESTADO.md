@@ -43,6 +43,8 @@ O que isso significa na prática, para você:
 
 ## Atualizado em
 
+31/12/2026 · `codex/settings-write-feedback` (#69). Uma falha ao gravar preferências recupera o valor daquele controle e avisa a pessoa. Cada campo tem estado independente ao voltar à tela. Uma edição inválida mais recente mantém o texto e o erro. Valores desconhecidos de som e vibração conservam os padrões. As mutações de limite, interpretação, retorno de falha e edição mais recente foram detectadas. Portão com 770 testes, lint sem bloqueios, R8, privacidade e compilação instrumentada verdes.
+
 31/12/2026 · `codex/body-composition-trends` (#70). Evolução de cada medida com data e valor em texto. A tela diferencia ausência, zero registrado e erro de leitura. As legendas do gráfico evitam sobreposição. Quatro mutações detectadas. Portão com 763 testes, lint sem bloqueios, release, privacidade e compilação instrumentada. Validação de fonte ampliada e TalkBack no Galaxy em #29.
 
 31/12/2026 · `codex/routine-recovery` (#69). O erro de leitura cancela aviso e alarme de rotina, sinaliza indisponibilidade na tela e impede salvar sobre um plano que não pôde ser lido. A correção do dado volta a permitir salvar. O agendador tenta reler em 15 minutos durante a vida do processo. A regra de conquista inválida gera só aviso genérico. Quatro mutações detectadas. Portão com 759 testes, lint sem bloqueios, release, privacidade e instrumentação compilada. A entrega em segundo plano no aparelho continua em #71.
