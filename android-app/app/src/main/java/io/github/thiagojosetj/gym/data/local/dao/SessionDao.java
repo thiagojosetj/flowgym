@@ -162,7 +162,7 @@ public interface SessionDao {
             "SELECT s.id AS id, s.template_id AS templateId, s.name AS name, s.notes AS notes,"
                     + " s.status AS status, s.local_date AS localDate,"
                     + " s.started_at AS startedAt, s.ended_at AS endedAt,"
-                    + " (SELECT COALESCE(SUM(p.ended_at - p.started_at), 0) FROM session_pause p"
+                    + " (SELECT COALESCE(SUM(MAX(0, p.ended_at - p.started_at)), 0) FROM session_pause p"
                     + "     WHERE p.session_id = s.id AND p.ended_at IS NOT NULL) AS closedPausedMs,"
                     + " (SELECT p.started_at FROM session_pause p WHERE p.session_id = s.id"
                     + "     AND p.ended_at IS NULL ORDER BY p.started_at DESC LIMIT 1) AS openPauseStartedAt,"
@@ -287,7 +287,7 @@ public interface SessionDao {
             "SELECT s.id AS id, s.template_id AS templateId, s.name AS name,"
                     + " s.started_at AS startedAt, s.ended_at AS endedAt,"
                     + " s.local_date AS localDate, s.time_zone AS timeZone, s.rating AS rating,"
-                    + " (SELECT COALESCE(SUM(p.ended_at - p.started_at), 0) FROM session_pause p"
+                    + " (SELECT COALESCE(SUM(MAX(0, p.ended_at - p.started_at)), 0) FROM session_pause p"
                     + "     WHERE p.session_id = s.id AND p.ended_at IS NOT NULL) AS closedPausedMs,"
                     + " (SELECT COUNT(*) FROM session_exercise se WHERE se.session_id = s.id)"
                     + "     AS exerciseCount,"
@@ -508,14 +508,17 @@ public interface SessionDao {
     int updateSetNotes(String setId, @Nullable String notes);
 
     /** Sum of the pauses that already ended - what the cached total_paused_ms should be. */
-    @Query("SELECT COALESCE(SUM(ended_at - started_at), 0) FROM session_pause"
+    @Query("SELECT COALESCE(SUM(MAX(0, ended_at - started_at)), 0) FROM session_pause"
             + " WHERE session_id = :sessionId AND ended_at IS NOT NULL")
     long sumClosedPausedMs(String sessionId);
 
     @Insert
     void insertPause(SessionPauseEntity pause);
 
-    @Query("UPDATE session_pause SET ended_at = :endedAt WHERE session_id = :sessionId AND ended_at IS NULL")
+    // The wall clock may move back while paused. Clamp each interval independently so one
+    // negative duration cannot cancel a valid pause. Reads above also protect older databases.
+    @Query("UPDATE session_pause SET ended_at = MAX(started_at, :endedAt)"
+            + " WHERE session_id = :sessionId AND ended_at IS NULL")
     int closeOpenPauses(String sessionId, long endedAt);
 
     @Query("UPDATE session_exercise SET notes = :notes WHERE id = :sessionExerciseId")
