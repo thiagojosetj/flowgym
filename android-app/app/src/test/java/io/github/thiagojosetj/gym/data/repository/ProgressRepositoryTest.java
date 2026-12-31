@@ -438,6 +438,18 @@ public class ProgressRepositoryTest {
         assertEquals(earned, database.achievementDao().unlocked().size());
     }
 
+    @Test public void invalidLoadRuleNeverHidesOtherUnlocksOrLogsItsContents() throws Exception {
+        database.getOpenHelper().getWritableDatabase().execSQL(
+                "UPDATE achievement_definition SET rule_params = 'private-marker' WHERE rule_type = 'MAX_LOAD_G'");
+        String first = performWorkout(SUPINO, 45, 10);
+        assertNull(achievement("MAX_LOAD_G").current());
+        assertNull(achievement("MAX_LOAD_G").levels().get(0).sessionId());
+        assertEquals(first, achievement("SESSION_COUNT").levels().get(0).sessionId());
+        assertTrue(org.robolectric.shadows.ShadowLog.getLogsForTag("Achievements").stream()
+                .anyMatch(entry -> entry.type == android.util.Log.WARN
+                        && "Invalid load rule skipped".equals(entry.msg) && entry.throwable == null));
+    }
+
     @Test public void achievementsStayPrivateAndTheRecoveryScanUsesTheOriginalWorkout() throws Exception {
         String first = performWorkout(SUPINO, 45, 10);
         database.getOpenHelper().getWritableDatabase().execSQL("DELETE FROM user_achievement");

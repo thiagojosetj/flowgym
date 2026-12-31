@@ -57,8 +57,12 @@ public final class RoutineRepository {
         // Any table affecting the snapshot invalidates the same transactional read.
         return Transformations.switchMap(dao.observeChanges(), ignored -> {
             androidx.lifecycle.MutableLiveData<Snapshot> result = new androidx.lifecycle.MutableLiveData<>();
-            executors.runOnDisk(this::readSnapshot, result::setValue,
-                    error -> android.util.Log.e("RoutineRepository", "Unable to read routine"));
+            executors.runOnDisk(this::readSnapshot, result::setValue, error -> {
+                android.util.Log.e("RoutineRepository", "Unable to read routine");
+                // An emitted null means the read failed. A successful snapshot with no
+                // routine is a different state. Consumers must discard the old snapshot.
+                result.setValue(null);
+            });
             return result;
         });
     }

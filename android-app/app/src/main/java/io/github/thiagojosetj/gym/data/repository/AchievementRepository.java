@@ -86,8 +86,13 @@ public final class AchievementRepository {
             String exercise = null;
             if ("MAX_LOAD_G".equals(d.ruleType)) {
                 try {
-                    exercise = new JSONObject(d.ruleParams).getString("exerciseId");
+                    Object target = new JSONObject(d.ruleParams).get("exerciseId");
+                    if (!(target instanceof String) || ((String) target).trim().isEmpty()) {
+                        throw new JSONException("Exercise ID required");
+                    }
+                    exercise = (String) target;
                 } catch (JSONException malformed) {
+                    Log.w("Achievements", "Invalid load rule skipped");
                     continue;
                 }
                 exerciseIds.put(d.id, exercise);

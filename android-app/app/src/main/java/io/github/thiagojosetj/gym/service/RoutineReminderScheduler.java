@@ -9,6 +9,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 
 import androidx.annotation.MainThread;
 import androidx.annotation.Nullable;
@@ -54,6 +56,9 @@ public final class RoutineReminderScheduler {
     private boolean notificationStateKnown;
     @Nullable private LiveData<Snapshot> observations;
     private volatile boolean closed;
+    private final Handler retryHandler = new Handler(Looper.getMainLooper());
+    private final Runnable retry = this::refresh;
+    private static final long RETRY_DELAY_MS = 15 * 60 * 1000L;
     private final Observer<Snapshot> routineObserver = this::onSnapshot;
 
     public RoutineReminderScheduler(Context context, AppContainer app) {
@@ -86,10 +91,17 @@ public final class RoutineReminderScheduler {
     }
 
     private void onSnapshot(@Nullable Snapshot snapshot) {
-        if (snapshot != null && !closed) {
+        if (!closed) {
             app.executors.diskIO().execute(() -> {
                 if (!closed) {
-                    reconcile(snapshot, false);
+                    if (snapshot == null) {
+                        if (alarms != null) cancelAlarm();
+                        clearNotification();
+                        retryLater();
+                    } else {
+                        retryHandler.removeCallbacks(retry);
+                        reconcile(snapshot, false);
+                    }
                 }
             });
         }
@@ -99,6 +111,7 @@ public final class RoutineReminderScheduler {
     @MainThread
     public void close() {
         closed = true;
+        retryHandler.removeCallbacks(retry);
         if (observations != null) {
             observations.removeObserver(routineObserver);
             observations = null;
@@ -127,7 +140,8 @@ public final class RoutineReminderScheduler {
         if (!closed) {
             app.executors.diskIO().execute(() -> {
                 if (!closed) {
-                    reconcile(app.routines.readSnapshot(), false);
+                    Snapshot snapshot = readForReminder();
+                    if (snapshot != null) reconcile(snapshot, false);
                 }
             });
         }
@@ -140,7 +154,8 @@ public final class RoutineReminderScheduler {
                 if (closed) {
                     return;
                 }
-                Snapshot snapshot = app.routines.readSnapshot();
+                Snapshot snapshot = readForReminder();
+                if (snapshot == null) return;
                 if (ACTION_FIRE.equals(intent.getAction())) {
                     Alarm received = new Alarm(intent.getLongExtra(EXTRA_DATE, Long.MIN_VALUE),
                             intent.getLongExtra(EXTRA_TRIGGER, Long.MIN_VALUE));
@@ -156,6 +171,29 @@ public final class RoutineReminderScheduler {
                 finished.run();
             }
         });
+    }
+
+    /** A corrupt plan cannot authorize a notification or keep an old alarm alive. */
+    @Nullable
+    private Snapshot readForReminder() {
+        try {
+            Snapshot snapshot = app.routines.readSnapshot();
+            retryHandler.removeCallbacks(retry);
+            return snapshot;
+        } catch (RuntimeException unavailable) {
+            android.util.Log.w("RoutineReminder", "Routine unavailable, reminder cancelled");
+            if (alarms != null) cancelAlarm();
+            clearNotification();
+            retryLater();
+            return null;
+        }
+    }
+
+    // A transient read failure may not cause another Room invalidation.
+    private void retryLater() {
+        if (closed) return;
+        retryHandler.removeCallbacks(retry);
+        retryHandler.postDelayed(retry, RETRY_DELAY_MS);
     }
 
     void reconcile(Snapshot snapshot, boolean reset) {
@@ -239,6 +277,10 @@ public final class RoutineReminderScheduler {
                 return;
             }
         }
+        clearNotification();
+    }
+
+    private void clearNotification() {
         if (posted == null && notificationStateKnown) {
             return;
         }

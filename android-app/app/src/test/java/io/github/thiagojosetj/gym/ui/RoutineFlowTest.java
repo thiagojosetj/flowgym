@@ -50,25 +50,56 @@ import io.github.thiagojosetj.gym.ui.common.Today;
 @RunWith(AndroidJUnit4.class)
 @Config(application = TestGymApplication.class, qualifiers = "pt-rBR-w411dp-h891dp")
 public class RoutineFlowTest {
+    private static List<ExerciseRef> seedRoutine(AppContainer c) throws Exception {
+        List<ExerciseSummary> library = LiveDataTestUtil.getOrAwaitValue(c.exercises.observeLibrary(ExerciseFilter.none()));
+        AtomicReference<List<ExerciseRef>> refs = new AtomicReference<>();
+        c.exercises.loadRefs(Collections.singletonList(library.get(0).id()), refs::set, e -> { throw new AssertionError(e); });
+        TemplateDraft draft = TemplateDraft.newTemplate(c.ids);
+        draft.rename("Treino A");
+        draft.addExercises(refs.get(), new TemplateDefaults(3, RepRange.exactly(10),
+                TemplateDefaults.DEFAULT_DURATION_SECONDS, 90));
+        AtomicReference<String> template = new AtomicReference<>();
+        c.templates.save(draft, template::set, e -> { throw new AssertionError(e); });
+        LocalDate today = Today.of(c.clock, c.currentZone());
+        List<RoutineSlot> slots = new ArrayList<>();
+        for (int i = 0; i < 7; i++) slots.add(RoutineSlot.workout(i, template.get(), "Treino A"));
+        c.routines.save(new Routine("first", "Primeira", RoutineKind.WEEKLY, today, slots),
+                new WeeklyGoal("goal", 4, today, null), new RoutineReminderConfig(false, LocalTime.of(9, 0), 0),
+                () -> {}, e -> { throw new AssertionError(e); });
+        return refs.get();
+    }
+
+    @Test public void invalidationWhileEditingKeepsTheDraftUntilThePlanCanBeReadAgain() throws Exception {
+        try (ActivityScenario<MainActivity> ignored = ActivityScenario.launch(MainActivity.class)) {
+            TestGymApplication app = ApplicationProvider.getApplicationContext();
+            AppContainer c = app.container();
+            seedRoutine(c);
+            onView(withId(R.id.open_routine)).perform(scrollTo(), click());
+            onView(withText(R.string.rt_create_new)).perform(scrollTo(), click());
+            onView(withText(R.string.rt_weekly_fixed)).inRoot(isDialog()).perform(click());
+            onView(withId(R.id.routine_editor_name)).inRoot(isDialog()).perform(replaceText("Rascunho"));
+            onView(withId(R.id.routine_first_slot)).inRoot(isDialog()).perform(selectWorkout("Treino A"));
+
+            var sql = c.database.getOpenHelper().getWritableDatabase();
+            c.database.runInTransaction(() -> sql.execSQL("UPDATE routine SET reminder_time = '25:00'"));
+            onView(withText(R.string.rt_save)).inRoot(isDialog()).perform(click());
+            onView(withId(R.id.routine_editor_name)).inRoot(isDialog()).check(matches(withText("Rascunho")));
+            onView(withId(R.id.routine_editor_name)).inRoot(isDialog()).check(matches(
+                    androidx.test.espresso.matcher.ViewMatchers.hasErrorText(app.getString(R.string.routine_read_failed))));
+
+            c.database.runInTransaction(() -> sql.execSQL("UPDATE routine SET reminder_time = '09:00'"));
+            assertEquals("Primeira", c.routines.readSnapshot().routine().name());
+            onView(withText(R.string.rt_save)).inRoot(isDialog()).perform(click());
+            assertEquals("Rascunho", c.routines.readSnapshot().routine().name());
+        }
+    }
+
     @Test public void replacingRoutineAndChangingOnlyReminderPreservesGoal() throws Exception {
         try (ActivityScenario<MainActivity> ignored = ActivityScenario.launch(MainActivity.class)) {
             TestGymApplication app = ApplicationProvider.getApplicationContext();
             AppContainer c = app.container();
-            List<ExerciseSummary> library = LiveDataTestUtil.getOrAwaitValue(c.exercises.observeLibrary(ExerciseFilter.none()));
-            AtomicReference<List<ExerciseRef>> refs = new AtomicReference<>();
-            c.exercises.loadRefs(Collections.singletonList(library.get(0).id()), refs::set, e -> { throw new AssertionError(e); });
-            TemplateDraft draft = TemplateDraft.newTemplate(c.ids);
-            draft.rename("Treino A");
-            draft.addExercises(refs.get(), new TemplateDefaults(3, RepRange.exactly(10),
-                    TemplateDefaults.DEFAULT_DURATION_SECONDS, 90));
-            AtomicReference<String> template = new AtomicReference<>();
-            c.templates.save(draft, template::set, e -> { throw new AssertionError(e); });
+            List<ExerciseRef> refs = seedRoutine(c);
             LocalDate today = Today.of(c.clock, c.currentZone());
-            List<RoutineSlot> slots = new ArrayList<>();
-            for (int i = 0; i < 7; i++) slots.add(RoutineSlot.workout(i, template.get(), "Treino A"));
-            c.routines.save(new Routine("first", "Primeira", RoutineKind.WEEKLY, today, slots),
-                    new WeeklyGoal("goal", 4, today, null), new RoutineReminderConfig(false, LocalTime.of(9, 0), 0),
-                    () -> {}, e -> { throw new AssertionError(e); });
             onView(withId(R.id.open_routine)).perform(scrollTo(), click());
             onView(withText("Criar nova rotina")).perform(scrollTo(), click());
             onView(withText("Semanal fixa")).inRoot(isDialog()).perform(click());
@@ -85,7 +116,7 @@ public class RoutineFlowTest {
 
             TemplateDraft other = TemplateDraft.newTemplate(c.ids);
             other.rename("Treino B");
-            other.addExercises(refs.get(), new TemplateDefaults(3, RepRange.exactly(10),
+            other.addExercises(refs, new TemplateDefaults(3, RepRange.exactly(10),
                     TemplateDefaults.DEFAULT_DURATION_SECONDS, 90));
             c.templates.save(other, id -> {}, e -> { throw new AssertionError(e); });
             onView(withText("Treino extra")).perform(scrollTo(), click());

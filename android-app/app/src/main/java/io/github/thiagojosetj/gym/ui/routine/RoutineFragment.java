@@ -46,6 +46,7 @@ public class RoutineFragment extends Fragment {
     private RoutineViewModel model;
     private AppContainer app;
     private RoutineRepository.Snapshot snapshot;
+    private boolean snapshotReceived;
     private boolean writing;
     private Boolean activeWorkout;
     private Bundle pendingEditor;
@@ -88,6 +89,7 @@ public class RoutineFragment extends Fragment {
                 () -> new RoutineViewModel(app.routines))).get(RoutineViewModel.class);
         RoutineDates.refreshWhileVisible(this, this::render);
         model.snapshot().observe(getViewLifecycleOwner(), value -> {
+            snapshotReceived = true;
             snapshot = value;
             render();
             if (value != null && pendingEditor != null) {
@@ -146,10 +148,15 @@ public class RoutineFragment extends Fragment {
         return e;
     }
     private void render() {
-        if (binding == null || snapshot == null) return;
+        if (binding == null) return;
         LinearLayout box = binding.routineContent;
         box.removeAllViews();
         heading(box, getString(R.string.rt_title));
+        if (snapshot == null) {
+            text(box, getString(snapshotReceived ? R.string.routine_read_failed
+                    : R.string.routine_read_loading));
+            return;
+        }
         Routine r = snapshot.routine();
         if (r == null) {
             text(box, getString(R.string.rt_intro));
@@ -207,7 +214,9 @@ public class RoutineFragment extends Fragment {
                 .setTitle(getString(R.string.rt_deactivate_title))
                 .setMessage(getString(R.string.rt_deactivate_message))
                 .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(getString(R.string.rt_deactivate_confirm), (d, w) -> write((done, error) -> model.deactivate(r.id(), done, error)))
+                .setPositiveButton(getString(R.string.rt_deactivate_confirm), (d, w) -> {
+                    if (hasCurrentRoutine(r.id())) write((done, error) -> model.deactivate(r.id(), done, error));
+                })
                 .show());
         text(box, getString(R.string.rt_replace_note));
         button(box, getString(R.string.rt_create_new), this::chooseKind);
@@ -216,6 +225,7 @@ public class RoutineFragment extends Fragment {
     private void chooseKind() {
         new MaterialAlertDialogBuilder(requireContext()).setTitle(getString(R.string.rt_kind_title))
                 .setItems(new String[]{getString(R.string.rt_weekly_fixed), getString(R.string.rt_cycle_kind)}, (d, index) -> {
+                    if (!hasSnapshot()) return;
                     if (index == 0) editor(RoutineKind.WEEKLY, 7);
                     else {
                         LinearLayout box = column();
@@ -224,6 +234,10 @@ public class RoutineFragment extends Fragment {
                                 .setView(box).setNegativeButton(android.R.string.cancel, null)
                                 .setPositiveButton(getString(R.string.rt_continue), null).create();
                         dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+                            if (snapshot == null) {
+                                length.setError(getString(R.string.routine_read_failed));
+                                return;
+                            }
                             int n = integer(length);
                             if (n < 1 || n > RoutineRules.MAX_CYCLE_DAYS) { length.setError(getString(R.string.rt_range_days)); return; }
                             dialog.dismiss();
@@ -290,6 +304,12 @@ public class RoutineFragment extends Fragment {
         editorKind = kind;
         dialog.setOnDismissListener(ignored -> { if (editorDialog == dialog) editorDialog = null; });
         dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            // Room can invalidate the plan while this dialog is open. Keep the draft.
+            if (snapshot == null) {
+                name.setError(getString(R.string.routine_read_failed));
+                return;
+            }
+            name.setError(null);
             List<RoutineSlot> values = new ArrayList<>();
             for (int i = 0; i < slots.size(); i++) {
                 int selected = slots.get(i).getSelectedItemPosition();
@@ -331,6 +351,11 @@ public class RoutineFragment extends Fragment {
                 .setView(box).setNegativeButton(android.R.string.cancel, null).setPositiveButton(getString(R.string.rt_save), null).create();
         dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             try {
+                if (snapshot == null) {
+                    goal.setError(getString(R.string.routine_read_failed));
+                    return;
+                }
+                goal.setError(null);
                 boolean noChange = goal.getText().toString().isEmpty()
                         || (old != null && old.targetSessionsPerWeek() == integer(goal));
                 WeeklyGoal g = noChange ? null : new WeeklyGoal(RoutineViewModel.id(), integer(goal), today(), null);
@@ -371,6 +396,19 @@ public class RoutineFragment extends Fragment {
                     preview(RoutineAdjustment.shift(RoutineViewModel.id(), date, advance ? -n : n, app.clock.millis()));
                 }).show();
     }
+    private boolean hasSnapshot() {
+        if (snapshot != null) return true;
+        message(getString(R.string.routine_read_failed));
+        return false;
+    }
+
+    private boolean hasCurrentRoutine(String id) {
+        if (!hasSnapshot()) return false;
+        if (snapshot.routine() != null && id.equals(snapshot.routine().id())) return true;
+        message(getString(R.string.rt_stale));
+        return false;
+    }
+
     private void chooseTemplate(boolean extra) {
         LocalDate chosenDate = today();
         String routineId = snapshot.routine().id();
@@ -384,8 +422,8 @@ public class RoutineFragment extends Fragment {
         for (int i = 0; i < names.length; i++) names[i] = choices.get(i).name();
         new MaterialAlertDialogBuilder(requireContext()).setTitle(extra ? getString(R.string.rt_extra) : getString(R.string.rt_substitute))
                 .setItems(names, (d, index) -> {
-                    if (!today().equals(chosenDate) || snapshot.routine() == null
-                            || !routineId.equals(snapshot.routine().id())) {
+                    if (!hasCurrentRoutine(routineId)) return;
+                    if (!today().equals(chosenDate)) {
                         message(getString(R.string.rt_stale));
                         return;
                     }
@@ -394,8 +432,15 @@ public class RoutineFragment extends Fragment {
                         new MaterialAlertDialogBuilder(requireContext()).setTitle(getString(R.string.rt_extra_title))
                                 .setMessage(getString(R.string.rt_extra_message))
                                 .setNegativeButton(android.R.string.cancel, null)
-                                .setPositiveButton(getString(R.string.rt_start_confirm), (a, b) -> app.routines.startExtra(routineId, chosenDate, id,
-                                        session -> navigate(session), error -> message(getString(R.string.rt_start_error)))).show();
+                                .setPositiveButton(getString(R.string.rt_start_confirm), (a, b) -> {
+                                    if (!hasCurrentRoutine(routineId)) return;
+                                    if (!today().equals(chosenDate)) {
+                                        message(getString(R.string.rt_stale));
+                                        return;
+                                    }
+                                    app.routines.startExtra(routineId, chosenDate, id,
+                                            this::navigate, error -> message(getString(R.string.rt_start_error)));
+                                }).show();
                     } else preview(RoutineAdjustment.substitute(RoutineViewModel.id(), today(), id, null, app.clock.millis()));
                 }).show();
     }

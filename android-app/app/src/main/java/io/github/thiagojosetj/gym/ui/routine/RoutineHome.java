@@ -35,11 +35,17 @@ public final class RoutineHome {
             binding.homeStartRoutine.setEnabled(!active[0]);
         });
         androidx.lifecycle.LiveData<RoutineRepository.Snapshot> current = app.routines.observe();
+        boolean[] received = {false};
         Runnable render = () -> {
             RoutineRepository.Snapshot snapshot = current.getValue();
-            boolean exists = snapshot != null && snapshot.routine() != null;
-            binding.homeNextRoutine.setText(R.string.home_next_workout_empty);
             binding.homeStartRoutine.setVisibility(View.GONE);
+            if (snapshot == null) {
+                binding.homeNextRoutine.setText(received[0] ? R.string.routine_read_failed
+                        : R.string.routine_read_loading);
+                return;
+            }
+            boolean exists = snapshot.routine() != null;
+            binding.homeNextRoutine.setText(R.string.home_next_workout_empty);
             if (!exists) return;
             LocalDate today = Today.of(app.clock, app.currentZone());
             NextWorkoutSummary next = RoutineEngine.nextWorkout(snapshot.routine(),
@@ -54,7 +60,10 @@ public final class RoutineHome {
             if (canStart) binding.homeStartRoutine.setOnClickListener(v ->
                     start(fragment, app, snapshot, workout, R.id.action_home_to_session));
         };
-        current.observe(fragment.getViewLifecycleOwner(), ignored -> render.run());
+        current.observe(fragment.getViewLifecycleOwner(), ignored -> {
+            received[0] = true;
+            render.run();
+        });
         RoutineDates.refreshWhileVisible(fragment, render);
     }
 
