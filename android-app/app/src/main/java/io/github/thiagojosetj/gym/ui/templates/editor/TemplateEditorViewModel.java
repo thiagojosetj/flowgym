@@ -88,6 +88,8 @@ public final class TemplateEditorViewModel extends ViewModel {
     private Set<String> savedExerciseIds = Collections.emptySet();
     /** Where a new group's rest starts: the user's default, until the settings say otherwise. */
     private int defaultRestSeconds = TemplateDefaults.DEFAULT_REST_SECONDS;
+    private int pendingAdds;
+    private boolean saveAfterAdds;
     private final LiveData<WeightUnit> weightUnit;
 
     public TemplateEditorViewModel(TemplateRepository templates, ExerciseRepository exercises,
@@ -153,7 +155,7 @@ public final class TemplateEditorViewModel extends ViewModel {
     }
 
     public boolean hasUnsavedChanges() {
-        return draft != null && draft.isModified();
+        return draft != null && (draft.isModified() || pendingAdds > 0);
     }
 
     // ------------------------------------------------------------------ edits
@@ -184,9 +186,12 @@ public final class TemplateEditorViewModel extends ViewModel {
         if (!editable() || exerciseIds == null || exerciseIds.isEmpty()) {
             return;
         }
+        pendingAdds++;
+        publish(false); // Back must guard the picker result even before the first edit.
         // The default rest comes from the user's settings (PRODUCT_SPEC §16), not from a constant.
         settingsRepository.loadSettings(settings -> exercises.loadRefs(exerciseIds, refs -> {
             if (!editable()) {
+                finishAdd(false);
                 return;
             }
             int room = TemplateRules.MAX_EXERCISES - draft.exercises().size();
@@ -195,9 +200,34 @@ public final class TemplateEditorViewModel extends ViewModel {
                 events.setValue(new Event<>(EditorEvent.EXERCISE_LIMIT_REACHED));
             }
             draft.addExercises(accepted, settings.templateDefaults());
-            publish(true);
-        }, error -> events.setValue(new Event<>(EditorEvent.ADD_FAILED))),
-                error -> events.setValue(new Event<>(EditorEvent.ADD_FAILED)));
+            finishAdd(true);
+        }, error -> addFailed()),
+                error -> addFailed());
+    }
+
+    private void addFailed() {
+        finishAdd(false);
+        events.setValue(new Event<>(EditorEvent.ADD_FAILED));
+    }
+
+    /** Once Back offers a choice, only a fresh Save may commit the draft. */
+    public void cancelDeferredSave() {
+        saveAfterAdds = false;
+    }
+
+    @Override protected void onCleared() {
+        // A popped editor can still receive a repository callback. Rotation retains the ViewModel.
+        cancelDeferredSave();
+    }
+
+    private void finishAdd(boolean success) {
+        pendingAdds--;
+        if (!success) saveAfterAdds = false;
+        publish(success);
+        if (pendingAdds == 0 && saveAfterAdds) {
+            saveAfterAdds = false;
+            save();
+        }
     }
 
     public void removeExercise(String templateExerciseId) {
@@ -398,6 +428,11 @@ public final class TemplateEditorViewModel extends ViewModel {
 
     public void save() {
         if (!editable()) {
+            return;
+        }
+        // A picker result can still be loading when Save is tapped.
+        if (pendingAdds > 0) {
+            saveAfterAdds = true;
             return;
         }
         List<TemplateDraft.Error> errors = draft.validate();

@@ -43,6 +43,8 @@ O que isso significa na prática, para você:
 
 ## Atualizado em
 
+31/12/2026 · `codex/safe-editor-callbacks` (#67). O treino bloqueia encerramento repetido, preserva a última série e permite repetir uma ação com falha. Retornos antigos do histórico respeitam o valor mais recente. O editor espera a seleção de exercícios e cancela o salvamento pendente ao voltar. Onze cenários com callbacks controlados e SQLite. Sete mutações detectadas. Portão com 753 testes, lint sem bloqueios, release, privacidade e compilação instrumentada verdes. Testes de teclado e rotação no telefone pendentes.
+
 31/12/2026 · `codex/backup-consistency` (#66). Room v8. O snapshot valida nota de treino, faixa de repetições, lembrete, rotina ativa, técnica e meta antes de concluir a transação. Cópia adulterada falhou com reversão integral. Um limite opcional e uma técnica desativada sobreviveram à ida e volta. Oito mutações detectadas. Portão local com 742 testes, lint sem bloqueios, release, privacidade e compilação do APK de testes verdes. Seletor de documentos e migração física continuam em #71.
 
 31/12/2026 · `codex/workout-draft-rest` (#65). Room v8. A gravação de rascunhos exige a sessão da tela e seu dono no SQL. Excluir a série que originou um drop encerra também o descanso desse drop. A transação já bloqueava notas em exercício de outro treino. A suíte detectou a retirada dessa guarda, das duas verificações de rascunho e da limpeza de descanso. Portão local com 740 testes, lint sem bloqueios, APK sem rede e testes de aparelho compilados. A validação no Galaxy segue em #29, #30, #31 e #71.

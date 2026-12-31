@@ -105,6 +105,7 @@ public class TemplateEditorFragment extends Fragment implements EditorExerciseAd
         discardGuard = new OnBackPressedCallback(false) {
             @Override
             public void handleOnBackPressed() {
+                viewModel.cancelDeferredSave();
                 confirmDiscard();
             }
         };

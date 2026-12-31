@@ -226,6 +226,14 @@ rotinas sempre que o cronograma muda.
 - O rascunho viaja com o ID da sessão da tela. O próprio UPDATE exige série pendente, sessão
   ativa correspondente e dono atual. Os demais gestos verificam o alvo dentro da transação.
   Ao remover uma série, o repositório confere o descanso dos segmentos antes da exclusão em cascata.
+- O encerramento aceita uma ação por vez. Uma falha libera nova tentativa. Na exclusão, a
+  tela conserva a digitação até a confirmação da ausência da linha pelo Room. Isso protege
+  a última série quando duas exclusões chegam juntas. Na confirmação, só a versão enviada
+  do rascunho é removida em caso de sucesso.
+- O histórico exibe a última avaliação e o último texto solicitados. Os retornos chegam
+  na ordem do executor de escrita. Uma falha tardia só desfaz a edição correspondente.
+- Salvar um modelo espera os exercícios ainda em carregamento. Voltar cancela o pedido
+  pendente antes do diálogo de descarte. A rotação mantém o trabalho do editor.
 - Cronômetros redesenham só os `TextView`s de tempo (1×/s), não a lista.
 - Observações de banco sem loops: a UI não escreve em resposta direta à própria emissão do LiveData.
 
