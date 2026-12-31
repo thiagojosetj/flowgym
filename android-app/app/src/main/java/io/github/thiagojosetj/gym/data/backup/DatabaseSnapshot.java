@@ -18,9 +18,12 @@ import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
 
 import io.github.thiagojosetj.gym.data.local.AppDatabase;
+import io.github.thiagojosetj.gym.data.repository.HistoryRepository;
 import io.github.thiagojosetj.gym.data.seed.CatalogSeeder;
+import io.github.thiagojosetj.gym.domain.model.RepRange;
 import io.github.thiagojosetj.gym.domain.model.Weight;
 import io.github.thiagojosetj.gym.domain.progress.BodyCompositionMetric;
+import io.github.thiagojosetj.gym.domain.routine.RoutineRules;
 
 /** A logical, versioned snapshot. The caller owns encryption and runs this on the disk executor. */
 public final class DatabaseSnapshot {
@@ -211,6 +214,7 @@ public final class DatabaseSnapshot {
                 || exists(sql, "SELECT 1 FROM routine_adjustment WHERE kind NOT IN ('SHIFT','SKIP','SUBSTITUTE')")) {
             throw invalid();
         }
+        validateWorkoutValues(sql);
         validateMeasurements(sql);
         validateCalendar(sql);
         if (exists(sql, "PRAGMA foreign_key_check")
@@ -234,14 +238,49 @@ public final class DatabaseSnapshot {
         }
     }
 
+    // Check the stored integers before Room narrows them to Java int.
+    private static void validateWorkoutValues(SupportSQLiteDatabase sql) {
+        if (exists(sql, "SELECT 1 FROM workout_session WHERE rating NOT BETWEEN "
+                + HistoryRepository.MIN_RATING + " AND " + HistoryRepository.MAX_RATING)
+                || exists(sql, "SELECT 1 FROM routine WHERE reminder_lead_minutes NOT BETWEEN 0 AND "
+                        + RoutineRules.MAX_REMINDER_LEAD_MINUTES)
+                || exists(sql, "SELECT 1 FROM routine_slot WHERE day_index < 0 OR day_index >= "
+                        + RoutineRules.MAX_CYCLE_DAYS)
+                || exists(sql, "SELECT 1 FROM routine r LEFT JOIN routine_slot d ON d.routine_id = r.id"
+                        + " WHERE r.is_active = 1 AND r.deleted_at IS NULL GROUP BY r.id, r.kind"
+                        + " HAVING COUNT(NULLIF(TRIM(d.template_id), '')) = 0"
+                        + " OR COUNT(DISTINCT d.day_index) != COUNT(d.id)"
+                        + " OR MAX(d.day_index) != COUNT(d.id) - 1"
+                        + " OR (r.kind = 'WEEKLY' AND COUNT(d.id) != " + RoutineRules.WEEKLY_DAYS + ")")
+                || exists(sql, "SELECT 1 FROM goal WHERE kind = 'SESSIONS_PER_WEEK' AND target NOT BETWEEN "
+                        + RoutineRules.MIN_WEEKLY_GOAL + " AND " + RoutineRules.MAX_WEEKLY_GOAL)
+                || exists(sql, "SELECT 1 FROM session_exercise e WHERE e.exercise_technique_id IS NOT NULL"
+                        + " AND NOT EXISTS (SELECT 1 FROM training_technique t WHERE t.id = e.exercise_technique_id)")) {
+            throw invalid();
+        }
+        // Preserve optional bounds. A single bound in an older plan is still meaningful.
+        if (exists(sql, "SELECT 1 FROM (SELECT target_reps_min AS low, target_reps_max AS high FROM template_set"
+                + " UNION ALL SELECT planned_reps_min, planned_reps_max FROM set_log)"
+                + " WHERE low NOT BETWEEN 1 AND " + RepRange.MAX_REPS
+                + " OR high NOT BETWEEN 1 AND " + RepRange.MAX_REPS + " OR low > high")) {
+            throw invalid();
+        }
+    }
+
     private static void validateCalendar(SupportSQLiteDatabase sql) {
         try (Cursor dates = sql.query("SELECT local_date FROM workout_session UNION SELECT routine_date FROM workout_session"
                 + " UNION SELECT local_date FROM body_measurement UNION SELECT session_date FROM user_achievement"
-                + " UNION SELECT effective_date FROM routine_adjustment UNION SELECT anchor_date FROM routine"
-                + " UNION SELECT starts_on FROM goal UNION SELECT ends_on FROM goal");
+                + " UNION SELECT effective_date FROM routine_adjustment UNION SELECT anchor_date FROM routine");
+             Cursor goals = sql.query("SELECT starts_on, ends_on FROM goal");
              Cursor reminders = sql.query("SELECT DISTINCT reminder_time FROM routine");
              Cursor zones = sql.query("SELECT DISTINCT time_zone FROM workout_session")) {
             while (dates.moveToNext()) if (!dates.isNull(0)) java.time.LocalDate.parse(dates.getString(0));
+            while (goals.moveToNext()) {
+                java.time.LocalDate start = java.time.LocalDate.parse(goals.getString(0));
+                if (!goals.isNull(1) && java.time.LocalDate.parse(goals.getString(1)).isBefore(start)) {
+                    throw invalid();
+                }
+            }
             while (reminders.moveToNext()) java.time.LocalTime.parse(reminders.getString(0));
             while (zones.moveToNext()) java.time.ZoneId.of(zones.getString(0));
         } catch (java.time.DateTimeException error) {

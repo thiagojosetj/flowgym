@@ -47,7 +47,7 @@ public class DatabaseSnapshotTest {
 
     private void fail(Throwable failure) { throw new AssertionError(failure); }
 
-    @Test public void replacesOnlySeedDataAndPreservesIdentityAndEveryField() {
+    private void seedHistory() {
         from.bodyWeights.add(Weight.ofGrams(72_345), () -> {}, this::fail);
         SupportSQLiteDatabase sql = source.getOpenHelper().getWritableDatabase();
         String owner = from.users.requireCurrentUserId();
@@ -83,9 +83,79 @@ public class DatabaseSnapshotTest {
                 new Object[]{owner});
         sql.execSQL("INSERT INTO routine_slot (id, routine_id, day_index, template_id)"
                 + " VALUES ('slot', 'routine', 0, 'template')");
+        sql.execSQL("INSERT INTO goal (id, owner_user_id, kind, target, starts_on, ends_on, is_active,"
+                + " created_at, updated_at, sync_status) VALUES ('goal', ?, 'SESSIONS_PER_WEEK', 3,"
+                + " '2026-09-21', '2026-09-21', 1, 1, 1, 'PENDING')", new Object[]{owner});
         sql.execSQL("INSERT INTO user_achievement (id, owner_user_id, definition_id, tier_id, unlocked_at,"
                 + " session_id, session_date) SELECT 'saved-achievement', ?, definition_id, id, 10,"
                 + " 'session', '2026-09-21' FROM achievement_tier LIMIT 1", new Object[]{owner});
+    }
+
+    @Test public void rejectsInvalidHistoryBeforeExport() {
+        seedHistory();
+        SupportSQLiteDatabase sql = source.getOpenHelper().getWritableDatabase();
+        sql.execSQL("INSERT INTO template_set (id, template_exercise_id, position, target_reps_min, target_reps_max)"
+                + " VALUES ('plan', 'block', 0, 8, 8)");
+        DatabaseSnapshot snapshot = new DatabaseSnapshot(source);
+        snapshot.exportData();
+        for (String change : new String[]{
+                "UPDATE workout_session SET rating = 0",
+                "UPDATE workout_session SET rating = 6",
+                "UPDATE workout_session SET time_zone = 'Invalid/City'",
+                "UPDATE routine SET reminder_time = '24:00'",
+                "UPDATE routine SET reminder_lead_minutes = 721",
+                "UPDATE routine_slot SET day_index = -1",
+                "UPDATE routine_slot SET day_index = 1",
+                "UPDATE routine_slot SET template_id = NULL",
+                "UPDATE routine SET kind = 'WEEKLY'",
+                "INSERT INTO routine_slot (id, routine_id, day_index, template_id)"
+                        + " VALUES ('copy1', 'routine', 0, 'template'), ('copy2', 'routine', 2, 'template')",
+                "UPDATE goal SET target = 4294967297",
+                "UPDATE goal SET ends_on = '2026-09-20'",
+                "UPDATE template_set SET target_reps_min = 9",
+                "UPDATE template_set SET target_reps_max = 1000",
+                "UPDATE set_log SET planned_reps_min = 10, planned_reps_max = 9",
+                "UPDATE set_log SET planned_reps_min = 0",
+                "UPDATE session_exercise SET exercise_technique_id = 'missing'"}) {
+            sql.beginTransaction();
+            try {
+                sql.execSQL(change);
+                assertThrows(change, IllegalArgumentException.class, snapshot::exportData);
+            } finally {
+                // Roll back each corruption so it cannot mask the next one.
+                sql.endTransaction();
+            }
+        }
+    }
+
+    @Test public void outOfScaleRatingRollsBackRestore() {
+        seedHistory();
+        SupportSQLiteDatabase sql = source.getOpenHelper().getWritableDatabase();
+        sql.execSQL("UPDATE workout_session SET rating = 5, total_paused_ms = 123456789");
+        byte[] data = new DatabaseSnapshot(source).exportData();
+        // Two consecutive present integers on the wire, each prefixed with its presence byte.
+        byte[] pair = java.nio.ByteBuffer.allocate(18).put((byte) 1).putLong(123456789)
+                .put((byte) 1).putLong(5).array();
+        int offset = indexOf(data, pair);
+        assertTrue(offset >= 0);
+        data[offset + pair.length - 1] = 6;
+        DatabaseSnapshot target = new DatabaseSnapshot(destination);
+        byte[] before = target.exportData();
+        assertThrows(IllegalArgumentException.class, () -> target.restore(data));
+        assertArrayEquals(before, target.exportData());
+    }
+
+    @Test public void replacesOnlySeedDataAndPreservesIdentityAndEveryField() {
+        seedHistory();
+        String owner = from.users.requireCurrentUserId();
+        SupportSQLiteDatabase sql = source.getOpenHelper().getWritableDatabase();
+        sql.execSQL("UPDATE set_log SET planned_reps_max = 12 WHERE id = 'z-parent'");
+        sql.execSQL("UPDATE training_technique SET is_active = 0 WHERE scope = 'EXERCISE'");
+        sql.execSQL("UPDATE session_exercise SET exercise_technique_id ="
+                + " (SELECT id FROM training_technique WHERE scope = 'EXERCISE' LIMIT 1)");
+        try (android.database.Cursor cursor = sql.query("SELECT exercise_technique_id FROM session_exercise")) {
+            assertTrue(cursor.moveToFirst() && !cursor.isNull(0));
+        }
         byte[] exported = new DatabaseSnapshot(source).exportData();
         assertTrue(exported.length > 8);
         DatabaseSnapshot target = new DatabaseSnapshot(destination);
