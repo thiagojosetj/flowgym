@@ -114,7 +114,7 @@ public class PerSideLoggingTest {
 
         // The draft path is a different query from confirming: a field lost focus with only the
         // left side typed.
-        app.activeSessions.saveTypedValues(set.id(), new SetValues(kg(20), null, 7, null, null));
+        app.activeSessions.saveTypedValues(sessionId, set.id(), new SetValues(kg(20), null, 7, null, null));
 
         ActiveSession session = loadSession(sessionId);
         LoggedSet typed = session.exercises().get(0).sets().get(0);
@@ -184,9 +184,9 @@ public class PerSideLoggingTest {
         String sessionId = start(createPerSideTemplate("Costas A"));
         List<LoggedSet> sets = loadSession(sessionId).exercises().get(0).sets();
         // Set 1: both sides typed but never confirmed. Set 2: only the left side. Set 3: untouched.
-        app.activeSessions.saveTypedValues(sets.get(0).id(),
+        app.activeSessions.saveTypedValues(sessionId, sets.get(0).id(),
                 new SetValues(kg(20), null, 10, 9, null));
-        app.activeSessions.saveTypedValues(sets.get(1).id(),
+        app.activeSessions.saveTypedValues(sessionId, sets.get(1).id(),
                 new SetValues(kg(20), null, 8, null, null));
 
         SessionSummary summary = finish(sessionId);
