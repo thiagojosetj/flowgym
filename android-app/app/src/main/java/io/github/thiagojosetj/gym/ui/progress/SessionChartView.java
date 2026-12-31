@@ -284,7 +284,6 @@ public class SessionChartView extends View {
             canvas.drawPath(linePath, linePaint);
         }
 
-        int extreme = indexOfMax();
         for (int i = 0; i < points.size(); i++) {
             Point point = points.get(i);
             float x = xOf(i, left, right);
@@ -303,23 +302,29 @@ public class SessionChartView extends View {
             if (point.record()) {
                 canvas.drawCircle(x, y, radius + dp(HALO_GAP_DP), haloPaint);
             }
-            // Labelled selectively - the extreme and the last point. A number on every dot is
-            // chaos and goes unread.
-            if (i == extreme || i == points.size() - 1) {
-                // Kept clear of the halo, so a record's label never sits on its own ring.
-                drawValueLabel(canvas, point.value(), x, y, left, right);
-            }
+        }
+
+        // Draw after the markers. The latest reading takes priority when the two labels
+        // would overlap. The full series, including the maximum, remains in the text list.
+        int last = points.size() - 1;
+        int extreme = indexOfMax();
+        String latest = formatter.format(points.get(last).value());
+        float latestX = Math.max(left, right - textPaint.measureText(latest));
+        float latestY = labelBaseline(last, top, bottom);
+        canvas.drawText(latest, latestX, latestY, textPaint);
+        if (extreme == last) return;
+
+        String maximum = formatter.format(points.get(extreme).value());
+        float width = textPaint.measureText(maximum);
+        float x = Math.max(left, Math.min(xOf(extreme, left, right) - width / 2f, right - width));
+        float y = labelBaseline(extreme, top, bottom);
+        if (x + width + dp(GAP_DP) <= latestX || latestY - y >= labelHeight() + dp(GAP_DP)) {
+            canvas.drawText(maximum, x, y, textPaint);
         }
     }
 
-    private void drawValueLabel(Canvas canvas, long value, float x, float y, float left,
-                                float right) {
-        String text = formatter.format(value);
-        float width = textPaint.measureText(text);
-        // Nudged inside the plot rather than clipped: a label cropped by the edge is worse than no
-        // label, and the value is in the list below either way.
-        float textX = Math.max(left, Math.min(x - width / 2f, right - width));
-        canvas.drawText(text, textX, y - markerInset() - dp(GAP_DP) / 2f, textPaint);
+    private float labelBaseline(int index, float top, float bottom) {
+        return yOf(points.get(index).value(), top, bottom) - markerInset() - dp(GAP_DP) / 2f;
     }
 
     /**

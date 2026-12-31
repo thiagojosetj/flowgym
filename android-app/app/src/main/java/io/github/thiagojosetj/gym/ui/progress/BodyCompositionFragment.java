@@ -22,6 +22,7 @@ import io.github.thiagojosetj.gym.ui.common.ViewModelFactories;
 public class BodyCompositionFragment extends Fragment {
     private FragmentBodyCompositionBinding binding;
     private BodyCompositionViewModel model;
+    @Nullable private androidx.appcompat.app.AlertDialog dialog;
     private WeightUnit displayUnit;
     private BodyCompositionRepository.History history;
     private final Map<String,TextInputEditText> inputs = new LinkedHashMap<>();
@@ -113,8 +114,77 @@ public class BodyCompositionFragment extends Fragment {
         return android.util.TypedValue.complexToDimensionPixelSize(value.data, getResources().getDisplayMetrics());
     }
 
+    private ZonedDateTime localTime(BodyCompositionRepository.Entry entry) {
+        return Instant.ofEpochMilli(entry.measuredAt()).atZone(ZoneOffset.ofTotalSeconds(entry.offsetSeconds()));
+    }
+
+    private String dateOf(BodyCompositionRepository.Entry entry) {
+        ZonedDateTime time = localTime(entry);
+        return getString(R.string.composition_date,
+                DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale()).format(time),
+                DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale()).format(time));
+    }
+
+    private void renderTrend() {
+        List<BodyCompositionMetric> choices = model.availableMetrics(history);
+        binding.compositionTrend.setVisibility(choices.isEmpty() ? View.GONE : View.VISIBLE);
+        if (choices.isEmpty()) {
+            binding.compositionChart.setOnPointSelectedListener(null);
+            binding.compositionChart.setPoints(Collections.emptyList(), null);
+            binding.compositionReadout.setText(null);
+            return;
+        }
+        if (!choices.contains(model.selectedMetric)) model.selectedMetric = choices.get(0);
+        BodyCompositionMetric metric = model.selectedMetric;
+        String symbol = unit(metric, displayUnit);
+        binding.compositionMetric.setText(getString(R.string.composition_metric, metric.name()));
+        binding.compositionMetric.setEnabled(choices.size() > 1);
+        binding.compositionMetric.setOnClickListener(v -> {
+            String[] names = new String[choices.size()];
+            for (int i = 0; i < choices.size(); i++) names[i] = choices.get(i).name();
+            dialog = new MaterialAlertDialogBuilder(requireContext())
+                    .setTitle(R.string.composition_choose)
+                    .setItems(names, (dialog, index) -> {
+                        model.selectedMetric = choices.get(index);
+                        if (binding != null) renderTrend();
+                    }).show();
+        });
+
+        List<BodyCompositionRepository.Entry> readings = model.readings(history);
+        int missing = history.entries().size() - readings.size();
+        binding.compositionMissing.setVisibility(missing > 0 ? View.VISIBLE : View.GONE);
+        binding.compositionMissing.setText(getString(R.string.composition_missing, missing));
+        boolean compare = readings.size() >= 2;
+        binding.compositionNote.setVisibility(compare ? View.GONE : View.VISIBLE);
+        SessionChartView chart = binding.compositionChart;
+        chart.setVisibility(compare ? View.VISIBLE : View.GONE);
+        showReading(metric, readings.get(readings.size() - 1));
+        if (!compare) {
+            chart.setOnPointSelectedListener(null);
+            chart.setPoints(Collections.emptyList(), null);
+            return;
+        }
+        List<SessionChartView.Point> points = new ArrayList<>();
+        DateTimeFormatter day = DateTimeFormatter.ofPattern("dd/MM", locale());
+        for (BodyCompositionRepository.Entry entry : readings) {
+            points.add(new SessionChartView.Point(entry.values().get(metric.code()),
+                    day.format(localTime(entry)), false));
+        }
+        chart.setPoints(points, value -> metric.formatAxisTick(value, displayUnit, locale()));
+        chart.setContentDescription(getString(R.string.composition_description, metric.name(), symbol));
+        chart.setOnPointSelectedListener(index -> showReading(metric, readings.get(index)));
+    }
+
+    private void showReading(BodyCompositionMetric metric, BodyCompositionRepository.Entry entry) {
+        String value = BodyCompositionMetric.format(metric.code(), entry.values().get(metric.code()),
+                displayUnit, locale());
+        binding.compositionReadout.setText(getString(R.string.composition_readout,
+                metric.name(), value, unit(metric, displayUnit), dateOf(entry)));
+    }
+
     private void render() {
         if (binding == null || displayUnit == null || history == null) return;
+        renderTrend();
         binding.compositionRows.removeAllViews();
         binding.compositionStatus.setText(history.invalidCount() > 0 ? getString(R.string.composition_omitted, history.invalidCount())
                 : history.entries().isEmpty() ? getString(R.string.composition_empty) : "");
@@ -125,10 +195,7 @@ public class BodyCompositionFragment extends Fragment {
             card.setOrientation(LinearLayout.VERTICAL);
             int pad = spacing();
             card.setPadding(0, pad, 0, pad);
-            ZonedDateTime time = Instant.ofEpochMilli(entry.measuredAt()).atZone(ZoneOffset.ofTotalSeconds(entry.offsetSeconds()));
-            String date = getString(R.string.composition_date,
-                    DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale()).format(time),
-                    DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale()).format(time));
+            String date = dateOf(entry);
             TextView title = new TextView(requireContext());
             title.setText(date);
             card.addView(title);
@@ -147,7 +214,7 @@ public class BodyCompositionFragment extends Fragment {
             delete.setText(R.string.composition_delete);
             delete.setContentDescription(getString(R.string.composition_delete) + " " + date);
             delete.setEnabled(!Boolean.TRUE.equals(model.busy.getValue()));
-            delete.setOnClickListener(v -> new MaterialAlertDialogBuilder(requireContext())
+            delete.setOnClickListener(v -> dialog = new MaterialAlertDialogBuilder(requireContext())
                     .setMessage(R.string.composition_confirm)
                     .setNegativeButton(android.R.string.cancel, null)
                     .setPositiveButton(R.string.composition_delete, (d,w) -> model.delete(entry.id())).show());
@@ -156,7 +223,11 @@ public class BodyCompositionFragment extends Fragment {
         }
     }
     @Override public void onDestroyView() {
+        if (dialog != null) dialog.dismiss();
+        dialog = null;
         inputs.clear();
+        history = null;
+        displayUnit = null;
         binding = null;
         super.onDestroyView();
     }

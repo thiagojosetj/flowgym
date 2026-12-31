@@ -96,15 +96,20 @@ public record BodyCompositionMetric(String code, String name, String unit, int o
     public static String format(String code, long value, WeightUnit unit, Locale locale) {
         BodyCompositionMetric metric = requireMetric(code);
         validateValue(metric, value);
+        return metric.formatAxisTick(value, unit, locale);
+    }
+
+    /** Rounded axis boundaries may fall outside the valid measurement range, even below zero. */
+    public String formatAxisTick(long value, WeightUnit unit, Locale locale) {
         Objects.requireNonNull(unit, "unit");
         Objects.requireNonNull(locale, "locale");
         BigDecimal display = BigDecimal.valueOf(value);
         int decimals = 0;
-        if (metric.unit.equals("g")) {
+        if (this.unit.equals("g")) {
             display = display.divide(unit == WeightUnit.KILOGRAM
                     ? BigDecimal.valueOf(1000) : POUND_GRAMS, 3, RoundingMode.HALF_UP);
             decimals = 3;
-        } else if (metric.unit.equals("bp")) {
+        } else if (this.unit.equals("bp")) {
             display = display.movePointLeft(2);
             decimals = 2;
         }

@@ -15,6 +15,15 @@ import io.github.thiagojosetj.gym.domain.model.WeightUnit;
 public class BodyCompositionMetricTest {
     private static final Locale PT = new Locale("pt", "BR");
 
+    @Test public void roundedAxisLabelsAreNotMeasurements() {
+        BodyCompositionMetric percent = BodyCompositionMetric.all().stream()
+                .filter(metric -> metric.code().equals("FAT_PERCENT")).findFirst().get();
+        assertEquals("-0,01", percent.formatAxisTick(-1, WeightUnit.KILOGRAM, PT));
+        assertEquals("100,01", percent.formatAxisTick(10001, WeightUnit.KILOGRAM, PT));
+        assertThrows(IllegalArgumentException.class,
+                () -> BodyCompositionMetric.format("FAT_PERCENT", 10001, WeightUnit.KILOGRAM, PT));
+    }
+
     @Test public void optionalMeasurementsUseOnlyKnownUnitsAndBounds() {
         Map<String, Long> values = new HashMap<>();
         values.put("WEIGHT", 82_500L);

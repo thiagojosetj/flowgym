@@ -15,6 +15,28 @@
         <com.google.android.material.button.MaterialButton android:id="@+id/composition_save"
             android:layout_width="match_parent" android:layout_height="wrap_content"
             android:minHeight="@dimen/touch_target_min" android:text="@string/composition_save" />
+        <com.google.android.material.card.MaterialCardView android:id="@+id/composition_trend"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="?attr/gym_space_m" android:visibility="gone">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="vertical" android:padding="?attr/gym_space_m">
+                <TextView style="@style/Widget.Gym.SectionTitle" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:text="@string/composition_trend" />
+                <com.google.android.material.button.MaterialButton android:id="@+id/composition_metric"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:minHeight="@dimen/touch_target_min" />
+                <TextView android:id="@+id/composition_missing" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" />
+                <io.github.thiagojosetj.gym.ui.progress.SessionChartView
+                    android:id="@+id/composition_chart" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:visibility="gone" />
+                <TextView android:id="@+id/composition_readout" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:accessibilityLiveRegion="polite"
+                    android:textAppearance="?attr/textAppearanceTitleMedium" />
+                <TextView android:id="@+id/composition_note" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:text="@string/body_weight_chart_note" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
             android:text="@string/composition_history" android:textAppearance="?attr/textAppearanceTitleMedium"
             android:layout_marginTop="?attr/gym_space_m" />
