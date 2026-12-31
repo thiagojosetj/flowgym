@@ -352,6 +352,8 @@
     <string name="session_resume_banner_title">Você tem um treino em andamento</string>
     <string name="session_resume_banner_action">Continuar</string>
     <string name="session_already_active">Você já tem um treino em andamento. Finalize-o antes de começar outro.</string>
+    <string name="routine_read_failed">Não foi possível carregar a rotina. Tente abrir esta tela novamente.</string>
+    <string name="routine_read_loading">Carregando rotina…</string>
     <string name="session_start_failed">Não foi possível iniciar o treino. Tente novamente.</string>
     <string name="session_action_failed">Não foi possível registrar agora. Tente novamente.</string>
     <string name="session_elapsed_label">Tempo de treino</string>

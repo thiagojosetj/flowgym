@@ -203,6 +203,15 @@ descanso vive no foreground service.
 (`AlarmManager` sem permissão de alarme exato ou WorkManager), recalculado a partir da engine de
 rotinas sempre que o cronograma muda.
 
+Se a leitura falha, o observador publica `null`. Uma leitura válida sem rotina retorna um
+snapshot com a rotina ausente. Na falha, o agendador cancela alarme e aviso desatualizados.
+Enquanto o processo existir, tenta reler em 15 minutos sem acordar o aparelho. Uma nova
+leitura válida cancela a tentativa pendente. A tela identifica a falha de leitura e exige
+um novo toque para salvar um formulário que ficou aberto.
+
+Uma regra de conquista com identificador de exercício inválido não bloqueia as demais.
+O aviso de diagnóstico é genérico e omite o identificador, os parâmetros e a exceção.
+
 ## 7. Catálogo, busca e filtros
 
 - O catálogo inicial (músculos, equipamentos, exercícios) é um **JSON versionado em `assets/`**,

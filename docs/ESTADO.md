@@ -43,6 +43,8 @@ O que isso significa na prática, para você:
 
 ## Atualizado em
 
+31/12/2026 · `codex/routine-recovery` (#69). O erro de leitura cancela aviso e alarme de rotina, sinaliza indisponibilidade na tela e impede salvar sobre um plano que não pôde ser lido. A correção do dado volta a permitir salvar. O agendador tenta reler em 15 minutos durante a vida do processo. A regra de conquista inválida gera só aviso genérico. Quatro mutações detectadas. Portão com 759 testes, lint sem bloqueios, release, privacidade e instrumentação compilada. A entrega em segundo plano no aparelho continua em #71.
+
 31/12/2026 · `codex/pause-clock-correction` (#74). O fim de uma pausa não retrocede antes do início. O cabeçalho, o histórico e o total gravado somam cada duração válida mesmo com uma linha antiga negativa. Quatro mutações detectadas. Portão com 755 testes, lint sem bloqueios, release, privacidade e compilação instrumentada verdes. Sem migração.
 
 31/12/2026 · `codex/safe-editor-callbacks` (#67). O treino bloqueia encerramento repetido, preserva a última série e permite repetir uma ação com falha. Retornos antigos do histórico respeitam o valor mais recente. O editor espera a seleção de exercícios e cancela o salvamento pendente ao voltar. Onze cenários com callbacks controlados e SQLite. Sete mutações detectadas. Portão com 753 testes, lint sem bloqueios, release, privacidade e compilação instrumentada verdes. Testes de teclado e rotação no telefone pendentes.

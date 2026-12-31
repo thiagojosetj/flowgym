@@ -75,6 +75,92 @@ public class RoutineReminderSchedulerTest {
     }
 
     @Test
+    public void corruptReminderCancelsStaleAlarmAndFinishesTheBroadcast() {
+        TestGymApplication app = ApplicationProvider.getApplicationContext();
+        RoutineReminderScheduler scheduler = app.routineReminders();
+        ShadowAlarmManager alarms = Shadows.shadowOf(app.getSystemService(AlarmManager.class));
+        androidx.sqlite.db.SupportSQLiteDatabase sql =
+                app.container().database.getOpenHelper().getWritableDatabase();
+        sql.execSQL("INSERT INTO workout_template (id, owner_user_id, name, sort_order, origin, created_at,"
+                + " updated_at, sync_status) VALUES ('template', (SELECT meta_value FROM app_metadata"
+                + " WHERE meta_key = 'current_user_id'), 'Push', 0, 'CREATED', 0, 0, 'PENDING')");
+        app.container().routines.save(ROUTINE, null, ENABLED, () -> {},
+                error -> { throw new AssertionError(error); });
+        scheduler.refresh();
+        assertEquals(1, alarms.getScheduledAlarms().size());
+
+        sql.execSQL("UPDATE routine SET reminder_time = '25:00'");
+        int[] finished = {0};
+        scheduler.onBroadcast(new android.content.Intent(RoutineReminderScheduler.ACTION_FIRE),
+                () -> finished[0]++);
+        assertEquals(1, finished[0]);
+        assertEquals(0, alarms.getScheduledAlarms().size());
+
+        sql.execSQL("UPDATE routine SET reminder_time = '15:00'");
+        scheduler.refresh();
+        assertEquals(1, alarms.getScheduledAlarms().size());
+        sql.execSQL("UPDATE routine SET reminder_lead_minutes = 721");
+        scheduler.refresh();
+        assertEquals(0, alarms.getScheduledAlarms().size());
+    }
+
+    @Test
+    public void invalidationClearsAlarmAndPostedNotificationAndRecoveryReschedules() {
+        TestGymApplication app = ApplicationProvider.getApplicationContext();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            Shadows.shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS);
+        }
+        RoutineReminderScheduler scheduler = app.routineReminders();
+        ShadowAlarmManager alarms = Shadows.shadowOf(app.getSystemService(AlarmManager.class));
+        NotificationManager notifications = app.getSystemService(NotificationManager.class);
+        androidx.sqlite.db.SupportSQLiteDatabase sql =
+                app.container().database.getOpenHelper().getWritableDatabase();
+        sql.execSQL("INSERT INTO workout_template (id, owner_user_id, name, sort_order, origin, created_at,"
+                + " updated_at, sync_status) VALUES ('template', (SELECT meta_value FROM app_metadata"
+                + " WHERE meta_key = 'current_user_id'), 'Push', 0, 'CREATED', 0, 0, 'PENDING')");
+        app.container().routines.save(ROUTINE, null, ENABLED, () -> {},
+                error -> { throw new AssertionError(error); });
+        idleMain();
+        assertEquals(1, alarms.getScheduledAlarms().size());
+        Instant trigger = MONDAY.atTime(14, 0).atZone(app.container().currentZone()).toInstant();
+        app.clock().set(trigger);
+        scheduler.deliver(app.container().routines.readSnapshot(),
+                new RoutineReminderScheduler.Alarm(MONDAY.toEpochDay(), trigger.toEpochMilli()));
+        assertNotNull(Shadows.shadowOf(notifications).getNotification(RoutineReminderScheduler.NOTIFICATION_ID));
+
+        // Room's transaction ends the write and dispatches its invalidation.
+        app.container().database.runInTransaction(() ->
+                sql.execSQL("UPDATE routine SET reminder_time = '25:00'"));
+        idleMain();
+        assertEquals(0, alarms.getScheduledAlarms().size());
+        assertNull(Shadows.shadowOf(notifications).getNotification(RoutineReminderScheduler.NOTIFICATION_ID));
+
+        app.container().database.runInTransaction(() ->
+                sql.execSQL("UPDATE routine SET reminder_time = '17:00'"));
+        idleMain();
+        assertEquals(1, alarms.getScheduledAlarms().size());
+        assertEquals(MONDAY.atTime(16, 0).atZone(app.container().currentZone()).toInstant().toEpochMilli(),
+                alarms.getScheduledAlarms().get(0).getTriggerAtMs());
+
+        app.container().database.runInTransaction(() ->
+                sql.execSQL("UPDATE routine SET reminder_time = '25:00'"));
+        idleMain();
+        assertEquals(0, alarms.getScheduledAlarms().size());
+        // Simulate recovery without a Room invalidation.
+        sql.execSQL("UPDATE routine SET reminder_time = '18:00'");
+        idleMain();
+        assertEquals(0, alarms.getScheduledAlarms().size());
+        Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMinutes(15));
+        assertEquals(1, alarms.getScheduledAlarms().size());
+        assertEquals(MONDAY.atTime(17, 0).atZone(app.container().currentZone()).toInstant().toEpochMilli(),
+                alarms.getScheduledAlarms().get(0).getTriggerAtMs());
+    }
+
+    private static void idleMain() {
+        Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+    }
+
+    @Test
     public void deliveryRequiresTheFreshPlanToRemainPendingAtItsConfiguredTime() {
         ZoneId zone = ZoneId.of("America/Sao_Paulo");
         Instant trigger = MONDAY.atTime(14, 0).atZone(zone).toInstant();
