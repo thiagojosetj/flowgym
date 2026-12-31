@@ -40,6 +40,7 @@ class PublicationTests(unittest.TestCase):
         self.addCleanup(directory.cleanup)
         self.addCleanup(os.chdir, os.getcwd())
         os.chdir(directory.name)
+        self.ref = {"ref": "refs/tags/v0.10.1", "object": {"type": "commit", "sha": "head"}}
         self.digest = hashlib.sha256(b"verified").hexdigest()
         Path("FlowGym.apk").write_bytes(b"verified")
         Path("SHA256SUMS.txt").write_text(self.digest + "  FlowGym.apk\n", encoding="utf-8")
@@ -47,11 +48,12 @@ class PublicationTests(unittest.TestCase):
         self.gh = self.enterContext(patch.object(channels, "gh", return_value="published"))
 
     def test_upload_targets_tested_main_and_tag_not_latest_in_notes(self):
-        self.api.side_effect = [{"sha": "head"}, [], {"sha": "head"}]
+        self.api.side_effect = [{"sha": "head"}, [], {"sha": "head"}, [self.ref], {"sha": "head"}, [self.ref]]
         channels.publish("head", 12, "0.10.1")
         args = self.gh.call_args.args
         self.assertEqual(("release", "create", "v0.10.1", "FlowGym.apk", "SHA256SUMS.txt"), args[:5])
         self.assertEqual("head", args[args.index("--target") + 1])
+        self.assertIn("--verify-tag", args)
         self.assertIn("/download/v0.10.1/FlowGym.apk", args[-1])
 
     def test_head_moving_before_upload_cannot_replace_the_release(self):
@@ -74,11 +76,25 @@ class PublicationTests(unittest.TestCase):
             channels.publish("head", 12, "0.10.1")
         self.gh.assert_not_called()
 
+    def test_tag_must_resolve_to_the_exact_verified_commit(self):
+        for kind, sha in [("tag", "head"), ("commit", "different")]:
+            self.api.return_value = [{"ref": "refs/tags/v0.10.1", "object": {"type": kind, "sha": sha}}]
+            with self.assertRaises(ValueError):
+                channels.verify_tag("v0.10.1", "head", create=True)
+        self.gh.assert_not_called()
+
+    @patch.object(channels.subprocess, "run")
+    def test_create_tag_once_and_read_it_back(self, create):
+        self.api.side_effect = [[dict(self.ref, ref="refs/tags/v0.10.10")], [self.ref]]
+        channels.verify_tag("v0.10.1", "head", create=True)
+        create.assert_called_once()
+        self.assertIn("sha=head", create.call_args.args[0])
+
     def test_retry_reuses_only_identical_release(self):
         for digest in (self.digest, "b" * 64):
             entry = {"tag_name": "v0.10.1", "target_commitish": "head", "draft": False,
                      "prerelease": False, "assets": [{"name": "FlowGym.apk", "digest": "sha256:" + digest}]}
-            self.api.side_effect = [{"sha": "head"}, [entry]]
+            self.api.side_effect = [{"sha": "head"}, [entry], [self.ref]]
             if digest == self.digest:
                 channels.publish("head", 12, "0.10.1")
             else:

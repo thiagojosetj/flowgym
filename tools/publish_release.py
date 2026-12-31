@@ -23,6 +23,19 @@ def check_tip(sha):
         raise ValueError("This commit is no longer at the tip of main.")
 
 
+def verify_tag(tag, sha, create=False):
+    # target_commitish only controls tag creation. Resolve the ref even for an existing release.
+    ref = "refs/tags/" + tag
+    matches = [item for item in api("git/matching-refs/tags/" + tag) if item["ref"] == ref]
+    if not matches and create:
+        # Atomic create, never force or move a previous release tag.
+        subprocess.run(["gh", "api", "--method", "POST", f"repos/{REPOSITORY}/git/refs",
+                        "-f", "ref=" + ref, "-f", "sha=" + sha, "--silent"], check=True)
+        return verify_tag(tag, sha)
+    if len(matches) != 1 or matches[0]["object"]["type"] != "commit" or matches[0]["object"]["sha"] != sha:
+        raise ValueError("The version tag does not point directly at the verified commit.")
+
+
 def publish(sha, code, name):
     check_tip(sha)
     tag = "v" + name
@@ -38,6 +51,7 @@ def publish(sha, code, name):
                 if (not entry["draft"] and not entry["prerelease"] and entry["target_commitish"] == sha
                         and any(a["name"] == "FlowGym.apk" and a.get("digest") == "sha256:" + digest
                                 for a in entry["assets"])):
+                    verify_tag(tag, sha)
                     print("Release already available.")
                     return
                 raise ValueError("A different release already owns this tag.")
@@ -58,8 +72,11 @@ def publish(sha, code, name):
              f"Origem na main em [\u0060{sha[:10]}\u0060](https://github.com/{REPOSITORY}/commit/{sha}).\n\n"
              f"SHA-256 do APK \u0060{digest}\u0060")
     check_tip(sha)
+    verify_tag(tag, sha, create=True)
+    check_tip(sha)
     print(gh("release", "create", tag, "FlowGym.apk", "SHA256SUMS.txt", "--target", sha,
-             "--latest", "--title", f"FlowGym {name} ({code})", "--notes", notes))
+             "--verify-tag", "--latest", "--title", f"FlowGym {name} ({code})", "--notes", notes))
+    verify_tag(tag, sha)
 
 
 if __name__ == "__main__":
