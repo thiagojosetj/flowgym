@@ -701,7 +701,12 @@ A tela reproduz medições, sem avaliar saúde ou prescrever metas.
 protegido com senha contém o histórico e as medições privadas. Sem envio a
 um servidor, recuperação de senha ou mesclagem de dados. A restauração exige
 instalação sem dados de uso e mantém as preferências locais do aparelho.
-O limite do conteúdo é 8 MiB. Ver ADR-0052.
+O limite do conteúdo é 8 MiB. A exportação e a restauração recusam notas fora de 1–5,
+antecedência de lembrete fora de 0–720 minutos, técnica de exercício sem cadastro
+e faixas de repetições planejadas invertidas ou fora de 1–999. Também verificam
+os índices dos dias, a sequência da rotina ativa com pelo menos um treino
+e sete dias se semanal, a meta de 1 a 14 sessões por semana e a ordem das datas
+da meta. Campos opcionais ausentes continuam ausentes. Ver ADR-0052.
 
 Tema (claro/escuro/sistema), unidade (kg padrão; lb suportado), som, vibração, descanso padrão,
 tamanho da interface (compacto/padrão/ampliado), notificações, pré-preenchimento pela sessão
