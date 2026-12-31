@@ -197,7 +197,7 @@ public final class ActiveSessionViewModel extends ViewModel {
         LoggedSet set = row.set();
         SetValues parsed = parse(exercise, set, draft, unit);
         if (parsed != null) {
-            sessions.saveTypedValues(setId, parsed);
+            sessions.saveTypedValues(sessionId, setId, parsed);
         }
     }
 

@@ -160,7 +160,7 @@ public class ActiveSessionRepositoryTest {
 
         confirm(sessionId, set.id(), new SetValues(kg(40), 10, null, null, null));
         // A debounced draft write arrives late, with stale values.
-        app.activeSessions.saveTypedValues(set.id(), new SetValues(kg(30), 5, null, null, null));
+        app.activeSessions.saveTypedValues(sessionId, set.id(), new SetValues(kg(30), 5, null, null, null));
 
         LoggedSet after = loadSession(sessionId).exercises().get(0).sets().get(0);
         assertEquals(kg(40), after.values().weight());
@@ -187,6 +187,42 @@ public class ActiveSessionRepositoryTest {
     }
 
     @Test
+    public void activeExerciseNotesCannotTargetAnOlderWorkout() throws Exception {
+        String template = createTemplate("Push A", "Supino reto com barra");
+        String previous = start(template);
+        SessionExercise exercise = loadSession(previous).exercises().get(0);
+        app.activeSessions.setExerciseNotes(previous, exercise.id(), "original", () -> {}, this::fail);
+        finish(previous);
+        String active = start(template);
+
+        AtomicReference<Throwable> error = new AtomicReference<>();
+        app.activeSessions.setExerciseNotes(active, exercise.id(), "changed",
+                () -> { throw new AssertionError("Foreign exercise accepted"); }, error::set);
+        assertTrue(error.get() instanceof IllegalArgumentException);
+        assertEquals("original", loadSession(previous).exercises().get(0).notes());
+    }
+
+    @Test
+    public void draftRequiresBothTheOriginatingSessionAndTheCurrentOwner() throws Exception {
+        String template = createTemplate("Push A", "Supino reto com barra");
+        String previous = start(template);
+        finish(previous);
+        String active = start(template);
+        String set = loadSession(active).exercises().get(0).sets().get(0).id();
+        SetValues draft = new SetValues(kg(30), 8, null, null, null);
+        app.activeSessions.saveTypedValues(active, set, draft);
+        SetValues stale = new SetValues(kg(80), 12, null, null, null);
+        app.activeSessions.saveTypedValues(previous, set, stale);
+        assertEquals(kg(30), loadSession(active).exercises().get(0).sets().get(0).values().weight());
+
+        database.getOpenHelper().getWritableDatabase().execSQL(
+                "UPDATE app_metadata SET meta_value = 'other' WHERE meta_key = 'current_user_id'");
+        app.activeSessions.saveTypedValues(active, set, stale);
+        assertEquals(1, count("SELECT COUNT(*) FROM set_log WHERE id = '" + set
+                + "' AND weight_g = 30000 AND reps = 8"));
+    }
+
+    @Test
     public void typedValuesCannotChangePendingRowsOfFinishedSessions() throws Exception {
         String finished = start(createTemplate("Push A", "Supino reto com barra"));
         String setId = loadSession(finished).exercises().get(0).sets().get(0).id();
@@ -194,7 +230,7 @@ public class ActiveSessionRepositoryTest {
         // Simulate a restored database with a pending row in a completed session.
         database.getOpenHelper().getWritableDatabase().execSQL(
                 "UPDATE set_log SET status = 'PENDING' WHERE id = ?", new Object[]{setId});
-        app.activeSessions.saveTypedValues(setId, new SetValues(kg(90), 20, null, null, null));
+        app.activeSessions.saveTypedValues(finished, setId, new SetValues(kg(90), 20, null, null, null));
         assertEquals(0, count("SELECT COUNT(*) FROM set_log WHERE id = '" + setId
                 + "' AND weight_g IS NOT NULL"));
     }
@@ -282,7 +318,7 @@ public class ActiveSessionRepositoryTest {
         List<LoggedSet> sets = loadSession(sessionId).exercises().get(0).sets();
         confirm(sessionId, sets.get(0).id(), new SetValues(kg(40), 10, null, null, null));
         // Set 2 was filled in but never confirmed; set 3 was never touched.
-        app.activeSessions.saveTypedValues(sets.get(1).id(), new SetValues(kg(40), 8, null, null, null));
+        app.activeSessions.saveTypedValues(sessionId, sets.get(1).id(), new SetValues(kg(40), 8, null, null, null));
 
         clock.advanceMinutes(40);
         SessionSummary summary = finish(sessionId);

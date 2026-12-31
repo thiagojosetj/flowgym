@@ -223,6 +223,9 @@ rotinas sempre que o cronograma muda.
 - Escritas por série no executor de disco; a UI nunca espera o disco. **Não há debounce**: cada
   gesto é gravado na hora, e o que está sendo digitado é gravado ao sair do campo e ao fechar a
   tela (ADR-0031). A linha anterior aqui falava de um debounce de ~300 ms que o código não tem.
+- O rascunho viaja com o ID da sessão da tela. O próprio UPDATE exige série pendente, sessão
+  ativa correspondente e dono atual. Os demais gestos verificam o alvo dentro da transação.
+  Ao remover uma série, o repositório confere o descanso dos segmentos antes da exclusão em cascata.
 - Cronômetros redesenham só os `TextView`s de tempo (1×/s), não a lista.
 - Observações de banco sem loops: a UI não escreve em resposta direta à própria emissão do LiveData.
 

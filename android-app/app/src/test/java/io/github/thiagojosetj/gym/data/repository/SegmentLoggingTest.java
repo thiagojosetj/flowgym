@@ -129,9 +129,9 @@ public class SegmentLoggingTest {
         // ...and one under the second, so a drop of another set cannot end up in the first.
         addSegment(sessionId, sets.get(1).id());
         List<LoggedSet> drops = setAt(sessionId, 0).segments();
-        type(drops.get(0).id(), 30, 8);
-        type(drops.get(1).id(), 20, 8);
-        type(drops.get(2).id(), 10, 8);
+        type(sessionId, drops.get(0).id(), 30, 8);
+        type(sessionId, drops.get(1).id(), 20, 8);
+        type(sessionId, drops.get(2).id(), 10, 8);
 
         // The one-shot read and the observed one go through the same mapper, but they are two
         // separate paths into it, and the screen uses the second.
@@ -185,12 +185,12 @@ public class SegmentLoggingTest {
         }
         List<LoggedSet> firstDrops = setAt(sessionId, 0).segments();
         List<LoggedSet> secondDrops = setAt(sessionId, 1).segments();
-        type(firstDrops.get(0).id(), 30, 8);
-        type(firstDrops.get(1).id(), 20, 8);
-        type(firstDrops.get(2).id(), 10, 8);
-        type(secondDrops.get(0).id(), 35, 8);
-        type(secondDrops.get(1).id(), 25, 8);
-        type(secondDrops.get(2).id(), 15, 8);
+        type(sessionId, firstDrops.get(0).id(), 30, 8);
+        type(sessionId, firstDrops.get(1).id(), 20, 8);
+        type(sessionId, firstDrops.get(2).id(), 10, 8);
+        type(sessionId, secondDrops.get(0).id(), 35, 8);
+        type(sessionId, secondDrops.get(1).id(), 25, 8);
+        type(sessionId, secondDrops.get(2).id(), 15, 8);
 
         removeSegment(sessionId, firstDrops.get(1).id()); // the middle one, 20 kg
 
@@ -320,6 +320,24 @@ public class SegmentLoggingTest {
         assertNull(loadSession(sessionId).header().restSetLogId());
     }
 
+    @Test
+    public void deletingASetClearsItsDropsRestButKeepsAnotherSetsRest() throws Exception {
+        String sessionId = start(createTemplate("Push A", "Supino reto com barra"));
+        SessionExercise exercise = loadSession(sessionId).exercises().get(0);
+        String parent = exercise.sets().get(0).id();
+        addSegment(sessionId, parent);
+        String drop = setAt(sessionId, 0).segments().get(0).id();
+        confirm(sessionId, parent, values(40, 10));
+        confirm(sessionId, drop, values(30, 8));
+        assertEquals(drop, loadSession(sessionId).header().restSetLogId());
+
+        removeSet(sessionId, exercise.id(), exercise.sets().get(1).id());
+        assertEquals(drop, loadSession(sessionId).header().restSetLogId());
+        removeSet(sessionId, exercise.id(), parent);
+        assertNull(loadSession(sessionId).header().restSetLogId());
+        assertNull(loadSession(sessionId).header().restEndsAt());
+    }
+
     // ------------------------------------------------------------------ the numbers
 
     @Test
@@ -361,7 +379,7 @@ public class SegmentLoggingTest {
         addSegment(sessionId, set);
         List<LoggedSet> drops = setAt(sessionId, 0).segments();
         // The first drop is typed but never confirmed; the second was never touched.
-        type(drops.get(0).id(), 30, 8);
+        type(sessionId, drops.get(0).id(), 30, 8);
 
         LoggedSet typed = setAt(sessionId, 0).segments().get(0);
         assertEquals(SetStatus.PENDING, typed.status());
@@ -472,7 +490,7 @@ public class SegmentLoggingTest {
         addSegment(sessionId, setId(sessionId, 0));
         String segment = setAt(sessionId, 0).segments().get(0).id();
 
-        type(segment, 30, 8);
+        type(sessionId, segment, 30, 8);
         LoggedSet typed = setAt(sessionId, 0).segments().get(0);
         assertEquals(kg(30), typed.values().weight());
         assertEquals(Integer.valueOf(8), typed.values().reps());
@@ -485,7 +503,7 @@ public class SegmentLoggingTest {
         assertNotNull(done.completedAt());
 
         // A late draft write cannot overwrite a confirmed drop: same guard as for a set.
-        type(segment, 1, 1);
+        type(sessionId, segment, 1, 1);
         assertEquals(kg(25), setAt(sessionId, 0).segments().get(0).values().weight());
 
         unconfirm(sessionId, segment);
@@ -545,7 +563,7 @@ public class SegmentLoggingTest {
         addSegment(sessionId, setId);
         String dropId = setAt(sessionId, 0).segments().get(0).id();
         confirm(sessionId, setId, values(40, 10));
-        type(dropId, 30, 8); // typed, never confirmed
+        type(sessionId, dropId, 30, 8); // typed, never confirmed
 
         SessionSummary summary = finish(sessionId);
 
@@ -699,8 +717,8 @@ public class SegmentLoggingTest {
     }
 
     /** Saves what is typed, without confirming: the draft write the screen does on focus loss. */
-    private void type(String setId, double kilos, int reps) {
-        app.activeSessions.saveTypedValues(setId, values(kilos, reps));
+    private void type(String sessionId, String setId, double kilos, int reps) {
+        app.activeSessions.saveTypedValues(sessionId, setId, values(kilos, reps));
     }
 
     /**

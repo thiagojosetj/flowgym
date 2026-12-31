@@ -393,9 +393,6 @@ public interface SessionDao {
     @Insert
     void insertSet(SetLogEntity set);
 
-    @Update
-    void updateSet(SetLogEntity set);
-
     @Query("DELETE FROM set_log WHERE id = :setId")
     void deleteSet(String setId);
 
@@ -423,8 +420,8 @@ public interface SessionDao {
             + " WHERE id = :setId AND status = 'PENDING'"
             + " AND session_exercise_id IN (SELECT se.id FROM session_exercise se"
             + " JOIN workout_session s ON s.id = se.session_id"
-            + " WHERE s.status = 'ACTIVE' AND " + MINE_SQL + ")")
-    int updateTypedValues(String setId, @Nullable Long weightGrams, @Nullable Integer reps,
+            + " WHERE s.id = :sessionId AND s.status = 'ACTIVE' AND " + MINE_SQL + ")")
+    int updateTypedValues(String sessionId, String setId, @Nullable Long weightGrams, @Nullable Integer reps,
                           @Nullable Integer repsLeft, @Nullable Integer repsRight,
                           @Nullable Integer durationSeconds);
 

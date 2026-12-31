@@ -339,8 +339,8 @@ public final class ActiveSessionRepository {
      * Saves what is typed without confirming it. Called when a field loses focus and when the screen
      * stops - not on every keystroke - and ignored if the set was confirmed meanwhile.
      */
-    public void saveTypedValues(String setLogId, SetValues values) {
-        executors.diskIO().execute(() -> dao.updateTypedValues(setLogId,
+    public void saveTypedValues(String sessionId, String setLogId, SetValues values) {
+        executors.diskIO().execute(() -> dao.updateTypedValues(sessionId, setLogId,
                 grams(values), values.reps(), values.repsLeft(), values.repsRight(),
                 values.durationSeconds()));
     }
@@ -368,10 +368,7 @@ public final class ActiveSessionRepository {
             // marked as performed under a set that is not would count for nothing while the
             // database said it happened (found in review, 03/10/2026).
             dao.uncompleteSegmentsOf(setLogId);
-            boolean restWasOnThisSet = setLogId.equals(session.restSetLogId)
-                    || (session.restSetLogId != null
-                        && dao.findSegmentIds(setLogId).contains(session.restSetLogId));
-            if (restWasOnThisSet) {
+            if (ownsRest(session, setLogId)) {
                 clearRest(session);
             }
         }, onDone, onError);
@@ -431,11 +428,12 @@ public final class ActiveSessionRepository {
             if (set.parentSetId != null) {
                 return;
             }
-            dao.deleteSet(setLogId);
-            dao.shiftSetsAfter(sessionExerciseId, set.position);
-            if (setLogId.equals(session.restSetLogId)) {
+            // Check before CASCADE removes the child that may own the timer.
+            if (ownsRest(session, setLogId)) {
                 clearRest(session);
             }
+            dao.deleteSet(setLogId);
+            dao.shiftSetsAfter(sessionExerciseId, set.position);
         }, onDone, onError);
     }
 
@@ -682,7 +680,7 @@ public final class ActiveSessionRepository {
         // all, after cancelling the one the set had just started (found in review, 03/10/2026).
         SetLogEntity restOwner = set;
         if (set.parentSetId != null) {
-            SetLogEntity parent = dao.findSet(set.parentSetId);
+            SetLogEntity parent = dao.findActiveSet(sessionId, set.parentSetId);
             if (parent != null) {
                 restOwner = parent;
             }
@@ -705,6 +703,11 @@ public final class ActiveSessionRepository {
         return GroupRounds.isRoundComplete(snapshot.exercisesOfGroup(group.id()), round)
                 ? group.restAfterRoundSeconds()
                 : 0;
+    }
+
+    private boolean ownsRest(WorkoutSessionEntity session, String setId) {
+        return session.restSetLogId != null && (setId.equals(session.restSetLogId)
+                || dao.findSegmentIds(setId).contains(session.restSetLogId));
     }
 
     private static void clearRest(WorkoutSessionEntity session) {

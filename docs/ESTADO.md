@@ -43,6 +43,8 @@ O que isso significa na prática, para você:
 
 ## Atualizado em
 
+31/12/2026 · `codex/workout-draft-rest` (#65). Room v8. A gravação de rascunhos exige a sessão da tela e seu dono no SQL. Excluir a série que originou um drop encerra também o descanso desse drop. A transação já bloqueava notas em exercício de outro treino. A suíte detectou a retirada dessa guarda, das duas verificações de rascunho e da limpeza de descanso. Portão local com 740 testes, lint sem bloqueios, APK sem rede e testes de aparelho compilados. A validação no Galaxy segue em #29, #30, #31 e #71.
+
 28/12/2026 · `claude/estado-mutacoes-regras`. Banco **v8, sem mudança de esquema**. **Portão
 rodado pelo Claude na `main` depois dos seis PRs do dia: 737 testes (465 app + 272 domain), 0
 falhas, 0 erros; lint com 3 achados, todos `AndroidGradlePluginVersion`; `assembleRelease` verde.**
