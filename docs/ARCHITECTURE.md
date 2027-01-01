@@ -248,6 +248,10 @@ O aviso de diagnóstico é genérico e omite o identificador, os parâmetros e a
 
 ## 9. Mídia dos exercícios
 
+O catálogo distribuído usa duas ilustrações vetoriais originais por movimento, desenhadas localmente por `MotionView` (ADR-0057). O código e as legendas fazem parte do APK sob a licença do projeto. Cada par usa a mesma escala para manter os apoios na mesma posição. A seleção exige o código de um exercício de sistema. Exercícios pessoais continuam sem figura inferida.
+
+Os limites a seguir descrevem eventuais arquivos de mídia adicionais. O app não baixa imagens ou vídeos. Qualquer nova finalidade para a rede depende de decisão do titular.
+
 | Tipo | Formato | Limite | Offline |
 |---|---|---|---|
 | Imagens início/fim | WebP (com perda, q≈80), lado maior ≤ 720 px | ≤ 120 KB cada | Sim — armazenadas em `filesDir` (não em cache, que pode ser limpo) |

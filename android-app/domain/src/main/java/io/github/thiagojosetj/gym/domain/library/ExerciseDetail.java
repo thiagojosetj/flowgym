@@ -14,6 +14,7 @@ import io.github.thiagojosetj.gym.domain.model.TrackingType;
  * @param instructionSteps  one entry per step, already split and trimmed
  * @param primaryMuscles    first entry is the highlighted one
  * @param custom            true for exercises created by the user
+ * @param catalogCode       stable catalog code, or null for custom exercises
  */
 public record ExerciseDetail(
         String id,
@@ -30,7 +31,8 @@ public record ExerciseDetail(
         List<MuscleLink> primaryMuscles,
         List<MuscleLink> secondaryMuscles,
         List<String> equipmentNames,
-        boolean custom) {
+        boolean custom,
+        String catalogCode) {
 
     public ExerciseDetail {
         instructionSteps = copy(instructionSteps);

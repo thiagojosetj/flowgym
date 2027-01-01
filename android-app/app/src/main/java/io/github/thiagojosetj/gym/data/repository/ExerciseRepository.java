@@ -120,7 +120,7 @@ public final class ExerciseRepository {
             return new ExerciseDetail(e.id, e.name, e.description, ExerciseDetail.splitSteps(e.instructions),
                     e.tips, e.commonMistakes, e.notes, e.trackingType, e.loadBasis, e.implementCount,
                     e.laterality, primary, secondary, exerciseDao.findEquipmentNames(exerciseId),
-                    e.ownerUserId != null);
+                    e.ownerUserId != null, e.ownerUserId == null ? e.code : null);
         }, onResult, onError);
     }
 

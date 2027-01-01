@@ -14,10 +14,10 @@ Legenda: ✅ concluído · 🟡 em andamento/parcial · ⬜ não iniciado.
 ## Fases
 
 ### Fase 0 — Fundação 🟡
-- 🟡 Atualização no próprio app (ADR-0056, #80). Consulta por toque e agendamento opcional
-  no Android 12 ou posterior. O teste #84 verifica a atualização manual entre APKs públicos
-  em AOSP 35, inclusive o cancelamento e a persistência de preferências. O resultado válido
-  é o job de atualização no CI da versão correspondente. Validação física em #31 e #71.
+- ✅ Atualização pelo próprio app (ADR-0056, #80). A consulta é manual ou agendada com
+  consentimento a partir do Android 12. O [teste de atualização do PR #87](https://github.com/thiagojosetj/flowgym/actions/runs/53198823845/job/164743555957)
+  confirmou a troca da 0.10.8 para a 0.10.9 em AOSP 35, a recusa inicial, o SHA-256
+  e a persistência do tema e da unidade. O aceite no aparelho segue em #31 e #71.
 - ✅ Assinatura local no Windows (ADR-0053). Os nomes de teste e release
   identificam instalações com bancos separados. A verificação do nome
   de teste falhou com os dois rótulos iguais. O release é inspecionado
@@ -50,10 +50,11 @@ Legenda: ✅ concluído · 🟡 em andamento/parcial · ⬜ não iniciado.
 - ✅ Grupos/subgrupos hierárquicos (13 grupos, 38 subgrupos), 14 equipamentos, **81 exercícios** (catálogo **v3**) com textos próprios em pt-BR (JSON com UUIDs fixos).
 - ✅ Lista, busca tolerante a acentos e apelidos, filtros combinados (grupo + subgrupo + equipamento + papel).
 - ✅ Detalhe do exercício (principal em destaque, secundários, instruções, dicas, erros comuns, como registrar).
-- 🟡 Mídia: o **filtro de subgrupo é por imagem** — silhueta com a parte acesa, 13 grupos +
+- ✅ Mídia. O **filtro de subgrupo é por imagem** — silhueta com a parte acesa, 13 grupos +
   38 subgrupos, desenhados neste projeto e gerados de `tools/musclemap.py` (ADR-0040).
-  Falta: ilustração do movimento por exercício (os 81 prompts estão prontos em `docs/EXERCISE_ART.md`,
-  imagens ainda não produzidas), imagens de início/fim e animação.
+  Cada exercício oficial tem duas posições vetoriais, legendas e instruções offline (#83, ADR-0057).
+  Os testes verificam 81 pares distintos e evitam atribuir imagens a exercícios pessoais.
+  A animação é opcional em LIB-05. As verificações com TalkBack no aparelho seguem em #29.
 - ⬜ **Validar no aparelho**: a linha de subgrupos com fonte ampliada, se as regiões
   pequenas (glúteo mínimo, transverso, manguito rotador) se distinguem a 40 dp, a rolagem, busca
   e filtros combinados com o catálogo v3 (81 exercícios) em tela real, e, para
