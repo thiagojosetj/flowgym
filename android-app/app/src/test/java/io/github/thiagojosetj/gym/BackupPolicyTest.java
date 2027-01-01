@@ -1,7 +1,6 @@
 package io.github.thiagojosetj.gym;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
@@ -51,16 +50,26 @@ public class BackupPolicyTest {
     }
 
     @Test
-    public void mergedManifestDoesNotRequestInternetPermission() throws Exception {
+    public void mergedManifestRequestsOnlyWorkoutAndOptionalUpdatePermissions() throws Exception {
         String[] requested = context.getPackageManager().getPackageInfo(context.getPackageName(),
                 PackageManager.GET_PERMISSIONS).requestedPermissions;
         assertNotNull(requested);
-        assertFalse(Arrays.asList(requested).contains(Manifest.permission.INTERNET));
+        Set<String> allowed = new HashSet<>(Arrays.asList(
+                Manifest.permission.FOREGROUND_SERVICE, Manifest.permission.FOREGROUND_SERVICE_HEALTH,
+                Manifest.permission.HIGH_SAMPLING_RATE_SENSORS, Manifest.permission.POST_NOTIFICATIONS,
+                Manifest.permission.RECEIVE_BOOT_COMPLETED, Manifest.permission.VIBRATE,
+                Manifest.permission.WAKE_LOCK, Manifest.permission.INTERNET,
+                Manifest.permission.ACCESS_NETWORK_STATE, Manifest.permission.REQUEST_INSTALL_PACKAGES,
+                Manifest.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION,
+                context.getPackageName() + ".DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"));
+        assertEquals(allowed, new HashSet<>(Arrays.asList(requested)));
     }
 
     private static void assertRules(XmlResourceParser policy, String section, String rule,
                                     Set<String> domains, String requireFlags) throws Exception {
         Set<String> remaining = new HashSet<>(domains);
+        Set<String> localOnly = new HashSet<>();
+        if ("include".equals(rule)) localOnly.addAll(Arrays.asList("automatic_updates.xml", "update_install.xml"));
         while (policy.next() != XmlPullParser.END_DOCUMENT) {
             if (policy.getEventType() == XmlPullParser.START_TAG && section.equals(policy.getName())) {
                 if ("cloud-backup".equals(section)) {
@@ -68,6 +77,13 @@ public class BackupPolicyTest {
                             "disableIfNoEncryptionCapabilities", false));
                 }
                 while (policy.nextTag() == XmlPullParser.START_TAG) {
+                    if ("include".equals(rule) && "exclude".equals(policy.getName())) {
+                        assertEquals("sharedpref", policy.getAttributeValue(null, "domain"));
+                        assertTrue(localOnly.remove(policy.getAttributeValue(null, "path")));
+                        assertEquals(2, policy.getAttributeCount());
+                        assertEquals(XmlPullParser.END_TAG, policy.nextTag());
+                        continue;
+                    }
                     assertEquals(rule, policy.getName());
                     assertTrue(remaining.remove(policy.getAttributeValue(null, "domain")));
                     assertEquals(".", policy.getAttributeValue(null, "path"));
@@ -78,6 +94,7 @@ public class BackupPolicyTest {
                 break;
             }
         }
+        assertTrue("Missing local-only update files: " + localOnly, localOnly.isEmpty());
         assertTrue("Missing " + section + " rules for " + remaining, remaining.isEmpty());
     }
 }

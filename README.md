@@ -33,7 +33,10 @@ Veja o [roadmap](docs/ROADMAP.md).
 
 Para uso diário, veja o [guia da versão assinada](docs/LOCAL_RELEASE.md).
 Para testes de desenvolvimento, veja o [guia do aparelho](docs/DEVICE_SETUP.md).
-O APK não pede acesso à internet. As regras excluem o backup automático em
+O APK usa a internet apenas para atualizações opcionais pelo GitHub.
+Em **Ajustes → Atualizações do FlowGym**, verifique manualmente ou ative o agendamento
+no Android 12 ou posterior. A opção automática vem desligada. Treinos, peso, histórico e
+backups ficam no aparelho. As regras excluem o backup automático em
 nuvem. Uma transferência direta entre aparelhos compatíveis pode incluir
 banco e preferências. Preserve a instalação antiga até verificar os dados.
 Em **Ajustes → Backup local**, exporte um arquivo com senha ou restaure uma
@@ -108,7 +111,7 @@ flowchart LR
     REPO -. "Fase 9: sync" .-> API[Spring Boot REST] --> PG[(PostgreSQL)]
 ```
 
-- **Offline-first**: o banco local é a fonte de verdade. A rede (futura) só sincroniza.
+- **Offline-first**: o banco local é a fonte de verdade. O único cliente de rede consulta e baixa atualizações opcionais.
 - **Módulo `:domain` em Java puro**: regras de negócio (padrões 3×12, validações, cargas em gramas,
   UUID v7, busca normalizada) testadas na JVM, sem Android, portáveis para o iOS.
 - **MVVM + Repository**, single-activity com Navigation Component, **injeção de dependência manual**

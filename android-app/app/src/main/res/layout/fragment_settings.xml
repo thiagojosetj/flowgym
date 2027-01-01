@@ -217,6 +217,14 @@
                 android:layout_height="wrap_content"
                 android:textAppearance="?attr/textAppearanceBodyMedium" />
 
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/open_updates"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="?attr/gym_space_s"
+                android:minHeight="@dimen/touch_target_min"
+                android:text="@string/updates_title" />
+
             <TextView
                 android:id="@+id/update_hint"
                 android:layout_width="match_parent"

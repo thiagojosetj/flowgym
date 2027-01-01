@@ -15,5 +15,7 @@
     <device-transfer>
         <include domain="database" path="." />
         <include domain="sharedpref" path="." />
+        <exclude domain="sharedpref" path="automatic_updates.xml" />
+        <exclude domain="sharedpref" path="update_install.xml" />
     </device-transfer>
 </data-extraction-rules>

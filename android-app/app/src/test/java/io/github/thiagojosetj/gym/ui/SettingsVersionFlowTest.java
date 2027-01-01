@@ -48,6 +48,29 @@ public class SettingsVersionFlowTest {
     }
 
     @Test
+    public void openingUpdatesAndRotatingDoesNotCheckOrEnableAnything() {
+        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+            openSettings();
+            onView(withId(R.id.open_updates)).perform(scrollTo(), click());
+            for (int pass = 0; pass < 2; pass++) {
+                onView(withId(R.id.update_check)).check(matches(isDisplayed()));
+                onView(withId(R.id.update_version)).check(matches(withText(
+                        containsString(BuildConfig.VERSION_NAME))));
+                scenario.onActivity(a -> {
+                    org.junit.Assert.assertNull(org.robolectric.Shadows.shadowOf(a).getNextStartedActivity());
+                    org.junit.Assert.assertEquals(android.view.View.GONE, a.findViewById(R.id.update_progress).getVisibility());
+                    org.junit.Assert.assertEquals(android.view.View.GONE, a.findViewById(R.id.update_install).getVisibility());
+                    org.junit.Assert.assertEquals(android.view.View.GONE, a.findViewById(R.id.update_permission).getVisibility());
+                    android.widget.CompoundButton auto = a.findViewById(R.id.update_automatic);
+                    org.junit.Assert.assertFalse(auto.isEnabled());
+                    org.junit.Assert.assertFalse(auto.isChecked());
+                });
+                if (pass == 0) scenario.recreate();
+            }
+        }
+    }
+
+    @Test
     public void onlyAnExplicitTapOpensTheOfficialDownloadWithoutAnyUserData() {
         try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
             openSettings();

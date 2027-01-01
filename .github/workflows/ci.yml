@@ -81,7 +81,7 @@ jobs:
       - name: Run the gate
         run: ./gradlew --no-daemon :domain:test :app:testDebugUnitTest :app:lintDebug assembleRelease :app:assembleDebugAndroidTest
 
-      - name: Verify offline policy in the release manifest and APK
+      - name: Verify update-only network access and backup policy in the release APK
         run: java ../tools/CheckReleasePrivacy.java
 
       # abortOnError only fails the build on lint *errors*. The project's bar is zero
@@ -249,7 +249,7 @@ jobs:
         with:
           artifact-ids: ${{ needs.sign.outputs.bundle }}
           merge-multiple: true
-      - name: Verify package, version, offline policy and pinned signing identity
+      - name: Verify package, version, permissions and pinned signing identity
         run: python3 -B tools/release.py --apk FlowGym.apk > SHA256SUMS.txt
       - name: Publish without overwriting an existing release
         env:

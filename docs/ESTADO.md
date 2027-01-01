@@ -43,6 +43,8 @@ O que isso significa na prática, para você:
 
 ## Atualizado em
 
+01/01/2027 · Atualizações opcionais (#80, ADR-0056). O PR #81 foi integrado em 4640bab e o CI publicou o APK 0.10.7 com a identidade da 0.9.1. O teste de serviço usa JobService.PERMISSION_BIND. A suíte local passou com 802 testes JVM, 9 de publicação, lint sem bloqueio, R8, verificação de privacidade e testes de aparelho compilados. A revisão encontrou e corrigiu perda da rede selecionada, tentativa órfã, sessão ainda não entregue ao Android e concorrência com início de treino. Mutações detectadas em versão, hash, certificado, origem, redirecionamento, consentimento, interrupção, recuperação e início de treino. A troca entre versões pelo próprio app precisa de duas versões públicas e fica em #84. O aceite físico continua em #29, #30, #31 e #71.
+
 31/12/2026 · Revisão de #81. A publicação confere o destino real da tag, inclusive em nova tentativa, cria a referência sem sobrescrever e verifica o destino após publicar. Nove testes de entrega.
 
 31/12/2026 · Entrega Android (#68, ADR-0055). Link permanente, QR, versão crescente e assinatura isolada da compilação. A publicação depende do ambiente restrito e da variável de ativação. Verificados 771 testes JVM, sete testes de entrega, lint, APK, R8, compilação instrumentada, leitura do QR e mutação do endereço do atalho. Instalação física pendente.

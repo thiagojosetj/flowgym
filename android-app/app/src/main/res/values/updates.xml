@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="updates_title">Atualizações do FlowGym</string>
+    <string name="update_privacy">Seus treinos ficam no aparelho. O FlowGym só usa a internet para consultar e baixar versões no GitHub. A consulta automática vem desligada.</string>
+    <string name="update_check">Verificar atualizações</string>
+    <string name="update_checking">Consultando o GitHub…</string>
+    <string name="update_current">Você já tem a versão mais recente disponível.</string>
+    <string name="update_available">Nova versão %1$s (%2$d) · %3$s. Salve um backup local antes de atualizar.</string>
+    <string name="update_check_failed">Não foi possível consultar as versões. Confira a conexão, tente mais tarde ou use o link em Ajustes.</string>
+    <string name="update_download_progress">Baixando e verificando a assinatura do APK…</string>
+    <string name="update_install">Baixar e atualizar</string>
+    <string name="update_wait_to_start">O Android está atualizando o FlowGym. Aguarde a conclusão e tente iniciar o treino novamente.</string>
+    <string name="update_active_workout">Termine o treino em andamento antes de atualizar.</string>
+    <string name="update_submitted">Aguardando a instalação pelo Android.</string>
+    <string name="update_installed">Atualização instalada com sucesso.</string>
+    <string name="update_confirmation">O Android precisa da sua confirmação. Verifique a versão e toque em Baixar e atualizar.</string>
+    <string name="update_install_failed">A atualização não foi concluída. Mantenha o app instalado e tente novamente.</string>
+    <string name="update_automatic_title">Em segundo plano</string>
+    <string name="update_automatic">Atualizar automaticamente</string>
+    <string name="update_automatic_info">No Android 12 ou posterior, o FlowGym pode procurar e instalar versões em redes sem tarifa, com bateria suficiente e fora do treino. O Android pode pedir confirmação.</string>
+    <string name="update_manual_only">Este Android permite apenas a atualização manual pelo FlowGym.</string>
+    <string name="update_confirm_title">Ativar atualizações automáticas?</string>
+    <string name="update_confirm_info">O FlowGym poderá baixar e instalar novas versões em segundo plano sem perguntar a cada vez. Você pode desligar esta opção quando quiser.</string>
+    <string name="update_confirm">Ativar</string>
+    <string name="update_manage_permission">Gerenciar permissão de instalação</string>
+    <string name="update_permission_title">Permitir a instalação pelo FlowGym?</string>
+    <string name="update_permission_info">Para atualizar pelo app, autorize o FlowGym nesta tela do Android. Depois volte aqui e repita sua escolha. Você pode retirar a permissão a qualquer momento ou usar o link em Ajustes.</string>
+    <string name="update_permission_open">Abrir permissões</string>
+    <string name="update_permission_failed">Não foi possível abrir as permissões. Use o link do GitHub em Ajustes.</string>
+    <string name="update_save_failed">Não foi possível confirmar o agendamento. Confira a permissão de instalação e tente novamente.</string>
+</resources>

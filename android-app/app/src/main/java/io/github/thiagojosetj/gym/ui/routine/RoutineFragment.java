@@ -439,7 +439,11 @@ public class RoutineFragment extends Fragment {
                                         return;
                                     }
                                     app.routines.startExtra(routineId, chosenDate, id,
-                                            this::navigate, error -> message(getString(R.string.rt_start_error)));
+                                            this::navigate, error -> {
+                                                if (isAdded() && getView() != null) {
+                                                    message(getString(RoutineHome.startError(error)));
+                                                }
+                                            });
                                 }).show();
                     } else preview(RoutineAdjustment.substitute(RoutineViewModel.id(), today(), id, null, app.clock.millis()));
                 }).show();

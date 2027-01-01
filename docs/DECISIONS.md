@@ -892,3 +892,17 @@ a cada PR novo no tronco.
 **Consequências.** As versões e seus resumos são públicos. É preciso revisar alterações de workflow, proteger o acesso à main e conservar a chave original. O procedimento local da ADR-0053 continua disponível. Uma entrega ultrapassada cede a vez à atual. Um erro mantém a versão já publicada disponível.
 
 **Alternativas.** Assinar apenas no PC exigiria que ele estivesse ligado a cada entrega. Guardar chaves no repositório ou embutir credenciais no app exporia a identidade de assinatura.
+
+## ADR-0056 — Atualização opcional com dados de treino locais (01/01/2027)
+
+**Contexto.** A entrega da ADR-0055 oferece um link permanente. O titular autorizou o uso de internet exclusivamente para atualização do próprio app. Registrar, consultar e restaurar treinos continua independente da rede. Esta é a única exceção à regra anterior de ausência de chamadas de rede.
+
+**Decisão.** Consultar a última versão pública em HTTPS por toque, ou após consentimento explícito para o agendamento. O cliente recebe apenas metadados públicos e um diretório privado de cache. Aceita o APK oficial com versão crescente, tamanho delimitado, URL prevista, um redirecionamento permitido e SHA-256 correspondente. Antes de submeter os bytes ao Android, o instalador também exige o pacote e certificado já instalados, ausência de permissões novas e a mesma identidade da ADR-0055. O pedido manual exige confirmação. Em segundo plano o instalador jamais abre telas sem um gesto.
+
+**Por quê.** Os treinos e a atualização têm necessidades diferentes. A escolha de consultar não concede permissão para instalar. O agendamento, disponível a partir do Android 12, exige autorização de instalação e consentimento local separado. O Android pode adiar a entrega ou exigir confirmação. O navegador continua disponível no Android 9 ou posterior.
+
+**Consequências.** A permissão de rede vale para o processo inteiro. O verificador do CI revisa as APIs de rede usadas, o manifesto, os arquivos de backup compilados e a lista de permissões do APK. A revisão humana continua necessária. Na consulta, o GitHub recebe dados normais da conexão, como o IP de origem, e o identificador genérico FlowGym. Nenhum conteúdo do treino ou identificador pessoal do app é transmitido. Cache, escolha automática e sessão de instalação ficam fora do backup e da transferência. A ativação em um aparelho não autoriza outro. A verificação final de treino e a criação da sessão de treino passam pela mesma fila de transações do Room.
+
+**Alternativas.** Um atualizador genérico aceitaria fontes arbitrárias e ampliaria as permissões de instalação. Chaves de API embutidas no APK seriam públicas. A entrega usa exclusivamente recursos públicos do próprio repositório e o instalador do Android. Mudanças futuras no certificado, no esquema de versões, nos domínios ou no conjunto de permissões exigirão revisão de compatibilidade.
+
+**Referências.** [JobService](https://developer.android.com/reference/android/app/job/JobService), [rede escolhida pelo Android](https://developer.android.com/reference/android/net/Network#openConnection(java.net.URL)), [regras de confirmação do instalador](https://developer.android.com/reference/android/content/pm/PackageInstaller.SessionParams#setRequireUserAction(int)).

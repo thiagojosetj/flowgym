@@ -171,7 +171,8 @@ try {
     $badging = & $aapt dump badging $unsigned
     if ($LASTEXITCODE -ne 0 -or !$badging[0].StartsWith($expected, [StringComparison]::Ordinal) -or
         $badging -notcontains "application-label:'FlowGym'" -or $badging -contains 'application-debuggable' -or
-        $badging -match 'android\.permission\.INTERNET') {
+        $badging -notcontains "uses-permission: name='android.permission.INTERNET'" -or
+        $badging -notcontains "uses-permission: name='android.permission.REQUEST_INSTALL_PACKAGES'") {
         throw 'O pacote, a versão ou as permissões do APK não correspondem ao release.'
     }
     Write-Output "FlowGym $($version.versionName) ($($version.versionCode))"

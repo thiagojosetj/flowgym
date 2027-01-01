@@ -73,6 +73,36 @@ public class ActiveSessionRepositoryTest {
     }
 
     @Test
+    public void pendingUpdateDefersSessionCreationAndAllowsRetryAfterCompletion() throws Exception {
+        String template = createTemplate("Push", "Supino reto com barra");
+        AtomicReference<Throwable> failure = new AtomicReference<>();
+        AtomicReference<String> started = new AtomicReference<>();
+        java.util.concurrent.atomic.AtomicBoolean installing = new java.util.concurrent.atomic.AtomicBoolean(true);
+        ActiveSessionRepository sessions = new ActiveSessionRepository(database, app.users, app.executors,
+                clock, () -> java.time.ZoneOffset.UTC, app.ids, app.achievements, () -> {
+                    assertTrue("The update check must be part of the start transaction", database.inTransaction());
+                    return installing.get();
+                });
+
+        assertFalse(sessions.hasWorkoutForUpdate());
+        sessions.startFromTemplate(template, started::set, failure::set);
+        assertTrue(failure.get() instanceof ActiveSessionRepository.UpdateInProgressException);
+        assertNull(started.get());
+        assertEquals(0, database.sessionDao().countActive());
+
+        installing.set(false);
+        sessions.startFromTemplate(template, started::set, this::fail);
+        assertNotNull(started.get());
+        assertTrue(sessions.hasWorkoutForUpdate());
+        sessions.pause(started.get(), () -> {}, this::fail);
+        assertTrue("Paused workouts also prevent installation", sessions.hasWorkoutForUpdate());
+        installing.set(true);
+        sessions.startFromTemplate(template, id -> { throw new AssertionError(); }, failure::set);
+        assertTrue("Recovery of the existing session has priority",
+                failure.get() instanceof ActiveSessionRepository.ActiveSessionExistsException);
+    }
+
+    @Test
     public void oversizedNotesFailBeforeReplacingSavedText() throws Exception {
         String sessionId = start(createTemplate("Push", "Supino reto com barra"));
         SessionExercise exercise = loadSession(sessionId).exercises().get(0);

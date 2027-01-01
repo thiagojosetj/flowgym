@@ -20,11 +20,15 @@ class ReleaseTests(unittest.TestCase):
 
     def test_only_official_identity_and_expected_version(self):
         manifest = f"package: name='{release.PACKAGE}' versionCode='12' versionName='0.10.1' "
+        manifest += "".join(f"\nuses-permission: name='{p}'" for p in sorted(release.PERMISSIONS))
         signature = "Number of signers: 1\nV3.0 Signer: certificate SHA-256 digest: " + release.SIGNER
         release.verify_output(manifest, signature, 12, "0.10.1")
         for bad in [manifest.replace("12", "11"), manifest.replace("0.10.1", "0.10.2"),
                     manifest.replace(release.PACKAGE, release.PACKAGE + ".debug"),
-                    manifest + "\napplication-debuggable"]:
+                    manifest + "\napplication-debuggable",
+                    manifest + "\nuses-permission: name='android.permission.READ_CONTACTS'",
+                    manifest.replace("android.permission.INTERNET", "android.permission.READ_SMS"),
+                    manifest.rsplit("\n", 1)[0]]:
             with self.assertRaises(ValueError):
                 release.verify_output(bad, signature, 12, "0.10.1")
         for wrong in [signature[:-1], signature.replace(release.SIGNER, "a" * 64),
