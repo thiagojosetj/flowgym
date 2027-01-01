@@ -14,6 +14,23 @@ O Android precisa ser 9 ou posterior. A primeira instalação e a atualização 
 
 **Se o Android recusar a atualização, mantenha o app instalado.** Confira o número da versão e a origem da instalação. O pacote oficial é `io.github.thiagojosetj.flowgym`. A versão **FlowGym Teste** usa outro banco. Siga a [transferência com backup](DEVICE_TESTING.md#transferência-entre-instalações-a-partir-da-versão-090) antes de remover qualquer instalação.
 
+## Atualizar pelo próprio app
+
+A partir da versão 0.10.8 (19), entre em **Ajustes → Atualizações do FlowGym**. Abrir a tela só consulta o estado local. Em versões anteriores, instale a versão atual uma vez pelo link acima.
+
+- **Para verificar agora**, toque em **Verificar atualizações**. Com uma versão nova, confira o número e o tamanho antes de tocar em **Baixar e atualizar**. Se o Android pedir a permissão de instalação, autorize o FlowGym, retorne à tela e repita a escolha. Confirme a instalação no Android.
+- **Para atualizar em segundo plano**, use a versão oficial no Android 12 ou posterior. Ative **Atualizar automaticamente** e confirme a escolha. A opção vem desligada. Dar permissão no Android e ligar o agendamento são duas escolhas independentes.
+- **Para desligar**, desmarque a opção. Você também pode usar **Gerenciar permissão de instalação** para retirar o acesso especial. Se o Android já estiver instalando a versão, aguarde a conclusão.
+- **Se o Android pedir confirmação**, o trabalho em segundo plano para. Abra a tela e prossiga manualmente. Se a instalação falhar, preserve o app antigo e tente pelo navegador.
+
+O agendamento solicita ao Android uma verificação a cada seis horas, em rede sem tarifa e com bateria suficiente. O sistema decide o horário. Cada acesso automático fica preso à rede selecionada, inclusive durante o redirecionamento. A instalação é adiada com um treino ativo ou pausado. O aplicativo impede iniciar uma nova sessão durante a entrega ao instalador do Android. Se você perder a conexão ou fechar a tela durante o download manual, tente novamente. O **FlowGym Teste** não instala atualizações do app oficial.
+
+## Privacidade e verificação
+
+As funções de treino e o backup com senha continuam disponíveis offline. A atualização faz apenas consultas e downloads HTTPS no GitHub e em seu servidor de downloads. O serviço vê o endereço IP e o pedido HTTP. O cliente não transmite treinos, dados de saúde, senha, conta ou identificador do aparelho. Não há analytics. O download fica no cache privado até a cópia para o instalador do Android.
+
+O FlowGym confere o arquivo, a versão e o certificado antes da instalação. Se uma versão precisar de novas permissões, a atualização pelo app será recusada. Confira a mudança na página oficial antes de decidir. Mudou de telefone? A opção de atualização automática precisa ser ativada novamente.
+
 ## Como identificar uma entrega
 
 Cada avanço da `main` recebe um código maior. A contagem começa no código 10 da versão 0.9.1 e segue apenas o primeiro pai de cada commit. A partir do código 11, o nome é `0.10.N`, com N igual ao código menos 11. Uma falha no CI, uma entrega ultrapassada ou a suspensão da assinatura podem deixar intervalos entre versões. Reexecutar o mesmo commit mantém o código.

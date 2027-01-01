@@ -14,6 +14,8 @@ Legenda: ✅ concluído · 🟡 em andamento/parcial · ⬜ não iniciado.
 ## Fases
 
 ### Fase 0 — Fundação 🟡
+- 🟡 Atualização no próprio app (ADR-0056, #80). Consulta por toque e agendamento opcional
+  no Android 12 ou posterior. Teste de atualização entre APKs assinados em #84 e validação física em #31.
 - ✅ Assinatura local no Windows (ADR-0053). Os nomes de teste e release
   identificam instalações com bancos separados. A verificação do nome
   de teste falhou com os dois rótulos iguais. O release é inspecionado

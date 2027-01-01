@@ -260,6 +260,15 @@ Somente conteúdo próprio, licenciado ou placeholders; cada mídia guarda **lic
 banco. Carregamento com downsampling para o tamanho da view; a biblioteca de imagens (provável:
 Glide, por ser Java-friendly e mantida) será avaliada quando a mídia real entrar.
 
+### 9.1. Distribuição do APK e limites da rede
+
+O pacote `update` trata apenas a [entrega do app](ATUALIZACOES.md). `UpdateClient` não recebe um
+`Context` ou entidades do banco. O trabalho automático usa o `Network` escolhido pelo Android em
+cada salto. O cliente manual usa um executor próprio, separado da fila de treino. O instalador copia
+o arquivo para o Android somente após verificar pacote, assinatura, versão e permissões.
+O repositório de sessão recebe uma consulta local ao estado de instalação e protege o início do
+treino dentro da transação. A exceção de rede e o consentimento estão descritos na ADR-0056.
+
 ## 10. Backend (planejado — Fase 8)
 
 - Java 21 (LTS) + Spring Boot 4.1 (linha atual), Spring Web, Spring Data JPA, Spring Security,

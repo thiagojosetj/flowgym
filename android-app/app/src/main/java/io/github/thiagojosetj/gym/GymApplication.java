@@ -6,6 +6,7 @@ import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatDelegate;
 
 import io.github.thiagojosetj.gym.service.RoutineReminderScheduler;
+import io.github.thiagojosetj.gym.update.UpdatePreferences;
 
 /** Application entry point: owns the {@link AppContainer} for the whole process lifetime. */
 public class GymApplication extends Application {
@@ -22,6 +23,7 @@ public class GymApplication extends Application {
         container.start();
         routineReminders = new RoutineReminderScheduler(this, container);
         routineReminders.start();
+        UpdatePreferences.reconcile(this);
     }
 
     /** Production wiring. UI tests override this to use an in-memory, synchronous container. */

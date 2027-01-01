@@ -15,7 +15,7 @@ import io.github.thiagojosetj.gym.domain.template.TemplateSummary;
 public final class TemplateListViewModel extends ViewModel {
 
     /** One-shot feedback shown as a snackbar. */
-    public enum Message { DUPLICATED, DELETED, FAILED, ALREADY_TRAINING, START_FAILED }
+    public enum Message { DUPLICATED, DELETED, FAILED, ALREADY_TRAINING, INSTALLING_UPDATE, START_FAILED }
 
     /** Which of the two lists the screen is showing. Archived templates are never in both. */
     public enum Mode { ACTIVE, ARCHIVED }
@@ -98,6 +98,8 @@ public final class TemplateListViewModel extends ViewModel {
                     if (error instanceof ActiveSessionRepository.ActiveSessionExistsException existing) {
                         messages.setValue(new Event<>(Message.ALREADY_TRAINING));
                         startedSession.setValue(new Event<>(existing.sessionId()));
+                    } else if (error instanceof ActiveSessionRepository.UpdateInProgressException) {
+                        messages.setValue(new Event<>(Message.INSTALLING_UPDATE));
                     } else {
                         messages.setValue(new Event<>(Message.START_FAILED));
                     }

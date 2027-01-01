@@ -8,6 +8,7 @@ import androidx.lifecycle.Transformations;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;
+import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -69,6 +70,9 @@ public final class ActiveSessionRepository {
         }
     }
 
+    /** The installer is replacing this process. Starting a new workout must wait for its result. */
+    public static final class UpdateInProgressException extends Exception {}
+
     public static final class SessionNotFoundException extends Exception {
         SessionNotFoundException(String sessionId) {
             super("Session not found: " + sessionId);
@@ -84,6 +88,7 @@ public final class ActiveSessionRepository {
     private final Supplier<ZoneId> zone;
     private final IdGenerator ids;
     private final AchievementRepository achievements;
+    private final BooleanSupplier installing;
 
     /**
      * @param zone resolved per session, not once per process: the app can stay in memory across a
@@ -92,7 +97,8 @@ public final class ActiveSessionRepository {
      */
     public ActiveSessionRepository(AppDatabase database, UserRepository users, AppExecutors executors,
                                    Clock clock, Supplier<ZoneId> zone, IdGenerator ids,
-                                   AchievementRepository achievements) {
+                                   AchievementRepository achievements, BooleanSupplier installing) {
+        this.installing = installing;
         this.database = database;
         this.dao = database.sessionDao();
         this.templates = database.templateDao();
@@ -166,6 +172,15 @@ public final class ActiveSessionRepository {
         }, onResult, onError);
     }
 
+    /**
+     * Final installer preflight on a worker. A write transaction serializes this read with starts,
+     * including one that passed its guard but has not committed yet. The installer marks itself
+     * busy before this check and stays busy until Android reports a result.
+     */
+    public boolean hasWorkoutForUpdate() {
+        return database.runInTransaction(() -> dao.countActive() != 0);
+    }
+
     // ------------------------------------------------------------------ lifecycle
 
     /**
@@ -196,6 +211,9 @@ public final class ActiveSessionRepository {
                 WorkoutSessionEntity active = dao.findActive();
                 if (active != null) {
                     throw new IllegalStateException(new ActiveSessionExistsException(active.id));
+                }
+                if (installing.getAsBoolean()) {
+                    throw new IllegalStateException(new UpdateInProgressException());
                 }
                 WorkoutSessionEntity session = newSession(template, ownerId, now);
                 session.routineId = routineId;

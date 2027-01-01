@@ -3,4 +3,6 @@
 <full-backup-content>
     <include domain="database" path="." requireFlags="deviceToDeviceTransfer" />
     <include domain="sharedpref" path="." requireFlags="deviceToDeviceTransfer" />
+    <exclude domain="sharedpref" path="automatic_updates.xml" />
+    <exclude domain="sharedpref" path="update_install.xml" />
 </full-backup-content>

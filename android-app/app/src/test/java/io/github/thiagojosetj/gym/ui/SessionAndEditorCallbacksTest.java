@@ -85,7 +85,7 @@ public class SessionAndEditorCallbacksTest {
 
     private ActiveSessionViewModel active(String id) {
         ActiveSessionRepository repo = new ActiveSessionRepository(db, app.users, delayed,
-                app.clock, () -> ZoneOffset.UTC, app.ids, app.achievements);
+                app.clock, () -> ZoneOffset.UTC, app.ids, app.achievements, () -> false);
         ActiveSessionViewModel vm = new ActiveSessionViewModel(repo, app.techniques, app.history,
                 app.settings, app.clock, ApplicationProvider.getApplicationContext().getResources(), id);
         vm.session().observeForever(ignored -> { });

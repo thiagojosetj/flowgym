@@ -155,7 +155,7 @@ for para mudar a regra, **muda na §10 primeiro** — e isso é decisão do dono
 ## 5. Pendências com o dono
 
 1. Guardar uma cópia portátil da chave local em lugar seguro. Para esta
-   instalação, preserve a chave existente. A assinatura do GitHub é opcional.
+   instalação, preserve a chave existente. A assinatura do Actions está configurada no ambiente restrito à main.
 2. Validar o APK assinado no aparelho quando decidir instalá-lo. Conferir
    notificações, tela bloqueada, backup, fonte ampliada e TalkBack.
 3. Decidir as questões de produto ainda abertas na seção 4.4.

@@ -51,8 +51,8 @@ o build passa verde, o lint não acha nada, e no aparelho dá `NoSuchMethodError
 foi medido, não suposto — o portão **não** te protege disso.
 
 **Offline-first.** O SQLite é a fonte da verdade. **Registrar uma série nunca pode depender de
-rede.** O app hoje não faz nenhuma chamada de rede; a primeira é um ADR e uma conversa, não um
-commit.
+rede.** A única exceção de rede autorizada é a atualização opcional do APK (ADR-0056).
+Qualquer ampliação exige nova conversa com o titular e ADR.
 
 **Honestidade dos dados é requisito de produto, não estilo.** Nada de número inventado. Uma
 sugestão nunca se torna um resultado sem o usuário confirmar. **Nada é descartado em silêncio.**

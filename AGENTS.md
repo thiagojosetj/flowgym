@@ -409,8 +409,9 @@ do teste é.
 - A assinatura do release vem de **variáveis de ambiente/secrets**, nunca de arquivo no repositório
   (ADR-0039). Sem a chave, o release sai sem assinatura e o CI simplesmente não publica artefato —
   isso é o comportamento correto, não um defeito.
-- O app não faz rede. Se você for adicionar a primeira chamada de rede, isso é um ADR e uma
-  conversa, não um commit.
+- A única rede autorizada é a atualização opcional do próprio APK (ADR-0056). O consentimento
+  automático começa desligado. Toda ampliação de escopo ou novo destino exige conversa com o
+  titular e ADR. O treino e o backup devem funcionar offline e nunca ir para o cliente HTTP.
 
 ---
 

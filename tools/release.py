@@ -10,7 +10,11 @@ ANCHOR = "aae1277a214820e9ba06d00b1c4f7a082a25c1d1"  # last main at 0.9.1 (10)
 PACKAGE = "io.github.thiagojosetj.flowgym"
 SIGNER = "9f15544fca484d8a8666698e8a6e0f8bf82cfe24e822b987627eaf9416117048"
 REPOSITORY = "thiagojosetj/flowgym"
-DOWNLOAD = f"https://github.com/{REPOSITORY}/releases/latest/download/FlowGym.apk"
+PERMISSIONS = {"android.permission." + name for name in (
+    "ACCESS_NETWORK_STATE", "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_HEALTH",
+    "HIGH_SAMPLING_RATE_SENSORS", "INTERNET", "POST_NOTIFICATIONS", "RECEIVE_BOOT_COMPLETED",
+    "REQUEST_INSTALL_PACKAGES", "UPDATE_PACKAGES_WITHOUT_USER_ACTION", "VIBRATE", "WAKE_LOCK"
+)} | {PACKAGE + ".DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"}
 
 
 def version(history):
@@ -34,8 +38,9 @@ def verify_output(badging, signature, code, name):
     expected = f"package: name='{PACKAGE}' versionCode='{code}' versionName='{name}' "
     if not badging.startswith(expected) or "application-debuggable" in badging:
         raise ValueError("Unexpected application, version or debug manifest.")
-    if "android.permission.INTERNET" in badging or "android.permission.REQUEST_INSTALL_PACKAGES" in badging:
-        raise ValueError("Unexpected permission in offline release.")
+    permissions = [line for line in badging.splitlines() if line.startswith("uses-permission")]
+    if sorted(permissions) != sorted(f"uses-permission: name='{p}'" for p in PERMISSIONS):
+        raise ValueError("Unexpected or missing permission in release.")
     # Build tools print either 'Signer #1' or 'V3.0 Signer' depending on their version.
     signers = re.findall(r"certificate SHA-256 digest:\s*([a-fA-F0-9]{64})", signature)
     if "Number of signers: 1" not in signature.splitlines() or signers != [SIGNER]:

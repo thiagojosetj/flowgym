@@ -8,6 +8,7 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.FormatStyle;
 import io.github.thiagojosetj.gym.AppContainer;
 import io.github.thiagojosetj.gym.R;
+import io.github.thiagojosetj.gym.data.repository.ActiveSessionRepository;
 import io.github.thiagojosetj.gym.data.repository.RoutineRepository;
 import io.github.thiagojosetj.gym.databinding.FragmentHomeBinding;
 import io.github.thiagojosetj.gym.domain.routine.*;
@@ -83,7 +84,12 @@ public final class RoutineHome {
             }
         }, error -> {
             if (fragment.getView() != null) Snackbar.make(fragment.requireView(),
-                    R.string.rt_start_error, Snackbar.LENGTH_LONG).show();
+                    startError(error), Snackbar.LENGTH_LONG).show();
         });
+    }
+
+    static int startError(Throwable error) {
+        return error instanceof ActiveSessionRepository.UpdateInProgressException
+                ? R.string.update_wait_to_start : R.string.rt_start_error;
     }
 }

@@ -79,6 +79,7 @@ public class TemplateListFragment extends Fragment implements TemplateAdapter.Li
                 case DELETED -> R.string.template_deleted;
                 case FAILED -> R.string.template_operation_failed;
                 case ALREADY_TRAINING -> R.string.session_already_active;
+                case INSTALLING_UPDATE -> R.string.update_wait_to_start;
                 case START_FAILED -> R.string.session_start_failed;
             };
             snack(getString(text), null);

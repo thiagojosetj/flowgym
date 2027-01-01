@@ -107,7 +107,8 @@ public final class AppContainer {
         this.achievements = new AchievementRepository(database, users, executors, ids);
         this.installAchievements = () -> AchievementCatalog.install(context, database);
         this.activeSessions = new ActiveSessionRepository(database, users, executors, clock,
-                deviceZone, ids, achievements);
+                deviceZone, ids, achievements,
+                () -> io.github.thiagojosetj.gym.update.UpdateInstaller.isInstalling(context));
         this.history = new HistoryRepository(database, executors, clock);
         this.progress = new ProgressRepository(database, executors);
         this.backups = new BackupRepository(context.getContentResolver(), database, executors);

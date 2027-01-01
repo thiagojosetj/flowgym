@@ -17,7 +17,7 @@ exercícios, identidade visual ou layout.
 ## 2. Princípios de produto
 
 1. **Offline-first.** Toda função essencial funciona sem internet. O banco local é a fonte de verdade
-   durante o uso; a rede só sincroniza.
+   durante o uso. A rede serve exclusivamente às atualizações opcionais da ADR-0056.
 2. **Nada se perde.** Séries são persistidas no momento em que são registradas. Treino em andamento
    sobrevive a fechamento do app, morte do processo e reinício do aparelho.
 3. **Histórico é imutável por padrão.** Uma sessão realizada guarda snapshots suficientes para

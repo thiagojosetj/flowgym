@@ -1,5 +1,6 @@
 import java.io.File;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -15,20 +16,73 @@ import org.w3c.dom.Element;
 final class CheckReleasePrivacy {
     private static final String ANDROID = "http://schemas.android.com/apk/res/android";
 
+    private static final String PACKAGE = "io.github.thiagojosetj.flowgym";
+    private static final Set<String> PERMISSIONS = Set.of(
+            "android.permission.FOREGROUND_SERVICE", "android.permission.FOREGROUND_SERVICE_HEALTH",
+            "android.permission.HIGH_SAMPLING_RATE_SENSORS", "android.permission.POST_NOTIFICATIONS",
+            "android.permission.RECEIVE_BOOT_COMPLETED", "android.permission.VIBRATE",
+            "android.permission.WAKE_LOCK", "android.permission.INTERNET",
+            "android.permission.ACCESS_NETWORK_STATE", "android.permission.REQUEST_INSTALL_PACKAGES",
+            "android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION",
+            PACKAGE + ".DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION");
+
+    // The backup document picker uses android.net.Uri without opening a network connection.
+    private static final Pattern NETWORK = Pattern.compile(
+            "\\b(?:java\\.net\\.|javax\\.net\\.|android\\.net\\.(?!Uri\\b)|android\\.webkit\\."
+            + "|android\\.app\\.DownloadManager\\b|okhttp3\\.|retrofit2\\.|org\\.apache\\.http\\."
+            + "|com\\.android\\.volley\\.|org\\.chromium\\.net\\.|openConnection\\s*\\(|openStream\\s*\\()");
+    private static final Path UPDATE = Path.of("app/src/main/java/io/github/thiagojosetj/gym/update");
+
+    /** Source boundary complements the permission checks: INTERNET applies to the entire app. */
+    static void checkSources() throws Exception {
+        for (String module : List.of("app", "domain")) {
+            try (var files = Files.walk(Path.of(module, "src/main"))) {
+                for (Path source : files.filter(f -> f.toString().endsWith(".java")
+                        || f.toString().endsWith(".kt")).toList()) {
+                    String code = Files.readString(source).replaceAll("\\s*\\.\\s*", ".");
+                    if (source.startsWith(UPDATE) && code.contains("http://")) {
+                        throw new IllegalStateException("Cleartext update URL: " + source);
+                    }
+                    if (source.equals(UPDATE.resolve("UpdateClient.java"))) {
+                        // The transport has no access to workout repositories and only reads via HTTPS.
+                        if (!code.contains("javax.net.ssl.HttpsURLConnection")
+                                || code.contains(".gym.data.") || code.contains(".gym.domain.")
+                                || Pattern.compile("\\b(?:getOutputStream|setDoOutput)\\s*\\(").matcher(code).find()) {
+                            throw new IllegalStateException("Unexpected update client dependency or upload");
+                        }
+                        code = code.replaceAll("\\bjava\\.net\\.(CookieHandler|URI|URISyntaxException|URL)\\b"
+                                + "|javax\\.net\\.ssl\\.HttpsURLConnection\\b|\\bandroid\\.net\\.Network\\b"
+                                + "|\\burl\\.openConnection\\(\\)|\\bnetwork\\.openConnection\\(url\\)", "");
+                    } else if (source.equals(UPDATE.resolve("UpdateJobService.java"))) {
+                        code = code.replaceAll("\\bandroid\\.net\\.(ConnectivityManager|Network|NetworkCapabilities"
+                                + "|NetworkInfo|NetworkRequest)\\b", "");
+                    }
+                    if (NETWORK.matcher(code).find()) {
+                        throw new IllegalStateException("Unexpected network API: " + source);
+                    }
+                }
+            }
+        }
+    }
+
     public static void main(String[] args) throws Exception {
         Path manifest = Path.of("app/build/intermediates/packaged_manifests/release",
                 "processReleaseManifestForPackage/AndroidManifest.xml");
         Path apk = Path.of("app/build/outputs/apk/release/app-release-unsigned.apk");
+        checkSources();
         checkManifest(manifest.toFile());
         String exe = File.separatorChar == '\\' ? "aapt2.exe" : "aapt2";
         Path aapt = Path.of(System.getenv("ANDROID_HOME"), "build-tools", "37.0.0", exe);
         String permissions = dump(aapt, apk, "permissions");
-        if (permissions.lines().noneMatch("package: io.github.thiagojosetj.flowgym"::equals)
-                || permissions.lines().noneMatch(
-                        "uses-permission: name='android.permission.FOREGROUND_SERVICE'"::equals)
-                || permissions.contains("android.permission.INTERNET")) {
-            throw new IllegalStateException("Could not verify the offline APK permissions");
+        if (permissions.lines().noneMatch(("package: " + PACKAGE)::equals)) {
+            throw new IllegalStateException("Unexpected APK package");
         }
+        Set<String> expected = new HashSet<>(PERMISSIONS);
+        for (String line : permissions.lines().filter(s -> s.startsWith("uses-permission")).toList()) {
+            String name = line.replaceFirst("^uses-permission: name='([^']+)'$", "$1");
+            if (!expected.remove(name)) throw new IllegalStateException("Unexpected APK permission: " + line);
+        }
+        if (!expected.isEmpty()) throw new IllegalStateException("Missing APK permissions: " + expected);
 
         String badging = dump(aapt, apk, "badging");
         if (badging.lines().noneMatch("application-label:'FlowGym'"::equals)
@@ -42,7 +96,9 @@ final class CheckReleasePrivacy {
             throw new IllegalStateException("Expected compiled Android manifest");
         }
         XmlNode application = child(manifestTree, "application");
-        if (!"true".equals(application.attributes.get(ANDROID + ":allowBackup"))
+        if (!"false".equals(application.attributes.get(ANDROID + ":usesCleartextTraffic"))
+                || application.attributes.containsKey(ANDROID + ":networkSecurityConfig")
+                || !"true".equals(application.attributes.get(ANDROID + ":allowBackup"))
                 || application.attributes.containsKey(ANDROID + ":backupAgent")
                 || (application.attributes.containsKey(ANDROID + ":debuggable")
                     && !"false".equals(application.attributes.get(ANDROID + ":debuggable")))) {
@@ -57,7 +113,7 @@ final class CheckReleasePrivacy {
                 "xml/data_extraction_rules")) {
             checkModernXml(dump(aapt, apk, "xmltree", path));
         }
-        System.out.println("Offline APK permissions and compiled backup policies verified.");
+        System.out.println("Update-only network boundary, APK permissions and compiled backup policies verified.");
     }
 
     private static String dump(Path aapt, Path apk, String kind, String... files) throws Exception {
@@ -173,6 +229,7 @@ final class CheckReleasePrivacy {
     }
 
     private static final Set<String> TRANSFER_DOMAINS = Set.of("database", "sharedpref");
+    private static final Set<String> LOCAL_UPDATE_FILES = Set.of("automatic_updates.xml", "update_install.xml");
     private static final Set<String> CLOUD_DOMAINS = Set.of("root", "file", "database", "sharedpref",
             "external", "device_root", "device_file", "device_database", "device_sharedpref");
 
@@ -202,7 +259,17 @@ final class CheckReleasePrivacy {
 
     private static void checkRules(XmlNode section, String rule, Set<String> domains, boolean legacy) {
         Set<String> remaining = new HashSet<>(domains);
+        Set<String> localOnly = new HashSet<>();
+        if (rule.equals("include")) localOnly.addAll(LOCAL_UPDATE_FILES);
         for (XmlNode node : section.children) {
+            if (node.name.equals("exclude") && rule.equals("include")) {
+                String path = localOnly.stream().filter(p -> quoted(p).equals(node.attributes.get("path")))
+                        .findFirst().orElseThrow(() -> new IllegalStateException("Unexpected transfer exclusion"));
+                requireSection(node, "exclude", Map.of("domain", quoted("sharedpref"), "path", quoted(path)));
+                if (!node.children.isEmpty()) throw new IllegalStateException("Nested transfer exclusion");
+                localOnly.remove(path);
+                continue;
+            }
             String domain = remaining.stream().filter(d -> quoted(d).equals(node.attributes.get("domain")))
                     .findFirst().orElseThrow(() -> new IllegalStateException("Unexpected backup domain"));
             Map<String, String> expected = new HashMap<>(Map.of("domain", quoted(domain), "path", quoted(".")));
@@ -212,6 +279,7 @@ final class CheckReleasePrivacy {
             }
             remaining.remove(domain);
         }
+        if (!localOnly.isEmpty()) throw new IllegalStateException("Missing update exclusions: " + localOnly);
         if (!remaining.isEmpty()) throw new IllegalStateException("Missing compiled backup rules: " + remaining);
     }
 
@@ -227,23 +295,41 @@ final class CheckReleasePrivacy {
         var apps = document.getElementsByTagName("application");
         if (apps.getLength() != 1) throw new IllegalStateException("Expected one application");
         Element app = (Element) apps.item(0);
-        var expected = Map.of("allowBackup", "true", "fullBackupContent", "@xml/backup_rules",
+        var expected = Map.of("usesCleartextTraffic", "false", "allowBackup", "true", "fullBackupContent", "@xml/backup_rules",
                 "dataExtractionRules", "@xml/data_extraction_rules");
         for (var rule : expected.entrySet()) {
             if (!rule.getValue().equals(app.getAttributeNS(ANDROID, rule.getKey()))) {
                 throw new IllegalStateException("Unexpected Android policy: " + rule.getKey());
             }
         }
-        if (app.hasAttributeNS(ANDROID, "backupAgent")
+        if (app.hasAttributeNS(ANDROID, "networkSecurityConfig")
+                || app.hasAttributeNS(ANDROID, "backupAgent")
                 || "true".equals(app.getAttributeNS(ANDROID, "debuggable"))) {
             throw new IllegalStateException("Unexpected backup agent or debuggable release");
         }
+        Set<String> remaining = new HashSet<>(PERMISSIONS);
         for (String tag : List.of("uses-permission", "uses-permission-sdk-23", "uses-permission-sdk-m")) {
             var permissions = document.getElementsByTagName(tag);
             for (int i = 0; i < permissions.getLength(); i++) {
-                if ("android.permission.INTERNET".equals(
-                        ((Element) permissions.item(i)).getAttributeNS(ANDROID, "name"))) {
-                    throw new IllegalStateException("Unexpected Internet permission");
+                Element permission = (Element) permissions.item(i);
+                String name = permission.getAttributeNS(ANDROID, "name");
+                if (!tag.equals("uses-permission") || !remaining.remove(name)
+                        || permission.hasAttributeNS(ANDROID, "maxSdkVersion")) {
+                    throw new IllegalStateException("Unexpected manifest permission: " + name);
+                }
+            }
+        }
+        if (!remaining.isEmpty()) throw new IllegalStateException("Missing permissions: " + remaining);
+        for (String type : List.of("activity", "activity-alias", "receiver", "service", "provider")) {
+            var components = app.getElementsByTagName(type);
+            for (int i = 0; i < components.getLength(); i++) {
+                Element component = (Element) components.item(i);
+                String name = component.getAttributeNS(ANDROID, "name");
+                boolean launcher = type.equals("activity") && name.equals("io.github.thiagojosetj.gym.ui.MainActivity");
+                boolean profiler = type.equals("receiver") && name.equals("androidx.profileinstaller.ProfileInstallReceiver")
+                        && "android.permission.DUMP".equals(component.getAttributeNS(ANDROID, "permission"));
+                if (!Boolean.toString(launcher || profiler).equals(component.getAttributeNS(ANDROID, "exported"))) {
+                    throw new IllegalStateException("Unexpected visibility for " + name);
                 }
             }
         }
