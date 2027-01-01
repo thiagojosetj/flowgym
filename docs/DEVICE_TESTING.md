@@ -36,6 +36,9 @@ Não há dependência de `onTerminate` no Android instalado.
 4. Confira as fichas, o último treino com suas séries, as medidas, os recordes
    e a rotina antes de aposentar a instalação antiga. O tema e o espaçamento
    permanecem os do destino. Confira a permissão de notificações no aparelho.
+5. Volte a **Configurações** e confira o descanso, a unidade de peso, som, vibração
+   e preenchimento com a série anterior. Feche e reabra a tela. Os cinco valores da
+   cópia restaurada devem continuar lá sem exigir uma nova edição.
 
 A cópia contém dados privados, inclusive exclusões lógicas. Evite pastas que
 outros apps sincronizam automaticamente. Se cancelar a senha após escolher
