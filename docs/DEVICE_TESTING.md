@@ -27,11 +27,11 @@ Não há dependência de `onTerminate` no Android instalado.
 1. Preserve a instalação que já contém treinos. Se a versão antiga for
    anterior à 0.9.0, primeiro faça a cópia de segurança do passo 0 abaixo.
    Para atualizar essa instalação, use o mesmo pacote e a chave original.
-2. Finalize o treino em andamento. Em **Ajustes → Backup local**, exporte para
+2. Finalize o treino em andamento. Em **Configurações → Backup local**, exporte para
    Downloads ou armazenamento interno. Use uma senha única e guarde-a fora
    do arquivo. Só considere a cópia válida após o aviso de verificação.
 3. Na instalação de destino, antes de treinar ou mudar configurações de conta,
-   abra **Ajustes → Backup local → Restaurar backup**. Escolha seu arquivo,
+   abra **Configurações → Backup local → Restaurar backup**. Escolha seu arquivo,
    confirme e digite a senha. Só use arquivos que você mesmo gerou.
 4. Confira as fichas, o último treino com suas séries, as medidas, os recordes
    e a rotina antes de aposentar a instalação antiga. O tema e o espaçamento
@@ -253,7 +253,7 @@ adb logcat | grep -iE "flowgym|ActiveWorkoutService|ForegroundService|Notificati
 
 ### 3.3 Alerta de descanso com a tela apagada
 
-1. **Ajustes do app → descanso padrão → 15 s**, som e vibração ligados.
+1. **Configurações do app → descanso padrão → 15 s**, som e vibração ligados.
 2. Inicie um treino, confirme uma série, **apague a tela imediatamente**.
 3. Espere 15 s sem tocar em nada.
    - ✅ Toca o som **e** vibra, com a tela apagada.
@@ -355,7 +355,7 @@ A quarta aba (Histórico) fazia o Material esconder o rótulo das outras três. 
 ### Conferir o peso corporal
 
 Em **Progresso → Peso corporal**, registre duas medições de teste. Confira data, hora,
-gráfico e histórico. Troque a unidade em Ajustes e confirme que os registros antigos
+gráfico e histórico. Troque a unidade em Configurações e confirme que os registros antigos
 são convertidos. Feche e reabra. Cancele uma exclusão e confirme outra. Verifique
 que os volumes de treino permaneceram iguais.
 
