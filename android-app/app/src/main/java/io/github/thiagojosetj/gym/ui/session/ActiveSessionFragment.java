@@ -97,6 +97,8 @@ public class ActiveSessionFragment extends Fragment implements SessionRowAdapter
             }
         });
         binding.buttonFinish.setOnClickListener(v -> askToFinish());
+        binding.compactPause.setOnClickListener(v -> binding.buttonPause.performClick());
+        binding.compactFinish.setOnClickListener(v -> binding.buttonFinish.performClick());
         binding.restMinus.setOnClickListener(v -> viewModel.adjustRest(-15));
         binding.restPlus15.setOnClickListener(v -> viewModel.adjustRest(15));
         binding.restPlus30.setOnClickListener(v -> viewModel.adjustRest(30));
@@ -164,6 +166,8 @@ public class ActiveSessionFragment extends Fragment implements SessionRowAdapter
             // kept offering Finalizar on a closed session, which rewrote its duration.
             binding.buttonPause.setEnabled(false);
             binding.buttonFinish.setEnabled(false);
+            binding.compactPause.setEnabled(false);
+            binding.compactFinish.setEnabled(false);
             if (viewModel.hasUnshownSummary()) {
                 showSummary(viewModel.summary());
             } else if (openDialog == null || !openDialog.isShowing()) {
@@ -192,7 +196,16 @@ public class ActiveSessionFragment extends Fragment implements SessionRowAdapter
                 session.totalSets(), session.completedSets(), session.totalSets()));
         boolean paused = session.header().isPaused();
         binding.pausedLabel.setVisibility(paused ? View.VISIBLE : View.GONE);
-        binding.buttonPause.setText(paused ? R.string.session_resume : R.string.session_pause);
+        int pauseAction = paused ? R.string.session_resume : R.string.session_pause;
+        binding.buttonPause.setText(pauseAction);
+        binding.compactPause.setEnabled(true);
+        binding.compactFinish.setEnabled(true);
+        binding.compactPause.setImageResource(paused ? R.drawable.ic_session_play : R.drawable.ic_session_pause);
+        binding.compactPause.setContentDescription(getString(pauseAction));
+        binding.compactPause.setTooltipText(getString(pauseAction));
+        binding.compactProgress.setText(getString(R.string.session_compact_progress,
+                session.completedSets(), session.totalSets()));
+        binding.compactProgress.setContentDescription(session.header().name() + ", " + binding.progress.getText());
         renderTime();
     }
 
@@ -207,6 +220,8 @@ public class ActiveSessionFragment extends Fragment implements SessionRowAdapter
         binding.elapsed.setText(Durations.clock(elapsed));
         binding.elapsed.setContentDescription(getString(R.string.session_elapsed_label) + ": "
                 + Durations.spoken(elapsed));
+        binding.compactElapsed.setText(binding.elapsed.getText());
+        binding.compactElapsed.setContentDescription(binding.elapsed.getContentDescription());
 
         long restMs = session.header().restRemainingMs(now);
         boolean hasRest = session.header().restSetLogId() != null;

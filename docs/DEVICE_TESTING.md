@@ -1,9 +1,8 @@
 # Teste em aparelho — Galaxy S24+
 
-Tudo neste repositório foi provado em JVM (JUnit + Robolectric). **Isso não prova nada de aparelho**:
-os testes usam executores sincronizados, então nenhuma consulta chega "depois", e nada do foreground
-service, da notificação, do som com a tela apagada ou do teclado real roda ali. Três bugs sérios da
-Fase 3 passaram exatamente por esse buraco.
+O CI verifica regras, telas e persistência na JVM e no emulador Android. Falta
+conferir hardware, One UI, teclado, acessibilidade, som com tela apagada e avisos
+no seu aparelho. Os testes usam dados fictícios. Preserve a instalação com seu histórico.
 
 Este documento é o roteiro para fechar essas pendências. A ordem importa: o **passo 0** só dá para
 fazer **uma vez**, antes de instalar a versão nova.
@@ -14,7 +13,7 @@ fazer **uma vez**, antes de instalar a versão nova.
 
 ---
 
-### Isolamento dos testes locais
+## Isolamento dos testes locais
 
 O Robolectric usa `android.app.Application` por padrão. Testes que precisam da
 interface do FlowGym selecionam `TestGymApplication` explicitamente e usam o
@@ -359,6 +358,16 @@ Em **Progresso → Peso corporal**, registre duas medições de teste. Confira d
 gráfico e histórico. Troque a unidade em Ajustes e confirme que os registros antigos
 são convertidos. Feche e reabra. Cancele uma exclusão e confirme outra. Verifique
 que os volumes de treino permaneceram iguais.
+
+### Verificar a sessão em espaço reduzido
+
+Com dados fictícios, aumente a fonte e selecione a interface Grande. Abra um treino
+longo e registre uma série com descanso. Confira se o contador, o campo editado e os
+quatro ajustes permanecem visíveis. Teste em retrato e paisagem ao abrir e fechar
+o teclado. Quando a altura for pequena, a pausa muda para um ícone e a conclusão
+usa a marca de seleção. Confira com o TalkBack se a ação muda de Pausar para Retomar.
+O ícone de avançar deve anunciar Pular. Cancelar a confirmação de encerramento deve
+preservar a série. Retorne à altura normal e confira se o cabeçalho completo reaparece.
 
 ## 4. O que me mandar
 

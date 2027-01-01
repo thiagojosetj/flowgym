@@ -79,6 +79,44 @@ public class ActiveWorkoutFlowTest {
     }
 
     @Test
+    public void compactControlsPauseResumeAndAskBeforeFinishing() {
+        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+            createTemplate("Push A", "Supino reto com barra");
+            startWorkout();
+            // Constrain only the workout host, as when the IME takes most of the height.
+            scenario.onActivity(activity -> {
+                View host = activity.findViewById(R.id.nav_host);
+                android.widget.LinearLayout.LayoutParams params =
+                        (android.widget.LinearLayout.LayoutParams) host.getLayoutParams();
+                params.weight = 0;
+                params.height = (int) (190 * activity.getResources().getDisplayMetrics().density);
+                host.setLayoutParams(params);
+            });
+            onView(withId(R.id.compact_progress)).check(matches(allOf(isDisplayed(), withText("0/3"))));
+            onView(withId(R.id.compact_pause)).check(matches(withContentDescription(R.string.session_pause)))
+                    .perform(click());
+            onView(withId(R.id.compact_pause)).check(matches(withContentDescription(R.string.session_resume)))
+                    .perform(click());
+            onView(withId(R.id.compact_pause)).check(matches(withContentDescription(R.string.session_pause)));
+            onView(withId(R.id.compact_finish)).check(matches(withContentDescription(R.string.session_finish)))
+                    .perform(click());
+            onView(withText(R.string.finish_title)).inRoot(isDialog()).check(matches(isDisplayed()));
+            pressBack();
+            onView(withId(R.id.compact_progress)).check(matches(isDisplayed()));
+            scenario.onActivity(activity -> {
+                View host = activity.findViewById(R.id.nav_host);
+                android.widget.LinearLayout.LayoutParams params =
+                        (android.widget.LinearLayout.LayoutParams) host.getLayoutParams();
+                params.height = 0;
+                params.weight = 1;
+                host.setLayoutParams(params);
+            });
+            onView(withId(R.id.button_pause)).check(matches(allOf(isDisplayed(), withText(R.string.session_pause))));
+            onView(withId(R.id.button_finish)).check(matches(isDisplayed()));
+        }
+    }
+
+    @Test
     public void startLogASetRestAndFinish() {
         try (ActivityScenario<MainActivity> ignored = ActivityScenario.launch(MainActivity.class)) {
             createTemplate("Push A", "Supino reto com barra");

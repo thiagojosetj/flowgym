@@ -15,6 +15,8 @@
     <dimen name="screen_margin">16dp</dimen>
     <!-- Accessibility: minimum touch target, even in the future compact mode. -->
     <dimen name="touch_target_min">48dp</dimen>
+    <dimen name="rest_short_clock">16sp</dimen>
+    <dimen name="rest_short_label">12sp</dimen>
     <!-- Room below the last list item so the FAB never hides it. -->
     <dimen name="fab_clearance">88dp</dimen>
     <!-- Max readable width for forms and text on large screens (Android 17 always resizable). -->

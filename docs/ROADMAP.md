@@ -191,6 +191,10 @@ camada de compatibilidade: é o caso mais severo possível.
   automaticamente. Falta conferir a rolagem na tela pequena com o teclado real.
 
 ### Fase 3 — Treino ativo 🟡
+- ✅ O relógio, Pausar/Retomar, Finalizar e os quatro controles do descanso se ajustam
+  ao espaço disponível (#82). As medições com texto nativo incluem 320 e 360 dp, paisagem,
+  fonte de 200%, interface Grande, descanso de uma hora, altura reduzida pelo teclado e
+  recuperação da altura original. O uso com teclado real e TalkBack segue em #29 e #71.
 - ✅ **ACT-04** (21/12/2026). As notas da sessão entram no exercício e na série.
   O histórico separa nota da ficha, do exercício e da série. Testes cobrem o
   caminho da ficha ao histórico, rotação, limite de tamanho, remoção confirmada

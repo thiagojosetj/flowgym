@@ -4,7 +4,7 @@
     every second - the workout clock and the rest bar - in FIXED views outside the RecyclerView, so a
     tick never rebinds a row.
 -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<io.github.thiagojosetj.gym.ui.session.WorkoutViewport xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/root"
@@ -13,6 +13,7 @@
     android:orientation="vertical">
 
     <com.google.android.material.card.MaterialCardView
+        android:id="@+id/session_header"
         style="?attr/materialCardViewFilledStyle"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -28,29 +29,25 @@
                 android:id="@+id/session_name"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:ellipsize="end"
                 android:accessibilityHeading="true"
                 android:textAppearance="?attr/textAppearanceTitleLarge"
                 tools:text="Push A" />
 
-            <LinearLayout
+            <androidx.constraintlayout.widget.ConstraintLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="?attr/gym_space_s"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <ImageView
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:importantForAccessibility="no"
-                    android:src="@drawable/ic_timer"
-                    app:tint="?attr/colorOnSurfaceVariant" />
+                android:layout_marginTop="?attr/gym_space_s">
 
                 <TextView
                     android:id="@+id/elapsed"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="?attr/gym_space_s"
+                    app:drawableStartCompat="@drawable/ic_timer"
+                    android:drawablePadding="?attr/gym_space_s"
+                    app:drawableTint="?attr/colorOnSurfaceVariant"
+                    android:gravity="center_vertical"
                     android:textAppearance="?attr/textAppearanceHeadlineSmall"
                     tools:text="12:34" />
 
@@ -58,7 +55,6 @@
                     android:id="@+id/paused_label"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="?attr/gym_space_s"
                     android:text="@string/session_paused_label"
                     android:textAppearance="?attr/textAppearanceLabelLarge"
                     android:textColor="?attr/colorPrimary"
@@ -67,14 +63,24 @@
 
                 <TextView
                     android:id="@+id/progress"
-                    android:layout_width="0dp"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:gravity="end"
                     android:textAppearance="?attr/textAppearanceBodyMedium"
                     android:textColor="?attr/colorOnSurfaceVariant"
                     tools:text="3 de 12 séries" />
-            </LinearLayout>
+
+                <androidx.constraintlayout.helper.widget.Flow
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    app:constraint_referenced_ids="elapsed,paused_label,progress"
+                    app:flow_horizontalGap="?attr/gym_space_s"
+                    app:flow_horizontalStyle="spread_inside"
+                    app:flow_verticalGap="?attr/gym_space_xs"
+                    app:flow_wrapMode="chain"
+                    app:layout_constraintTop_toTopOf="parent"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintEnd_toEndOf="parent" />
+            </androidx.constraintlayout.widget.ConstraintLayout>
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -89,6 +95,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:minHeight="@dimen/touch_target_min"
+                    android:paddingHorizontal="?attr/gym_space_xs"
                     android:text="@string/session_pause" />
 
                 <com.google.android.material.button.MaterialButton
@@ -98,10 +105,63 @@
                     android:layout_marginStart="?attr/gym_space_s"
                     android:layout_weight="1"
                     android:minHeight="@dimen/touch_target_min"
+                    android:paddingHorizontal="?attr/gym_space_xs"
                     android:text="@string/session_finish" />
             </LinearLayout>
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
+
+    <!-- Short viewports use a single row so the keyboard leaves the log reachable. -->
+    <LinearLayout
+        android:id="@+id/compact_header"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:background="?attr/colorSurfaceContainer"
+        android:paddingHorizontal="?attr/gym_space_s"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/compact_elapsed"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textAppearance="?attr/textAppearanceTitleMedium"
+            tools:text="1:23:45" />
+
+        <TextView
+            android:id="@+id/compact_progress"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="?attr/gym_space_s"
+            android:layout_weight="1"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:textAppearance="?attr/textAppearanceLabelMedium"
+            android:textColor="?attr/colorOnSurfaceVariant"
+            tools:text="3/12" />
+
+        <ImageButton
+            android:id="@+id/compact_pause"
+            android:layout_width="@dimen/touch_target_min"
+            android:layout_height="@dimen/touch_target_min"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/session_pause"
+            android:tooltipText="@string/session_pause"
+            android:src="@drawable/ic_session_pause"
+            app:tint="?attr/colorPrimary" />
+
+        <ImageButton
+            android:id="@+id/compact_finish"
+            android:layout_width="@dimen/touch_target_min"
+            android:layout_height="@dimen/touch_target_min"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/session_finish"
+            android:tooltipText="@string/session_finish"
+            android:src="@drawable/ic_check"
+            app:tint="?attr/colorPrimary" />
+    </LinearLayout>
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/list"
@@ -117,7 +177,7 @@
         The countdown is not a live region: TalkBack announcing every second would be unusable, so the
         fragment announces only the milestones and this view carries a spoken duration.
     -->
-    <LinearLayout
+    <io.github.thiagojosetj.gym.ui.session.AdaptiveRestLayout
         android:id="@+id/rest_container"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -130,9 +190,8 @@
         tools:visibility="visible">
     
         <LinearLayout
-            android:layout_width="0dp"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
             android:orientation="vertical">
     
             <TextView
@@ -153,47 +212,62 @@
                 tools:text="1:23" />
         </LinearLayout>
     
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/rest_minus"
-            style="?attr/materialButtonOutlinedStyle"
+        <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:minWidth="@dimen/touch_target_min"
-            android:minHeight="@dimen/touch_target_min"
-            android:paddingHorizontal="?attr/gym_space_s"
-            android:text="@string/session_rest_minus" />
-    
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/rest_plus_15"
-            style="?attr/materialButtonOutlinedStyle"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="?attr/gym_space_xs"
-            android:minWidth="@dimen/touch_target_min"
-            android:minHeight="@dimen/touch_target_min"
-            android:paddingHorizontal="?attr/gym_space_s"
-            android:text="@string/session_rest_plus_15" />
-    
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/rest_plus_30"
-            style="?attr/materialButtonOutlinedStyle"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="?attr/gym_space_xs"
-            android:minWidth="@dimen/touch_target_min"
-            android:minHeight="@dimen/touch_target_min"
-            android:paddingHorizontal="?attr/gym_space_s"
-            android:text="@string/session_rest_plus_30" />
-    
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/rest_skip"
-            style="?attr/materialButtonStyle"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="?attr/gym_space_xs"
-            android:minWidth="@dimen/touch_target_min"
-            android:minHeight="@dimen/touch_target_min"
-            android:paddingHorizontal="?attr/gym_space_s"
-            android:text="@string/session_rest_skip" />
-    </LinearLayout>
-</LinearLayout>
+            android:orientation="horizontal">
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/rest_minus"
+                    style="?attr/materialButtonOutlinedStyle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:minWidth="@dimen/touch_target_min"
+                    android:minHeight="@dimen/touch_target_min"
+                    android:paddingHorizontal="?attr/gym_space_s"
+                    android:text="@string/session_rest_minus" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/rest_plus_15"
+                    style="?attr/materialButtonOutlinedStyle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="?attr/gym_space_xs"
+                    android:minWidth="@dimen/touch_target_min"
+                    android:minHeight="@dimen/touch_target_min"
+                    android:paddingHorizontal="?attr/gym_space_s"
+                    android:text="@string/session_rest_plus_15" />
+
+            </LinearLayout>
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/rest_plus_30"
+                    style="?attr/materialButtonOutlinedStyle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="?attr/gym_space_xs"
+                    android:minWidth="@dimen/touch_target_min"
+                    android:minHeight="@dimen/touch_target_min"
+                    android:paddingHorizontal="?attr/gym_space_s"
+                    android:text="@string/session_rest_plus_30" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/rest_skip"
+                    style="?attr/materialButtonStyle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="?attr/gym_space_xs"
+                    android:minWidth="@dimen/touch_target_min"
+                    android:minHeight="@dimen/touch_target_min"
+                    android:paddingHorizontal="?attr/gym_space_s"
+                    android:text="@string/session_rest_skip" />
+            </LinearLayout>
+        </LinearLayout>
+    </io.github.thiagojosetj.gym.ui.session.AdaptiveRestLayout>
+</io.github.thiagojosetj.gym.ui.session.WorkoutViewport>
