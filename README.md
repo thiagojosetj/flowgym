@@ -34,12 +34,12 @@ Veja o [roadmap](docs/ROADMAP.md).
 Para uso diário, veja o [guia da versão assinada](docs/LOCAL_RELEASE.md).
 Para testes de desenvolvimento, veja o [guia do aparelho](docs/DEVICE_SETUP.md).
 O APK usa a internet apenas para atualizações opcionais pelo GitHub.
-Em **Ajustes → Atualizações do FlowGym**, verifique manualmente ou ative o agendamento
+Em **Configurações → Atualizações do FlowGym**, verifique manualmente ou ative o agendamento
 no Android 12 ou posterior. A opção automática vem desligada. Treinos, peso, histórico e
 backups ficam no aparelho. As regras excluem o backup automático em
 nuvem. Uma transferência direta entre aparelhos compatíveis pode incluir
 banco e preferências. Preserve a instalação antiga até verificar os dados.
-Em **Ajustes → Backup local**, exporte um arquivo com senha ou restaure uma
+Em **Configurações → Backup local**, exporte um arquivo com senha ou restaure uma
 cópia sua em uma instalação vazia. Guarde a senha separadamente.
 Confira o [procedimento de backup](docs/DEVICE_TESTING.md) antes de testar com dados reais.
 

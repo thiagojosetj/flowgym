@@ -33,6 +33,7 @@ jobs:
     outputs:
       bundle: ${{ steps.package.outputs.artifact-id }}
       digest: ${{ steps.unsigned.outputs.digest }}
+      upgrade: ${{ steps.upgrade.outputs.test }}
     name: tests + lint + release build
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -49,6 +50,22 @@ jobs:
         run: |
           python3 -B tools/test_release.py
           python3 -B tools/release.py --github
+
+      - name: Check the public upgrade harness
+        id: upgrade
+        working-directory: .
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          python3 -B tools/test_public_upgrade.py
+          # A PR touching delivery can validate the two latest public builds without a signing key.
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            git diff --name-only "$BASE" HEAD > "$RUNNER_TEMP/changed-files"
+            if grep -Eq '^([.]github/workflows/ci[.]yml|tools/(check_public_upgrade|public_apks|test_public_upgrade|release)[.]py|tools/check_emulator[.]sh)$' "$RUNNER_TEMP/changed-files"; then
+              echo "test=true" >> "$GITHUB_OUTPUT"
+            fi
+          fi
 
       - name: Set up the JDK
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -218,6 +235,8 @@ jobs:
 
   publish:
     name: Publish the signed Android release
+    outputs:
+      digest: ${{ steps.identity.outputs.digest }}
     needs: [gate, sign]
     if: >-
       github.repository == 'thiagojosetj/flowgym' && github.event_name == 'push' &&
@@ -250,7 +269,11 @@ jobs:
           artifact-ids: ${{ needs.sign.outputs.bundle }}
           merge-multiple: true
       - name: Verify package, version, permissions and pinned signing identity
-        run: python3 -B tools/release.py --apk FlowGym.apk > SHA256SUMS.txt
+        id: identity
+        run: |
+          set -euo pipefail
+          python3 -B tools/release.py --apk FlowGym.apk > SHA256SUMS.txt
+          echo "digest=$(cut -d ' ' -f1 SHA256SUMS.txt)" >> "$GITHUB_OUTPUT"
       - name: Publish without overwriting an existing release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -267,3 +290,44 @@ jobs:
             sleep 5
           done
           exit 1
+
+  # This job has no write access, signing credentials or access to the build runner.
+  # On a PR it only checks already-published versions. On main it checks this exact release.
+  upgrade:
+    name: Upgrade the public Android app on API 35
+    needs: [gate, publish]
+    if: >-
+      always() && !cancelled() && github.repository == 'thiagojosetj/flowgym' &&
+      needs.gate.result == 'success' &&
+      ((github.event_name == 'pull_request' && needs.gate.outputs.upgrade == 'true') ||
+       (github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.publish.result == 'success'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            tools
+            android-app/gradle
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: "platform-tools build-tools;37.0.0"
+      - name: Check the old and new release before installing on the emulator
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUBLISHED_DIGEST: ${{ needs.publish.outputs.digest }}
+        run: python3 -B tools/public_apks.py "$RUNNER_TEMP/flowgym-public"
+      - name: Check update confirmation and retained settings
+        run: |
+          set -euo pipefail
+          sudo chgrp "$(id -gn)" /dev/kvm
+          sudo chmod g+rw /dev/kvm
+          bash ../tools/check_emulator.sh upgrade

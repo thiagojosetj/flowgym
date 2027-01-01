@@ -3,14 +3,14 @@
 O APK de uso diário é o **FlowGym** (pacote `io.github.thiagojosetj.flowgym`).
 Compilações novas de desenvolvimento aparecem como **FlowGym Teste** e usam
 o sufixo `.debug`. Uma versão de teste antiga pode ter o mesmo nome da versão
-definitiva. Verifique a versão em Ajustes antes de registrar treinos.
+definitiva. Verifique a versão em Configurações antes de registrar treinos.
 
 ## Se você já tem treinos no celular
 
 Preserve a instalação antiga. Debug e release têm bancos separados. Para levar
 os treinos de uma para a outra, use [o roteiro de transferência](DEVICE_TESTING.md#transferência-entre-instalações-a-partir-da-versão-090).
 Atualizar o debug antigo exige a chave de debug original. Faça a cópia anterior
-à migração se ele ainda não possui o recurso **Ajustes → Backup local**.
+à migração se ele ainda não possui o recurso **Configurações → Backup local**.
 Nunca desinstale a única cópia dos seus dados para resolver uma incompatibilidade.
 
 ## Primeiro uso de um APK assinado

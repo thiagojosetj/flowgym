@@ -1,12 +1,19 @@
 #!/usr/bin/env bash
 # CI only. Start a disposable AVD and address it explicitly in every adb command.
 set -euo pipefail
-[[ "${GITHUB_ACTIONS:-}" == true && "${RUNNER_OS:-}" == Linux ]] || {
+[[ "${GITHUB_ACTIONS:-}" == true && "${RUNNER_OS:-}" == Linux &&
+   "${RUNNER_ENVIRONMENT:-}" == github-hosted && "${GITHUB_REPOSITORY:-}" == thiagojosetj/flowgym ]] || {
   echo "This check needs an isolated GitHub-hosted Linux runner." >&2
   exit 1
 }
 
-image='system-images;android-35;google_apis;x86_64'
+# A fresh AOSP image has an Android installer without a separate Play account or scanner.
+mode=${1:-gate}
+case "$mode" in
+  gate) image='system-images;android-35;google_apis;x86_64' ;;
+  upgrade) image='system-images;android-35;default;x86_64' ;;
+  *) echo "Unknown emulator check." >&2; exit 1 ;;
+esac
 serial=emulator-5556
 device() { adb -s "$serial" "$@"; }
 
@@ -39,6 +46,18 @@ for scale in window_animation_scale transition_animation_scale animator_duration
   device shell settings put global "$scale" 0
 done
 device shell settings put secure show_ime_with_hard_keyboard 1
+
+if [[ "$mode" == upgrade ]]; then
+  export ANDROID_SERIAL="$serial"
+  device shell wm size 1080x1920
+  device shell wm density 420
+  device shell settings put system accelerometer_rotation 0
+  device shell settings put system user_rotation 0
+  directory="$RUNNER_TEMP/flowgym-public"
+  python3 -B ../tools/check_public_upgrade.py "$directory/base.apk" "$directory/current.apk" \
+    19 "$(cat "$directory/code")"
+  exit 0
+fi
 
 # Grant notifications on this test installation so the service test can inspect the shade.
 apk=app/build/outputs/apk
