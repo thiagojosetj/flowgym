@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="detail_motion_title">Posições do movimento</string>
+    <string name="detail_motion_above">Posições vistas de cima</string>
+</resources>

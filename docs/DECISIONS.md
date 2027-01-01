@@ -906,3 +906,13 @@ a cada PR novo no tronco.
 **Alternativas.** Um atualizador genérico aceitaria fontes arbitrárias e ampliaria as permissões de instalação. Chaves de API embutidas no APK seriam públicas. A entrega usa exclusivamente recursos públicos do próprio repositório e o instalador do Android. Mudanças futuras no certificado, no esquema de versões, nos domínios ou no conjunto de permissões exigirão revisão de compatibilidade.
 
 **Referências.** [JobService](https://developer.android.com/reference/android/app/job/JobService), [rede escolhida pelo Android](https://developer.android.com/reference/android/net/Network#openConnection(java.net.URL)), [regras de confirmação do instalador](https://developer.android.com/reference/android/content/pm/PackageInstaller.SessionParams#setRequireUserAction(int)).
+
+## ADR-0057 — Duas posições vetoriais por exercício oficial (01/01/2027)
+
+**Contexto.** LIB-05 pede duas posições do movimento. O catálogo tem 81 exercícios com instruções locais. O mapa muscular continua disponível na seleção de subgrupo.
+
+**Decisão.** Representar cada posição com geometria própria em Java e renderizar os caminhos com o Canvas do Android. Os desenhos, os equipamentos e as legendas são originais deste projeto e seguem a licença MIT do repositório. Para a prancha e o superman há uma posição de preparação e outra de sustentação. Nos movimentos alternados, o par diferencia os lados. O título identifica as vistas de cima.
+
+**Por quê.** O catálogo pode ser consultado sem conexão e sem manter centenas de arquivos de imagem. O par de posições compartilha escala e enquadramento. A tela prepara a geometria ao abrir o exercício. As legendas visíveis e o passo a passo fornecem a descrição textual para leitores de tela.
+
+**Consequências.** O detalhe recebe o código estável já armazenado para exercícios oficiais. A associação ignora nomes e nunca se aplica a conteúdo pessoal. Um código sem desenho oculta a seção. A mudança preserva o esquema, as dependências e as permissões. A verificação automatizada cobre a associação, as duas legendas, o contraste, os limites e a distinção dos quadros. O alinhamento, a perspectiva e o equipamento exigem também revisão visual. Os desenhos são referências esquemáticas e não avaliam a técnica do usuário.

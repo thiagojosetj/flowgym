@@ -7,6 +7,7 @@ import android.view.MenuInflater;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -33,6 +34,7 @@ import io.github.thiagojosetj.gym.domain.model.Laterality;
 import io.github.thiagojosetj.gym.domain.model.LoadBasis;
 import io.github.thiagojosetj.gym.ui.common.SafeNavigation;
 import io.github.thiagojosetj.gym.ui.common.ViewModelFactories;
+import io.github.thiagojosetj.gym.ui.library.motion.MotionView;
 import io.github.thiagojosetj.gym.ui.progress.ExerciseProgressFragment;
 
 /** Exercise detail (PRODUCT_SPEC LIB-04, LIB-06): primary muscle highlighted, secondaries smaller. */
@@ -169,6 +171,7 @@ public class ExerciseDetailFragment extends Fragment {
         binding.name.setText(detail.name());
         binding.customBadge.setVisibility(detail.custom() ? View.VISIBLE : View.GONE);
         setOptional(binding.description, null, detail.description());
+        bindMotion(detail);
 
         List<String> primaries = new ArrayList<>();
         for (MuscleLink link : detail.primaryMuscles()) {
@@ -207,6 +210,34 @@ public class ExerciseDetailFragment extends Fragment {
         setOptional(binding.tips, binding.tipsTitle, detail.tips());
         setOptional(binding.mistakes, binding.mistakesTitle, detail.commonMistakes());
         setOptional(binding.notes, binding.notesTitle, detail.notes());
+    }
+
+    private void bindMotion(ExerciseDetail detail) {
+        boolean available = MotionView.bind(detail.custom() ? null : detail.catalogCode(),
+                binding.motionFirst, binding.motionSecond);
+        binding.motionSection.setVisibility(available ? View.VISIBLE : View.GONE);
+        if (!available) {
+            binding.motionFirstCaption.setText(null);
+            binding.motionSecondCaption.setText(null);
+            return;
+        }
+        binding.motionTitle.setText(binding.motionFirst.viewedFromAbove()
+                ? R.string.detail_motion_above : R.string.detail_motion_title);
+        binding.motionFirstCaption.setText(binding.motionFirst.caption());
+        binding.motionSecondCaption.setText(binding.motionSecond.caption());
+
+        android.content.res.Configuration config = getResources().getConfiguration();
+        boolean stacked = config.screenWidthDp < 360 || config.fontScale >= 1.5f;
+        binding.motionPositions.setOrientation(stacked ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
+        setPositionSize(binding.motionFirstPosition, stacked);
+        setPositionSize(binding.motionSecondPosition, stacked);
+    }
+
+    private static void setPositionSize(View position, boolean stacked) {
+        LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) position.getLayoutParams();
+        params.width = stacked ? ViewGroup.LayoutParams.MATCH_PARENT : 0;
+        params.weight = stacked ? 0 : 1;
+        position.setLayoutParams(params);
     }
 
     /** Explains how loads and sides are recorded for this exercise (PRODUCT_SPEC §6.4). */

@@ -140,8 +140,10 @@ catálogo, revise o formato de backup e o teste de restauração (ADR-0052).
 
 ### 4.3 Ilustração do movimento
 
-Os 81 prompts para as ilustrações dos exercícios estão em [EXERCISE_ART.md](EXERCISE_ART.md).
-O catálogo inclui texto explicativo e mapas de músculos.
+A ADR-0057 descreve as 162 posições originais. Ao acrescentar um exercício oficial, inclua
+a associação explícita em `ui/library/motion/Movement.java`, desenhe os dois quadros e atualize
+`motion_captions.xml`. Rode `MovementRenderingTest` e revise visualmente o par com as instruções.
+Os [prompts antigos](EXERCISE_ART.md) são material de referência. Não geram os quadros do app.
 
 ### 4.4 Uma pendência de produto registrada, não resolvida
 

@@ -48,6 +48,8 @@ Confira o [procedimento de backup](docs/DEVICE_TESTING.md) antes de testar com d
 ### Implementadas
 - **Biblioteca de exercícios** com 81 exercícios de catálogo próprio, em 13 grupos e 38 subgrupos
   musculares (costas subdividida em latíssimo, trapézio superior, trapézio médio/inferior, romboides…).
+- **Posições do movimento** com dois desenhos originais e legendas para cada exercício do catálogo.
+  Os quadros acompanham as instruções em português e funcionam offline.
 - **Busca** que ignora maiúsculas e acentos, encontra trechos do nome e reconhece apelidos de academia
   ("puxador", "stiff", "serrote").
 - **Filtros combináveis**: grupo + subgrupo + equipamento + papel do músculo (principal/secundário).

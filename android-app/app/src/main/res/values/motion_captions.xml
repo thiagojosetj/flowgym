@@ -1,0 +1,327 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="motion_barbell_bench_press">
+        <item>Barra junto ao peito</item>
+        <item>Braços estendidos</item>
+    </string-array>
+    <string-array name="motion_incline_barbell_bench_press">
+        <item>Barra no alto do peito</item>
+        <item>Barra acima do peito</item>
+    </string-array>
+    <string-array name="motion_decline_barbell_bench_press">
+        <item>Barra na base do peito</item>
+        <item>Braços estendidos</item>
+    </string-array>
+    <string-array name="motion_dumbbell_bench_press">
+        <item>Halteres junto ao peito</item>
+        <item>Halteres quase juntos</item>
+    </string-array>
+    <string-array name="motion_incline_dumbbell_press">
+        <item>Halteres junto ao peito</item>
+        <item>Halteres quase juntos</item>
+    </string-array>
+    <string-array name="motion_dumbbell_fly">
+        <item>Braços abertos em arco</item>
+        <item>Halteres sobre o peito</item>
+    </string-array>
+    <string-array name="motion_cable_crossover">
+        <item>Braços abertos</item>
+        <item>Mãos à frente do quadril</item>
+    </string-array>
+    <string-array name="motion_machine_chest_press">
+        <item>Pegadas junto ao peito</item>
+        <item>Braços estendidos</item>
+    </string-array>
+    <string-array name="motion_pec_deck">
+        <item>Braços abertos</item>
+        <item>Mãos à frente do peito</item>
+    </string-array>
+    <string-array name="motion_push_up">
+        <item>Peito perto do chão</item>
+        <item>Braços estendidos</item>
+    </string-array>
+    <string-array name="motion_chest_dip">
+        <item>Cotovelos dobrados</item>
+        <item>Braços estendidos</item>
+    </string-array>
+    <string-array name="motion_pull_up">
+        <item>Palmas para a frente</item>
+        <item>Peito perto da barra</item>
+    </string-array>
+    <string-array name="motion_chin_up">
+        <item>Palmas para o corpo</item>
+        <item>Queixo acima da barra</item>
+    </string-array>
+    <string-array name="motion_lat_pulldown">
+        <item>Braços acima da cabeça</item>
+        <item>Barra no alto do peito</item>
+    </string-array>
+    <string-array name="motion_seated_cable_row">
+        <item>Braços à frente</item>
+        <item>Pegador junto ao abdômen</item>
+    </string-array>
+    <string-array name="motion_barbell_row">
+        <item>Braços estendidos</item>
+        <item>Barra junto ao umbigo</item>
+    </string-array>
+    <string-array name="motion_one_arm_dumbbell_row">
+        <item>Um braço estendido</item>
+        <item>Halter junto ao quadril</item>
+    </string-array>
+    <string-array name="motion_t_bar_row">
+        <item>Braços estendidos</item>
+        <item>Carga junto ao peito</item>
+    </string-array>
+    <string-array name="motion_straight_arm_pulldown">
+        <item>Barra na linha dos olhos</item>
+        <item>Barra junto às coxas</item>
+    </string-array>
+    <string-array name="motion_barbell_shrug">
+        <item>Ombros baixos</item>
+        <item>Ombros elevados</item>
+    </string-array>
+    <string-array name="motion_face_pull">
+        <item>Braços estendidos</item>
+        <item>Mãos ao lado do rosto</item>
+    </string-array>
+    <string-array name="motion_overhead_press">
+        <item>Barra no alto do peito</item>
+        <item>Barra acima da cabeça</item>
+    </string-array>
+    <string-array name="motion_dumbbell_shoulder_press">
+        <item>Halteres nos ombros</item>
+        <item>Halteres acima da cabeça</item>
+    </string-array>
+    <string-array name="motion_lateral_raise">
+        <item>Halteres nas laterais</item>
+        <item>Braços na altura do ombro</item>
+    </string-array>
+    <string-array name="motion_cable_lateral_raise">
+        <item>Alça ao lado do corpo</item>
+        <item>Mão na altura do ombro</item>
+    </string-array>
+    <string-array name="motion_rear_delt_machine_fly">
+        <item>Braços à frente</item>
+        <item>Braços abertos em arco</item>
+    </string-array>
+    <string-array name="motion_front_raise">
+        <item>Halteres junto às coxas</item>
+        <item>Mãos na linha dos ombros</item>
+    </string-array>
+    <string-array name="motion_barbell_curl">
+        <item>Barra junto às coxas</item>
+        <item>Barra na altura do peito</item>
+    </string-array>
+    <string-array name="motion_dumbbell_curl">
+        <item>Um halter elevado</item>
+        <item>Outro halter elevado</item>
+    </string-array>
+    <string-array name="motion_hammer_curl">
+        <item>Palmas frente a frente</item>
+        <item>Cotovelos dobrados</item>
+    </string-array>
+    <string-array name="motion_preacher_curl">
+        <item>Braços quase estendidos</item>
+        <item>Barra W perto dos ombros</item>
+    </string-array>
+    <string-array name="motion_triceps_pushdown">
+        <item>Cotovelos dobrados</item>
+        <item>Braços retos para baixo</item>
+    </string-array>
+    <string-array name="motion_overhead_triceps_extension">
+        <item>Halter atrás da cabeça</item>
+        <item>Halter acima da cabeça</item>
+    </string-array>
+    <string-array name="motion_skull_crusher">
+        <item>Barra W perto da testa</item>
+        <item>Braços estendidos</item>
+    </string-array>
+    <string-array name="motion_bench_dip">
+        <item>Cotovelos dobrados</item>
+        <item>Braços estendidos</item>
+    </string-array>
+    <string-array name="motion_wrist_curl">
+        <item>Punhos estendidos</item>
+        <item>Punhos flexionados</item>
+    </string-array>
+    <string-array name="motion_back_squat">
+        <item>Barra sobre o trapézio</item>
+        <item>Quadril abaixado</item>
+    </string-array>
+    <string-array name="motion_leg_press">
+        <item>Joelhos flexionados</item>
+        <item>Joelhos quase estendidos</item>
+    </string-array>
+    <string-array name="motion_leg_extension">
+        <item>Rolo nos tornozelos</item>
+        <item>Pernas estendidas</item>
+    </string-array>
+    <string-array name="motion_lying_leg_curl">
+        <item>Pernas quase estendidas</item>
+        <item>Rolo perto dos glúteos</item>
+    </string-array>
+    <string-array name="motion_seated_leg_curl">
+        <item>Pernas à frente</item>
+        <item>Rolo sob o banco</item>
+    </string-array>
+    <string-array name="motion_romanian_deadlift">
+        <item>Barra junto às coxas</item>
+        <item>Quadril para trás</item>
+    </string-array>
+    <string-array name="motion_deadlift">
+        <item>Barra junto às canelas</item>
+        <item>Em pé com a barra</item>
+    </string-array>
+    <string-array name="motion_hip_thrust">
+        <item>Quadril baixo</item>
+        <item>Tronco paralelo ao chão</item>
+    </string-array>
+    <string-array name="motion_bulgarian_split_squat">
+        <item>Pé de trás no banco</item>
+        <item>Coxa quase horizontal</item>
+    </string-array>
+    <string-array name="motion_walking_lunge">
+        <item>Perna direita à frente</item>
+        <item>Perna esquerda à frente</item>
+    </string-array>
+    <string-array name="motion_hip_adduction_machine">
+        <item>Pernas afastadas</item>
+        <item>Pernas próximas</item>
+    </string-array>
+    <string-array name="motion_hip_abduction_machine">
+        <item>Pernas próximas</item>
+        <item>Pernas afastadas</item>
+    </string-array>
+    <string-array name="motion_standing_calf_raise">
+        <item>Calcanhares baixos</item>
+        <item>Na ponta dos pés</item>
+    </string-array>
+    <string-array name="motion_seated_calf_raise">
+        <item>Calcanhares baixos</item>
+        <item>Calcanhares elevados</item>
+    </string-array>
+    <string-array name="motion_plank">
+        <item>Apoio nos joelhos</item>
+        <item>Corpo alinhado</item>
+    </string-array>
+    <string-array name="motion_crunch">
+        <item>Costas no chão</item>
+        <item>Escápulas fora do chão</item>
+    </string-array>
+    <string-array name="motion_hanging_leg_raise">
+        <item>Pernas suspensas</item>
+        <item>Pés na altura do quadril</item>
+    </string-array>
+    <string-array name="motion_cable_crunch">
+        <item>Corda junto à cabeça</item>
+        <item>Cotovelos junto às coxas</item>
+    </string-array>
+    <string-array name="motion_back_extension">
+        <item>Tronco inclinado</item>
+        <item>Corpo alinhado</item>
+    </string-array>
+    <string-array name="motion_incline_dumbbell_fly">
+        <item>Braços abertos em arco</item>
+        <item>Halteres sobre o peito</item>
+    </string-array>
+    <string-array name="motion_chest_supported_dumbbell_row">
+        <item>Braços para baixo</item>
+        <item>Halteres perto do quadril</item>
+    </string-array>
+    <string-array name="motion_close_grip_lat_pulldown">
+        <item>Mãos próximas no alto</item>
+        <item>Pegador no alto do peito</item>
+    </string-array>
+    <string-array name="motion_arnold_press">
+        <item>Palmas para o rosto</item>
+        <item>Palmas para a frente</item>
+    </string-array>
+    <string-array name="motion_cable_external_rotation">
+        <item>Mão à frente do abdômen</item>
+        <item>Antebraço para fora</item>
+    </string-array>
+    <string-array name="motion_incline_dumbbell_curl">
+        <item>Braços atrás do tronco</item>
+        <item>Halteres junto aos ombros</item>
+    </string-array>
+    <string-array name="motion_cable_biceps_curl">
+        <item>Barra junto às coxas</item>
+        <item>Barra junto ao peito</item>
+    </string-array>
+    <string-array name="motion_cable_overhead_triceps_extension">
+        <item>Corda atrás da cabeça</item>
+        <item>Mãos à frente</item>
+    </string-array>
+    <string-array name="motion_close_grip_bench_press">
+        <item>Cotovelos junto ao corpo</item>
+        <item>Braços estendidos</item>
+    </string-array>
+    <string-array name="motion_reverse_wrist_curl">
+        <item>Palmas para baixo</item>
+        <item>Dorso das mãos elevado</item>
+    </string-array>
+    <string-array name="motion_reverse_barbell_curl">
+        <item>Palmas para baixo</item>
+        <item>Barra na altura do peito</item>
+    </string-array>
+    <string-array name="motion_front_squat">
+        <item>Barra sobre os ombros</item>
+        <item>Agachado com barra alta</item>
+    </string-array>
+    <string-array name="motion_hack_squat">
+        <item>Joelhos flexionados</item>
+        <item>Joelhos quase estendidos</item>
+    </string-array>
+    <string-array name="motion_goblet_squat">
+        <item>Halter junto ao peito</item>
+        <item>Quadril entre os joelhos</item>
+    </string-array>
+    <string-array name="motion_dumbbell_romanian_deadlift">
+        <item>Halteres junto às coxas</item>
+        <item>Quadril para trás</item>
+    </string-array>
+    <string-array name="motion_nordic_hamstring_curl">
+        <item>De joelhos e pés presos</item>
+        <item>Corpo inclinado à frente</item>
+    </string-array>
+    <string-array name="motion_cable_glute_kickback">
+        <item>Perna junto ao apoio</item>
+        <item>Perna para trás</item>
+    </string-array>
+    <string-array name="motion_sumo_deadlift">
+        <item>Barra no chão entre os pés</item>
+        <item>Em pé com pés afastados</item>
+    </string-array>
+    <string-array name="motion_cable_hip_adduction">
+        <item>Perna com cabo afastada</item>
+        <item>Perna cruzada à frente</item>
+    </string-array>
+    <string-array name="motion_sumo_dumbbell_squat">
+        <item>Halter entre as pernas</item>
+        <item>Quadril abaixado</item>
+    </string-array>
+    <string-array name="motion_leg_press_calf_raise">
+        <item>Calcanhares baixos</item>
+        <item>Calcanhares elevados</item>
+    </string-array>
+    <string-array name="motion_single_leg_calf_raise">
+        <item>Calcanhar baixo</item>
+        <item>Na ponta de um pé</item>
+    </string-array>
+    <string-array name="motion_ab_wheel_rollout">
+        <item>Roda à frente dos ombros</item>
+        <item>Roda longe dos joelhos</item>
+    </string-array>
+    <string-array name="motion_cable_woodchopper">
+        <item>Mãos do lado da polia</item>
+        <item>Mãos do lado oposto</item>
+    </string-array>
+    <string-array name="motion_good_morning">
+        <item>Barra nas costas</item>
+        <item>Quadril para trás</item>
+    </string-array>
+    <string-array name="motion_superman_hold">
+        <item>De bruços no chão</item>
+        <item>Peito e coxas elevados</item>
+    </string-array>
+</resources>
