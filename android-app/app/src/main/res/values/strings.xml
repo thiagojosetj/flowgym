@@ -619,6 +619,10 @@
     <string name="settings_units_helper">As cargas são guardadas em gramas e exibidas na unidade escolhida.</string>
     <string name="settings_about">Sobre</string>
     <!-- Name and code: two builds can share a name, and the code is what the phone compares. -->
+    <string name="update_release_hint">Abre o GitHub no navegador. Para manter seus treinos, escolha Atualizar no Android. Se a instalação falhar, mantenha o app instalado.</string>
+    <string name="update_debug_hint">Esta versão de teste guarda os treinos separadamente. Antes de usar a versão oficial, faça um backup local e mantenha o app de teste instalado.</string>
+    <string name="update_download">Baixar APK oficial no GitHub</string>
+    <string name="update_no_browser">Não foi possível abrir o link. Acesse github.com/thiagojosetj/flowgym/releases no navegador.</string>
     <string name="settings_version">Versão %1$s (%2$d)</string>
     <string name="settings_credits">Ícones: Material Design (Google), licença Apache 2.0. Textos dos exercícios: conteúdo próprio.</string>
     <!-- Progresso de um exercicio (PRODUCT_SPEC PRG-03) -->

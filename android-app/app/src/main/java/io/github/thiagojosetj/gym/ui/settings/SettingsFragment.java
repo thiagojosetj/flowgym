@@ -1,5 +1,8 @@
 package io.github.thiagojosetj.gym.ui.settings;
 
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -35,6 +38,8 @@ import io.github.thiagojosetj.gym.ui.common.ViewModelFactories;
  */
 public class SettingsFragment extends Fragment {
 
+    private static final Uri RELEASE_APK = Uri.parse(
+            "https://github.com/thiagojosetj/flowgym/releases/latest/download/FlowGym.apk");
     private static final int[] REST_SHORTCUTS = {60, 90, 120, 180};
 
     private FragmentSettingsBinding binding;
@@ -64,6 +69,17 @@ public class SettingsFragment extends Fragment {
         binding.openBackup.setOnClickListener(v -> io.github.thiagojosetj.gym.ui.common.SafeNavigation.navigate(this, R.id.action_settings_to_backup));
         binding.version.setText(getString(R.string.settings_version, BuildConfig.VERSION_NAME,
                 BuildConfig.VERSION_CODE));
+
+        binding.updateHint.setText(BuildConfig.DEBUG ? R.string.update_debug_hint : R.string.update_release_hint);
+        binding.openRelease.setOnClickListener(v -> {
+            // A user action only. No network permission, extras, identifiers, or file grants.
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, RELEASE_APK));
+            } catch (ActivityNotFoundException | SecurityException unavailable) {
+                android.widget.Toast.makeText(requireContext(), R.string.update_no_browser,
+                        android.widget.Toast.LENGTH_LONG).show();
+            }
+        });
 
         viewModel.settings().observe(getViewLifecycleOwner(), this::render);
         for (SettingsViewModel.Field field : SettingsViewModel.Field.values()) {

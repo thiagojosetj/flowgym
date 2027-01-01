@@ -218,6 +218,23 @@
                 android:textAppearance="?attr/textAppearanceBodyMedium" />
 
             <TextView
+                android:id="@+id/update_hint"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="?attr/gym_space_s"
+                android:textAppearance="?attr/textAppearanceBodySmall"
+                android:textColor="?attr/colorOnSurfaceVariant" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/open_release"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="?attr/gym_space_xs"
+                android:minHeight="@dimen/touch_target_min"
+                android:text="@string/update_download" />
+
+            <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="?attr/gym_space_s"

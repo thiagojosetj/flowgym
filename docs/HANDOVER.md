@@ -3,12 +3,12 @@
 Documento de passagem de bastão. Leia depois do [`AGENTS.md`](../AGENTS.md), que é o contrato; este
 aqui é o estado das coisas.
 
-**Atualizado em 21/12/2026.**
+**Atualizado em 31/12/2026.**
 
 ## 1. Em uma tela
 
-O FlowGym funciona offline em Java, Views/XML e Material 3. Versão 0.9.1
-(10), banco v8. Consulte [ESTADO.md](ESTADO.md) para a entrega atual,
+O FlowGym funciona offline em Java, Views/XML e Material 3. O banco continua na v8.
+Veja [ATUALIZACOES.md](ATUALIZACOES.md) para a versão publicada e o canal da main. Consulte [ESTADO.md](ESTADO.md) para a entrega atual,
 [ROADMAP.md](ROADMAP.md) para o que foi medido no Galaxy S24+ e
 [LOCAL_RELEASE.md](LOCAL_RELEASE.md) para a assinatura local. Trabalhe em
 branch, com revisão e CI antes de integrar.

@@ -43,6 +43,10 @@ O que isso significa na prática, para você:
 
 ## Atualizado em
 
+31/12/2026 · Revisão de #81. A publicação confere o destino real da tag, inclusive em nova tentativa, cria a referência sem sobrescrever e verifica o destino após publicar. Nove testes de entrega.
+
+31/12/2026 · Entrega Android (#68, ADR-0055). Link permanente, QR, versão crescente e assinatura isolada da compilação. A publicação depende do ambiente restrito e da variável de ativação. Verificados 771 testes JVM, sete testes de entrega, lint, APK, R8, compilação instrumentada, leitura do QR e mutação do endereço do atalho. Instalação física pendente.
+
 31/12/2026 · `codex/settings-write-feedback` (#69). Uma falha ao gravar preferências recupera o valor daquele controle e avisa a pessoa. Cada campo tem estado independente ao voltar à tela. Uma edição inválida mais recente mantém o texto e o erro. Valores desconhecidos de som e vibração conservam os padrões. As mutações de limite, interpretação, retorno de falha e edição mais recente foram detectadas. Portão com 770 testes, lint sem bloqueios, R8, privacidade e compilação instrumentada verdes.
 
 31/12/2026 · `codex/body-composition-trends` (#70). Evolução de cada medida com data e valor em texto. A tela diferencia ausência, zero registrado e erro de leitura. As legendas do gráfico evitam sobreposição. Quatro mutações detectadas. Portão com 763 testes, lint sem bloqueios, release, privacidade e compilação instrumentada. Validação de fonte ampliada e TalkBack no Galaxy em #29.

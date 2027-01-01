@@ -13,7 +13,15 @@ apenas como referência conceitual: nenhum código, texto, imagem ou identidade 
 
 ## Status
 
-**Android offline · versão 0.9.1 (10) · banco v8**
+**Android 9 ou posterior · banco v8 · treinos offline**
+
+[**Baixar o FlowGym para Android**](https://github.com/thiagojosetj/flowgym/releases/latest/download/FlowGym.apk) · [Ver versões e SHA-256](https://github.com/thiagojosetj/flowgym/releases) · [Acompanhar o projeto](https://github.com/thiagojosetj/flowgym/issues/28)
+
+<a href="https://github.com/thiagojosetj/flowgym/releases/latest/download/FlowGym.apk"><img src="docs/download-flowgym.png" alt="Código QR para baixar o APK oficial do FlowGym" width="170"></a>
+
+Abra o arquivo no Android. Se já usa a versão oficial, escolha **Atualizar** para
+manter sua instalação. Se o aparelho recusar a atualização, preserve o aplicativo
+instalado. A versão de teste tem dados separados. Consulte o [guia de atualização](docs/ATUALIZACOES.md).
 
 O ciclo completo funciona: montar um treino, iniciá-lo, registrar cada série, descansar com
 cronômetro, finalizar, ver o resumo e reabrir qualquer sessão passada pelo histórico. Tudo local,

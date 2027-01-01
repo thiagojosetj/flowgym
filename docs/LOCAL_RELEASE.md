@@ -28,7 +28,7 @@ A chave permite assinar atualizações compatíveis. A senha que você escolhe n
 celular protege uma cópia dos treinos. Guarde as duas com cuidado.
 
 O utilitário [Sign-LocalRelease.ps1](../tools/Sign-LocalRelease.ps1) requer
-Windows, PowerShell 7.2 ou superior e JDK 21 no PATH. Ele usa uma pasta privada
+Windows, PowerShell 7.2 ou superior, Git, Python 3.11+ com o inicializador py e JDK 21 no PATH. Ele usa uma pasta privada
 em `%LOCALAPPDATA%\FlowGym\Signing`. O arquivo `release.p12` é protegido por
 uma senha aleatória. O arquivo `release.dpapi` protege essa senha com o
 [DPAPI do usuário atual](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.security/convertfrom-securestring).
@@ -65,7 +65,11 @@ a revisão, o CI e o número da versão. O SDK do Android deve estar em
 procedimento separado não se aplica. O script confere a variante e a versão
 contra os metadados do Gradle antes de publicar o arquivo.
 
+Use o Python 3.11 ou posterior e um clone completo do repositório. Na raiz, execute
+
 ```powershell
+$env:FLOWGYM_RELEASE_CODE = py -3 -B tools/release.py
+if ($LASTEXITCODE -ne 0) { throw 'Histórico incompleto' }
 Set-Location android-app
 .\gradlew.bat :domain:test :app:testDebugUnitTest :app:lintDebug assembleRelease :app:assembleDebugAndroidTest
 if ($LASTEXITCODE -ne 0) { throw 'Falha no build' }
