@@ -358,6 +358,7 @@
     <string name="session_action_failed">Não foi possível registrar agora. Tente novamente.</string>
     <string name="session_elapsed_label">Tempo de treino</string>
     <string name="session_paused_label">Pausado</string>
+    <string name="session_compact_progress">%1$d/%2$d</string>
     <string name="session_pause">Pausar</string>
     <string name="session_resume">Retomar</string>
     <string name="session_finish">Finalizar</string>
@@ -406,6 +407,9 @@
     <string name="session_rest_plus_15">+15 s</string>
     <string name="session_rest_plus_30">+30 s</string>
     <string name="session_rest_skip">Pular</string>
+    <string name="rest_short_minus">−15</string>
+    <string name="rest_short_plus_15">+15</string>
+    <string name="rest_short_plus_30">+30</string>
     <string name="session_rest_over">Descanso terminado</string>
     <string name="session_rest_spoken">Descanso: %s</string>
     <string name="session_notification_channel">Treino em andamento</string>
