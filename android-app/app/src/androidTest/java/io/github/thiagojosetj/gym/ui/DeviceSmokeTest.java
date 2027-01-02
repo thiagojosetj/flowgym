@@ -54,10 +54,10 @@ public class DeviceSmokeTest {
             // The bundled catalog is seeded on first launch. Unfiltered, RecyclerView virtualization
             // only inflates the top alphabetical items, so verify seeding via result_count (empty
             // state renders "Nenhum exercício encontrado", which does not contain "exercícios").
-            onView(withId(R.id.exerciseLibraryFragment)).perform(click());
+            DeviceTab.open(R.id.exerciseLibraryFragment);
             await(allOf(withId(R.id.result_count), withText(containsString("exercícios"))));
 
-            onView(withId(R.id.templateListFragment)).perform(click());
+            DeviceTab.open(R.id.templateListFragment);
             await(withId(R.id.fab_new));
             onView(withId(R.id.fab_new)).perform(click());
             await(withId(R.id.name_input));

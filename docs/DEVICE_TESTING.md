@@ -184,6 +184,11 @@ Todos os bancos de teste usam a mesma cadeia de migrações da instalação
 da cópia da lista no teste v2, que terminava em v5. A lista duplicada foi removida.
 
 Cada PR e cada push na main executam os testes num emulador descartável de API 35 no Linux.
+Nas primeiras trocas de aba, o teste espera a janela ter foco, o teclado fechar e o
+item ficar visível na mesma posição em duas medições. Envia um toque pelo Espresso e
+confere a seleção antes de procurar a tela de destino. Se o toque falhar, a verificação
+termina com erro, sem repetir o gesto (#107).
+
 O script `tools/check_emulator.sh` confere a quantidade de testes contra as anotações
 `@Test` do código e exige sucesso. Depois ele abre o APK reduzido pelo R8 e verifica
 a tela inicial com UI Automator. Essa cópia usa a chave de debug do executor e fica

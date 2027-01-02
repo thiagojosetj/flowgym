@@ -118,7 +118,7 @@ public class ActiveWorkoutDeviceTest {
     }
 
     private void createTemplate() {
-        onView(withId(R.id.templateListFragment)).perform(click());
+        DeviceTab.open(R.id.templateListFragment);
         await(withId(R.id.fab_new));
         onView(withId(R.id.fab_new)).perform(click());
         await(withId(R.id.name_input));
