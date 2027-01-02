@@ -180,12 +180,16 @@ Os testes de `:domain` e `:app:testDebugUnitTest` rodam na JVM, sem emulador.
   O único achado é o `AndroidGradlePluginVersion` (pergunta a uma lista remota se existe algo mais
   novo, então muda sozinho sem ninguém commitar nada); o CI o trata como aviso e barra qualquer outro.
 
-Com um aparelho conectado (depuração USB ligada) ou um emulador:
+> **Use somente um emulador novo ou um aparelho de teste descartável.** O comando
+> abaixo remove a instalação debug ao terminar e apaga o banco dela. Desconecte os
+> aparelhos com dados a preservar. Para conferir o uso diário, consulte o
+> [roteiro manual e o backup](docs/DEVICE_TESTING.md).
 
 ```bash
 ./gradlew :app:connectedDebugAndroidTest
 ```
 
+- **Backup e atualizações** — restauração de uma cópia com senha em banco vazio e, na API 35+, política de instalação e ausência de agendamento na edição de teste.
 - **Smoke test** do fluxo principal no SQLite real, com teclado e widgets reais: criar treino →
   adicionar exercício → ajustar o descanso → salvar → excluir (limpa o que criou).
 - **Migrations** com o `MigrationTestHelper` do Room (v1 → v8), que valida tabelas, colunas, índices e

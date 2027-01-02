@@ -106,7 +106,8 @@ liberar comandos USB. Não autorize computadores desconhecidos.
 ### 4.4 Conectar o cabo e autorizar
 
 Ligue o cabo no computador. Na **primeira vez**, o celular mostra **"Permitir depuração USB?"** com
-uma impressão digital RSA: marque **"Sempre permitir neste computador"** e toque **Permitir**.
+uma impressão digital RSA. Confirme a origem e autorize apenas um computador de confiança
+pelo tempo necessário. Desligue a depuração quando terminar.
 
 Se nada aparecer, abra a notificação de USB ("Carregando este dispositivo via USB") e troque para
 **Transferência de arquivos (MTP)**.
@@ -153,10 +154,12 @@ separados. Antes de atualizar uma instalação com dados, consulte o passo 0 de
 
 ## Parte 6 — Instalar o app no celular
 
-Com o aparelho conectado e aparecendo no `adb devices`, escolha **um** dos dois caminhos.
+Use um emulador ou aparelho de desenvolvimento sem dados a preservar. Se já houver
+uma instalação com dados, faça primeiro a [cópia e a verificação](DEVICE_TESTING.md).
+Confira o destino em `adb devices` e desconecte os outros aparelhos antes de prosseguir.
 
-**Pelo Android Studio** (mais simples): no alto da janela, no seletor de dispositivo, escolha o seu
-S24+; clique no ▶ (*Run*). Ele compila, instala e abre.
+**Pelo Android Studio** (mais simples): no alto da janela, no seletor de dispositivo, escolha o
+ambiente isolado e clique no ▶ (*Run*). Ele compila, instala e abre.
 
 **Pelo terminal:**
 
@@ -186,11 +189,13 @@ porque o id de debug termina em `.debug`.
 
 ## Parte 7 — Agora sim, testar
 
-Vá para **[`DEVICE_TESTING.md`](DEVICE_TESTING.md)** e comece pelo **passo 0**, que é o backup do
-banco e a migration v3 → v4 com os seus dados — o único teste que não dá para repetir.
+Use o [roteiro de testes](DEVICE_TESTING.md) com uma instalação descartável
+e dados fictícios, inclusive na conferência manual da seção 3.
+A suíte instrumentada da seção 2 remove a instalação de teste ao terminar.
 
-Se você **nunca** teve o FlowGym instalado neste aparelho, não há banco antigo para migrar: pule o
-passo 0, diga isso, e siga do passo 1.
+Se já existe uma versão com histórico, preserve-a. A cópia e a conferência de
+compatibilidade do passo 0 vêm **antes** de qualquer instalação sobre essa versão.
+Em um aparelho novo, sem banco anterior, a migração não se aplica.
 
 ---
 

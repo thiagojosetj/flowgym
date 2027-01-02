@@ -14,6 +14,9 @@ Legenda: ✅ concluído · 🟡 em andamento/parcial · ⬜ não iniciado.
 ## Fases
 
 ### Fase 0 — Fundação 🟡
+- O teste do APK público (#100) registra uma série fictícia na 0.10.8 e exige o mesmo
+  treino, exercício, carga e repetições no histórico antes e depois de atualizar. O teste
+  usa o canal do próprio app e exige reinício do processo. O telefone permanece em #31.
 - ✅ Treze cenários na JVM exercitam o Android 9 e o SDK alvo (#103). A navegação
   distingue a janela antiga com teclado dos limites separados a partir da API 30.
   As mesmas verificações cobrem ficha, biblioteca, encerramento, assistência e Progresso.
@@ -124,10 +127,9 @@ camada de compatibilidade: é o caso mais severo possível.
   (`ActiveWorkoutDeviceTest`, incluindo `hasOngoingNotification()`). Pendência aberta desde a
   Fase 3, a mais crítica do projeto, e a única que nenhum teste de JVM podia alcançar.
 - ✅ **Salvar treino depois de editar o plano** grava e navega — verificado à mão.
-- ⬜ `DeviceSmokeTest` segue vermelho, e é **defeito do teste, não do app**: ele não tolera o
-  tempo real do teclado do aparelho entre fechar o diálogo de plano e tocar no ✓. O
-  `ActiveWorkoutDeviceTest` usa a mesma espera pós-salvamento e passa, porque não passa pelo
-  diálogo.
+- Em 29/11, `DeviceSmokeTest` falhou ao fechar o teclado no aparelho. Após a inclusão das
+  esperas pelo teclado, a [execução da 0.10.14](https://github.com/thiagojosetj/flowgym/actions/runs/53302252431/job/165070497096)
+  passou nos 11 testes instrumentados no emulador API 35. Falta a nova conferência no Galaxy (#30).
 
 **Duas armadilhas medidas no caminho, as duas em documento meu:**
 
@@ -656,10 +658,9 @@ Link, código, deep link e QR; importação como cópia; revogação.
   360 dp, diálogos de músculos/equipamentos com TalkBack, quebra do selo "Personalizado" na lista
   com nomes longos, além de rolagem, busca e filtros combinados da biblioteca com os 81 exercícios
   do catálogo v3.
-- **Abertura do release.** A [execução do PR #7](https://github.com/thiagojosetj/flowgym/actions/runs/50720563265)
-  passou em cinco testes instrumentados no emulador API 35 e abriu a tela inicial
-  do APK R8 com chave descartável. Ainda falta testar a atualização no telefone
-  com a assinatura definitiva e concluir uma sessão nessa instalação.
+- **Abertura e atualização da versão oficial.** O [ensaio da 0.10.15](https://github.com/thiagojosetj/flowgym/actions/runs/53303374424/job/165076316088)
+  instalou a 0.10.8 no emulador API 35, atualizou pelo app e preservou tema e unidade. O fluxo
+  com a assinatura definitiva no telefone e a conclusão de uma sessão nele continuam em #31.
 - O [canal de distribuição](ATUALIZACOES.md) usa a identidade original de assinatura e
   um link permanente. A publicação depende do ambiente restrito da main e da verificação
   do pacote, versão e certificado. Consulte o resultado de cada entrega no GitHub Actions.
@@ -668,8 +669,8 @@ Levantadas pela revisão de 22/09/2026 e **não corrigidas às cegas**, porque d
 
 - **Snackbar do editor** pode aparecer mais alto que o necessário: o contêiner de conteúdo já recebe o
   inset da barra de navegação e o Snackbar pode somar o seu. Ajustar depois de medir em um aparelho.
-- **Biblioteca em paisagem / telas baixas:** busca + chips + filtros ocupam um bloco fixo no topo e
-  sobra pouco espaço para a lista. Provável solução: recolher o cabeçalho ao rolar (AppBarLayout).
+- **Biblioteca em paisagem e telas baixas.** Após #91 os filtros rolam separadamente.
+  Conferir o último resultado e a confirmação da seleção com teclado e TalkBack no aparelho.
 - Validar em aparelho o teclado, o arrastar e soltar e o contraste real dos dois temas.
 - **Fase 3, nada disso roda em Robolectric:** promoção do foreground service com tipo `health` na
   API 34+ (um tipo errado ou uma permissão-pré-requisito faltando só falha no aparelho, no momento em
@@ -711,7 +712,8 @@ Levantadas pela revisão de 22/09/2026 e **não corrigidas às cegas**, porque d
 
 ## Próxima etapa recomendada
 
-A verificação de 29/11 liberou a v5. Confira o teste de teclado no aparelho e abra
-a versão release assinada. Antes de qualquer teste instrumentado, proteja os dados
-conforme [DEVICE_TESTING.md](DEVICE_TESTING.md). Prossiga com a
-interface de rotinas seguindo a especificação de produto.
+Verifique a [última publicação do Android](ATUALIZACOES.md) e acompanhe as
+[pendências de aparelho](https://github.com/thiagojosetj/flowgym/issues/28). Antes de
+qualquer teste no telefone, preserve a instalação com dados e siga o
+[roteiro de cópia e validação](DEVICE_TESTING.md). Faltam os testes reais de teclado,
+TalkBack, migração, primeira abertura, arquivos, retomada e avisos com a tela bloqueada.

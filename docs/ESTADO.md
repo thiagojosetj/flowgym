@@ -31,17 +31,20 @@ O que isso significa na prática, para você:
   explícita e teste. As migrações v5..v9 daquela branch estão descartadas.
 - **As Fases 8, 9 e 10 voltam a ser NÃO COMEÇADAS no tronco.** O `api/` e o `backend/` aqui têm só
   README. Se for para ter backend, ele recomeça sobre a v8, com ADR nova.
-- **Nunca instale um APK daquela branch** num aparelho que rodou o tronco, nem o contrário: mesmo
-  número de versão com hash diferente faz o Room lançar exceção ao abrir, e como não há
-  `fallbackToDestructiveMigration` a única saída é desinstalar, perdendo o histórico.
-- **Há trabalho a resgatar de lá**, e isso é tarefa aberta: o endurecimento do lado Android que não
-  toca em esquema (isolamento de usuário nas escritas de SQL, guardas de reenvio em ViewModel,
-  consumo atômico de token de uso único, guardas contra linha corrompida). Cada item é um PR próprio
-  contra a `main`, com portão verde e mutação — **nunca** um merge em bloco.
+- **Nunca instale um APK daquela branch** num aparelho que rodou o tronco, nem o contrário: o mesmo
+  número de versão pode corresponder a esquemas diferentes. Se o Room recusar a abertura,
+  preserve a instalação e as cópias. Investigue a origem e a compatibilidade do banco antes
+  de atualizar. Não desinstale a única cópia dos dados.
+- **A revisão do que cabia no Android offline terminou.** Os registros de 28/12 abaixo
+  explicam a conferência do isolamento de usuários, das rotinas, do encerramento, do descanso
+  e do CSV. O trabalho histórico de servidor e sincronização continua separado.
+  Veja o [índice das tarefas atuais](https://github.com/thiagojosetj/flowgym/issues/28).
 
 ---
 
 ## Atualizado em
+
+02/01/2027 · Preservação do histórico (#100 e #106). O ensaio da atualização no CI cria uma ficha na versão pública 0.10.8 e registra uma série fictícia de 10 repetições com 40 lb. Ele confere o histórico em dois processos novos, antes e depois da atualização. O roteiro separa a instalação de uso diário da suíte instrumentada, avisa antes de qualquer comando que remova o banco de teste e relaciona os 11 casos da API 35. A revisão conferiu o toque no rótulo do menu e o isolamento dos testes. Passaram 863 testes JVM, 31 testes Python, lint, R8, compilação instrumentada e privacidade. Nove mutações do ensaio e três regressões da documentação foram detectadas. Os 44 links locais dos documentos revisados foram verificados. A integração dos PRs #92, #94, #96, #98, #101, #102, #104 e #105 está na main. Confira o último ensaio do APK público no GitHub Actions e a lista de pendências em #28. Nenhum teste com telefone físico foi feito nesta rodada. Continuam abertas as verificações #29, #30, #31 e #71.
 
 02/01/2027 · Primeiro toque na navegação (#107). No [ensaio do PR #105](https://github.com/thiagojosetj/flowgym/actions/runs/53307033967/job/165085526866), Treinos permaneceu sem seleção e a criação de ficha não apareceu. A causa do toque perdido permaneceu incerta. A instrumentação agora verifica foco e posição antes de tocar uma vez e confere a seleção. Quatro cenários auxiliares na JVM passaram com o mesmo código, incluindo um toque interceptado. Remover a espera, omitir a seleção ou tocar duas vezes falhou nesses cenários. Passaram 863 testes JVM da suíte, lint, R8, compilação instrumentada e privacidade. Verificar a execução da revisão no emulador. A conferência no Galaxy segue em #30.
 
