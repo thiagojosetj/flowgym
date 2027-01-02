@@ -4,6 +4,7 @@ import hashlib
 import io
 import os
 from pathlib import Path
+from subprocess import CompletedProcess
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import call, patch
@@ -146,7 +147,78 @@ class HostedEmulator(unittest.TestCase):
                 ui.await_install(20)
             tap.assert_called_once_with(node())
 
-    def test_cancel_preserves_the_old_install_and_both_settings_survive_the_real_handoff(self):
+    @patch.dict(os.environ, {"ANDROID_HOME": "/test/sdk"})
+    @patch.object(ui.subprocess, "run")
+    def test_scheduler_query_is_scoped_and_only_accepts_known_api_35_responses(self, run):
+        query = [Path("/test/sdk/platform-tools/adb"), "-s", "emulator-5556", "shell", "cmd",
+                 "jobscheduler", "get-job-state", "-u", "0", PACKAGE, "18271"]
+        missing = b"unknown(u0a123/jid18271)\n"
+        error = f"Could not find job 18271 in package {PACKAGE} / user 0\n".encode()
+        run.return_value = CompletedProcess([], 23, missing, error)
+        self.assertFalse(ui.scheduled())
+        run.assert_called_once_with(query, capture_output=True, timeout=45)
+        with self.assertRaises(SystemExit):
+            ui.adb("get-state")  # the special case must stay local to this read-only query
+        for status in (b"waiting\n", b"pending ready\n", b"active\n"):
+            run.return_value = CompletedProcess([], 0, status, b"")
+            self.assertTrue(ui.scheduled())
+        for code, out, err in [(0, b"", b""), (0, missing, error), (1, missing, error),
+                               (1, b"", b"device offline"), (0, b"no-component\n", b""),
+                               (23, b"unknown(package)\n", error), (23, b"unknown(u0a123/jid2)\n", error),
+                               (23, b"unknown(u1a123/jid18271)\n", error), (23, missing, b"wrong package"),
+                               (24, b"unknown(package)\n", b"Package not found")]:
+            with self.subTest(code=code, out=out), self.assertRaises(SystemExit):
+                run.return_value = CompletedProcess([], code, out, err)
+                ui.scheduled()
+
+    def exercise_consent(self, states, title=None, cancel="Cancelar", allow="Ativar"):
+        events = []
+        dialog = title or node("title", PACKAGE, "Ativar atualizações automáticas?")
+        schedule = iter(states)
+
+        def control(key, checked=None, **kwargs):
+            text = {"button2": cancel, "button1": allow}.get(key, "")
+            events.append((key, checked))
+            return node(key, PACKAGE, text)
+
+        def scheduled():
+            present = next(schedule)
+            events.append(("job", present))
+            return present
+
+        with patch.object(ui, "screen", return_value=[dialog]), patch.object(ui, "tap") as tap, \
+                patch.object(ui, "wait_for", side_effect=control), \
+                patch.object(ui, "scheduled", side_effect=scheduled):
+            tap.side_effect = lambda n: events.append(("tap", n["resource-id"].split("/")[-1]))
+            ui.verify_automatic_consent()
+        return events
+
+    def test_job_is_absent_even_while_consent_is_pending_and_removed_after_opt_out(self):
+        self.assertEqual([
+            ("open_updates", None), ("tap", "open_updates"),
+            ("update_automatic", "false"), ("job", False), ("tap", "update_automatic"),
+            ("button2", None), ("job", False), ("tap", "button2"),
+            ("update_automatic", "false"), ("job", False), ("tap", "update_automatic"),
+            ("button1", None), ("job", False), ("tap", "button1"),
+            ("update_automatic", "true"), ("job", True), ("tap", "update_automatic"),
+            ("update_automatic", "false"), ("job", False)],
+            self.exercise_consent([False, False, False, False, True, False]))
+
+    def test_neither_the_switch_alone_nor_an_unrelated_prompt_is_evidence_of_consent(self):
+        valid = [False, False, False, False, True, False]
+        for i in range(len(valid)):
+            wrong = valid.copy()
+            wrong[i] = not wrong[i]
+            with self.subTest(job_step=i), self.assertRaises(SystemExit):
+                self.exercise_consent(wrong)
+        for override in [dict(title=node("title", PACKAGE, "Outra confirmação")),
+                         dict(title=node("title", ui.INSTALLER, "Ativar atualizações automáticas?")),
+                         dict(cancel="Permitir"), dict(allow="Sim")]:
+            with self.subTest(override=override), self.assertRaises(SystemExit):
+                self.exercise_consent(valid, **override)
+
+    @patch.object(ui, "verify_automatic_consent")
+    def test_cancel_preserves_the_old_install_and_both_settings_survive_the_real_handoff(self, consent):
         with TemporaryDirectory() as temp, patch.object(ui, "ready"), patch.object(ui, "settings"), \
                 patch.object(ui, "adb", return_value="Success") as adb, patch.object(ui, "shell") as shell, \
                 patch.object(ui, "tap") as tap, patch.object(ui, "wait_for") as wait, \
@@ -166,12 +238,14 @@ class HostedEmulator(unittest.TestCase):
             shell.side_effect = lambda *args: events.append("allow")
             installed.side_effect = lambda path, version: events.append(version)
             confirm.side_effect = lambda code: events.append("confirm")
+            consent.side_effect = lambda: events.append("consent")
             ui.upgrade(old, new, 19, 20)
+            consent.assert_called_once_with()
             adb.assert_called_once_with("install", "--user", "0", str(old.resolve()))
             shell.assert_called_once_with("appops", "set", "--user", "0", PACKAGE,
                                           "REQUEST_INSTALL_PACKAGES", "allow")
             self.assertEqual([19, "theme_dark", "unit_lb", "open_updates", "update_check", "update_install",
-                              "button2", 19, "allow", "update_install", "confirm", 20], events)
+                              "button2", 19, "allow", "update_install", "confirm", 20, "consent"], events)
             self.assertEqual([call("theme_dark", "true"), call("unit_lb", "true", scroll=True)],
                              wait.call_args_list[-2:])
             self.assertEqual([call(old, 19), call(old, 19), call(new, 20)], installed.call_args_list)
