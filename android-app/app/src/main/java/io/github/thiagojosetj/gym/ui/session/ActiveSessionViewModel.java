@@ -501,7 +501,7 @@ public final class ActiveSessionViewModel extends ViewModel {
                 if (draft.weightText() != null) {
                     // A typed 0 is a result (an unloaded or assisted set), not an empty field:
                     // collapsing it to null let withSuggestion replace it with last time's load.
-                    Double value = NumberInput.parseDecimal(trimSeparator(draft.weightText()));
+                    Double value = LoadInput.parse(draft.weightText(), exercise.trackingType().allowsNegativeWeight());
                     weight = value == null ? null : Weight.of(value, unit);
                 }
                 if (draft.repsText() != null) {
@@ -536,19 +536,6 @@ public final class ActiveSessionViewModel extends ViewModel {
                 perSide ? repsLeft : set.values().repsLeft(),
                 perSide ? repsRight : set.values().repsRight(),
                 timed ? duration : set.values().durationSeconds());
-    }
-
-    /**
-     * "42," is a valid moment of typing (SetDraft says so), and the user can tap the check without
-     * leaving the field, because a button does not take focus in touch mode. Dropping the dangling
-     * separator confirms the set instead of failing with a generic error.
-     */
-    private static String trimSeparator(String text) {
-        String trimmed = text == null ? "" : text.trim();
-        if (trimmed.matches("\\d{1,6}[,.]")) {
-            return trimmed.substring(0, trimmed.length() - 1);
-        }
-        return trimmed;
     }
 
     /** Empty fields adopt the suggestion the user was looking at when they confirmed the set. */

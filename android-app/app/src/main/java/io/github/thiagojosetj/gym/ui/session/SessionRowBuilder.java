@@ -97,6 +97,7 @@ final class SessionRowBuilder {
                 plannedText(exercise, set, timed, unit),
                 previousText(exercise, set, timed, unit),
                 fields.showWeight(),
+                exercise.trackingType().allowsNegativeWeight(),
                 true,
                 fields.weightText(),
                 fields.repsText(),
@@ -129,6 +130,7 @@ final class SessionRowBuilder {
                 index,
                 parent.workingNumber(),
                 fields.showWeight(),
+                exercise.trackingType().allowsNegativeWeight(),
                 fields.weightText(),
                 fields.repsText(),
                 fields.weightHint(),
@@ -258,7 +260,10 @@ final class SessionRowBuilder {
 
     /** The number as typed, per implement for dumbbells (PRODUCT_SPEC section 6.4). */
     private String weightWithUnit(Weight weight, SessionExercise exercise, WeightUnit unit) {
-        String value = NumberInput.formatDecimal(Math.abs(weight.in(unit)), locale());
+        String value = NumberInput.formatDecimal(weight.in(unit), locale());
+        if (exercise.trackingType().allowsNegativeWeight() && weight.isNegative()) {
+            return res.getString(R.string.session_assisted_weight, value, unit.symbol());
+        }
         if (exercise.loadBasis() == LoadBasis.PER_IMPLEMENT) {
             return res.getString(R.string.session_weight_per_implement_value, value, unit.symbol());
         }
@@ -270,7 +275,7 @@ final class SessionRowBuilder {
         if (weight == null) {
             return null; // zero IS a value and is shown as "0"
         }
-        return NumberInput.formatDecimal(Math.abs(weight.in(unit)), locale());
+        return NumberInput.formatDecimal(weight.in(unit), locale());
     }
 
     private static String intOf(@Nullable Integer value) {
