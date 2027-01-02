@@ -31,7 +31,9 @@ import io.github.thiagojosetj.gym.data.repository.HistoryRepository;
 import io.github.thiagojosetj.gym.data.repository.TemplateRepository;
 import io.github.thiagojosetj.gym.domain.library.ExerciseFilter;
 import io.github.thiagojosetj.gym.domain.library.ExerciseSummary;
+import io.github.thiagojosetj.gym.domain.session.FinishReview;
 import io.github.thiagojosetj.gym.domain.session.SessionExercise;
+import io.github.thiagojosetj.gym.domain.session.SetValues;
 import io.github.thiagojosetj.gym.ui.history.SessionDetailViewModel;
 import io.github.thiagojosetj.gym.ui.session.ActiveSessionViewModel;
 import io.github.thiagojosetj.gym.ui.templates.editor.TemplateEditorState;
@@ -93,16 +95,235 @@ public class SessionAndEditorCallbacksTest {
         return vm;
     }
 
+    @Test public void aHeaderAloneMustNeverOfferToFinishWithoutConfirmation() throws Exception {
+        String id = start(template());
+        ActiveSessionViewModel vm = new ActiveSessionViewModel(app.activeSessions, app.techniques,
+                app.history, app.settings, app.clock, ApplicationProvider.getApplicationContext()
+                .getResources(), id);
+        // Room can deliver the header before its sets. Checking only the last emission hides the
+        // instant when the fragment could have taken the shortcut for an all-confirmed session.
+        AtomicReference<FinishReview> firstAvailable = new AtomicReference<>();
+        vm.session().observeForever(session -> {
+            if (session != null) firstAvailable.compareAndSet(null, vm.finishReview());
+        });
+        assertNotNull(firstAvailable.get());
+        assertTrue(firstAvailable.get().needsConfirmation());
+        assertEquals(vm.session().getValue().totalSets(), firstAvailable.get().pendingCount());
+    }
+
+    @Test public void finishingFromTheRepsFieldPreviewsTheSameSetThatTheSummaryCounts() throws Exception {
+        ActiveSessionViewModel vm = active(start(template()));
+        String set = vm.session().getValue().exercises().get(0).sets().get(0).id();
+        vm.onRepsTyped(set, "7");
+        // A touch on Finish can leave the field focused. Reps alone suffice even without a load.
+        FinishReview review = vm.finishReview();
+        assertNotNull(review);
+        vm.finish(review);
+        drain();
+        assertEquals(1, vm.summary().performedSets());
+        assertEquals(7, vm.summary().totalReps());
+        assertFalse(review.wouldRecordNothing());
+        assertEquals(Collections.singletonList(set), review.setIdsToComplete());
+    }
+
+    @Test public void clearingTheLastRepsBeforeLeavingTheFieldRemovesTheSetFromThePreview() throws Exception {
+        ActiveSessionViewModel vm = active(start(template()));
+        String set = vm.session().getValue().exercises().get(0).sets().get(0).id();
+        vm.onWeightTyped(set, "40");
+        vm.onRepsTyped(set, "8");
+        vm.flushDraft(set);
+        assertEquals(Integer.valueOf(8), vm.session().getValue().setById(set).values().reps());
+        vm.onRepsTyped(set, "");
+        FinishReview review = vm.finishReview();
+        assertNotNull(review);
+        vm.finish(review);
+        drain();
+        assertEquals(0, vm.summary().performedSets());
+        assertTrue(review.wouldRecordNothing());
+        assertEquals(1, review.partiallyFilled().size());
+        assertEquals(set, review.partiallyFilled().get(0).setId());
+    }
+
+    @Test public void focusedDropCountsItsRepsWithoutBecomingAnotherSetInThePreview() throws Exception {
+        ActiveSessionViewModel vm = active(start(template()));
+        String parent = vm.session().getValue().exercises().get(0).sets().get(0).id();
+        vm.addSegment(parent);
+        drain();
+        vm.onRepsTyped(parent, "8");
+        vm.confirmSet(parent);
+        drain();
+        String drop = vm.session().getValue().setById(parent).segments().get(0).id();
+        vm.onRepsTyped(drop, "5");
+        FinishReview review = vm.finishReview();
+        assertNotNull(review);
+        vm.finish(review);
+        drain();
+        assertEquals(1, vm.summary().performedSets());
+        assertEquals(13, vm.summary().totalReps());
+        assertEquals(1, review.alreadyCompleted());
+        assertTrue(review.readyToComplete().isEmpty());
+        assertEquals(Collections.singletonList(drop), review.segmentIdsToComplete());
+    }
+
+    @Test public void aLoneDecimalSeparatorCannotEraseAStoredWeightOrFinishTheSet() throws Exception {
+        ActiveSessionViewModel vm = active(start(template()));
+        String set = vm.session().getValue().exercises().get(0).sets().get(0).id();
+        vm.onWeightTyped(set, "20");
+        vm.onRepsTyped(set, "8");
+        vm.flushDraft(set);
+        for (String invalid : new String[]{",", ".", "20,5."}) {
+            vm.onWeightTyped(set, invalid);
+            vm.flushDraft(set);
+            assertNull(vm.finishReview());
+            assertEquals(ActiveSessionViewModel.SessionEvent.INVALID_DRAFT, vm.events().getValue().peek());
+            assertEquals(20_000, vm.session().getValue().setById(set).values().weight().grams());
+        }
+        vm.onWeightTyped(set, "42,");
+        vm.finish(vm.finishReview());
+        drain();
+        assertEquals(336_000, vm.summary().volumeGrams());
+    }
+
+    @Test public void invalidTextCannotQuietlyFinishWithTheOlderSavedNumber() throws Exception {
+        ActiveSessionViewModel vm = active(start(template()));
+        String id = vm.session().getValue().exercises().get(0).sets().get(0).id();
+        vm.onRepsTyped(id, "6");
+        vm.flushDraft(id);
+        vm.onRepsTyped(id, "1234567");
+        assertNull(vm.finishReview());
+        assertEquals(ActiveSessionViewModel.SessionEvent.INVALID_DRAFT, vm.events().getValue().peek());
+        assertNull(vm.summary());
+        assertEquals(Integer.valueOf(6), vm.session().getValue().setById(id).values().reps());
+        vm.onRepsTyped(id, "8");
+        vm.finish(vm.finishReview());
+        drain();
+        assertEquals(8, vm.summary().totalReps());
+    }
+
+    @Test public void previewDoesNotWriteAndAnAddedSetRequiresAnotherReview() throws Exception {
+        ActiveSessionViewModel vm = active(start(template()));
+        SessionExercise exercise = vm.session().getValue().exercises().get(0);
+        String id = exercise.sets().get(0).id();
+        vm.onRepsTyped(id, "9");
+        FinishReview prior = vm.finishReview();
+        assertNotNull(prior);
+        assertNull(vm.session().getValue().setById(id).values().reps());
+        vm.addSet(exercise.id());
+        drain();
+        vm.finish(prior);
+        drain();
+        assertEquals(ActiveSessionViewModel.SessionEvent.REVIEW_CHANGED, vm.events().getValue().peek());
+        assertNull(vm.summary());
+        assertNull(vm.session().getValue().setById(id).values().reps());
+        assertEquals(prior.pendingCount() + 1, vm.finishReview().pendingCount());
+        vm.finish(vm.finishReview());
+        drain();
+        assertEquals(9, vm.summary().totalReps());
+    }
+
+    @Test public void changingRepsAfterThePromptRequiresReviewEvenWhenTheCountsMatch() throws Exception {
+        ActiveSessionViewModel vm = active(start(template()));
+        String set = vm.session().getValue().exercises().get(0).sets().get(0).id();
+        vm.onRepsTyped(set, "7");
+        FinishReview prior = vm.finishReview();
+        vm.onRepsTyped(set, "9");
+        vm.finish(prior);
+        drain();
+        assertEquals(ActiveSessionViewModel.SessionEvent.REVIEW_CHANGED, vm.events().getValue().peek());
+        assertNull(vm.summary());
+        assertNull(vm.session().getValue().setById(set).values().reps());
+        vm.finish(vm.finishReview());
+        drain();
+        assertEquals(9, vm.summary().totalReps());
+    }
+
+    @Test public void aNewStoredValueCannotBeOverwrittenByTheOldPrompt() throws Exception {
+        String id = start(template());
+        ActiveSessionViewModel vm = active(id);
+        String set = vm.session().getValue().exercises().get(0).sets().get(0).id();
+        vm.onRepsTyped(set, "7");
+        FinishReview prior = vm.finishReview();
+        // The still-focused field keeps showing 7 over a different value committed to Room.
+        app.activeSessions.saveTypedValues(id, set, new SetValues(null, 9, null, null, null));
+        vm.finish(prior);
+        drain();
+        assertEquals(ActiveSessionViewModel.SessionEvent.REVIEW_CHANGED, vm.events().getValue().peek());
+        assertNull(vm.summary());
+        assertEquals(Integer.valueOf(9), vm.session().getValue().setById(set).values().reps());
+    }
+
+    @Test public void losingFocusWhileThePromptIsVisibleKeepsTheSameReviewValid() throws Exception {
+        ActiveSessionViewModel vm = active(start(template()));
+        String set = vm.session().getValue().exercises().get(0).sets().get(0).id();
+        vm.onRepsTyped(set, "7");
+        FinishReview prior = vm.finishReview();
+        vm.flushDraft(set);
+        vm.finish(prior);
+        drain();
+        assertEquals(7, vm.summary().totalReps());
+    }
+
+    @Test public void staleDiscardPromptCannotRemoveASetConfirmedSinceItWasOpened() throws Exception {
+        ActiveSessionViewModel vm = active(start(template()));
+        String set = vm.session().getValue().exercises().get(0).sets().get(0).id();
+        FinishReview empty = vm.finishReview();
+        assertTrue(empty.wouldRecordNothing());
+        vm.onRepsTyped(set, "9");
+        vm.confirmSet(set);
+        drain();
+        vm.discard(empty);
+        drain();
+        assertEquals(ActiveSessionViewModel.SessionEvent.REVIEW_CHANGED, vm.events().getValue().peek());
+        assertNull(vm.summary());
+        vm.finish(vm.finishReview());
+        drain();
+        assertEquals(9, vm.summary().totalReps());
+    }
+
+    @Test public void discardRechecksTheDatabaseEvenIfTheScreenHasNotRefreshed() throws Exception {
+        String id = start(template());
+        ActiveSessionViewModel vm = active(id);
+        String set = vm.session().getValue().exercises().get(0).sets().get(0).id();
+        FinishReview empty = vm.finishReview();
+        app.activeSessions.saveTypedValues(id, set, new SetValues(null, 9, null, null, null));
+        AtomicReference<Throwable> failure = new AtomicReference<>();
+        app.activeSessions.discard(id, empty, () -> { throw new AssertionError("stale discard"); },
+                failure::set);
+        assertTrue(failure.get() instanceof ActiveSessionRepository.ReviewChangedException);
+        vm.finish(vm.finishReview());
+        drain();
+        assertEquals(9, vm.summary().totalReps());
+    }
+
+    @Test public void failedEndRollsBackFocusedInputAndAllowsRetryWithoutRetyping() throws Exception {
+        ActiveSessionViewModel vm = active(start(template()));
+        String id = vm.session().getValue().exercises().get(0).sets().get(0).id();
+        vm.onRepsTyped(id, "11");
+        db.getOpenHelper().getWritableDatabase().execSQL(
+                "CREATE TRIGGER reject_end BEFORE UPDATE ON workout_session "
+                + "BEGIN SELECT RAISE(FAIL, 'test'); END");
+        vm.finish(vm.finishReview());
+        drain();
+        assertEquals(ActiveSessionViewModel.SessionEvent.FINISH_FAILED, vm.events().getValue().peek());
+        assertNull(vm.summary());
+        assertNull(vm.session().getValue().setById(id).values().reps());
+        db.getOpenHelper().getWritableDatabase().execSQL("DROP TRIGGER reject_end");
+        vm.finish(vm.finishReview());
+        drain();
+        assertEquals(11, vm.summary().totalReps());
+    }
+
     @Test public void endingIsExclusiveUntilFailureOrNavigation() throws Exception {
         String id = start(template());
         ActiveSessionViewModel vm = active(id);
-        vm.finish();
-        vm.discard();
-        vm.finish();
+        FinishReview review = vm.finishReview();
+        vm.finish(review);
+        vm.discard(review);
+        vm.finish(review);
         assertEquals(1, callbacks.size());
         drain();
         assertEquals(ActiveSessionViewModel.SessionEvent.FINISHED, vm.events().getValue().peek());
-        vm.discard();
+        vm.discard(review);
         assertTrue(callbacks.isEmpty());
     }
 
@@ -185,7 +406,7 @@ public class SessionAndEditorCallbacksTest {
         vm.confirmSet(set);
         drain();
         assertEquals(ActiveSessionViewModel.SessionEvent.ACTION_FAILED, vm.events().getValue().peek());
-        vm.finish();
+        vm.finish(vm.finishReview());
         drain();
         assertEquals(ActiveSessionViewModel.SessionEvent.FINISH_FAILED, vm.events().getValue().peek());
         db.getOpenHelper().getWritableDatabase().execSQL("DROP TRIGGER reject_session");
@@ -194,7 +415,7 @@ public class SessionAndEditorCallbacksTest {
         AtomicReference<io.github.thiagojosetj.gym.domain.session.ActiveSession> saved = new AtomicReference<>();
         app.activeSessions.loadSession(id, saved::set, e -> { throw new AssertionError(e); });
         assertEquals(Integer.valueOf(9), saved.get().exercises().get(0).sets().get(0).values().reps());
-        vm.finish();
+        vm.finish(vm.finishReview());
         drain();
         assertEquals(ActiveSessionViewModel.SessionEvent.FINISHED, vm.events().getValue().peek());
     }

@@ -543,6 +543,12 @@ Ao finalizar, séries com dados parciais (ex.: peso preenchido e repetições va
 como concluída mas com valores) são listadas. O usuário escolhe: concluir as que têm dados, descartar
 as vazias ou voltar. Nada é descartado sem confirmação.
 
+A prévia inclui o valor no campo em edição, inclusive quando foi apagado. Sugestões do plano
+ou da sessão anterior continuam sendo sugestões. Uma entrada inválida impede o encerramento.
+Se uma série ou etapa mudar após o aviso, é preciso rever o treino antes de confirmar a
+conclusão ou o descarte. Se houver uma etapa feita ou pronta sob uma série que seria pulada,
+o app indica qual série precisa de correção e preserva a digitação (§9.1).
+
 ## 9. Volume — definição
 
 Volume de carga de uma série elegível = **carga efetiva × repetições totais**.

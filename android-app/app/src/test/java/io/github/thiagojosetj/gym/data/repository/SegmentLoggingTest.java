@@ -553,6 +553,29 @@ public class SegmentLoggingTest {
 
 
     @Test
+    public void aPerformedDropCannotDisappearUnderASkippedParentAtFinish() throws Exception {
+        String sessionId = start(createTemplate("Push A", "Supino reto com barra"));
+        String parent = setId(sessionId, 0);
+        addSegment(sessionId, parent);
+        String drop = setAt(sessionId, 0).segments().get(0).id();
+        confirm(sessionId, drop, values(30, 8));
+
+        AtomicReference<SessionSummary> result = new AtomicReference<>();
+        AtomicReference<Throwable> failure = new AtomicReference<>();
+        app.activeSessions.finish(sessionId, result::set, failure::set);
+        assertNull(result.get());
+        assertNotNull(failure.get());
+        assertEquals(SetStatus.PENDING, database.sessionDao().findSet(parent).status);
+        assertEquals(SetStatus.COMPLETED, database.sessionDao().findSet(drop).status);
+
+        type(sessionId, parent, 40, 10);
+        SessionSummary summary = finish(sessionId);
+        assertEquals(1, summary.performedSets());
+        assertEquals(18, summary.totalReps());
+        assertEquals(640_000L, summary.volumeGrams());
+    }
+
+    @Test
     public void finishingResolvesADropThatWasFilledInAndNeverConfirmed() throws Exception {
         // Section 8's promise applied to a drop. Before this, finishing touched only the parent
         // sets, so a drop stayed PENDING inside a COMPLETED session: its repetitions counted for

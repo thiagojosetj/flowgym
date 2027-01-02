@@ -231,8 +231,11 @@ camada de compatibilidade: é o caso mais severo possível.
 - ✅ Cronômetro geral por timestamps, pausa/retomada, descanso automático com −15/+15/+30 e pular.
 - ✅ Notificação com cronômetro nativo e ações Pausar/Abrir, em foreground service `health`.
 - ✅ Recuperação: a faixa "você tem um treino em andamento" na Início lê só o banco.
-- ✅ Finalização com validação (PRODUCT_SPEC §8): mostra o que vai acontecer com cada série não
-  confirmada, nada é descartado em silêncio, e o resumo diz quantas séries ficaram fora do volume.
+- ✅ A revisão de encerramento (#90, §8) usa os dados digitados, inclusive em foco, e separa
+  séries prontas, parciais, vazias e etapas. Uma etapa pronta sem a série principal leva
+  à correção dessa série. A tela e o Room conferem os valores antes de salvar ou descartar.
+  Uma falha na transação deixa o treino aberto para nova tentativa. O resumo informa
+  quantas séries ficaram fora do volume. A validação com teclado físico está em #71.
 - ✅ Registro por lado (E 10 / D 9): dois campos no lugar do campo único quando o treino marca o
   exercício como "por lado", com os dois lados obrigatórios para concluir a série. Fechou de quebra
   um erro real: dava para marcar "por lado" e registrar no campo combinado, e aí o domínio não

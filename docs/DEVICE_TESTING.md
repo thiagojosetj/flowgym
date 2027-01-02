@@ -295,6 +295,13 @@ Numa sessão com muitos exercícios (monte um treino de ~8 exercícios × 5 sér
    - ✅ Registre 40×10 na série e 30×8 / 20×6 em duas etapas, finalize.
    - ✅ O resumo diz **volume 760 kg** e **1 série feita** (não 3). É a decisão do §9.1/ADR-0037.
 
+4. Em outro treino, digite **7** repetições e toque em **Finalizar** com o teclado aberto.
+   A prévia deve contar uma série preenchida. Volte, mude para **9**, finalize e confira o resumo.
+   Repita apagando as repetições e mantendo a carga. A prévia deve indicar uma série parcial.
+5. Preencha uma etapa com **30 kg × 8** deixando a série principal vazia. Ao finalizar,
+   confira se o aviso identifica a série. Volte, digite **40 kg × 10** na série principal
+   e confira o resumo de **1 série**, **18 repetições** e **640 kg**.
+
 ### 3.6 Barra de 4 abas e fonte ampliada — regressão que este PR corrige
 
 A quarta aba (Histórico) fazia o Material esconder o rótulo das outras três. Foi corrigido com

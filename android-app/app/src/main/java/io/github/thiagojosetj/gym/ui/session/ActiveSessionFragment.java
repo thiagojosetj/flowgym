@@ -269,6 +269,8 @@ public class ActiveSessionFragment extends Fragment implements SessionRowAdapter
             case DISCARDED -> NavHostFragment.findNavController(this).popBackStack();
             case ACTION_FAILED -> snackbar(getString(R.string.session_action_failed));
             case FINISH_FAILED -> snackbar(getString(R.string.finish_failed));
+            case INVALID_DRAFT -> snackbar(getString(R.string.finish_invalid_draft));
+            case REVIEW_CHANGED -> snackbar(getString(R.string.finish_review_changed));
             case PER_SIDE_INCOMPLETE ->
                     snackbar(getString(R.string.session_per_side_incomplete));
         }
@@ -424,10 +426,20 @@ public class ActiveSessionFragment extends Fragment implements SessionRowAdapter
         if (review == null) {
             return;
         }
+        FinishReview.PendingSet missing = review.incompleteParent();
+        if (missing != null) {
+            openDialog = new MaterialAlertDialogBuilder(requireContext())
+                    .setTitle(R.string.finish_title)
+                    .setMessage(getString(R.string.finish_drop_needs_parent,
+                            missing.setNumber(), missing.exerciseName()))
+                    .setPositiveButton(R.string.finish_back, null)
+                    .show();
+            return;
+        }
         if (!review.needsConfirmation()) {
             // Everything is confirmed: there is nothing to warn about, so do not open a dialog with
             // an empty body - just finish.
-            viewModel.finish();
+            viewModel.finish(review);
             return;
         }
         List<String> lines = new ArrayList<>();
@@ -461,19 +473,19 @@ public class ActiveSessionFragment extends Fragment implements SessionRowAdapter
                 .setTitle(R.string.finish_title)
                 .setMessage(String.join("\n\n", lines))
                 .setNegativeButton(R.string.finish_back, null)
-                .setPositiveButton(R.string.finish_confirm, (dialog, which) -> viewModel.finish());
+                .setPositiveButton(R.string.finish_confirm, (dialog, which) -> viewModel.finish(review));
         if (review.wouldRecordNothing()) {
-            builder.setNeutralButton(R.string.finish_discard, (dialog, which) -> confirmDiscard());
+            builder.setNeutralButton(R.string.finish_discard, (dialog, which) -> confirmDiscard(review));
         }
         openDialog = builder.show();
     }
 
-    private void confirmDiscard() {
+    private void confirmDiscard(FinishReview review) {
         openDialog = new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(R.string.finish_discard_title)
                 .setMessage(R.string.finish_discard_message)
                 .setNegativeButton(R.string.finish_back, null)
-                .setPositiveButton(R.string.finish_discard, (dialog, which) -> viewModel.discard())
+                .setPositiveButton(R.string.finish_discard, (dialog, which) -> viewModel.discard(review))
                 .show();
     }
 
