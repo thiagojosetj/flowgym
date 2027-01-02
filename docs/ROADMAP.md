@@ -14,6 +14,10 @@ Legenda: ✅ concluído · 🟡 em andamento/parcial · ⬜ não iniciado.
 ## Fases
 
 ### Fase 0 — Fundação 🟡
+- O teste de atualização pública (#99) verifica o estado da opção e da tarefa no Android
+  antes do consentimento, com o pedido ainda aberto, após cancelar, ao confirmar e ao
+  desligar. A execução periódica em rede sem tarifa e as restrições do aparelho continuam
+  em #71.
 - ✅ Atualização pelo próprio app (ADR-0056, #80). A consulta é manual ou agendada com
   consentimento a partir do Android 12. O [teste de atualização do PR #87](https://github.com/thiagojosetj/flowgym/actions/runs/53198823845/job/164743555957)
   confirmou a troca da 0.10.8 para a 0.10.9 em AOSP 35, a recusa inicial, o SHA-256

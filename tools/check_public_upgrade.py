@@ -33,9 +33,13 @@ def hosted():
             "Only the dedicated hosted Linux emulator is allowed.")
 
 
-def adb(*args):
+def _command(*args):
     executable = Path(os.environ["ANDROID_HOME"]) / "platform-tools/adb"
-    result = subprocess.run([executable, "-s", SERIAL, *args], capture_output=True, timeout=45)
+    return subprocess.run([executable, "-s", SERIAL, *args], capture_output=True, timeout=45)
+
+
+def adb(*args):
+    result = _command(*args)
     require(result.returncode == 0, "Emulator command failed.")
     return result.stdout.decode("utf-8", errors="replace").strip()
 
@@ -159,6 +163,48 @@ def await_install(code):
     raise SystemExit("Public update did not finish.")
 
 
+def scheduled():
+    """API 35 reports CMD_ERR_NO_JOB (-1001) through the shell's one-byte exit status."""
+    job = "18271"  # UpdatePreferences.JOB_ID
+    result = _command("shell", "cmd", "jobscheduler", "get-job-state", "-u", "0", PACKAGE, job)
+    status = result.stdout.decode("utf-8", errors="replace").strip()
+    if result.returncode == (-1001 & 255):
+        missing = f"Could not find job {job} in package {PACKAGE} / user 0"
+        require(re.fullmatch(rf"unknown\(u0a[0-9]+/jid{job}\)", status)
+                and result.stderr.strip() == missing.encode(), "Unexpected missing-job response.")
+        return False
+    require(result.returncode == 0 and status
+            and set(status.split()) <= {"waiting", "pending", "active", "ready"},
+            "Cannot verify the update job on the emulator.")
+    return True
+
+
+def automatic_switch(enabled):
+    switch = wait_for("update_automatic", "true" if enabled else "false", scroll=True)
+    require(scheduled() == enabled, "The Android job and automatic update preference disagree.")
+    return switch
+
+
+def choose_automatic(button, label):
+    action = wait_for(button)
+    require(action.get("text", "").casefold() == label.casefold()
+            and any(n.get("package") == PACKAGE and n.get("text") == "Ativar atualizações automáticas?"
+                    for n in screen()), "Unexpected automatic update prompt.")
+    require(not scheduled(), "A job started before confirmation.")
+    tap(action)
+
+
+def verify_automatic_consent():
+    tap(wait_for("open_updates", scroll=True))
+    tap(automatic_switch(False))
+    choose_automatic("button2", "Cancelar")
+    tap(automatic_switch(False))
+    choose_automatic("button1", "Ativar")
+    tap(automatic_switch(True))
+    automatic_switch(False)
+    print("Verified opt-in, cancellation and removal of the Android update job.", flush=True)
+
+
 def upgrade(old, new, old_code, new_code):
     require(old_code == BASE_CODE and new_code > old_code and old.is_file() and new.is_file()
             and not old.samefile(new), "Expected two verified releases starting at 0.10.8.")
@@ -198,6 +244,7 @@ def upgrade(old, new, old_code, new_code):
     settings()
     wait_for("theme_dark", "true")
     wait_for("unit_lb", "true", scroll=True)
+    verify_automatic_consent()
     print(f"Public in-app upgrade {old_code} -> {new_code} retained the theme and unit on {SERIAL}.")
 
 
