@@ -15,6 +15,7 @@ from release import PACKAGE, REPOSITORY
 SERIAL = "emulator-5556"
 ACTIVITY = PACKAGE + "/io.github.thiagojosetj.gym.ui.MainActivity"
 INSTALLER = "com.android.packageinstaller"
+PROBE = PACKAGE + "testprobe"
 
 
 def require(condition, message):
@@ -34,6 +35,7 @@ def hosted():
 
 
 def _command(*args):
+    hosted()
     executable = Path(os.environ["ANDROID_HOME"]) / "platform-tools/adb"
     return subprocess.run([executable, "-s", SERIAL, *args], capture_output=True, timeout=45)
 
@@ -55,7 +57,26 @@ def ready():
             and shell("am", "get-current-user") == "0", "Expected a booted emulator, user 0.")
     packages = shell("pm", "list", "packages", "-u").splitlines()
     require(len(packages) > 20 and all(p.startswith("package:") for p in packages)
-            and "package:" + PACKAGE not in packages, "Expected a fresh emulator.")
+            and "package:" + PACKAGE not in packages and "package:" + PROBE not in packages,
+            "Expected a fresh emulator.")
+
+
+def install_probe():
+    ready()
+    path = Path(os.environ["RUNNER_TEMP"]) / "flowgym-workout-probe.apk"
+    require(path.is_file() and "Success" in adb("install", "-t", "--user", "0", str(path)).splitlines(),
+            "Cannot install the test-only workout probe.")
+
+
+def workout_screen():
+    # uiautomator dump requires a full idle second. The active session updates every second.
+    output = shell("am", "instrument", "-w", "-r", PROBE + "/.WorkoutProbe").splitlines()
+    key = "INSTRUMENTATION_RESULT: workout="
+    frames = [line[len(key):] for line in output if line.startswith(key)]
+    require(len(frames) == 1 and output[-1] == "INSTRUMENTATION_CODE: -1", "Workout probe failed.")
+    root = ElementTree.fromstring(frames[0])
+    require(root.tag == "hierarchy", "Unexpected workout frame.")
+    return controls(root)
 
 
 def screen():
@@ -148,11 +169,11 @@ def report(nodes):
     print("Visible IDs and status flags:", " ".join(sorted(labels)[:50]), flush=True)
 
 
-def wait_for(control, checked=None, scroll=False, timeout=35, *, text=None, first_set=False):
+def wait_for(control, checked=None, scroll=False, timeout=35, *, text=None, first_set=False, workout=False):
     nodes = []
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
-        nodes = screen()
+        nodes = workout_screen() if first_set or workout else screen()
         candidates = [n for n in nodes if (text is None or n.get("text", "").casefold() == text.casefold())
                       and (not first_set or n.get("first_set"))]
         node = find(candidates, control)
@@ -268,18 +289,18 @@ def record_workout():
     print("Opening the active template menu.", flush=True)
     tap(wait_for("button_more"))
     start_from_menu()
-    wait_for("progress", text="0 de 3 séries")
+    wait_for("progress", text="0 de 3 séries", workout=True)
     print("Entering the synthetic set.", flush=True)
     enter_fixture("weight_input", first_set=True)
     enter_fixture("reps_input", first_set=True)
     tap(wait_for("button_done", first_set=True))
-    wait_for("progress", text="1 de 3 séries")
-    tap(wait_for("rest_skip"))
-    tap(wait_for("button_finish"))
-    wait_for("alertTitle", text="Finalizar treino?")
-    tap(wait_for("button1", text="Finalizar"))
-    wait_for("alertTitle", text="Treino concluído")
-    tap(wait_for("button1", text="Fechar"))
+    wait_for("progress", text="1 de 3 séries", workout=True)
+    tap(wait_for("rest_skip", workout=True))
+    tap(wait_for("button_finish", workout=True))
+    wait_for("alertTitle", text="Finalizar treino?", workout=True)
+    tap(wait_for("button1", text="Finalizar", workout=True))
+    wait_for("alertTitle", text="Treino concluído", workout=True)
+    tap(wait_for("button1", text="Fechar", workout=True))
 
 
 def check_history():
@@ -337,7 +358,7 @@ def verify_automatic_consent():
 def upgrade(old, new, old_code, new_code):
     require(old_code == BASE_CODE and new_code > old_code and old.is_file() and new.is_file()
             and not old.samefile(new), "Expected two verified releases starting at 0.10.8.")
-    ready()
+    install_probe()
     print("Starting clean public upgrade on the hosted emulator.", flush=True)
     require("Success" in adb("install", "--user", "0", str(old.resolve())).splitlines(),
             "Initial installation failed.")

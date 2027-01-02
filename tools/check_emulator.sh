@@ -49,6 +49,7 @@ device shell settings put secure show_ime_with_hard_keyboard 1
 
 if [[ "$mode" == upgrade ]]; then
   export ANDROID_SERIAL="$serial"
+  python3 -B ../tools/workout_probe/build.py "$RUNNER_TEMP/flowgym-workout-probe.apk"
   device shell wm size 1080x1920
   device shell wm density 420
   device shell settings put system accelerometer_rotation 0

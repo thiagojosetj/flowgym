@@ -916,3 +916,15 @@ a cada PR novo no tronco.
 **Por quê.** O catálogo pode ser consultado sem conexão e sem manter centenas de arquivos de imagem. O par de posições compartilha escala e enquadramento. A tela prepara a geometria ao abrir o exercício. As legendas visíveis e o passo a passo fornecem a descrição textual para leitores de tela.
 
 **Consequências.** O detalhe recebe o código estável já armazenado para exercícios oficiais. A associação ignora nomes e nunca se aplica a conteúdo pessoal. Um código sem desenho oculta a seção. A mudança preserva o esquema, as dependências e as permissões. A verificação automatizada cobre a associação, as duas legendas, o contraste, os limites e a distinção dos quadros. O alinhamento, a perspectiva e o equipamento exigem também revisão visual. Os desenhos são referências esquemáticas e não avaliam a técnica do usuário.
+
+## ADR-0058 — Observar o treino em andamento no teste de atualização (02/01/2027)
+
+**Contexto.** O teste do APK público chegou a zero de três séries no Android 15 e em seguida passou 35 segundos sem obter os identificadores dos campos. A tela atualiza o relógio a cada segundo. O [comando de captura do Android 15](https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/android-15.0.0_r1/cmds/uiautomator/cmds/uiautomator/src/com/android/commands/uiautomator/DumpCommand.java#L83) exige um segundo sem eventos de acessibilidade. O registro da falha não prova o motivo exato da ausência dos campos.
+
+**Decisão.** Durante a sessão fictícia, consultar a janela ativa com [UiAutomation](https://developer.android.com/reference/android/app/UiAutomation#getRootInActiveWindow()) e conferir o estado esperado com prazo limitado. O executor compila o código de `tools/workout_probe` com o SDK, gera uma chave descartável e instala esse pacote de teste somente no emulador isolado do GitHub. A instrumentação aponta para o próprio pacote de teste. As telas fora da sessão continuam no percurso normal de automação.
+
+**Por quê.** A confirmação precisa exercitar o aplicativo oficial, com sua assinatura original e o cronômetro funcionando. O observador devolve a estrutura da tela do FlowGym, os limites e o estado dos controles previstos e somente textos fixos do ensaio. Os toques continuam dependendo do pacote, da identidade de cada controle e da série correta.
+
+**Consequências.** O pacote auxiliar não solicita permissões, não abre o banco e não compõe o APK distribuído. O executor de teste não tem a chave de publicação. Uma janela de outro aplicativo não fornece campos aceitos e a saída do observador não é impressa. Acompanhamos a atualização em uma instalação limpa, com dados fictícios. As verificações de aparelho permanecem abertas.
+
+**Alternativas.** Repetir a espera por uma tela parada continua dependendo do ritmo do relógio. Um toque em coordenadas pré-definidas poderia preencher outra série. Substituir a chave do aplicativo ou gravar o treino por fora da interface invalidaria o ensaio dos APKs publicados.
