@@ -47,6 +47,10 @@ Legenda: ✅ concluído · 🟡 em andamento/parcial · ⬜ não iniciado.
   `DeviceSmokeTest`); corrigidos em código (29/11/2026). A seção **Verificado em APARELHO** documenta a segunda execução.
 
 ### Fase 1 — Biblioteca 🟡
+- ✅ Com pouca altura, busca e filtros rolam em uma área própria (#91). A lista preserva
+  espaço para resultados e as ações ficam abaixo dela. As medições com texto nativo a
+  200% cobrem 640 × 264, 640 × 180 e 360 × 245 dp, inclusive seleção, aviso de busca
+  vazia e retorno à altura original. O teclado e o TalkBack físicos seguem em #29 e #71.
 - ✅ Grupos/subgrupos hierárquicos (13 grupos, 38 subgrupos), 14 equipamentos, **81 exercícios** (catálogo **v3**) com textos próprios em pt-BR (JSON com UUIDs fixos).
 - ✅ Lista, busca tolerante a acentos e apelidos, filtros combinados (grupo + subgrupo + equipamento + papel).
 - ✅ Detalhe do exercício (principal em destaque, secundários, instruções, dicas, erros comuns, como registrar).

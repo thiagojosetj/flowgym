@@ -315,6 +315,16 @@ A quarta aba (Histórico) fazia o Material esconder o rótulo das outras três. 
 3. Confira também, com fonte máxima: o resumo da sessão no histórico, a linha de série com os
    quatro botões no cabeçalho, e a folha de agrupar.
 
+### 3.6.1 Biblioteca em janela baixa
+
+1. Aumente a fonte e abra **Exercícios** em paisagem. Com o teclado aberto, busque
+   **supino**. Role a área acima da lista, escolha **Peito** e um subgrupo e confira se
+   o texto da busca permanece. Role os resultados até o último e abra seus detalhes.
+2. Em uma ficha, adicione exercícios. Selecione um resultado, mude a altura da janela e
+   confirme a seleção. Confira se o botão fica acessível e se o exercício volta à ficha.
+3. Repita com uma consulta sem resultados. Confira se dá para ler a mensagem inteira,
+   limpar os filtros e voltar à busca usando também o TalkBack.
+
 ### 3.7 Novo — histórico
 
 1. Finalize 3 sessões do mesmo treino, com cargas diferentes.

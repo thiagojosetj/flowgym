@@ -126,6 +126,45 @@ public class TemplateFlowTest {
     }
 
     @Test
+    public void shortLibraryCanFilterSelectAndReturnAnExerciseToTheEditor() {
+        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+            onView(withId(R.id.templateListFragment)).perform(click());
+            onView(withId(R.id.fab_new)).perform(click());
+            onView(withId(R.id.button_add)).perform(click());
+            // The fragment sees a smaller viewport while the keyboard takes up space.
+            resizePicker(scenario, 245);
+            onView(withId(R.id.search_input)).perform(replaceText("SUPINO RETO COM BARRA"));
+            waitForSearchDebounce();
+            onView(withText("Peito")).perform(scrollTo(), click());
+            onView(withId(R.id.search_input)).perform(scrollTo()).check(matches(
+                    withText("SUPINO RETO COM BARRA")));
+            onView(withText(SUPINO)).perform(click());
+            onView(withId(R.id.button_add_selected)).check(matches(allOf(isDisplayed(),
+                    isEnabled(), withText("Adicionar 1 exercício"))));
+
+            resizePicker(scenario, 0);
+            onView(withText("Peito")).check(matches(isChecked()));
+            onView(withId(R.id.search_input)).check(matches(withText("SUPINO RETO COM BARRA")));
+            resizePicker(scenario, 245);
+            onView(withId(R.id.button_add_selected)).perform(click());
+            resizePicker(scenario, 0);
+            onView(withText(SUPINO)).check(matches(isDisplayed()));
+            onView(withText("3 séries × 12 reps")).check(matches(isDisplayed()));
+        }
+    }
+
+    private static void resizePicker(ActivityScenario<MainActivity> scenario, int heightDp) {
+        scenario.onActivity(activity -> {
+            View host = activity.findViewById(R.id.nav_host);
+            android.widget.LinearLayout.LayoutParams params =
+                    (android.widget.LinearLayout.LayoutParams) host.getLayoutParams();
+            params.weight = heightDp == 0 ? 1 : 0;
+            params.height = Math.round(heightDp * activity.getResources().getDisplayMetrics().density);
+            host.setLayoutParams(params);
+        });
+    }
+
+    @Test
     public void emptySearchResultSaysNoneInsteadOfZeroSingular() {
         try (ActivityScenario<MainActivity> ignored = ActivityScenario.launch(MainActivity.class)) {
             onView(withId(R.id.exerciseLibraryFragment)).perform(click());
