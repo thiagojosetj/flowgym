@@ -656,6 +656,10 @@ Levantadas pela revisão de 22/09/2026 e **não corrigidas às cegas**, porque d
 
 ## Pendências de qualidade (não precisam de aparelho)
 
+- ✅ Em 02/01/2027, o [lint da main](https://github.com/thiagojosetj/flowgym/actions/runs/53299148226/job/165060797115)
+  detectou a versão 4.19 do Robolectric depois da aprovação do PR #92 no CI. A versão
+  de testes foi atualizada (#93). O critério do lint continua o mesmo.
+
 - **O lint fica vermelho com o tempo, sem ninguém commitar nada.** `GradleDependency` e
   `NewerVersionAvailable` perguntam a uma lista remota se existe versão mais nova, então aparecem
   sozinhos semanas depois de um portão verde. O CI trata **só** o `AndroidGradlePluginVersion`

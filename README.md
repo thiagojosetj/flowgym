@@ -135,7 +135,7 @@ Documentos: [Arquitetura](docs/ARCHITECTURE.md) · [Banco de dados](docs/DATABAS
 | Arquitetura | AndroidX ViewModel + LiveData, Navigation 2.10, Fragment Result API |
 | Dados | Room 2.8.5 (SQLite), schema exportado e versionado |
 | Build | Gradle 9.7.1 (wrapper com checksum), AGP 9.4.1, version catalog |
-| Testes | JUnit 4, Robolectric 4.18.1, Espresso, Room em memória |
+| Testes | JUnit 4, Robolectric 4.19, Espresso, Room em memória |
 | Backend (planejado) | Java 21, Spring Boot 4, PostgreSQL, Flyway, OpenAPI |
 
 ## Como executar
