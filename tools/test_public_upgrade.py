@@ -105,6 +105,55 @@ class WorkoutFixture(unittest.TestCase):
                 with self.assertRaises(SystemExit):
                     ui.wait_for(key)  # arbitrary repeated fields are still ambiguous
 
+    @staticmethod
+    def template_popup():
+        tree = ui.ElementTree.Element("hierarchy")
+        menu = ui.ElementTree.SubElement(tree, "node", node("menu", PACKAGE) | {
+            "class": "android.widget.ListView", "bounds": "[10,100][800,950]", "clickable": "false"})
+        for i, label in enumerate(["Iniciar treino", "Editar", "Duplicar", "Arquivar", "Excluir"]):
+            top = 115 + i * 100
+            row = ui.ElementTree.SubElement(menu, "node", node("row", PACKAGE) | {
+                "clickable": "false", "bounds": f"[20,{top}][700,{top + 90}]"})
+            ui.ElementTree.SubElement(row, "node", node("title", PACKAGE, label) | {
+                "clickable": "false", "bounds": f"[32,{top}][200,{top + 60}]"})
+        return tree
+
+    def test_the_popup_dispatches_item_clicks_even_without_a_clickable_parent(self):
+        tree = self.template_popup()
+        tree[0][1][0].set("bounds", "[32,215][105,275]")  # a shorter title can be narrower
+        nodes = ui.controls(tree)
+        with patch.object(ui, "screen", return_value=nodes), patch.object(ui, "shell") as shell:
+            ui.start_from_menu()
+            shell.assert_called_once_with("input", "tap", "116", "145")
+
+    def test_incomplete_shifted_disabled_or_foreign_popup_never_receives_a_tap(self):
+        for damage in ["missing", "duplicate", "overlap", "shift", "foreign", "disabled", "outside", "split"]:
+            tree = self.template_popup()
+            menu = tree[0]
+            if damage == "missing":
+                menu.remove(menu[-1])
+            elif damage == "duplicate":
+                menu[1][0].set("text", "Iniciar treino")
+            elif damage == "overlap":
+                menu[1][0].set("bounds", "[32,140][200,270]")
+            elif damage == "shift":
+                menu[2][0].set("bounds", "[250,315][350,375]")
+            elif damage == "foreign":
+                menu[0].set("package", ui.INSTALLER)
+            elif damage == "disabled":
+                menu[0].set("enabled", "false")
+            elif damage == "outside":
+                menu.set("bounds", "[10,200][800,950]")
+            else:
+                other = ui.ElementTree.SubElement(tree, "node", dict(menu.attrib))
+                other.append(menu[-1])
+                menu.remove(menu[-1])
+            with self.subTest(damage=damage), patch.object(ui, "screen", return_value=ui.controls(tree)), \
+                    patch.object(ui, "shell") as shell:
+                with self.assertRaises(SystemExit):
+                    ui.start_from_menu()
+                shell.assert_not_called()
+
     def test_menu_tap_uses_the_label_center_inside_the_parent_and_rejects_outside_bounds(self):
         parent = node("menu", PACKAGE) | {"bounds": "[10,100][800,950]"}
         label = node("title", PACKAGE, "Iniciar treino") | {"clickable": "false"}
@@ -147,13 +196,15 @@ class WorkoutFixture(unittest.TestCase):
             return node(key, PACKAGE, kwargs.get("text", ""))
 
         with patch.object(ui, "launch"), patch.object(ui, "shell"), patch.object(ui, "tap"), \
-                patch.object(ui, "tap_row") as row, patch.object(ui, "enter_fixture") as enter, \
+                patch.object(ui, "tap_row") as row, patch.object(ui, "start_from_menu") as start, \
+                patch.object(ui, "enter_fixture") as enter, \
                 patch.object(ui, "wait_for", side_effect=control) as wait:
             ui.record_workout()
             self.assertEqual([call("name_input"), call("search_input"), call("weight_input", first_set=True),
                               call("reps_input", first_set=True)], enter.call_args_list)
-            self.assertEqual([call("name", "Supino reto com barra"), call("title", "Iniciar treino")],
-                             row.call_args_list)
+            row.assert_called_once_with("name", "Supino reto com barra")
+            start.assert_called_once_with()
+            self.assertIn(call("progress", text="0 de 3 séries"), wait.call_args_list)
             wait.assert_has_calls([call("button_done", first_set=True), call("progress", text="1 de 3 séries"),
                                    call("rest_skip"), call("button_finish"),
                                    call("alertTitle", text="Finalizar treino?"), call("button1", text="Finalizar"),

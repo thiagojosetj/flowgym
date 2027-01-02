@@ -75,21 +75,24 @@ def controls(root):
     """Keep each label with its own clickable row and bind input only to the first set."""
     nodes = []
 
-    def visit(element, clickable=None, first=False):
+    def visit(element, clickable=None, first=False, menu=None):
         attrs = element.attrib
         if attrs.get("package") != PACKAGE or attrs.get("enabled") != "true":
-            clickable = None
-        elif attrs.get("clickable") == "true":
-            clickable = attrs
+            clickable = menu = None
+        else:
+            if attrs.get("clickable") == "true":
+                clickable = attrs
+            if attrs.get("class") == "android.widget.ListView":
+                menu = attrs
         if not first:
             first = any(child.get("package") == PACKAGE
                         and child.get("resource-id", "").endswith(":id/button_done")
                         and child.get("content-desc") == "Série 1: marcar como feita"
                         for child in element)
         if element.tag == "node":
-            nodes.append(dict(attrs, action=clickable, first_set=first))
+            nodes.append(dict(attrs, action=clickable, first_set=first, menu=menu))
         for child in element:
-            visit(child, clickable, first)
+            visit(child, clickable, first, menu)
 
     visit(root)
     return nodes
@@ -119,6 +122,11 @@ def tap(node, *, label=None):
         x1, y1, x2, y2 = rectangle(label)
         require(left <= x1 < x2 <= right and top <= y1 < y2 <= bottom, "Label outside row.")
         left, top, right, bottom = x1, y1, x2, y2
+    tap_center((left, top, right, bottom))
+
+
+def tap_center(bounds):
+    left, top, right, bottom = bounds
     shell("input", "tap", str((left + right) // 2), str((top + bottom) // 2))
 
 
@@ -211,6 +219,25 @@ def tap_row(control, label):
     tap(target, label=item)
 
 
+def start_from_menu():
+    # PopupMenu dispatches list item clicks. Its labels need not have a clickable ancestor.
+    wait_for("title", text="Iniciar treino")
+    titles = [n for n in screen() if n.get("resource-id", "").endswith(":id/title")]
+    expected = ["Iniciar treino", "Editar", "Duplicar", "Arquivar", "Excluir"]
+    require([n.get("text") for n in titles] == expected, "Unexpected template menu.")
+    menu = titles[0].get("menu")
+    require(menu and all(n.get("menu") is menu for n in titles), "Expected one enabled template menu.")
+    left, top, right, bottom = rectangle(menu)
+    common_left, common_right = left, right
+    bounds = [rectangle(title) for title in titles]
+    for x1, y1, x2, y2 in bounds:
+        common_left, common_right = max(common_left, x1), min(common_right, x2)
+        require(left <= x1 < x2 <= right and top <= y1 < y2 <= bottom and common_left < common_right,
+                "Misaligned template menu items.")
+        top = y2
+    tap_center(bounds[0])
+
+
 def enter_fixture(control, *, first_set=False):
     # Fixed literals only. Never interpolate text read from a screen into shell arguments.
     value = {"name_input": "FlowGymCI", "search_input": "supino reto",
@@ -238,9 +265,11 @@ def record_workout():
     tap(wait_for("button_add_selected", text="Adicionar 1 exercício"))
     tap(wait_for("action_save"))
     wait_for("name", text="FlowGymCI")
+    print("Opening the active template menu.", flush=True)
     tap(wait_for("button_more"))
-    tap_row("title", "Iniciar treino")
+    start_from_menu()
     wait_for("progress", text="0 de 3 séries")
+    print("Entering the synthetic set.", flush=True)
     enter_fixture("weight_input", first_set=True)
     enter_fixture("reps_input", first_set=True)
     tap(wait_for("button_done", first_set=True))
@@ -255,6 +284,7 @@ def record_workout():
 
 def check_history():
     # A cold start on both sides of the upgrade excludes state left in memory.
+    print("Checking recorded values in history after a cold start.", flush=True)
     launch()
     tap(wait_for("historyListFragment"))
     tap_row("name", "FlowGymCI")
