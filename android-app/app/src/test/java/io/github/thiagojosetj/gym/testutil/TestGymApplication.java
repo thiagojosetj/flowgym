@@ -1,6 +1,15 @@
 package io.github.thiagojosetj.gym.testutil;
 
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.content.pm.PermissionInfo;
+import android.os.Build;
+
 import androidx.annotation.NonNull;
+
+import org.robolectric.Shadows;
+
+import java.util.Arrays;
 
 import io.github.thiagojosetj.gym.AppContainer;
 import io.github.thiagojosetj.gym.GymApplication;
@@ -26,7 +35,31 @@ public class TestGymApplication extends GymApplication {
     @NonNull
     @Override
     protected AppContainer createContainer() {
+        if (Build.VERSION.SDK_INT == Build.VERSION_CODES.P) grantOwnReceiverPermission();
         return TestContainers.create(this, TestContainers.inMemoryDatabase(this), clock);
+    }
+
+    /**
+     * The API 28 shadow does not grant the app's own signature permission on installation.
+     * Reject a missing or weakened declaration before simulating that single grant.
+     */
+    private void grantOwnReceiverPermission() {
+        String required = getPackageName() + ".DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION";
+        try {
+            PackageInfo info = getPackageManager().getPackageInfo(getPackageName(), PackageManager.GET_PERMISSIONS);
+            if (info.requestedPermissions != null && Arrays.asList(info.requestedPermissions).contains(required)
+                    && info.permissions != null) {
+                for (PermissionInfo entry : info.permissions) {
+                    if (required.equals(entry.name) && entry.getProtection() == PermissionInfo.PROTECTION_SIGNATURE) {
+                        Shadows.shadowOf(this).grantPermissions(required);
+                        return;
+                    }
+                }
+            }
+            throw new AssertionError("Expected an app-defined, requested signature permission");
+        } catch (PackageManager.NameNotFoundException absent) {
+            throw new AssertionError(absent);
+        }
     }
 
     @Override

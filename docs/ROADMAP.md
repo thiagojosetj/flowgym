@@ -14,6 +14,10 @@ Legenda: ✅ concluído · 🟡 em andamento/parcial · ⬜ não iniciado.
 ## Fases
 
 ### Fase 0 — Fundação 🟡
+- ✅ Treze cenários na JVM exercitam o Android 9 e o SDK alvo (#103). A navegação
+  distingue a janela antiga com teclado dos limites separados a partir da API 30.
+  As mesmas verificações cobrem ficha, biblioteca, encerramento, assistência e Progresso.
+  O emulador do CI continua na API 35. O teclado físico e o TalkBack seguem em #29 e #71.
 - O teste de atualização pública (#99) verifica o estado da opção e da tarefa no Android
   antes do consentimento, com o pedido ainda aberto, após cancelar, ao confirmar e ao
   desligar. A execução periódica em rede sem tarifa e as restrições do aparelho continuam

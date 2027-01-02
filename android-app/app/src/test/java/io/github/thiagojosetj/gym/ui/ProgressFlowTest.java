@@ -99,6 +99,7 @@ public class ProgressFlowTest {
     }
 
     @Test
+    @Config(sdk = {28, Config.TARGET_SDK})
     public void eachMuscleGroupSaysHowManySetsItGotAndInWhichRole() {
         try (ActivityScenario<MainActivity> ignored = ActivityScenario.launch(MainActivity.class)) {
             performWorkout(40, 10);

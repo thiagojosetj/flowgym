@@ -66,6 +66,7 @@ public class TemplateFlowTest {
     private static final String TRICEPS = "Tríceps na polia";
 
     @Test
+    @Config(sdk = {28, Config.TARGET_SDK})
     public void createTemplateFromLibraryEditPlanSaveAndReopen() {
         try (ActivityScenario<MainActivity> ignored = ActivityScenario.launch(MainActivity.class)) {
             // "Treinos" tab → new template
@@ -126,6 +127,7 @@ public class TemplateFlowTest {
     }
 
     @Test
+    @Config(sdk = {28, Config.TARGET_SDK})
     public void shortLibraryCanFilterSelectAndReturnAnExerciseToTheEditor() {
         try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
             onView(withId(R.id.templateListFragment)).perform(click());
