@@ -29,6 +29,7 @@ import io.github.thiagojosetj.gym.domain.session.FinishReview;
 import io.github.thiagojosetj.gym.domain.session.LoggedSet;
 import io.github.thiagojosetj.gym.domain.session.SessionExercise;
 import io.github.thiagojosetj.gym.domain.session.SessionSummary;
+import io.github.thiagojosetj.gym.domain.session.SetStatus;
 import io.github.thiagojosetj.gym.domain.session.SetValues;
 import io.github.thiagojosetj.gym.domain.settings.AppSettings;
 import io.github.thiagojosetj.gym.domain.technique.TechniqueCatalog;
@@ -43,7 +44,7 @@ public final class ActiveSessionViewModel extends ViewModel {
 
     /** One-shot outcomes for the screen. */
     public enum SessionEvent {
-        FINISHED, DISCARDED, ACTION_FAILED, FINISH_FAILED,
+        FINISHED, DISCARDED, ACTION_FAILED, FINISH_FAILED, INVALID_DRAFT, REVIEW_CHANGED,
         /** A per-side set was confirmed with one side blank: half a result is not a result. */
         PER_SIDE_INCOMPLETE
     }
@@ -336,21 +337,49 @@ public final class ActiveSessionViewModel extends ViewModel {
         sessions.skipRest(sessionId, this::noop, this::onActionFailed);
     }
 
-    /** What finishing would do, so the screen can show it before anything happens (section 8). */
+    /** Parse exactly what a focus change would save, including explicit erasures and drops. */
+    @Nullable
+    private Map<String, SetValues> pendingValues(ActiveSession current) {
+        Map<String, SetValues> edits = new HashMap<>();
+        WeightUnit unit = currentWeightUnit();
+        for (Map.Entry<String, SetDraft> entry : drafts.entrySet()) {
+            Located row = locate(current, entry.getKey());
+            if (row == null || row.set().status() != SetStatus.PENDING) continue;
+            SetValues parsed = parse(row.exercise(), row.set(), entry.getValue(), unit);
+            if (parsed == null) {
+                events.setValue(new Event<>(SessionEvent.INVALID_DRAFT));
+                return null;
+            }
+            edits.put(entry.getKey(), parsed);
+        }
+        return edits;
+    }
+
+    /** A preview does not save the draft or convert a suggested value into a performed set. */
     @Nullable
     public FinishReview finishReview() {
         ActiveSession current = session.getValue();
-        return current == null ? null : current.finishReview();
+        if (current == null) return null;
+        Map<String, SetValues> edits = pendingValues(current);
+        return edits == null ? null : current.finishReview(edits);
     }
 
-    public void finish() {
-        if (ending) return;
+    /** The fields can change before a dialog callback, even if the set counts stay the same. */
+    private boolean stillCurrent(FinishReview reviewed) {
+        FinishReview current = finishReview();
+        if (current == null) return false;
+        if (reviewed.showsSameValues(current)) return true;
+        events.setValue(new Event<>(SessionEvent.REVIEW_CHANGED));
+        return false;
+    }
+
+    public void finish(FinishReview review) {
+        if (ending || !stillCurrent(review)) return;
         ending = true;
-        flushAllDrafts();
-        sessions.finish(sessionId, result -> {
+        sessions.finish(sessionId, review, result -> {
             summary = result;
             events.setValue(new Event<>(SessionEvent.FINISHED));
-        }, error -> endingFailed());
+        }, this::endingFailed);
     }
 
     /**
@@ -368,16 +397,17 @@ public final class ActiveSessionViewModel extends ViewModel {
         history.rate(sessionId, rating, saved -> { }, error -> { });
     }
 
-    public void discard() {
-        if (ending) return;
+    public void discard(FinishReview review) {
+        if (ending || !stillCurrent(review) || !review.wouldRecordNothing()) return;
         ending = true;
-        sessions.discard(sessionId, () -> events.setValue(new Event<>(SessionEvent.DISCARDED)),
-                error -> endingFailed());
+        sessions.discard(sessionId, review, () -> events.setValue(new Event<>(SessionEvent.DISCARDED)),
+                this::endingFailed);
     }
 
-    private void endingFailed() {
+    private void endingFailed(Throwable error) {
         ending = false;
-        events.setValue(new Event<>(SessionEvent.FINISH_FAILED));
+        events.setValue(new Event<>(error instanceof ActiveSessionRepository.ReviewChangedException
+                ? SessionEvent.REVIEW_CHANGED : SessionEvent.FINISH_FAILED));
     }
 
     // Keep the duplicate-tap guard only until Room shows the confirmation. Undoing a
@@ -515,7 +545,7 @@ public final class ActiveSessionViewModel extends ViewModel {
      */
     private static String trimSeparator(String text) {
         String trimmed = text == null ? "" : text.trim();
-        if (trimmed.endsWith(",") || trimmed.endsWith(".")) {
+        if (trimmed.matches("\\d{1,6}[,.]")) {
             return trimmed.substring(0, trimmed.length() - 1);
         }
         return trimmed;

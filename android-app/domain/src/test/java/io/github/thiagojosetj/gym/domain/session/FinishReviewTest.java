@@ -8,6 +8,8 @@ import org.junit.Test;
 
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
 
 import io.github.thiagojosetj.gym.domain.model.SideMode;
 import io.github.thiagojosetj.gym.domain.model.TrackingType;
@@ -114,6 +116,49 @@ public class FinishReviewTest {
                 new SetUnderReview("a", "Prancha", 1, SetStatus.PENDING, withDuration,
                         TrackingType.DURATION, SideMode.COMBINED, false)));
         assertEquals(Collections.singletonList("a"), done.setIdsToComplete());
+    }
+
+    @Test
+    public void focusLossMaySaveSomeReviewedInputsButCannotReplaceASetOrChangeItsValues() {
+        SetUnderReview a = set("a", SetStatus.PENDING, SetValues.EMPTY);
+        SetUnderReview b = set("b", SetStatus.PENDING, SetValues.EMPTY);
+        SetValues seven = values(FORTY_KG, 7);
+        SetValues nine = values(FORTY_KG, 9);
+        Map<String, SetValues> edits = new HashMap<>();
+        edits.put("a", seven);
+        edits.put("b", nine);
+        FinishReview review = FinishReview.of(Arrays.asList(a, b), edits);
+        edits.clear();
+        SetUnderReview saved = set("a", SetStatus.PENDING, seven);
+        assertTrue(review.acceptsStored(FinishReview.of(Arrays.asList(a, b))));
+        assertTrue(review.acceptsStored(FinishReview.of(Arrays.asList(saved, b))));
+        assertFalse(review.showsSameValues(FinishReview.of(Arrays.asList(saved, b))));
+        assertTrue(review.showsSameValues(FinishReview.of(Arrays.asList(saved,
+                set("b", SetStatus.PENDING, nine)))));
+        assertFalse(review.acceptsStored(FinishReview.of(Arrays.asList(saved,
+                set("c", SetStatus.PENDING, nine)))));
+        assertFalse(review.acceptsStored(FinishReview.of(Arrays.asList(saved,
+                set("b", SetStatus.PENDING, seven)))));
+    }
+
+    @Test
+    public void onlyPendingRowsAcceptEditsAndPartialSidesAreNeverCompleted() {
+        SetUnderReview confirmed = set("a", SetStatus.COMPLETED, values(FORTY_KG, 7));
+        SetUnderReview skipped = set("b", SetStatus.SKIPPED, SetValues.EMPTY);
+        SetUnderReview side = new SetUnderReview("c", "Rosca", 2, SetStatus.PENDING,
+                SetValues.EMPTY, TrackingType.WEIGHT_REPS, SideMode.PER_SIDE, false);
+        SetUnderReview timed = new SetUnderReview("d", "Prancha", 1, SetStatus.PENDING,
+                SetValues.EMPTY, TrackingType.DURATION, SideMode.COMBINED, false);
+        Map<String, SetValues> edits = new HashMap<>();
+        edits.put("a", SetValues.EMPTY);
+        edits.put("b", values(FORTY_KG, 9));
+        edits.put("c", new SetValues(null, null, 4, null, null));
+        edits.put("d", new SetValues(null, null, null, null, 45));
+        FinishReview review = FinishReview.of(Arrays.asList(confirmed, skipped, side, timed), edits);
+        assertFalse(review.rows().get(0).hasEdit());
+        assertFalse(review.rows().get(1).hasEdit());
+        assertEquals(Collections.singletonList("c"), review.setIdsToSkip());
+        assertEquals(Collections.singletonList("d"), review.setIdsToComplete());
     }
 
     @Test

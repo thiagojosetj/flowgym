@@ -117,6 +117,45 @@ public class ActiveWorkoutFlowTest {
     }
 
     @Test
+    public void finishCountsFocusedInputAndBackLeavesItEditable() {
+        try (ActivityScenario<MainActivity> ignored = ActivityScenario.launch(MainActivity.class)) {
+            createTemplate("Push A", "Supino reto com barra");
+            startWorkout();
+            onView(setRow(0, R.id.reps_input)).perform(click(), replaceText("7"));
+            onView(withId(R.id.button_finish)).perform(click());
+            onView(withText(containsString("1 série preenchida"))).inRoot(isDialog())
+                    .check(matches(isDisplayed()));
+            onView(withText(R.string.finish_back)).inRoot(isDialog()).perform(click());
+            onView(withId(R.id.progress)).check(matches(withText("0 de 3 séries")));
+            onView(setRow(0, R.id.reps_input)).check(matches(withText("7"))).perform(replaceText("9"));
+            onView(withId(R.id.button_finish)).perform(click());
+            onView(withText(R.string.finish_confirm)).inRoot(isDialog()).perform(click());
+            onView(withText(containsString("Séries feitas: 1 · repetições: 9"))).inRoot(isDialog())
+                    .check(matches(isDisplayed()));
+        }
+    }
+
+    @Test
+    public void aFilledDropWithNoParentExplainsWhatToFixAndKeepsTheInput() {
+        try (ActivityScenario<MainActivity> ignored = ActivityScenario.launch(MainActivity.class)) {
+            createTemplate("Push A", "Supino reto com barra");
+            startWorkout();
+            onView(setRow(0, R.id.button_add_segment)).perform(click());
+            onView(withId(R.id.segment_reps_input)).perform(click(), replaceText("8"));
+            onView(withId(R.id.button_finish)).perform(click());
+            onView(withText(containsString("série 1 de Supino reto com barra"))).inRoot(isDialog())
+                    .check(matches(isDisplayed()));
+            onView(withText(R.string.finish_back)).inRoot(isDialog()).perform(click());
+            onView(withId(R.id.segment_reps_input)).check(matches(withText("8")));
+            onView(setRow(0, R.id.reps_input)).perform(replaceText("10"));
+            onView(withId(R.id.button_finish)).perform(click());
+            onView(withText(R.string.finish_confirm)).inRoot(isDialog()).perform(click());
+            onView(withText(containsString("Séries feitas: 1 · repetições: 18"))).inRoot(isDialog())
+                    .check(matches(isDisplayed()));
+        }
+    }
+
+    @Test
     public void startLogASetRestAndFinish() {
         try (ActivityScenario<MainActivity> ignored = ActivityScenario.launch(MainActivity.class)) {
             createTemplate("Push A", "Supino reto com barra");

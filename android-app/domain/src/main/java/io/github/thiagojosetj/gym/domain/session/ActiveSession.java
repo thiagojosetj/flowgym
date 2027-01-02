@@ -86,6 +86,11 @@ public record ActiveSession(SessionHeader header, List<SessionExercise> exercise
 
     /** What finishing right now would do with the sets that were never confirmed (section 8). */
     public FinishReview finishReview() {
+        return finishReview(Collections.emptyMap());
+    }
+
+    /** Preview uncommitted input without changing the persisted snapshot or accepting suggestions. */
+    public FinishReview finishReview(Map<String, SetValues> drafts) {
         List<FinishReview.SetUnderReview> underReview = new ArrayList<>(totalSets());
         for (SessionExercise exercise : exercises) {
             for (LoggedSet set : exercise.sets()) {
@@ -99,7 +104,7 @@ public record ActiveSession(SessionHeader header, List<SessionExercise> exercise
                 }
             }
         }
-        return FinishReview.of(underReview);
+        return FinishReview.of(underReview, drafts);
     }
 
     private static FinishReview.SetUnderReview review(SessionExercise exercise, LoggedSet set,

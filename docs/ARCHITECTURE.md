@@ -235,6 +235,12 @@ O aviso de diagnóstico é genérico e omite o identificador, os parâmetros e a
 - O rascunho viaja com o ID da sessão da tela. O próprio UPDATE exige série pendente, sessão
   ativa correspondente e dono atual. Os demais gestos verificam o alvo dentro da transação.
   Ao remover uma série, o repositório confere o descanso dos segmentos antes da exclusão em cascata.
+- A primeira emissão do treino aguarda o cabeçalho e as séries. Ao tocar em Finalizar,
+  `FinishReview` guarda os valores persistidos e os exibidos, inclusive a digitação em foco.
+  O diálogo usa a mesma revisão até a confirmação de finalizar ou descartar. O ViewModel
+  verifica a tela e o repositório confere as linhas dentro da transação. Uma gravação por
+  perda de foco é aceita quando o valor já estava na prévia. Qualquer divergência nos dados
+  revisados pede nova conferência. Apenas os IDs lidos no banco entram na conclusão das séries.
 - O encerramento aceita uma ação por vez. Uma falha libera nova tentativa. Na exclusão, a
   tela conserva a digitação até a confirmação da ausência da linha pelo Room. Isso protege
   a última série quando duas exclusões chegam juntas. Na confirmação, só a versão enviada

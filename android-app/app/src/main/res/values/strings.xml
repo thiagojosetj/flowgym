@@ -451,6 +451,9 @@
     <string name="finish_discard">Descartar treino</string>
     <string name="finish_discard_title">Descartar este treino?</string>
     <string name="finish_discard_message">O treino sai da sua lista e não entra no histórico. As séries registradas serão perdidas.</string>
+    <string name="finish_drop_needs_parent">A série %1$d de %2$s tem uma etapa preenchida. Complete a série principal para incluir essa etapa no resumo ou remova a etapa se foi um engano.</string>
+    <string name="finish_invalid_draft">Confira os números digitados nas séries antes de finalizar.</string>
+    <string name="finish_review_changed">As séries mudaram. Confira o treino e toque em Finalizar de novo.</string>
     <string name="finish_failed">Não foi possível finalizar agora. Tente novamente.</string>
     <string name="summary_title">Treino concluído</string>
     <string name="summary_duration">Duração: %1$s (efetiva %2$s)</string>

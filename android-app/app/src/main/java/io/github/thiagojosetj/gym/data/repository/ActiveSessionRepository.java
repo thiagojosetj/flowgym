@@ -11,7 +11,6 @@ import java.time.ZoneId;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -148,8 +147,10 @@ public final class ActiveSessionRepository {
                 }
                 return;
             }
-            result.setValue(SessionMapper.toSession(header, rowSource.getValue(),
-                    previousSource.getValue()));
+            // A header can arrive before the first set query. A provisional empty session
+            // would let Finish skip the confirmation for pending sets.
+            List<ActiveSetRow> rows = rowSource.getValue();
+            if (rows != null) result.setValue(SessionMapper.toSession(header, rows, previousSource.getValue()));
         };
         result.addSource(headerSource, ignored -> {
             headerDelivered[0] = true;
@@ -293,6 +294,15 @@ public final class ActiveSessionRepository {
      * the cache.
      */
     public void finish(String sessionId, Consumer<SessionSummary> onFinished, Consumer<Throwable> onError) {
+        finish(sessionId, null, onFinished, onError);
+    }
+
+    /** A concurrent edit, addition or confirmation can invalidate the preview shown to the user. */
+    public static final class ReviewChangedException extends IllegalStateException {}
+
+    /** Apply pending edits and resolve the reviewed sets together, or leave the session open. */
+    public void finish(String sessionId, @Nullable FinishReview expected,
+                       Consumer<SessionSummary> onFinished, Consumer<Throwable> onError) {
         executors.runOnDisk(() -> {
             long now = clock.millis();
             SessionSummary[] summary = new SessionSummary[1];
@@ -306,14 +316,15 @@ public final class ActiveSessionRepository {
                             session.endedAt == null ? now : session.endedAt);
                     return;
                 }
-                ActiveSession snapshot = SessionMapper.toSession(requireHeader(sessionId),
-                        dao.findRows(sessionId), dao.findPreviousSets(sessionId));
-                FinishReview review = snapshot.finishReview();
-                if (!review.setIdsToComplete().isEmpty()) {
-                    dao.completeSets(review.setIdsToComplete(), now);
+                FinishReview review = applyReviewedInputs(sessionId, expected);
+                if (review.incompleteParent() != null) throw new ReviewChangedException();
+                List<String> complete = review.setIdsToComplete();
+                List<String> skip = review.setIdsToSkip();
+                if (!complete.isEmpty() && dao.completeSets(complete, now) != complete.size()) {
+                    throw new ReviewChangedException();
                 }
-                if (!review.setIdsToSkip().isEmpty()) {
-                    dao.skipSets(review.setIdsToSkip());
+                if (!skip.isEmpty() && dao.skipSets(skip) != skip.size()) {
+                    throw new ReviewChangedException();
                 }
                 dao.closeOpenPauses(sessionId, now);
                 session.totalPausedMs = dao.sumClosedPausedMs(sessionId);
@@ -337,11 +348,46 @@ public final class ActiveSessionRepository {
         }, onFinished, error -> onError.accept(unwrap(error)));
     }
 
+    // Only resolve ids derived from this user's active session inside the same transaction.
+    private FinishReview readReview(String sessionId) {
+        return SessionMapper.toSession(requireHeader(sessionId),
+                dao.findRows(sessionId), dao.findPreviousSets(sessionId)).finishReview();
+    }
+
+    private FinishReview checkedReview(String sessionId, @Nullable FinishReview expected) {
+        FinishReview actual = readReview(sessionId);
+        if (expected != null && !expected.acceptsStored(actual)) throw new ReviewChangedException();
+        return actual;
+    }
+
+    private FinishReview applyReviewedInputs(String sessionId, @Nullable FinishReview expected) {
+        FinishReview stored = checkedReview(sessionId, expected);
+        if (expected == null || expected.showsSameValues(stored)) return stored;
+        for (FinishReview.ReviewedRow row : expected.rows()) {
+            if (row.hasEdit() && updateDraft(sessionId, row.displayed().setId(),
+                    row.displayed().values()) != 1) {
+                throw new ReviewChangedException();
+            }
+        }
+        FinishReview updated = readReview(sessionId);
+        if (!expected.showsSameValues(updated)) throw new ReviewChangedException();
+        return updated;
+    }
+
     /** Throws the session away on purpose. The row stays so the discard can be synced. */
     public void discard(String sessionId, Runnable onDone, Consumer<Throwable> onError) {
+        discard(sessionId, null, onDone, onError);
+    }
+
+    /** The second discard prompt is only valid for the empty workout that was reviewed. */
+    public void discard(String sessionId, @Nullable FinishReview expected,
+                        Runnable onDone, Consumer<Throwable> onError) {
         write(sessionId, (session, now) -> {
-            if (session.status != SessionStatus.ACTIVE) {
-                return;
+            if (expected != null) {
+                if (!expected.wouldRecordNothing() || expected.incompleteParent() != null) {
+                    throw new ReviewChangedException();
+                }
+                checkedReview(sessionId, expected);
             }
             dao.closeOpenPauses(sessionId, now);
             session.totalPausedMs = dao.sumClosedPausedMs(sessionId);
@@ -358,9 +404,12 @@ public final class ActiveSessionRepository {
      * stops - not on every keystroke - and ignored if the set was confirmed meanwhile.
      */
     public void saveTypedValues(String sessionId, String setLogId, SetValues values) {
-        executors.diskIO().execute(() -> dao.updateTypedValues(sessionId, setLogId,
-                grams(values), values.reps(), values.repsLeft(), values.repsRight(),
-                values.durationSeconds()));
+        executors.diskIO().execute(() -> updateDraft(sessionId, setLogId, values));
+    }
+
+    private int updateDraft(String sessionId, String setLogId, SetValues values) {
+        return dao.updateTypedValues(sessionId, setLogId, grams(values), values.reps(),
+                values.repsLeft(), values.repsRight(), values.durationSeconds());
     }
 
     /**

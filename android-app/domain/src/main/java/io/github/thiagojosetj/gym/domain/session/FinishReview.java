@@ -3,6 +3,7 @@ package io.github.thiagojosetj.gym.domain.session;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 
 import io.github.thiagojosetj.gym.domain.model.SideMode;
 import io.github.thiagojosetj.gym.domain.model.TrackingType;
@@ -17,7 +18,8 @@ import io.github.thiagojosetj.gym.domain.model.TrackingType;
  */
 public record FinishReview(int alreadyCompleted, List<PendingSet> readyToComplete,
                            List<PendingSet> partiallyFilled, List<PendingSet> empty,
-                           List<String> segmentIdsToComplete, List<String> segmentIdsToSkip) {
+                           List<String> segmentIdsToComplete, List<String> segmentIdsToSkip,
+                           List<ReviewedRow> rows) {
 
     /**
      * One set that finishing would have to decide about.
@@ -38,9 +40,19 @@ public record FinishReview(int alreadyCompleted, List<PendingSet> readyToComplet
     public record SetUnderReview(String setId, String exerciseName, int setNumber, SetStatus status,
                                  SetValues values, TrackingType trackingType, SideMode sideMode,
                                  boolean isSegment) {
+        boolean willRecord() {
+            return status == SetStatus.COMPLETED || (status == SetStatus.PENDING
+                    && !values.isEmpty() && values.isComplete(trackingType, sideMode));
+        }
+    }
+
+    /** The same pending input may reach Room on focus loss while the confirmation is visible. */
+    public record ReviewedRow(SetUnderReview stored, SetUnderReview displayed) {
+        public boolean hasEdit() { return !stored.equals(displayed); }
     }
 
     public FinishReview {
+        rows = Collections.unmodifiableList(new ArrayList<>(rows));
         readyToComplete = copy(readyToComplete);
         partiallyFilled = copy(partiallyFilled);
         empty = copy(empty);
@@ -61,6 +73,11 @@ public record FinishReview(int alreadyCompleted, List<PendingSet> readyToComplet
     }
 
     public static FinishReview of(List<SetUnderReview> sets) {
+        return of(sets, Collections.emptyMap());
+    }
+
+    static FinishReview of(List<SetUnderReview> sets, Map<String, SetValues> drafts) {
+        List<ReviewedRow> rows = new ArrayList<>();
         int completed = 0;
         List<PendingSet> ready = new ArrayList<>();
         List<PendingSet> partial = new ArrayList<>();
@@ -68,7 +85,15 @@ public record FinishReview(int alreadyCompleted, List<PendingSet> readyToComplet
         List<String> segmentsToComplete = new ArrayList<>();
         List<String> segmentsToSkip = new ArrayList<>();
         if (sets != null) {
-            for (SetUnderReview set : sets) {
+            for (SetUnderReview original : sets) {
+                SetUnderReview set = original;
+                SetValues edit = drafts.get(original.setId());
+                if (original.status() == SetStatus.PENDING && edit != null) {
+                    set = new SetUnderReview(original.setId(), original.exerciseName(), original.setNumber(),
+                            original.status(), edit, original.trackingType(), original.sideMode(),
+                            original.isSegment());
+                }
+                rows.add(new ReviewedRow(original, set));
                 if (set.status() == SetStatus.COMPLETED) {
                     if (!set.isSegment()) {
                         completed++;
@@ -79,7 +104,7 @@ public record FinishReview(int alreadyCompleted, List<PendingSet> readyToComplet
                     continue; // already decided by the user
                 }
                 boolean filled = !set.values().isEmpty();
-                boolean usable = filled && set.values().isComplete(set.trackingType(), set.sideMode());
+                boolean usable = set.willRecord();
                 if (set.isSegment()) {
                     // A drop follows the same rule as a set - recorded when it has what it needs,
                     // skipped otherwise - but it is resolved, never left PENDING inside a session
@@ -99,7 +124,47 @@ public record FinishReview(int alreadyCompleted, List<PendingSet> readyToComplet
             }
         }
         return new FinishReview(completed, ready, partial, empty, segmentsToComplete,
-                segmentsToSkip);
+                segmentsToSkip, rows);
+    }
+
+    /**
+     * Check the exact inputs, not only the number of sets. Another set with the same count or a
+     * different number of reps must trigger a new review. A focus-loss save of the reviewed value
+     * is harmless, even when only some of those saves have reached the database.
+     */
+    public boolean acceptsStored(FinishReview current) {
+        if (rows.size() != current.rows.size()) return false;
+        for (int i = 0; i < rows.size(); i++) {
+            ReviewedRow expected = rows.get(i);
+            SetUnderReview actual = current.rows.get(i).stored();
+            if (!expected.stored().equals(actual) && !expected.displayed().equals(actual)) return false;
+        }
+        return true;
+    }
+
+    public boolean showsSameValues(FinishReview current) {
+        if (rows.size() != current.rows.size()) return false;
+        for (int i = 0; i < rows.size(); i++) {
+            if (!rows.get(i).displayed().equals(current.rows.get(i).displayed())) return false;
+        }
+        return true;
+    }
+
+    /**
+     * ActiveSession emits each parent immediately followed by its drops. An eligible drop
+     * cannot be counted under a skipped parent (section 9.1). Let the user fix that row first.
+     */
+    public PendingSet incompleteParent() {
+        SetUnderReview parent = null;
+        for (ReviewedRow row : rows) {
+            SetUnderReview set = row.displayed();
+            if (!set.isSegment()) {
+                parent = set;
+            } else if (set.willRecord() && parent != null && !parent.willRecord()) {
+                return new PendingSet(parent.setId(), parent.exerciseName(), parent.setNumber());
+            }
+        }
+        return null;
     }
 
     /** True when finishing would change something the user has not explicitly decided. */
