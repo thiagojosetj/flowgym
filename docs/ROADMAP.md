@@ -562,6 +562,9 @@ Link, código, deep link e QR; importação como cópia; revogação.
   Não há pareamento com balanças nem interpretação médica.
 
 ### Ajustes e acessibilidade
+- ✅ Voltar da tela de backup não grava valores da hierarquia antiga na conta nova (#89).
+  O teste com Room verifica os cinco ajustes e as datas originais, o retorno sem restauração,
+  uma edição legítima e a preservação do texto em foco ao recriar Configurações.
 - ✅ Falha de gravação mostra um aviso e recupera a preferência persistida daquele
   controle. Cada campo mantém a própria resposta enquanto a tela está inativa.
   Uma edição mais recente de descanso mantém sua digitação, mesmo se inválida.

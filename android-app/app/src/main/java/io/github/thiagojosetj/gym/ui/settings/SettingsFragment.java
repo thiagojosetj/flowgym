@@ -41,12 +41,14 @@ public class SettingsFragment extends Fragment {
 
     private static final Uri RELEASE_APK = Uri.parse(
             "https://github.com/thiagojosetj/flowgym/releases/latest/download/FlowGym.apk");
+    private static final String STATE_EDITING_REST = "editing_rest";
     private static final int[] REST_SHORTCUTS = {60, 90, 120, 180};
 
     private FragmentSettingsBinding binding;
     private SettingsViewModel viewModel;
     /** True while fields are filled from the stored settings, so watchers don't write them back. */
     private boolean updatingViews;
+    private boolean editedRestInThisView;
 
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
@@ -61,10 +63,6 @@ public class SettingsFragment extends Fragment {
         viewModel = new ViewModelProvider(this, ViewModelFactories.of(SettingsViewModel.class,
                 () -> new SettingsViewModel(app.settings))).get(SettingsViewModel.class);
 
-        setUpTheme(app.uiPreferences);
-        setUpInterfaceSize(app.uiPreferences);
-        setUpWorkoutSettings();
-        setUpRestNotification(app.uiPreferences);
         // The code as well as the name. Side-loading the same name twice is normal during
         // development, and the code is the only part the phone itself compares when installing.
         binding.openBackup.setOnClickListener(v -> SafeNavigation.navigate(this, R.id.action_settings_to_backup));
@@ -93,6 +91,29 @@ public class SettingsFragment extends Fragment {
                 }
             });
         }
+    }
+
+    @Override
+    public void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        // The view is absent while Backup is the destination. Keep an in-progress edit only
+        // when recreating Settings itself. Android already saves the text and cursor.
+        outState.putBoolean(STATE_EDITING_REST, binding != null && editedRestInThisView
+                && binding.restInput.hasFocus());
+    }
+
+    @Override
+    public void onViewStateRestored(@Nullable Bundle savedInstanceState) {
+        super.onViewStateRestored(savedInstanceState);
+        // Restoring saved Android controls isn't a user edit. In particular, returning from
+        // Backup can mean those controls were saved for a completely different local account.
+        UiPreferences preferences = ViewModelFactories.container(this).uiPreferences;
+        setUpTheme(preferences);
+        setUpInterfaceSize(preferences);
+        editedRestInThisView = savedInstanceState != null
+                && savedInstanceState.getBoolean(STATE_EDITING_REST);
+        setUpWorkoutSettings();
+        setUpRestNotification(preferences);
     }
 
     private void setUpTheme(UiPreferences preferences) {
@@ -161,6 +182,11 @@ public class SettingsFragment extends Fragment {
             chip.setOnClickListener(v -> binding.restInput.setText(String.valueOf(seconds)));
             binding.restChips.addView(chip);
         }
+        // After recreation Android can restore focus after the first Room value is delivered.
+        // An actual loss of focus ends the edit, an early hasFocus() query cannot tell us that.
+        binding.restInput.setOnFocusChangeListener((v, focused) -> {
+            if (!focused) editedRestInThisView = false;
+        });
         binding.restInput.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {
@@ -175,6 +201,7 @@ public class SettingsFragment extends Fragment {
                 if (updatingViews) {
                     return;
                 }
+                editedRestInThisView = binding.restInput.hasFocus();
                 saveRestSeconds(s.toString());
             }
         });
@@ -223,10 +250,12 @@ public class SettingsFragment extends Fragment {
         updatingViews = true;
         // Writes reach the database asynchronously, so an emission for "1" can arrive after the user
         // has already typed "15"; rewriting the field then would erase the digit and move the cursor.
-        // While the field has focus the user is the source of truth.
+        // Only typing in this view wins over the database. Android can restore focus and an
+        // error message from an earlier view even when the account has just been replaced.
         String rest = String.valueOf(settings.defaultRestSeconds());
-        if (!binding.restInput.hasFocus() && !rest.equals(text(binding.restInput.getText()))) {
-            binding.restInput.setText(rest);
+        if (!editedRestInThisView) {
+            binding.restLayout.setError(null);
+            if (!rest.equals(text(binding.restInput.getText()))) binding.restInput.setText(rest);
         }
         binding.switchSound.setChecked(settings.restSoundEnabled());
         binding.switchVibration.setChecked(settings.restVibrationEnabled());
@@ -245,6 +274,7 @@ public class SettingsFragment extends Fragment {
         updatingViews = true;
         switch (failure.field()) {
             case REST -> {
+                editedRestInThisView = false;
                 binding.restLayout.setError(null);
                 binding.restInput.setText(String.valueOf(stored.defaultRestSeconds()));
             }
