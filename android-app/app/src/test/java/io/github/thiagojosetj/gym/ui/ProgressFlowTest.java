@@ -104,10 +104,12 @@ public class ProgressFlowTest {
             performWorkout(40, 10);
             openProgress();
 
-            onView(withText(R.string.progress_muscles_title)).check(matches(isDisplayed()));
-            onView(withText("Peito")).check(matches(isDisplayed()));
+            // The bottom bar stays visible here. Even the first group can start below the fold.
+            onView(withText(R.string.progress_muscles_title)).perform(scrollTo()).check(matches(isDisplayed()));
+            onView(withText("Peito")).perform(scrollTo()).check(matches(isDisplayed()));
             // The bench press is filed under chest.middle, a subgroup: the row reads "Peito".
-            onView(withText("3 séries como principal")).check(matches(isDisplayed()));
+            onView(allOf(withId(R.id.muscle_counts), hasSibling(withText("Peito"))))
+                    .perform(scrollTo()).check(matches(allOf(isDisplayed(), withText("3 séries como principal"))));
             // The bench press also uses shoulders and triceps, and only as assisting muscles.
             // Reported, in their own words: there is no honest weight that would let them be
             // added into the chest's number, and leaving them out would hide real work.

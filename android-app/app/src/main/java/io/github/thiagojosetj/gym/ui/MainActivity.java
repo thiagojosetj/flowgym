@@ -24,10 +24,6 @@ import androidx.navigation.fragment.NavHostFragment;
 import androidx.navigation.ui.AppBarConfiguration;
 import androidx.navigation.ui.NavigationUI;
 
-import java.util.Arrays;
-import java.util.HashSet;
-import java.util.Set;
-
 import io.github.thiagojosetj.gym.GymApplication;
 import io.github.thiagojosetj.gym.R;
 import io.github.thiagojosetj.gym.databinding.ActivityMainBinding;
@@ -42,11 +38,6 @@ import io.github.thiagojosetj.gym.service.RestCompletionNotification;
 public class MainActivity extends AppCompatActivity implements TabNavigator {
 
     private static final String NOTIFICATION_PERMISSION_ASKED = "notificationPermissionAsked";
-    /** Destinations reachable from the bottom navigation (no "up" arrow, bottom bar visible). */
-    private static final Set<Integer> TOP_LEVEL = new HashSet<>(Arrays.asList(
-            R.id.homeFragment, R.id.templateListFragment, R.id.exerciseLibraryFragment,
-            R.id.historyListFragment));
-
     private ActivityMainBinding binding;
     private NavController navController;
     /** Asked once, when a workout actually starts; a refusal only costs the notification. */
@@ -74,7 +65,8 @@ public class MainActivity extends AppCompatActivity implements TabNavigator {
 
         NavHostFragment host = (NavHostFragment) getSupportFragmentManager().findFragmentById(R.id.nav_host);
         navController = host.getNavController();
-        AppBarConfiguration appBarConfiguration = new AppBarConfiguration.Builder(TOP_LEVEL).build();
+        AppBarConfiguration appBarConfiguration =
+                new AppBarConfiguration.Builder(binding.bottomNav.getMenu()).build();
         NavigationUI.setupActionBarWithNavController(this, navController, appBarConfiguration);
         NavigationUI.setupWithNavController(binding.bottomNav, navController);
         navController.addOnDestinationChangedListener((controller, destination, arguments) -> {
@@ -155,8 +147,8 @@ public class MainActivity extends AppCompatActivity implements TabNavigator {
         }
     }
 
-    private static boolean isTopLevel(NavDestination destination) {
-        return TOP_LEVEL.contains(destination.getId());
+    private boolean isTopLevel(NavDestination destination) {
+        return binding.bottomNav.getMenu().findItem(destination.getId()) != null;
     }
 
     /**
