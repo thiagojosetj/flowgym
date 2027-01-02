@@ -198,6 +198,10 @@ camada de compatibilidade: é o caso mais severo possível.
   automaticamente. Falta conferir a rolagem na tela pequena com o teclado real.
 
 ### Fase 3 — Treino ativo 🟡
+- ✅ O treino preserva a assistência planejada e digitada nos exercícios de peso corporal (#95).
+  Séries e etapas aceitam o sinal pelo teclado ou por **Trocar sinal**. Sete testes conferem
+  a indicação, os gramas gravados em kg e lb, a rotação e a distinção entre zero e vazio.
+  Teclado e TalkBack em aparelho continuam em #29 e #71.
 - ✅ O relógio, Pausar/Retomar, Finalizar e os quatro controles do descanso se ajustam
   ao espaço disponível (#82). As medições com texto nativo incluem 320 e 360 dp, paisagem,
   fonte de 200%, interface Grande, descanso de uma hora, altura reduzida pelo teclado e

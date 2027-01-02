@@ -519,6 +519,11 @@ a filtravam; faltavam a escrita e um jeito de **ver** o que foi arquivado.
 - **Peso corporal:** exercício com rastreamento "peso corporal" aceita carga **adicional** (+10 kg)
   ou **assistência** (−25 kg) como valor com sinal. Sem valor = peso corporal puro. Nenhum número é
   inventado para o peso corporal.
+  No treino, a série e cada etapa aceitam assistência independente. A indicação de assistência
+  acompanha o planejado, o anterior e o valor registrado. Para teclados sem a tecla de menos,
+  **Trocar sinal** alterna entre carga extra e assistência no valor digitado. O botão fica
+  desativado para zero, campo vazio ou valor incompleto. Confirmar uma sugestão de assistência
+  preserva o sinal. Finalizar com o campo vazio não preenche a carga com a da ficha.
 
 ### 6.5 Planejado × realizado × sugerido
 - O planejado da sessão é um **snapshot** do template no início da sessão. Alterar o template

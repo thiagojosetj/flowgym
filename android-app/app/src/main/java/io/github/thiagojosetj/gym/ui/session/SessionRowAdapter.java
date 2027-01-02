@@ -1,10 +1,12 @@
 package io.github.thiagojosetj.gym.ui.session;
 
 import android.text.Editable;
+import android.text.InputType;
 import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.EditText;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -193,6 +195,7 @@ final class SessionRowAdapter extends ListAdapter<SessionRow, RecyclerView.ViewH
             this.callbacks = callbacks;
             // Installed once: a watcher added on every bind would fire for the previous row's text.
             views.weightInput.addTextChangedListener(new SimpleWatcher(text -> {
+                views.buttonFlipLoad.setEnabled(LoadInput.flipped(text) != null);
                 if (!binding && setId != null) {
                     callbacks.onWeightTyped(setId, text);
                 }
@@ -280,8 +283,10 @@ final class SessionRowAdapter extends ListAdapter<SessionRow, RecyclerView.ViewH
             views.weightLayout.setVisibility(row.showWeight() ? View.VISIBLE : View.GONE);
             views.weightLayout.setHint(row.weightLabel());
             views.repsLayout.setHint(row.repsLabel());
-            setTextIfIdle(views.weightInput, row.weightText());
-            setTextIfIdle(views.repsInput, row.repsText());
+            bindLoadInput(views.weightInput, views.buttonFlipLoad, row.allowsAssistance(), row.done(),
+                    root.getContext().getString(R.string.session_flip_load_set, number(row)));
+            bindText(views.weightInput, row.weightText(), row.done());
+            bindText(views.repsInput, row.repsText(), row.done());
             // The suggestion is a PLACEHOLDER on the layout, not a hint on the field: the layout
             // already draws "kg" in that exact spot, so two hints were painted on top of each other
             // and neither was readable (found in review).
@@ -294,8 +299,8 @@ final class SessionRowAdapter extends ListAdapter<SessionRow, RecyclerView.ViewH
             views.repsLeftLayout.setVisibility(row.perSide() ? View.VISIBLE : View.GONE);
             views.repsRightLayout.setVisibility(row.perSide() ? View.VISIBLE : View.GONE);
             if (row.perSide()) {
-                setTextIfIdle(views.repsLeftInput, row.repsLeftText());
-                setTextIfIdle(views.repsRightInput, row.repsRightText());
+                bindText(views.repsLeftInput, row.repsLeftText(), row.done());
+                bindText(views.repsRightInput, row.repsRightText(), row.done());
                 views.repsLeftLayout.setPlaceholderText(row.repsLeftHint());
                 views.repsRightLayout.setPlaceholderText(row.repsRightHint());
                 // "E" and "D" are readable but not speakable; TalkBack gets the whole word.
@@ -360,6 +365,7 @@ final class SessionRowAdapter extends ListAdapter<SessionRow, RecyclerView.ViewH
             this.views = views;
             // Installed once: a watcher added on every bind would fire for the previous row's text.
             views.segmentWeightInput.addTextChangedListener(new SimpleWatcher(text -> {
+                views.segmentFlipLoad.setEnabled(LoadInput.flipped(text) != null);
                 if (!binding && segmentId != null) {
                     callbacks.onWeightTyped(segmentId, text);
                 }
@@ -427,8 +433,11 @@ final class SessionRowAdapter extends ListAdapter<SessionRow, RecyclerView.ViewH
             views.segmentWeightLayout.setVisibility(row.showWeight() ? View.VISIBLE : View.GONE);
             views.segmentWeightLayout.setHint(row.weightLabel());
             views.segmentRepsLayout.setHint(row.repsLabel());
-            setTextIfIdle(views.segmentWeightInput, row.weightText());
-            setTextIfIdle(views.segmentRepsInput, row.repsText());
+            bindLoadInput(views.segmentWeightInput, views.segmentFlipLoad, row.allowsAssistance(),
+                    row.done(), root.getContext().getString(R.string.session_flip_load_segment,
+                            row.index(), spokenNumber(row.setNumber())));
+            bindText(views.segmentWeightInput, row.weightText(), row.done());
+            bindText(views.segmentRepsInput, row.repsText(), row.done());
             // A PLACEHOLDER on the layout, never a hint on the field: see SetHolder.bind.
             views.segmentWeightLayout.setPlaceholderText(row.weightHint());
             views.segmentRepsLayout.setPlaceholderText(row.repsHint());
@@ -438,8 +447,8 @@ final class SessionRowAdapter extends ListAdapter<SessionRow, RecyclerView.ViewH
             views.segmentRepsLeftLayout.setVisibility(row.perSide() ? View.VISIBLE : View.GONE);
             views.segmentRepsRightLayout.setVisibility(row.perSide() ? View.VISIBLE : View.GONE);
             if (row.perSide()) {
-                setTextIfIdle(views.segmentRepsLeftInput, row.repsLeftText());
-                setTextIfIdle(views.segmentRepsRightInput, row.repsRightText());
+                bindText(views.segmentRepsLeftInput, row.repsLeftText(), row.done());
+                bindText(views.segmentRepsRightInput, row.repsRightText(), row.done());
                 views.segmentRepsLeftLayout.setPlaceholderText(row.repsLeftHint());
                 views.segmentRepsRightLayout.setPlaceholderText(row.repsRightHint());
                 // "E" and "D" are readable but not speakable; TalkBack gets the whole word.
@@ -494,10 +503,32 @@ final class SessionRowAdapter extends ListAdapter<SessionRow, RecyclerView.ViewH
         return number == null ? 1 : number;
     }
 
-    /** Never writes into a field the user is typing in, and never re-sets the same text. */
-    private static void setTextIfIdle(android.widget.EditText field, @Nullable String text) {
+    /**
+     * A numeric key listener may strip minus signs from a paste before validation. Keep
+     * the actual text and request a numeric keyboard separately. Some keyboards lack
+     * a minus key, so an explicit action flips only the user's input, never a hint.
+     */
+    private static void bindLoadInput(EditText field, View flip, boolean allowsAssistance,
+                                      boolean done, String description) {
+        int type = InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL;
+        if (allowsAssistance) type |= InputType.TYPE_NUMBER_FLAG_SIGNED;
+        if (field.getInputType() != type) field.setRawInputType(type);
+        boolean editable = allowsAssistance && !done;
+        flip.setVisibility(editable ? View.VISIBLE : View.GONE);
+        flip.setEnabled(editable && LoadInput.flipped(field.getText().toString()) != null);
+        flip.setContentDescription(description);
+        flip.setOnClickListener(editable ? v -> {
+            String flipped = LoadInput.flipped(field.getText().toString());
+            if (flipped == null) return;
+            field.setText(flipped);
+            field.setSelection(field.length());
+        } : null);
+    }
+
+    /** Keep the caret while editing. A confirmed row must show the value saved by Room. */
+    private static void bindText(EditText field, @Nullable String text, boolean done) {
         String value = text == null ? "" : text;
-        if (field.hasFocus() || value.contentEquals(field.getText())) {
+        if ((!done && field.hasFocus()) || value.contentEquals(field.getText())) {
             return;
         }
         field.setText(value);

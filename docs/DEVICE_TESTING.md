@@ -301,6 +301,12 @@ Numa sessão com muitos exercícios (monte um treino de ~8 exercícios × 5 sér
 5. Preencha uma etapa com **30 kg × 8** deixando a série principal vazia. Ao finalizar,
    confira se o aviso identifica a série. Volte, digite **40 kg × 10** na série principal
    e confira o resumo de **1 série**, **18 repetições** e **640 kg**.
+6. Planeje uma barra fixa com **25 kg de assistência**. Confira a indicação no treino e confirme
+   a sugestão com o campo de carga em foco. Na próxima sessão, confira a assistência em **Anterior**.
+   Digite **20,5**, use **Trocar sinal** e confira o sinal de menos. Crie uma etapa com outra carga
+   e alterne o sinal só nela. Gire a tela e confira os dois valores antes de concluir. Repita em lb.
+   Com TalkBack, confira se o botão informa de qual série ou etapa muda o sinal. Em um exercício
+   com barra e anilhas, confira que o botão não aparece e que colar **−20** impede a confirmação.
 
 ### 3.6 Barra de 4 abas e fonte ampliada — regressão que este PR corrige
 

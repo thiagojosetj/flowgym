@@ -372,6 +372,10 @@
     <string name="session_planned">Planejado: %s</string>
     <string name="session_previous">Anterior: %s</string>
     <string name="session_weight_hint">Carga</string>
+    <string name="session_assisted_weight">%1$s %2$s (assistência)</string>
+    <string name="session_flip_load">Trocar sinal (+ carga extra / − assistência)</string>
+    <string name="session_flip_load_set">Série %d. Trocar sinal da carga. Mais para carga extra, menos para assistência.</string>
+    <string name="session_flip_load_segment">Etapa %1$d da série %2$d. Trocar sinal da carga. Mais para carga extra, menos para assistência.</string>
     <string name="session_weight_hint_per_implement">%s/halter</string>
     <string name="session_reps_hint">reps</string>
     <!-- Per-side logging: short labels, because two fields share the row with the weight. -->
