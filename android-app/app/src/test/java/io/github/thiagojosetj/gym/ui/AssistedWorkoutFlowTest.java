@@ -46,7 +46,7 @@ import io.github.thiagojosetj.gym.testutil.TestGymApplication;
 
 /** Assistance subtracts from body weight. Losing the sign turns support into added load (§6.4). */
 @RunWith(AndroidJUnit4.class)
-@Config(application = TestGymApplication.class, qualifiers = "pt-rBR-w411dp-h891dp")
+@Config(sdk = {28, Config.TARGET_SDK}, application = TestGymApplication.class, qualifiers = "pt-rBR-w411dp-h891dp")
 public class AssistedWorkoutFlowTest {
 
     @Test

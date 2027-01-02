@@ -79,6 +79,7 @@ public class ActiveWorkoutFlowTest {
     }
 
     @Test
+    @Config(sdk = {28, Config.TARGET_SDK})
     public void compactControlsPauseResumeAndAskBeforeFinishing() {
         try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
             createTemplate("Push A", "Supino reto com barra");
@@ -117,6 +118,7 @@ public class ActiveWorkoutFlowTest {
     }
 
     @Test
+    @Config(sdk = {28, Config.TARGET_SDK})
     public void finishCountsFocusedInputAndBackLeavesItEditable() {
         try (ActivityScenario<MainActivity> ignored = ActivityScenario.launch(MainActivity.class)) {
             createTemplate("Push A", "Supino reto com barra");

@@ -164,6 +164,19 @@ passar aí passa em qualquer coisa abaixo. (Medido em 29/11/2026 num S24+ report
 
 ## 2. Testes instrumentados
 
+### Compatibilidade na JVM
+
+A tarefa `:app:testDebugUnitTest` executa 13 cenários também no Android 9 simulado (#103).
+No relatório, confira os casos com o sufixo `[28]` ao lado da execução no SDK alvo. São
+sete de assistência, dois de treino, dois de ficha e biblioteca, um de navegação e um
+de Progresso. O teste de navegação representa o teclado antigo pelo espaço ocupado na
+janela. Nas APIs modernas, envia a área e a visibilidade do teclado separadamente.
+
+Na API 28, a aplicação de teste só simula a concessão interna do AndroidX se encontrar
+no manifesto a declaração com proteção por assinatura e a solicitação pelo próprio
+pacote. Nenhuma permissão do usuário é concedida por esse ajuste. O Robolectric usa
+a JVM do computador. O teste não comprova a instalação nem o teclado de um Android 9 real.
+
 ### No GitHub Actions
 
 Todos os bancos de teste usam a mesma cadeia de migrações da instalação
@@ -171,6 +184,11 @@ Todos os bancos de teste usam a mesma cadeia de migrações da instalação
 da cópia da lista no teste v2, que terminava em v5. A lista duplicada foi removida.
 
 Cada PR e cada push na main executam os testes num emulador descartável de API 35 no Linux.
+Nas primeiras trocas de aba, o teste espera a janela ter foco, o teclado fechar e o
+item ficar visível na mesma posição em duas medições. Envia um toque pelo Espresso e
+confere a seleção antes de procurar a tela de destino. Se o toque falhar, a verificação
+termina com erro, sem repetir o gesto (#107).
+
 O script `tools/check_emulator.sh` confere a quantidade de testes contra as anotações
 `@Test` do código e exige sucesso. Depois ele abre o APK reduzido pelo R8 e verifica
 a tela inicial com UI Automator. Essa cópia usa a chave de debug do executor e fica

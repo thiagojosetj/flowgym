@@ -4,6 +4,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import android.os.Build;
 import android.view.View;
 
 import androidx.appcompat.app.ActionBar;
@@ -25,7 +26,7 @@ import io.github.thiagojosetj.gym.R;
 import io.github.thiagojosetj.gym.testutil.TestGymApplication;
 
 @RunWith(AndroidJUnit4.class)
-@Config(application = TestGymApplication.class, qualifiers = "pt-rBR-w411dp-h891dp")
+@Config(sdk = {28, Config.TARGET_SDK}, application = TestGymApplication.class, qualifiers = "pt-rBR-w411dp-h891dp")
 public class MainNavigationTest {
 
     @Test
@@ -71,10 +72,15 @@ public class MainNavigationTest {
     }
 
     private static void dispatchIme(View root, boolean visible) {
-        WindowInsetsCompat insets = new WindowInsetsCompat.Builder()
-                .setInsets(WindowInsetsCompat.Type.ime(), visible ? Insets.of(0, 0, 0, 300) : Insets.NONE)
-                .setVisible(WindowInsetsCompat.Type.ime(), visible)
-                .build();
-        ViewCompat.dispatchApplyWindowInsets(root, insets);
+        Insets keyboard = visible ? Insets.of(0, 0, 0, 300) : Insets.NONE;
+        WindowInsetsCompat.Builder builder = new WindowInsetsCompat.Builder();
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+            // Older platforms deliver a single system window inset including the keyboard.
+            builder.setInsets(WindowInsetsCompat.Type.systemBars(), keyboard);
+        } else {
+            builder.setInsets(WindowInsetsCompat.Type.ime(), keyboard)
+                    .setVisible(WindowInsetsCompat.Type.ime(), visible);
+        }
+        ViewCompat.dispatchApplyWindowInsets(root, builder.build());
     }
 }
