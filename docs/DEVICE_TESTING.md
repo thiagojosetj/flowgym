@@ -308,18 +308,18 @@ Numa sessão com muitos exercícios (monte um treino de ~8 exercícios × 5 sér
    Com TalkBack, confira se o botão informa de qual série ou etapa muda o sinal. Em um exercício
    com barra e anilhas, confira que o botão não aparece e que colar **−20** impede a confirmação.
 
-### 3.6 Barra de 4 abas e fonte ampliada — regressão que este PR corrige
+### 3.6 Cinco abas, teclado e fonte ampliada
 
-A quarta aba (Histórico) fazia o Material esconder o rótulo das outras três. Foi corrigido com
-`labelVisibilityMode="labeled"`, mas quem confirma é o aparelho.
-
-1. Abra o app.
-   - ✅ **Todas as quatro** abas mostram ícone **e** texto: Início, Treinos, Exercícios, Histórico.
-2. **Ajustes → Tela → Tamanho e estilo da fonte → o maior.** Volte ao app.
-   - ⚠️ A 360 dp com fonte máxima, "Exercícios" pode truncar. Não é regressão nova (o rótulo
-     selecionado já truncava), mas me diga o que você vê.
-3. Confira também, com fonte máxima: o resumo da sessão no histórico, a linha de série com os
-   quatro botões no cabeçalho, e a folha de agrupar.
+1. Percorra **Início**, **Treinos**, **Exercícios**, **Histórico** e **Progresso**.
+   Confira se cada aba mantém ícone, rótulo e destaque de seleção. A seta de voltar
+   deve ficar oculta nessas cinco telas.
+2. Em **Progresso**, abra **Peso corporal**. Confira se a barra inferior some e a seta
+   de voltar aparece. Volte e confirme que a barra reaparece com **Progresso** selecionado.
+3. Em **Exercícios**, abra o teclado pela busca. A barra deve sumir enquanto o teclado
+   está aberto. Feche o teclado e confira se pode ir diretamente para **Progresso**.
+4. Repita a 360 dp com a maior fonte disponível e com TalkBack. Registre se algum
+   rótulo ficou cortado ou se o foco saiu da aba ao voltar. Confira também o resumo
+   da sessão no histórico, a linha de série com quatro botões e a folha de agrupar.
 
 ### 3.6.1 Biblioteca em janela baixa
 
@@ -416,7 +416,7 @@ versão do Android).
 - [ ] 3.3 Som e vibração com a tela apagada
 - [ ] 3.4 Force stop e reboot
 - [ ] 3.5 Teclado real, por lado, etapas de drop-set
-- [ ] 3.6 Quatro abas com rótulo; fonte ampliada
+- [ ] 3.6 Cinco abas, navegação de retorno, teclado e fonte ampliada
 - [ ] 3.7 Histórico, imutabilidade, rotação
 - [ ] 3.8 Supersérie: rótulos, descanso da rodada, salvar e duplicar
 - [ ] 3.9 TalkBack

@@ -405,6 +405,10 @@ achados ao implementar: **salvar** um treino desagrupava tudo (o rascunho não c
 - ⬜ **Validar no aparelho**: a lista com muitas sessões e a rolagem do detalhe de uma sessão longa.
 
 ### Fase 5 — Progresso 🟡
+- ✅ A barra inferior e a seta de voltar usam as mesmas cinco abas do menu (#97).
+  O teste de navegação cobre a seleção de Progresso, a abertura de Peso corporal e o
+  retorno, além dos limites de janela com e sem teclado. Conferir os rótulos no aparelho
+  com fonte ampliada e TalkBack em #29.
 - ✅ A carga máxima da sessão, o recorde e as repetições por carga incluem cada etapa
   concluída de um drop-set. A série continua contando uma vez. Retirar os segmentos
   do cálculo fez o teste falhar.
