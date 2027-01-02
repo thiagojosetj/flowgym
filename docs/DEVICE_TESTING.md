@@ -4,12 +4,15 @@ O CI verifica regras, telas e persistência na JVM e no emulador Android. Falta
 conferir hardware, One UI, teclado, acessibilidade, som com tela apagada e avisos
 no seu aparelho. Os testes usam dados fictícios. Preserve a instalação com seu histórico.
 
-Este documento é o roteiro para fechar essas pendências. A ordem importa: o **passo 0** só dá para
-fazer **uma vez**, antes de instalar a versão nova.
+**Uso diário.** Instale somente o [APK oficial assinado](ATUALIZACOES.md). A instalação
+de uso diário dispensa cabo e depuração USB. Se já há dados, preserve o app original
+e consulte o roteiro de transferência antes de fazer mudanças. Não é preciso executar
+a suíte de desenvolvimento para usar a edição oficial.
 
-> **Primeira vez?** Faça antes o [`DEVICE_SETUP.md`](DEVICE_SETUP.md): ele instala o Android Studio
-> e o SDK, libera a depuração no aparelho e deixa o `adb` respondendo. O passo 0 logo abaixo já usa
-> `adb`, então sem aquilo pronto ele não roda.
+**Desenvolvimento.** O passo 0 descreve a migração de um banco antigo. As partes
+com `adb` exigem o [preparo do ambiente](DEVICE_SETUP.md) e uma instalação de teste.
+A seção 2 usa uma instalação descartável separada. Não a execute no aparelho onde
+está a cópia do histórico que você quer preservar.
 
 ---
 
@@ -61,7 +64,12 @@ Os comandos com `run-as` abaixo servem para **debug**. Em uma instalação
 de chave pode tornar o histórico inacessível. Não desinstale para contornar
 uma falha de assinatura.
 
-Se você já tem a versão debug instalada com dados reais, faça isto primeiro:
+Para uma edição **debug antiga sem exportação no app**, use a cópia técnica abaixo
+somente se a depuração já estiver disponível no computador autorizado. Trabalhe em
+uma pasta local privada, nova e fora do repositório. Os exemplos são para Bash.
+Desconecte os outros aparelhos e encerre os emuladores. Confira em `adb devices` se
+o único destino é o esperado. Confira o pacote. Se houver falha de acesso ou dúvida
+sobre a cópia, preserve a instalação sem atualizar ou apagar dados.
 
 ```bash
 # 1. Confirme que o app atual está instalado e qual é o applicationId
@@ -107,8 +115,11 @@ histórico, e o nome + o volume de uma sessão específica. É com isso que voc�
 
 ### O teste em si
 
-Instale a versão nova **por cima**, sem desinstalar (desinstalar apaga o banco e o teste perde o
-sentido):
+Este comando atualiza **apenas a edição debug**. Antes dele, verifique a cópia e a
+assinatura original. Desconecte os demais aparelhos e emuladores e confirme o único
+destino em `adb devices`. Instale a atualização **por cima** da edição de teste.
+Se houver incompatibilidade, preserve a instalação. Para a edição de uso diário,
+siga o [guia do APK oficial](ATUALIZACOES.md).
 
 ```bash
 cd android-app
@@ -120,7 +131,7 @@ Abra o app. **O que tem de acontecer:**
 - O app abre. Não crasha.
 - Todos os treinos continuam lá, com os mesmos exercícios e as mesmas séries planejadas.
 - O histórico mostra as mesmas sessões, com a mesma duração e o mesmo volume que você anotou.
-- Nenhum exercício aparece com rótulo de grupo (A1/A2), porque nenhum grupo existia na v3.
+- Os agrupamentos já existentes foram preservados. Uma ficha sem grupos continua sem grupos.
 
 **Como falha:** `IllegalStateException: Migration didn't properly handle...` ou
 `Room cannot verify the data integrity`, com crash ao abrir. Pegue o log:
@@ -129,8 +140,9 @@ Abra o app. **O que tem de acontecer:**
 adb logcat -d | grep -iE "room|migration|sqlite|flowgym" | tail -40
 ```
 
-Se isso acontecer, **pare** e me mande esse trecho — é defeito da migration, e os seus dados ainda
-estão no backup.
+Se ocorrer uma falha, preserve o aplicativo e as cópias. Antes de informar o erro,
+remova qualquer dado pessoal conforme a seção 4. Confira se a versão de origem
+pertence à mesma linha de desenvolvimento e se o pacote e a assinatura coincidem.
 
 ---
 
@@ -143,22 +155,18 @@ Depurador ligado, cabo conectado e app instalado: tudo isso está no
 adb devices          # lista o aparelho como "device", não "unauthorized"
 ```
 
-já funciona, e que a versão `debug` está instalada (a `release` não é assinada e o Android recusa
-instalá-la).
+já funciona e há uma instalação de desenvolvimento isolada. Confira o pacote antes de
+executar qualquer comando. O APK oficial publicado pelo GitHub usa a assinatura de
+distribuição. O pacote de teste termina em `.debug`.
 
-Antes de começar, anote em qual API você está:
+Para registrar o ambiente, consulte a API do aparelho de teste.
 
 ```bash
-adb shell getprop ro.build.version.sdk    # 34 (Android 14), 35 (15), 36 (16), 37...
+adb shell getprop ro.build.version.sdk
 ```
 
-Esse número importa: as regras de tipo de foreground service que nunca rodaram aqui valem **da API
-34 em diante**. `minSdk` do projeto é 28 e `targetSdk` é 37.
-
-**Se o aparelho reportar 37**, é o caso mais severo possível e o melhor para achar defeito: com
-`targetSdk` igual à API do aparelho, o Android **não aplica nenhuma camada de compatibilidade** — o
-app recebe o comportamento novo inteiro, sem as concessões que um `targetSdk` menor ganharia. O que
-passar aí passa em qualquer coisa abaixo. (Medido em 29/11/2026 num S24+ reportando 37.)
+O projeto tem API mínima 28 e alvo 37. Um resultado em uma versão do Android não
+comprova o comportamento nas demais. O serviço de treino usa o tipo `health` na API 34+.
 
 ---
 
@@ -196,19 +204,22 @@ fora dos artefatos de instalação. Em caso de falha, confira os logs no artefat
 `reports`. O teste no CI não substitui a conferência física de notificações, bateria,
 teclado, acessibilidade, assinatura definitiva ou atualização com dados pessoais.
 
-### No aparelho
+No teste separado de atualização, o instalador do próprio Android recebe o APK público
+com a assinatura oficial. Em um emulador novo, o executor concede a permissão de
+notificações apenas ao app virtual e registra uma sessão pela interface (#100). O teste
+confere o histórico em processos novos antes e depois da troca de versão. O roteiro de
+consentimento e os limites estão no [guia de atualização](ATUALIZACOES.md).
 
-> 🔴 **Isto DESINSTALA o app e apaga o banco.** O `connectedAndroidTest` do AGP instala o app e o
-> APK de teste, roda, e **remove os dois** no fim. Confirmado em 29/11/2026: depois da execução o
-> app não estava mais no aparelho e só voltou com `:app:installDebug`.
+### Somente em instalação descartável
+
+> **Risco de perda de dados.** A tarefa abaixo instala a edição de desenvolvimento,
+> executa os testes, **remove o pacote de teste e o app debug e apaga o banco dessa
+> instalação**. A remoção foi observada em 29/11/2026.
 >
-> **Portanto rode esta seção ANTES do passo 0**, nunca depois. Seguir o documento na ordem dos
-> números, com dados reais no aparelho, significa confirmar que a migração preservou o seu
-> histórico e **apagá-lo em seguida** — e nada no comando sugere isso, porque você está "rodando
-> testes", não desinstalando. Se já tem dados, faça o backup do passo 0 (os três arquivos) antes
-> de rodar o que está aqui.
-
-São 4, e cobrem o que o Robolectric não alcança:
+> Use um emulador novo ou um aparelho de teste descartável, sem dados pessoais.
+> Desconecte os demais aparelhos e confira o destino. Se houver histórico a preservar,
+> pule esta seção e consulte os resultados do CI. Ter uma cópia não torna seguro
+> testar na instalação original.
 
 ```bash
 cd android-app
@@ -225,19 +236,30 @@ cd android-app
 | `MigrationOnDeviceTest.migratesVersion7PreservingExercises` | v7 → v8, exercícios antigos sem técnica atribuída |
 | `DeviceSmokeTest.createsATemplateWithOneExerciseAndRemovesIt` | o fluxo básico na UI real |
 | `ActiveWorkoutDeviceTest.startingAWorkoutPostsTheOngoingNotificationAndSurvivesLeavingTheApp` | **o foreground service `health` sobe e a notificação aparece** |
+| `EncryptedSnapshotDeviceTest.encryptedSnapshotRestoresOnlyIntoEmptyDatabase` | backup com senha e restauração apenas em banco vazio |
+| `UpdatePolicyDeviceTest.installedUpdateEndpointsArePrivateAndCleartextIsDenied` | restrição dos componentes de atualização e de tráfego sem TLS (API 35+) |
+| `UpdatePolicyDeviceTest.openingSettingsLeavesAutomaticUpdatesOffAndUnscheduledInDebug` | abrir as configurações em debug mantém a atualização desligada e sem tarefa (API 35+) |
 
-O relatório sai em `android-app/app/build/reports/androidTests/connected/`.
+Na API 35, o CI executa os 11 casos da tabela. As duas verificações de política de
+atualização exigem a API 35 ou superior. O relatório da execução local fica em
+`android-app/app/build/reports/androidTests/connected/`.
 
 O teste de treino ativo exercita
 `startForeground(..., FOREGROUND_SERVICE_TYPE_HEALTH)` numa API 34+. Se ele falhar com
-`MissingForegroundServiceTypeException` ou `ForegroundServiceStartNotAllowedException`, o problema é
-de manifest/permissão e eu preciso ver o stack trace.
+`MissingForegroundServiceTypeException` ou `ForegroundServiceStartNotAllowedException`, confira o
+manifesto, as permissões e o momento em que o serviço foi iniciado. Siga a seção 4.
 
 ---
 
 ## 3. Roteiro manual
 
-Faça com `adb logcat` rodando numa janela:
+> **Use uma instalação isolada com dados fictícios em todo este roteiro.** Ele inclui
+> edição de fichas, exclusão de uma medida, parada forçada e reinício do aparelho.
+> Confira se está em **FlowGym Teste** antes de alterar dados. Para conferir o APK oficial,
+> use uma instalação oficial separada e vazia. Preserve a instalação de uso diário.
+
+A conferência pela interface dispensa depuração. Os comandos com `.debug` abaixo
+são opcionais e valem apenas para a edição de teste. Confira os logs em privado.
 
 ```bash
 adb logcat | grep -iE "flowgym|ActiveWorkoutService|ForegroundService|NotificationManager|Room"
@@ -266,7 +288,7 @@ adb logcat | grep -iE "flowgym|ActiveWorkoutService|ForegroundService|Notificati
 
 ### 3.2 Notificação NEGADA — o caminho que não pode perder dado
 
-1. **Ajustes → Apps → FlowGym (debug) → Notificações → desligar.**
+1. **Ajustes → Apps → FlowGym Teste → Notificações → desligar.**
 2. Inicie um treino e registre 2 séries.
 3. Feche o app (gesto de voltar) e reabra.
    - ✅ A Início mostra "você tem um treino em andamento", e as 2 séries estão lá.
@@ -285,14 +307,15 @@ adb logcat | grep -iE "flowgym|ActiveWorkoutService|ForegroundService|Notificati
 ### 3.4 Force stop e reboot no meio do treino
 
 1. Inicie um treino, registre 2 séries, deixe uma com valor digitado **sem confirmar**.
-2. **Ajustes → Apps → FlowGym (debug) → Forçar parada.**
+2. **Ajustes → Apps → FlowGym Teste → Forçar parada.**
 3. Reabra.
    - ✅ Faixa "treino em andamento" na Início; as 2 séries confirmadas estão lá.
    - ✅ O valor digitado e não confirmado também sobreviveu (ele é gravado ao sair do campo —
      ADR-0031).
 4. Agora **reinicie o aparelho** com um treino em andamento e reabra.
-   - ✅ Mesma coisa. A notificação **não** volta sozinha (não há BOOT_COMPLETED) — isso é esperado;
-     ela volta quando você abre o treino.
+   - Confira as séries novamente. O receptor de reinício cuida dos lembretes da rotina.
+     Verifique se a notificação da sessão ativa reaparece ao abrir o app com a permissão
+     de notificações concedida.
 
 ### 3.5 Teclado real — inclui o que é novo neste PR
 
@@ -386,7 +409,8 @@ Numa sessão com muitos exercícios (monte um treino de ~8 exercícios × 5 sér
 
 ### 3.9 TalkBack (acessibilidade)
 
-**Ajustes → Acessibilidade → TalkBack → ligar.** Depois desligue, é cansativo.
+Em **Ajustes → Acessibilidade**, confira o fluxo com o TalkBack ligado. Ao terminar,
+restaure a configuração anterior.
 
 - ✅ Na lista do histórico, a linha é anunciada com nome, data, **duração em palavras** ("58 minutos
   e 12 segundos", não "58 dois pontos 12"), exercícios e séries.
@@ -413,22 +437,21 @@ usa a marca de seleção. Confira com o TalkBack se a ação muda de Pausar para
 O ícone de avançar deve anunciar Pular. Cancelar a confirmação de encerramento deve
 preservar a série. Retorne à altura normal e confira se o cabeçalho completo reaparece.
 
-## 4. O que me mandar
+## 4. Como registrar uma falha
 
-Para qualquer coisa que falhar:
+Abra uma [issue no FlowGym](https://github.com/thiagojosetj/flowgym/issues) com a
+versão do app, a versão do Android, o passo, o resultado esperado e o observado.
+Quando possível, reproduza com uma ficha fictícia. Para acessibilidade, inclua o
+tamanho da fonte, a orientação e o estado do TalkBack.
 
-```bash
-adb logcat -d > logcat.txt          # logo depois do problema, antes de reabrir o app
-adb bugreport flowgym-bug.zip       # se foi crash ou ANR
-```
-
-E diga: qual passo, o que esperava, o que viu, e `adb shell getprop ro.build.version.release` (a
-versão do Android).
+O repositório é público. Não anexe relatórios completos do aparelho, logs brutos,
+bancos de dados, arquivos de backup, senhas, chaves ou números de série. Se precisar
+mostrar uma mensagem de erro, reveja o trecho em privado e remova dados pessoais.
 
 ## 5. Checklist
 
-- [ ] 0. Migração para a v8 com dados reais, sem perder nada
-- [ ] 2. `connectedDebugAndroidTest` — 4/4 verdes
+- [ ] 0. Migração aplicável até a v8, com cópia verificada e histórico preservado
+- [ ] 2. Conferir a suíte instrumentada no CI ou em ambiente descartável (11 casos na API 35)
 - [ ] 3.1 Notificação + serviço `health` em primeiro plano
 - [ ] 3.2 Notificação negada não perde série
 - [ ] 3.3 Som e vibração com a tela apagada

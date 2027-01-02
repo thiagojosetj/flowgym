@@ -85,7 +85,226 @@ class PublicDownloads(unittest.TestCase):
                     apks.download(apks.apk_info(release()), target)
 
 
+class WorkoutFixture(unittest.TestCase):
+    def test_picker_and_history_use_the_exact_clickable_row_and_the_first_set_only(self):
+        tree = ui.ElementTree.Element("hierarchy")
+        for name in ["Wrong", "Supino reto com barra"]:
+            row = ui.ElementTree.SubElement(tree, "node", node("row", PACKAGE, name))
+            ui.ElementTree.SubElement(row, "node", node("name", PACKAGE, name) | {"clickable": "false"})
+        for number in [2, 1]:
+            row = ui.ElementTree.SubElement(tree, "node", node("row", PACKAGE))
+            for key in ["weight_input", "reps_input", "button_done"]:
+                ui.ElementTree.SubElement(row, "node", node(key, PACKAGE, str(number)) | {
+                    "content-desc": f"Série {number}: marcar como feita" if key == "button_done" else ""})
+        with patch.object(ui, "screen", return_value=ui.controls(tree)), patch.object(ui, "tap") as tap, \
+                patch.object(ui, "workout_screen", return_value=ui.controls(tree)):
+            ui.tap_row("name", "Supino reto com barra")
+            self.assertEqual(node("row", PACKAGE, "Supino reto com barra"), tap.call_args.args[0])
+            self.assertEqual("Supino reto com barra", tap.call_args.kwargs["label"]["text"])
+            for key in ["weight_input", "reps_input", "button_done"]:
+                self.assertEqual("1", ui.wait_for(key, first_set=True)["text"])
+                with self.assertRaises(SystemExit):
+                    ui.wait_for(key)  # arbitrary repeated fields are still ambiguous
+
+    @staticmethod
+    def template_popup():
+        tree = ui.ElementTree.Element("hierarchy")
+        menu = ui.ElementTree.SubElement(tree, "node", node("menu", PACKAGE) | {
+            "class": "android.widget.ListView", "bounds": "[10,100][800,950]", "clickable": "false"})
+        for i, label in enumerate(["Iniciar treino", "Editar", "Duplicar", "Arquivar", "Excluir"]):
+            top = 115 + i * 100
+            row = ui.ElementTree.SubElement(menu, "node", node("row", PACKAGE) | {
+                "clickable": "false", "bounds": f"[20,{top}][700,{top + 90}]"})
+            ui.ElementTree.SubElement(row, "node", node("title", PACKAGE, label) | {
+                "clickable": "false", "bounds": f"[32,{top}][200,{top + 60}]"})
+        return tree
+
+    def test_the_popup_dispatches_item_clicks_even_without_a_clickable_parent(self):
+        tree = self.template_popup()
+        tree[0][1][0].set("bounds", "[32,215][105,275]")  # a shorter title can be narrower
+        nodes = ui.controls(tree)
+        with patch.object(ui, "screen", return_value=nodes), patch.object(ui, "shell") as shell:
+            ui.start_from_menu()
+            shell.assert_called_once_with("input", "tap", "116", "145")
+
+    def test_incomplete_shifted_disabled_or_foreign_popup_never_receives_a_tap(self):
+        for damage in ["missing", "duplicate", "overlap", "shift", "foreign", "disabled", "outside", "split"]:
+            tree = self.template_popup()
+            menu = tree[0]
+            if damage == "missing":
+                menu.remove(menu[-1])
+            elif damage == "duplicate":
+                menu[1][0].set("text", "Iniciar treino")
+            elif damage == "overlap":
+                menu[1][0].set("bounds", "[32,140][200,270]")
+            elif damage == "shift":
+                menu[2][0].set("bounds", "[250,315][350,375]")
+            elif damage == "foreign":
+                menu[0].set("package", ui.INSTALLER)
+            elif damage == "disabled":
+                menu[0].set("enabled", "false")
+            elif damage == "outside":
+                menu.set("bounds", "[10,200][800,950]")
+            else:
+                other = ui.ElementTree.SubElement(tree, "node", dict(menu.attrib))
+                other.append(menu[-1])
+                menu.remove(menu[-1])
+            with self.subTest(damage=damage), patch.object(ui, "screen", return_value=ui.controls(tree)), \
+                    patch.object(ui, "shell") as shell:
+                with self.assertRaises(SystemExit):
+                    ui.start_from_menu()
+                shell.assert_not_called()
+
+    def test_menu_tap_uses_the_label_center_inside_the_parent_and_rejects_outside_bounds(self):
+        parent = node("menu", PACKAGE) | {"bounds": "[10,100][800,950]"}
+        label = node("title", PACKAGE, "Iniciar treino") | {"clickable": "false"}
+        with patch.object(ui, "shell") as shell:
+            ui.tap(parent, label=label)
+            shell.assert_called_once_with("input", "tap", "116", "380")
+            shell.reset_mock()
+            with self.assertRaises(SystemExit):
+                ui.tap(parent, label=label | {"bounds": "[32,980][200,1000]"})
+            shell.assert_not_called()
+
+    def test_tapping_a_label_never_uses_a_foreign_parent_or_a_disabled_row(self):
+        for button in [node("row"), node("row", PACKAGE) | {"enabled": "false"}]:
+            tree = ui.ElementTree.Element("hierarchy")
+            row = ui.ElementTree.SubElement(tree, "node", button)
+            ui.ElementTree.SubElement(row, "node", node("name", PACKAGE, "FlowGymCI") | {"clickable": "false"})
+            with patch.object(ui, "screen", return_value=ui.controls(tree)), patch.object(ui, "tap") as tap:
+                with self.assertRaises(SystemExit):
+                    ui.tap_row("name", "FlowGymCI")
+                tap.assert_not_called()
+
+    def test_only_fixed_synthetic_inputs_are_typed_into_the_selected_editable_field(self):
+        field = node("weight_input", PACKAGE) | {"class": "android.widget.EditText"}
+        with patch.object(ui, "tap") as tap, patch.object(ui, "shell", return_value="mInputShown=true") as shell, \
+                patch.object(ui, "wait_for", return_value=field) as wait:
+            ui.enter_fixture("weight_input", first_set=True)
+            tap.assert_called_once_with(field)
+            self.assertEqual([call("weight_input", first_set=True),
+                              call("weight_input", text="40", first_set=True)], wait.call_args_list)
+            self.assertEqual([call("input", "text", "40"), call("dumpsys", "input_method"),
+                              call("input", "keyevent", "KEYCODE_BACK")], shell.call_args_list)
+            shell.reset_mock()
+            wait.return_value = field | {"class": "android.widget.Button"}
+            with self.assertRaises(SystemExit):
+                ui.enter_fixture("weight_input", first_set=True)
+            shell.assert_not_called()
+
+    def test_creation_requires_both_confirmations_and_non_default_recorded_values(self):
+        def control(key, **kwargs):
+            return node(key, PACKAGE, kwargs.get("text", ""))
+
+        with patch.object(ui, "launch"), patch.object(ui, "shell"), patch.object(ui, "tap"), \
+                patch.object(ui, "tap_row") as row, patch.object(ui, "start_from_menu") as start, \
+                patch.object(ui, "enter_fixture") as enter, \
+                patch.object(ui, "wait_for", side_effect=control) as wait:
+            ui.record_workout()
+            self.assertEqual([call("name_input"), call("search_input"), call("weight_input", first_set=True),
+                              call("reps_input", first_set=True)], enter.call_args_list)
+            row.assert_called_once_with("name", "Supino reto com barra")
+            start.assert_called_once_with()
+            self.assertIn(call("progress", text="0 de 3 séries", workout=True), wait.call_args_list)
+            wait.assert_has_calls([call("button_done", first_set=True),
+                                   call("progress", text="1 de 3 séries", workout=True),
+                                   call("rest_skip", workout=True), call("button_finish", workout=True),
+                                   call("alertTitle", text="Finalizar treino?", workout=True),
+                                   call("button1", text="Finalizar", workout=True),
+                                   call("alertTitle", text="Treino concluído", workout=True),
+                                   call("button1", text="Fechar", workout=True)])
+
+    def test_history_requires_the_saved_name_exercise_and_the_exact_result(self):
+        with patch.object(ui, "launch") as launch, patch.object(ui, "tap"), \
+                patch.object(ui, "wait_for") as wait, patch.object(ui, "tap_row") as row:
+            ui.check_history()
+            launch.assert_called_once_with()
+            row.assert_called_once_with("name", "FlowGymCI")
+            self.assertEqual([call("historyListFragment"), call("name", text="Supino reto com barra", scroll=True),
+                              call("performed", text="10 reps · 40 lb", scroll=True)], wait.call_args_list)
+
+    def test_an_exercise_without_the_recorded_set_or_the_wrong_load_cannot_pass(self):
+        for value in ["10 reps · 40 lb", "12 reps · 40 lb", "10 reps · 40 kg", "10 reps", ""]:
+            frames = [[node("historyListFragment", PACKAGE)], [node("name", PACKAGE, "FlowGymCI") | {"action": node("row", PACKAGE)}],
+                      [node("name", PACKAGE, "Supino reto com barra")], [node("performed", PACKAGE, value)]]
+            with self.subTest(value=value), patch.object(ui, "launch"), patch.object(ui, "tap"), \
+                    patch.object(ui, "screen", side_effect=frames), patch.object(ui.time, "sleep"), \
+                    patch.object(ui.time, "monotonic", side_effect=[0, 1] * 4 + [99]):
+                if value == "10 reps · 40 lb":
+                    ui.check_history()
+                else:
+                    with self.assertRaisesRegex(SystemExit, "performed"):
+                        ui.check_history()
+
+
 class HostedEmulator(unittest.TestCase):
+    def test_active_workout_does_not_wait_for_a_quiet_second_between_clock_ticks(self):
+        xml = (f'<hierarchy><node><node package="{PACKAGE}" resource-id="{PACKAGE}:id/weight_input" '
+               'enabled="true" clickable="true" class="android.widget.EditText" text="40" '
+               'bounds="[32,350][200,410]" /><node package="' + PACKAGE + '" resource-id="' + PACKAGE
+               + ':id/button_done" content-desc="Série 1: marcar como feita" /></node></hierarchy>')
+        result = f"INSTRUMENTATION_RESULT: workout={xml}\nINSTRUMENTATION_CODE: -1"
+        with patch.object(ui, "shell", return_value=result) as shell, patch.object(ui, "screen") as idle, \
+                patch.object(ui.time, "monotonic", side_effect=[0, 1, 99]), patch.object(ui.time, "sleep"):
+            field = ui.wait_for("weight_input", first_set=True, text="40")
+            self.assertEqual((32, 350, 200, 410), ui.rectangle(field))
+            shell.assert_called_once_with("am", "instrument", "-w", "-r",
+                                          "io.github.thiagojosetj.flowgymtestprobe/.WorkoutProbe")
+            idle.assert_not_called()
+
+    def test_only_the_clocked_screen_uses_the_probe(self):
+        with patch.object(ui, "workout_screen", return_value=[node("button1", PACKAGE, "Finalizar")]) as workout, \
+                patch.object(ui, "screen", return_value=[node("button1", PACKAGE, "Ativar")]) as idle, \
+                patch.object(ui.time, "monotonic", side_effect=[0, 1, 99, 100, 200]), patch.object(ui.time, "sleep"):
+            self.assertEqual("Finalizar", ui.wait_for("button1", workout=True)["text"])
+            self.assertEqual("Ativar", ui.wait_for("button1")["text"])
+            workout.assert_called_once_with()
+            idle.assert_called_once_with()
+
+    def test_frame_temporarily_without_a_window_is_read_again_before_tapping(self):
+        with patch.object(ui, "workout_screen", side_effect=[[], [node("button_finish", PACKAGE)]]) as read, \
+                patch.object(ui.time, "monotonic", side_effect=[0, 1, 2]), \
+                patch.object(ui.time, "sleep"), patch.object(ui, "tap") as tap:
+            ui.tap(ui.wait_for("button_finish", workout=True))
+            self.assertEqual(2, read.call_count)
+            tap.assert_called_once_with(node("button_finish", PACKAGE))
+
+    def test_incomplete_failed_or_foreign_workout_frame_cannot_supply_a_tap(self):
+        key = "INSTRUMENTATION_RESULT: workout="
+        ok = "INSTRUMENTATION_CODE: -1"
+        payload = key + "<hierarchy />"
+        bad = ["", ok, payload + "\nINSTRUMENTATION_CODE: 0",
+               payload + "\n" + payload + "\n" + ok, key + "<other />\n" + ok]
+        for output in bad:
+            with patch.object(ui, "shell", return_value=output), self.assertRaises(SystemExit):
+                ui.workout_screen()
+        xml = f'<hierarchy><node package="{ui.INSTALLER}" resource-id="{PACKAGE}:id/button1" enabled="true"/></hierarchy>'
+        with patch.object(ui, "shell", return_value=key + xml + "\n" + ok):
+            self.assertIsNone(ui.find(ui.workout_screen(), "button1"))
+
+    def test_probe_is_only_installed_on_the_verified_test_emulator(self):
+        with TemporaryDirectory() as temp, patch.dict(os.environ, {"RUNNER_TEMP": temp}), \
+                patch.object(ui, "adb", return_value="Success") as adb, patch.object(ui, "ready") as ready:
+            path = Path(temp) / "flowgym-workout-probe.apk"
+            path.touch()
+            ready.side_effect = SystemExit("Not an emulator")
+            with self.assertRaises(SystemExit):
+                ui.install_probe()
+            adb.assert_not_called()
+            ready.side_effect = None
+            ui.install_probe()
+            adb.assert_called_once_with("install", "-t", "--user", "0", str(path))
+            adb.return_value = "Failure"
+            with self.assertRaises(SystemExit):
+                ui.install_probe()
+
+    @patch.dict(os.environ, {"ANDROID_HOME": "/test/sdk"}, clear=True)
+    @patch.object(ui.subprocess, "run")
+    def test_even_a_direct_workout_read_is_rejected_outside_hosted_ci(self, run):
+        with self.assertRaisesRegex(SystemExit, "hosted Linux emulator"):
+            ui.workout_screen()
+        run.assert_not_called()
+
     def test_no_adb_on_local_runner_or_with_external_transport(self):
         with patch.object(ui, "adb") as adb, patch.object(ui.sys, "platform", "linux"):
             for env in [{}, HOST | {"ANDROID_SERIAL": "device"}, HOST | {"ADB_SERVER_SOCKET": "tcp:host"},
@@ -99,7 +318,8 @@ class HostedEmulator(unittest.TestCase):
     def test_only_a_clean_booted_virtual_device_is_allowed(self):
         for outputs in [["device", "0"], ["device", "1", "0"], ["device", "1", "1", "3"],
                         ["device", "1", "1", "0", ""],
-                        ["device", "1", "1", "0", PACKAGES + "\npackage:" + PACKAGE]]:
+                        ["device", "1", "1", "0", PACKAGES + "\npackage:" + PACKAGE],
+                        ["device", "1", "1", "0", PACKAGES + "\npackage:" + PACKAGE + "testprobe"]]:
             with patch.object(ui, "adb", side_effect=outputs), self.assertRaises(SystemExit):
                 ui.ready()
         with patch.object(ui, "adb", side_effect=["device", "1", "1", "0", PACKAGES]):
@@ -147,7 +367,8 @@ class HostedEmulator(unittest.TestCase):
                 ui.await_install(20)
             tap.assert_called_once_with(node())
 
-    @patch.dict(os.environ, {"ANDROID_HOME": "/test/sdk"})
+    @patch.object(ui.sys, "platform", "linux")
+    @patch.dict(os.environ, HOST | {"ANDROID_HOME": "/test/sdk"}, clear=True)
     @patch.object(ui.subprocess, "run")
     def test_scheduler_query_is_scoped_and_only_accepts_known_api_35_responses(self, run):
         query = [Path("/test/sdk/platform-tools/adb"), "-s", "emulator-5556", "shell", "cmd",
@@ -218,8 +439,11 @@ class HostedEmulator(unittest.TestCase):
                 self.exercise_consent(valid, **override)
 
     @patch.object(ui, "verify_automatic_consent")
-    def test_cancel_preserves_the_old_install_and_both_settings_survive_the_real_handoff(self, consent):
-        with TemporaryDirectory() as temp, patch.object(ui, "ready"), patch.object(ui, "settings"), \
+    @patch.object(ui, "record_workout")
+    @patch.object(ui, "check_history")
+    def test_cancel_preserves_the_old_install_and_both_settings_survive_the_real_handoff(
+            self, history, record, consent):
+        with TemporaryDirectory() as temp, patch.object(ui, "install_probe") as probe, patch.object(ui, "settings"), \
                 patch.object(ui, "adb", return_value="Success") as adb, patch.object(ui, "shell") as shell, \
                 patch.object(ui, "tap") as tap, patch.object(ui, "wait_for") as wait, \
                 patch.object(ui, "check_installed") as installed, patch.object(ui, "await_install") as confirm, \
@@ -238,14 +462,18 @@ class HostedEmulator(unittest.TestCase):
             shell.side_effect = lambda *args: events.append("allow")
             installed.side_effect = lambda path, version: events.append(version)
             confirm.side_effect = lambda code: events.append("confirm")
+            record.side_effect = lambda: events.append("record")
+            history.side_effect = lambda: events.append("history")
             consent.side_effect = lambda: events.append("consent")
             ui.upgrade(old, new, 19, 20)
+            probe.assert_called_once_with()
             consent.assert_called_once_with()
             adb.assert_called_once_with("install", "--user", "0", str(old.resolve()))
             shell.assert_called_once_with("appops", "set", "--user", "0", PACKAGE,
                                           "REQUEST_INSTALL_PACKAGES", "allow")
-            self.assertEqual([19, "theme_dark", "unit_lb", "open_updates", "update_check", "update_install",
-                              "button2", 19, "allow", "update_install", "confirm", 20, "consent"], events)
+            self.assertEqual([19, "theme_dark", "unit_lb", "record", "history", "open_updates", "update_check",
+                              "update_install", "button2", 19, "allow", "update_install", "confirm", 20,
+                              "consent", "history"], events)
             self.assertEqual([call("theme_dark", "true"), call("unit_lb", "true", scroll=True)],
                              wait.call_args_list[-2:])
             self.assertEqual([call(old, 19), call(old, 19), call(new, 20)], installed.call_args_list)

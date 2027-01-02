@@ -62,7 +62,7 @@ jobs:
           # A PR touching delivery can validate the two latest public builds without a signing key.
           if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
             git diff --name-only "$BASE" HEAD > "$RUNNER_TEMP/changed-files"
-            if grep -Eq '^([.]github/workflows/ci[.]yml|tools/(check_public_upgrade|public_apks|test_public_upgrade|release)[.]py|tools/check_emulator[.]sh)$' "$RUNNER_TEMP/changed-files"; then
+            if grep -Eq '^([.]github/workflows/ci[.]yml|tools/(check_public_upgrade|public_apks|test_public_upgrade|release)[.]py|tools/check_emulator[.]sh|tools/workout_probe/.*)$' "$RUNNER_TEMP/changed-files"; then
               echo "test=true" >> "$GITHUB_OUTPUT"
             fi
           fi
@@ -318,7 +318,7 @@ jobs:
           java-version: "21"
       - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
         with:
-          packages: "platform-tools build-tools;37.0.0"
+          packages: "platform-tools platforms;android-37.0 build-tools;37.0.0"
       - name: Check the old and new release before installing on the emulator
         working-directory: .
         env:

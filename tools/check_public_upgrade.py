@@ -15,6 +15,7 @@ from release import PACKAGE, REPOSITORY
 SERIAL = "emulator-5556"
 ACTIVITY = PACKAGE + "/io.github.thiagojosetj.gym.ui.MainActivity"
 INSTALLER = "com.android.packageinstaller"
+PROBE = PACKAGE + "testprobe"
 
 
 def require(condition, message):
@@ -34,6 +35,7 @@ def hosted():
 
 
 def _command(*args):
+    hosted()
     executable = Path(os.environ["ANDROID_HOME"]) / "platform-tools/adb"
     return subprocess.run([executable, "-s", SERIAL, *args], capture_output=True, timeout=45)
 
@@ -55,7 +57,26 @@ def ready():
             and shell("am", "get-current-user") == "0", "Expected a booted emulator, user 0.")
     packages = shell("pm", "list", "packages", "-u").splitlines()
     require(len(packages) > 20 and all(p.startswith("package:") for p in packages)
-            and "package:" + PACKAGE not in packages, "Expected a fresh emulator.")
+            and "package:" + PACKAGE not in packages and "package:" + PROBE not in packages,
+            "Expected a fresh emulator.")
+
+
+def install_probe():
+    ready()
+    path = Path(os.environ["RUNNER_TEMP"]) / "flowgym-workout-probe.apk"
+    require(path.is_file() and "Success" in adb("install", "-t", "--user", "0", str(path)).splitlines(),
+            "Cannot install the test-only workout probe.")
+
+
+def workout_screen():
+    # uiautomator dump requires a full idle second. The active session updates every second.
+    output = shell("am", "instrument", "-w", "-r", PROBE + "/.WorkoutProbe").splitlines()
+    key = "INSTRUMENTATION_RESULT: workout="
+    frames = [line[len(key):] for line in output if line.startswith(key)]
+    require(len(frames) == 1 and output[-1] == "INSTRUMENTATION_CODE: -1", "Workout probe failed.")
+    root = ElementTree.fromstring(frames[0])
+    require(root.tag == "hierarchy", "Unexpected workout frame.")
+    return controls(root)
 
 
 def screen():
@@ -68,7 +89,34 @@ def screen():
     if end < 0:
         return []
     root = ElementTree.fromstring(xml[:end + len("</hierarchy>")])
-    return [node.attrib for node in root.iter("node")]
+    return controls(root)
+
+
+def controls(root):
+    """Keep each label with its own clickable row and bind input only to the first set."""
+    nodes = []
+
+    def visit(element, clickable=None, first=False, menu=None):
+        attrs = element.attrib
+        if attrs.get("package") != PACKAGE or attrs.get("enabled") != "true":
+            clickable = menu = None
+        else:
+            if attrs.get("clickable") == "true":
+                clickable = attrs
+            if attrs.get("class") == "android.widget.ListView":
+                menu = attrs
+        if not first:
+            first = any(child.get("package") == PACKAGE
+                        and child.get("resource-id", "").endswith(":id/button_done")
+                        and child.get("content-desc") == "Série 1: marcar como feita"
+                        for child in element)
+        if element.tag == "node":
+            nodes.append(dict(attrs, action=clickable, first_set=first, menu=menu))
+        for child in element:
+            visit(child, clickable, first, menu)
+
+    visit(root)
+    return nodes
 
 
 def find(nodes, control, package=PACKAGE):
@@ -79,11 +127,27 @@ def find(nodes, control, package=PACKAGE):
     return matches[0] if matches else None
 
 
-def tap(node):
+def rectangle(node):
     bounds = re.fullmatch(r"\[(\d+),(\d+)]\[(\d+),(\d+)]", node["bounds"])
-    require(bounds and node.get("clickable") == "true", "Expected a clickable control.")
+    require(bounds, "Missing control bounds.")
     left, top, right, bottom = map(int, bounds.groups())
     require(left < right and top < bottom, "Empty control bounds.")
+    return left, top, right, bottom
+
+
+def tap(node, *, label=None):
+    require(node.get("clickable") == "true", "Expected a clickable control.")
+    left, top, right, bottom = rectangle(node)
+    if label is not None:
+        # Menus sometimes expose the whole list as clickable. Aim at the matched label.
+        x1, y1, x2, y2 = rectangle(label)
+        require(left <= x1 < x2 <= right and top <= y1 < y2 <= bottom, "Label outside row.")
+        left, top, right, bottom = x1, y1, x2, y2
+    tap_center((left, top, right, bottom))
+
+
+def tap_center(bounds):
+    left, top, right, bottom = bounds
     shell("input", "tap", str((left + right) // 2), str((top + bottom) // 2))
 
 
@@ -105,12 +169,14 @@ def report(nodes):
     print("Visible IDs and status flags:", " ".join(sorted(labels)[:50]), flush=True)
 
 
-def wait_for(control, checked=None, scroll=False, timeout=35):
+def wait_for(control, checked=None, scroll=False, timeout=35, *, text=None, first_set=False, workout=False):
     nodes = []
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
-        nodes = screen()
-        node = find(nodes, control)
+        nodes = workout_screen() if first_set or workout else screen()
+        candidates = [n for n in nodes if (text is None or n.get("text", "").casefold() == text.casefold())
+                      and (not first_set or n.get("first_set"))]
+        node = find(candidates, control)
         if node and (checked is None or node.get("checked") == checked):
             return node
         if not node and scroll and any(n.get("package") == PACKAGE and n.get("scrollable") == "true"
@@ -121,8 +187,12 @@ def wait_for(control, checked=None, scroll=False, timeout=35):
     raise SystemExit("Missing or unexpected FlowGym control: " + control)
 
 
-def settings():
+def launch():
     shell("am", "start", "-W", "-S", "-n", ACTIVITY)
+
+
+def settings():
+    launch()
     tap(wait_for("action_settings"))
 
 
@@ -161,6 +231,86 @@ def await_install(code):
         time.sleep(1)
     report(nodes)
     raise SystemExit("Public update did not finish.")
+
+
+def tap_row(control, label):
+    item = wait_for(control, text=label)
+    target = item.get("action")
+    require(target and target.get("package") == PACKAGE, "Missing clickable FlowGym row.")
+    tap(target, label=item)
+
+
+def start_from_menu():
+    # PopupMenu dispatches list item clicks. Its labels need not have a clickable ancestor.
+    wait_for("title", text="Iniciar treino")
+    titles = [n for n in screen() if n.get("resource-id", "").endswith(":id/title")]
+    expected = ["Iniciar treino", "Editar", "Duplicar", "Arquivar", "Excluir"]
+    require([n.get("text") for n in titles] == expected, "Unexpected template menu.")
+    menu = titles[0].get("menu")
+    require(menu and all(n.get("menu") is menu for n in titles), "Expected one enabled template menu.")
+    left, top, right, bottom = rectangle(menu)
+    common_left, common_right = left, right
+    bounds = [rectangle(title) for title in titles]
+    for x1, y1, x2, y2 in bounds:
+        common_left, common_right = max(common_left, x1), min(common_right, x2)
+        require(left <= x1 < x2 <= right and top <= y1 < y2 <= bottom and common_left < common_right,
+                "Misaligned template menu items.")
+        top = y2
+    tap_center(bounds[0])
+
+
+def enter_fixture(control, *, first_set=False):
+    # Fixed literals only. Never interpolate text read from a screen into shell arguments.
+    value = {"name_input": "FlowGymCI", "search_input": "supino reto",
+             "weight_input": "40", "reps_input": "10"}[control]
+    field = wait_for(control, first_set=first_set)
+    require(field.get("class") == "android.widget.EditText", "Expected an editable field.")
+    tap(field)
+    shell("input", "text", value.replace(" ", "%s"))
+    wait_for(control, text=value, first_set=first_set)
+    if "mInputShown=true" in shell("dumpsys", "input_method"):
+        shell("input", "keyevent", "KEYCODE_BACK")
+
+
+def record_workout():
+    print("Recording a synthetic workout in the previous public release.", flush=True)
+    launch()
+    # Avoid a system dialog covering the exercise fields on the disposable API 35 emulator.
+    shell("pm", "grant", "--user", "0", PACKAGE, "android.permission.POST_NOTIFICATIONS")
+    tap(wait_for("templateListFragment"))
+    tap(wait_for("fab_new"))
+    enter_fixture("name_input")
+    tap(wait_for("button_add"))
+    enter_fixture("search_input")
+    tap_row("name", "Supino reto com barra")
+    tap(wait_for("button_add_selected", text="Adicionar 1 exercício"))
+    tap(wait_for("action_save"))
+    wait_for("name", text="FlowGymCI")
+    print("Opening the active template menu.", flush=True)
+    tap(wait_for("button_more"))
+    start_from_menu()
+    wait_for("progress", text="0 de 3 séries", workout=True)
+    print("Entering the synthetic set.", flush=True)
+    enter_fixture("weight_input", first_set=True)
+    enter_fixture("reps_input", first_set=True)
+    tap(wait_for("button_done", first_set=True))
+    wait_for("progress", text="1 de 3 séries", workout=True)
+    tap(wait_for("rest_skip", workout=True))
+    tap(wait_for("button_finish", workout=True))
+    wait_for("alertTitle", text="Finalizar treino?", workout=True)
+    tap(wait_for("button1", text="Finalizar", workout=True))
+    wait_for("alertTitle", text="Treino concluído", workout=True)
+    tap(wait_for("button1", text="Fechar", workout=True))
+
+
+def check_history():
+    # A cold start on both sides of the upgrade excludes state left in memory.
+    print("Checking recorded values in history after a cold start.", flush=True)
+    launch()
+    tap(wait_for("historyListFragment"))
+    tap_row("name", "FlowGymCI")
+    wait_for("name", text="Supino reto com barra", scroll=True)
+    wait_for("performed", text="10 reps · 40 lb", scroll=True)
 
 
 def scheduled():
@@ -208,7 +358,7 @@ def verify_automatic_consent():
 def upgrade(old, new, old_code, new_code):
     require(old_code == BASE_CODE and new_code > old_code and old.is_file() and new.is_file()
             and not old.samefile(new), "Expected two verified releases starting at 0.10.8.")
-    ready()
+    install_probe()
     print("Starting clean public upgrade on the hosted emulator.", flush=True)
     require("Success" in adb("install", "--user", "0", str(old.resolve())).splitlines(),
             "Initial installation failed.")
@@ -221,6 +371,9 @@ def upgrade(old, new, old_code, new_code):
     wait_for("unit_kg", "true", scroll=True)
     tap(wait_for("unit_lb", scroll=True))
     wait_for("unit_lb", "true")
+    record_workout()
+    check_history()
+    settings()
     tap(wait_for("open_updates", scroll=True))
     print("Checking public updates from the installed app.", flush=True)
     tap(wait_for("update_check"))
@@ -245,7 +398,8 @@ def upgrade(old, new, old_code, new_code):
     wait_for("theme_dark", "true")
     wait_for("unit_lb", "true", scroll=True)
     verify_automatic_consent()
-    print(f"Public in-app upgrade {old_code} -> {new_code} retained the theme and unit on {SERIAL}.")
+    check_history()
+    print(f"Public in-app upgrade {old_code} -> {new_code} retained history, theme and unit on {SERIAL}.")
 
 
 if __name__ == "__main__":
